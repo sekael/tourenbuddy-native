@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.3.0...tourenbuddy-native-v0.4.0) (2026-11-29)
+
+
+### Features
+
+* IOS testflight feedback ([#50](https://github.com/sekael/tourenbuddy-native/issues/50)) ([6b3908a](https://github.com/sekael/tourenbuddy-native/commit/6b3908a1bfcc3ab4c7d5b115b66d48be85a154e0))
+
 ## [0.3.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.2.1...tourenbuddy-native-v0.3.0) (2026-11-27)
 
 
