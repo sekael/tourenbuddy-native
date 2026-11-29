@@ -7,7 +7,7 @@ import {
 import type { TFunction } from 'i18next';
 
 import { PasskeyError } from '../data/passkeys';
-import { PASSWORD_MIN_LENGTH } from '../domain/credentials';
+import { PASSWORD_MIN_LENGTH, type PasswordProblem } from '../domain/credentials';
 
 /**
  * Seconds the server asks to wait before sending another code: its 429 says
@@ -61,9 +61,16 @@ function weakPasswordMessage(error: AuthWeakPasswordError, t: TFunction): string
     const min = Number(/(\d+) characters?/.exec(error.message)?.[1]);
     return t('auth.password.tooShort', { count: min > 0 ? min : PASSWORD_MIN_LENGTH });
   }
-  if (error.reasons.includes('characters')) return t('auth.password.characters');
+  if (error.reasons.includes('characters')) return passwordProblemMessage('characters', t);
   if (error.reasons.includes('pwned')) return t('auth.password.pwned');
   return t('auth.password.weak');
+}
+
+/** The rule a new password breaks (`passwordProblem`), before it reaches the server. */
+export function passwordProblemMessage(problem: PasswordProblem, t: TFunction): string {
+  return problem === 'length'
+    ? t('auth.password.tooShort', { count: PASSWORD_MIN_LENGTH })
+    : t('auth.password.characters');
 }
 
 /** Why setting a password failed, in the app's language; null for a failure it can't explain. */

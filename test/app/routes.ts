@@ -7,7 +7,8 @@ import ProfileTab from '@/app/(tabs)/profile';
 import * as RootLayout from '@/app/_layout';
 import AuthLayout from '@/app/auth/_layout';
 import LegalRoute from '@/app/auth/legal';
-import SignInRoute from '@/app/auth/index';
+import StartRoute from '@/app/auth/index';
+import SignInRoute from '@/app/auth/sign-in';
 import SignUpRoute from '@/app/auth/sign-up';
 import VerifyOtpRoute from '@/app/auth/verify-otp';
 import ContactRoute from '@/app/contact/[id]';
@@ -65,7 +66,8 @@ export const routes = {
   'contact/[id]': ContactRoute,
   'contact/edit': ContactEditRoute,
   'auth/_layout': AuthLayout,
-  'auth/index': SignInRoute,
+  'auth/index': StartRoute,
+  'auth/sign-in': SignInRoute,
   'auth/sign-up': SignUpRoute,
   'auth/verify-otp': VerifyOtpRoute,
   'auth/legal': LegalRoute,

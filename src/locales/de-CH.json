@@ -202,6 +202,12 @@
     }
   },
   "auth": {
+    "start": {
+      "title": "Touren planen mit Freunden",
+      "subtitle": "Markiere dein nächstes Ziel auf der Karte, wähle ein Datum und nimm deine Freunde mit.",
+      "createAccountBtn": "Konto erstellen",
+      "signInBtn": "Anmelden"
+    },
     "emailEntry": {
       "title": "E-Mail-Adresse eingeben",
       "subtitle": "Wir senden dir einen Anmeldecode",
@@ -232,16 +238,15 @@
     },
     "signIn": {
       "title": "Anmelden",
-      "subtitle": "Mit deinem Passwort oder einem Code per E-Mail",
       "passwordLabel": "Passwort",
       "passwordRequired": "Bitte gib dein Passwort ein",
       "signInBtn": "Anmelden",
       "signingInBtn": "Wird angemeldet…",
-      "emailCodeBtn": "Code per E-Mail senden",
-      "passkeyBtn": "Mit Passkey anmelden",
-      "createAccountBtn": "Konto erstellen",
-      "wrongCredentials": "E-Mail-Adresse oder Passwort falsch. Noch kein Passwort? Wähle «Code per E-Mail senden».",
-      "notConfirmed": "Diese Adresse ist noch nicht bestätigt. Bestätige sie mit «Code per E-Mail senden».",
+      "withoutPassword": "Oder ohne Passwort",
+      "emailCodeBtn": "Code per E-Mail",
+      "passkeyBtn": "Passkey",
+      "wrongCredentials": "E-Mail-Adresse oder Passwort falsch. Noch kein Passwort? Wähle «Code per E-Mail».",
+      "notConfirmed": "Diese Adresse ist noch nicht bestätigt. Bestätige sie mit «Code per E-Mail».",
       "tooManyAttempts": "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.",
       "signInError": "Anmelden fehlgeschlagen. Bitte versuche es erneut."
     },
@@ -258,11 +263,12 @@
       "title": "Passwort",
       "subtitle": "Melde dich ab jetzt mit deiner E-Mail-Adresse und diesem Passwort an.",
       "newLabel": "Neues Passwort",
+      "rules": "Mindestens {{min}} Zeichen, mit Gross- und Kleinbuchstaben, einer Ziffer und einem Sonderzeichen (z. B. ! ? # -).",
       "tooShort_one": "Verwende mindestens {{count}} Zeichen",
       "tooShort_other": "Verwende mindestens {{count}} Zeichen",
       "same": "Das ist dein aktuelles Passwort. Wähle ein anderes.",
       "weak": "Dieses Passwort ist zu schwach. Wähle ein stärkeres.",
-      "characters": "Mische Gross- und Kleinbuchstaben, Ziffern und Sonderzeichen.",
+      "characters": "Verwende Gross- und Kleinbuchstaben, eine Ziffer und ein Sonderzeichen (z. B. ! ? # -).",
       "pwned": "Dieses Passwort ist aus einem Datenleck bekannt. Wähle ein anderes.",
       "saveBtn": "Passwort speichern",
       "savingBtn": "Wird gespeichert…",

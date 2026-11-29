@@ -7,7 +7,7 @@ import { Button } from '@/core/adaptive/button';
 import { Text } from '@/core/adaptive/text';
 import { TextField, type TextFieldHandle } from '@/core/adaptive/text-field';
 import { createLogger } from '@/core/logging/logger';
-import { color } from '@/core/theme/tokens';
+import { color, space } from '@/core/theme/tokens';
 
 import { passkeysSupported } from '../data/passkeys';
 import { isEmail } from '../domain/credentials';
@@ -20,9 +20,10 @@ const log = createLogger('SignIn');
 type Way = 'password' | 'code' | 'passkey';
 
 /**
- * The first signed-out screen. The email and the password form one pair for AutoFill, which fills
- * and saves both. The ways in: the password; an email code (the PWA's flow, and the way in without
- * a password or after forgetting it); a passkey with Face ID (iOS); or creating an account.
+ * Sign in, behind the start screen's second door. The email and the password form one pair for
+ * AutoFill, which fills and saves both. The password is the way in; below it, smaller, the ways
+ * without one: an email code (the PWA's flow, and the way in after forgetting the password) and a
+ * passkey with Face ID (iOS).
  */
 export function SignInScreen() {
   const { t } = useTranslation();
@@ -36,6 +37,12 @@ export function SignInScreen() {
   // A ref, not state: a second tap in the same frame must already see the first request.
   const inFlight = useRef(false);
   const passwordField = useRef<TextFieldHandle>(null);
+
+  /** A message about what was typed goes as soon as it changes, not at the next tap. */
+  const typed = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    setError(null);
+  };
 
   async function run(
     way: Way,
@@ -102,12 +109,12 @@ export function SignInScreen() {
   }
 
   return (
-    <AuthHero title={t('auth.signIn.title')} subtitle={t('auth.signIn.subtitle')}>
+    <AuthHero title={t('auth.signIn.title')}>
       <TextField
         label={t('auth.emailEntry.emailLabel')}
         placeholder={t('auth.emailEntry.emailPlaceholder')}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={typed(setEmail)}
         // The account's name, so AutoFill pairs it with the password (an email address keyboard).
         textContentType="username"
         autoComplete="username"
@@ -122,7 +129,7 @@ export function SignInScreen() {
         ref={passwordField}
         label={t('auth.signIn.passwordLabel')}
         value={password}
-        onChangeText={setPassword}
+        onChangeText={typed(setPassword)}
         secureTextEntry
         textContentType="password"
         autoComplete="current-password"
@@ -142,6 +149,10 @@ export function SignInScreen() {
         onPress={signIn}
         disabled={running !== null}
       />
+      <Text variant="caption" style={styles.or}>
+        {t('auth.signIn.withoutPassword')}
+      </Text>
+      {/* One under the other: side by side, a label that wraps made the pills unequal. */}
       <Button
         variant="secondary"
         label={running === 'code' ? t('auth.shared.sendingBtn') : t('auth.signIn.emailCodeBtn')}
@@ -158,14 +169,11 @@ export function SignInScreen() {
           disabled={running !== null}
         />
       )}
-      <Button
-        variant="plain"
-        label={t('auth.signIn.createAccountBtn')}
-        onPress={() => router.push({ pathname: '/auth/sign-up', params: { email: email.trim() } })}
-        disabled={running !== null}
-      />
     </AuthHero>
   );
 }
 
-const styles = StyleSheet.create({ error: { color: color.error } });
+const styles = StyleSheet.create({
+  error: { color: color.error },
+  or: { color: color.onSurfaceVariant, textAlign: 'center', marginTop: space.xs },
+});

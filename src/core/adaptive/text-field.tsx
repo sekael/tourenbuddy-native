@@ -1,7 +1,9 @@
-import { useState, type ComponentRef, type Ref } from 'react';
+import { use, useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, type TextInputProps } from 'react-native';
 
 import { color, fieldType, radius, size, space } from '@/core/theme/tokens';
+
+import { FieldFocus } from './form-scroll';
 
 export type TextFieldProps = Omit<TextInputProps, 'aria-label' | 'accessibilityLabel'> & {
   /** The field's accessible name; the placeholder is not one. */
@@ -14,10 +16,12 @@ export type TextFieldHandle = ComponentRef<typeof TextInput>;
 
 /**
  * The system text field (`UITextField` on iOS, `EditText` on Android) on an opaque fill, so its
- * contrast never depends on what is behind it. Pass content types for autofill.
+ * contrast never depends on what is behind it. Pass content types for autofill. In a
+ * `FormScrollView`, focusing it brings it into view above the keyboard.
  */
 export function TextField({ label, style, onFocus, onBlur, ...props }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const reveal = use(FieldFocus);
 
   return (
     <TextInput
@@ -29,6 +33,7 @@ export function TextField({ label, style, onFocus, onBlur, ...props }: TextField
       placeholder={props.placeholder ?? label}
       onFocus={(event) => {
         setFocused(true);
+        reveal?.();
         onFocus?.(event);
       }}
       onBlur={(event) => {

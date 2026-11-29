@@ -10,8 +10,8 @@ import { TextField } from '@/core/adaptive/text-field';
 import { createLogger } from '@/core/logging/logger';
 import { color, space } from '@/core/theme/tokens';
 
-import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from '../domain/credentials';
-import { needsPasswordCode, passwordErrorMessage } from './auth-errors';
+import { PASSWORD_MIN_LENGTH, PASSWORD_RULES, passwordProblem } from '../domain/credentials';
+import { needsPasswordCode, passwordErrorMessage, passwordProblemMessage } from './auth-errors';
 import { useAuthStore } from './stores/auth-store';
 
 const log = createLogger('PasswordSheet');
@@ -61,8 +61,10 @@ export function PasswordSheet() {
   async function save(typed = code) {
     if (inFlight.current) return;
     setError(null);
-    if (password.length < PASSWORD_MIN_LENGTH) {
-      fail(t('auth.password.tooShort', { count: PASSWORD_MIN_LENGTH }));
+    // The server's rules, before a code is sent for a password it would refuse.
+    const problem = passwordProblem(password);
+    if (problem) {
+      fail(passwordProblemMessage(problem, t));
       return;
     }
     if (typed !== null && typed.trim().length < 6) {
@@ -111,7 +113,10 @@ export function PasswordSheet() {
         <TextField
           label={t('auth.password.newLabel')}
           value={password}
-          onChangeText={setValue}
+          onChangeText={(value) => {
+            setValue(value);
+            setError(null);
+          }}
           secureTextEntry
           textContentType="newPassword"
           autoComplete="new-password"
@@ -123,6 +128,9 @@ export function PasswordSheet() {
           submitBehavior="blurAndSubmit"
           onSubmitEditing={() => void save()}
         />
+        <Text variant="caption" style={styles.muted}>
+          {t('auth.password.rules', { min: PASSWORD_MIN_LENGTH })}
+        </Text>
         {code !== null && (
           <>
             <Text style={styles.muted}>{t('auth.password.codeSent', { email })}</Text>
@@ -134,6 +142,7 @@ export function PasswordSheet() {
               onChangeText={(value) => {
                 const digits = value.replace(/\D/g, '').slice(0, 6);
                 setCode(digits);
+                setError(null);
                 if (digits.length === 6) void save(digits);
               }}
               textContentType="oneTimeCode"

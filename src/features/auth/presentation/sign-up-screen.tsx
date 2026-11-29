@@ -10,9 +10,14 @@ import { TextField, type TextFieldHandle } from '@/core/adaptive/text-field';
 import { createLogger } from '@/core/logging/logger';
 import { color } from '@/core/theme/tokens';
 
-import { isEmail, PASSWORD_MIN_LENGTH, PASSWORD_RULES } from '../domain/credentials';
+import {
+  isEmail,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_RULES,
+  passwordProblem,
+} from '../domain/credentials';
 import { AuthHero } from './auth-hero';
-import { sendErrorMessage } from './auth-errors';
+import { passwordProblemMessage, sendErrorMessage } from './auth-errors';
 import { useAuthStore } from './stores/auth-store';
 
 const log = createLogger('SignUp');
@@ -21,7 +26,8 @@ const log = createLogger('SignUp');
  * Create account: an email and a new password (iOS suggests a strong one and offers to save the
  * pair). The email code comes first, for a new address and an existing account alike, so the
  * screen never tells whether the address has an account; the password follows once the code is
- * verified (`verifyOtp`).
+ * verified (`verifyOtp`). The password meets the server's rules before the code is sent: refused
+ * after it, the account would exist without the password.
  */
 export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
   const { t } = useTranslation();
@@ -34,6 +40,12 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
   const inFlight = useRef(false);
   const passwordField = useRef<TextFieldHandle>(null);
 
+  /** A message about what was typed goes as soon as it changes, not at the next tap. */
+  const typed = (set: (value: string) => void) => (value: string) => {
+    set(value);
+    setError(null);
+  };
+
   async function create() {
     if (inFlight.current) return;
     const address = email.trim();
@@ -42,8 +54,9 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
       setError(t('auth.emailEntry.invalidEmail'));
       return;
     }
-    if (password.length < PASSWORD_MIN_LENGTH) {
-      setError(t('auth.password.tooShort', { count: PASSWORD_MIN_LENGTH }));
+    const problem = passwordProblem(password);
+    if (problem) {
+      setError(passwordProblemMessage(problem, t));
       return;
     }
     inFlight.current = true;
@@ -66,7 +79,7 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         label={t('auth.emailEntry.emailLabel')}
         placeholder={t('auth.emailEntry.emailPlaceholder')}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={typed(setEmail)}
         textContentType="username"
         autoComplete="username"
         keyboardType="email-address"
@@ -80,7 +93,7 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         ref={passwordField}
         label={t('auth.password.newLabel')}
         value={password}
-        onChangeText={setPassword}
+        onChangeText={typed(setPassword)}
         secureTextEntry
         textContentType="newPassword"
         autoComplete="new-password"
@@ -91,6 +104,9 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         submitBehavior="blurAndSubmit"
         onSubmitEditing={create}
       />
+      <Text variant="caption" style={styles.note}>
+        {t('auth.password.rules', { min: PASSWORD_MIN_LENGTH })}
+      </Text>
       {error && (
         <Text role="alert" variant="caption" style={styles.error}>
           {error}
