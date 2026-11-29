@@ -16,8 +16,9 @@ async function type(label: string, text: string) {
 }
 
 async function signInWithCode() {
+  await press('Sign in');
   await type('Email address', 'anna@example.com');
-  await press('Email me a code');
+  await press('Code by email');
   await type('Sign-in code', '123456');
 }
 
@@ -34,13 +35,35 @@ beforeEach(() => {
 });
 
 describe('signed out', () => {
-  it('should show sign-in at launch, without the tabs', async () => {
+  it('should open on the two doors at launch, sign-in the main one, without the tabs', async () => {
     await renderRouter(routes);
 
     expect(screen).toHavePathname('/auth');
     expect(screen.getByRole('heading', { name: 'TourenBuddy' })).toBeOnTheScreen();
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeOnTheScreen();
+    expect(screen.getByRole('heading', { name: 'Plan tours with friends' })).toBeOnTheScreen();
+    // The owner's call: signing in is the filled button, creating an account the glass one.
+    const style = (label: string) =>
+      (swiftButton(label).props.modifiers as { $type: string; style?: string }[]).find(
+        (m) => m.$type === 'buttonStyle',
+      )?.style;
+    expect(style('Sign in')).toBe('glassProminent');
+    expect(style('Create account')).toBe('glass');
+    // The ways to sign in wait behind its door.
+    expect(screen.queryByLabelText('Password')).toBeNull();
     expect(screen.queryByText('Coming soon')).toBeNull();
+  });
+
+  it('should title each door with what it does', async () => {
+    await renderRouter(routes);
+
+    await press('Sign in');
+    expect(screen).toHavePathname('/auth/sign-in');
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeOnTheScreen();
+
+    await act(() => router.back());
+    await press('Create account');
+    expect(screen).toHavePathname('/auth/sign-up');
+    expect(screen.getByRole('heading', { name: 'Create account' })).toBeOnTheScreen();
   });
 
   it.each(['/calendar', '/inbox'])(
@@ -58,8 +81,9 @@ describe('signed out', () => {
   it('should sign in with the code and leave no way back to sign-in', async () => {
     await renderRouter(routes);
 
+    await press('Sign in');
     await type('Email address', '  anna@example.com ');
-    await press('Email me a code');
+    await press('Code by email');
 
     expect(screen).toHavePathname('/auth/verify-otp');
     expect(screen.getByText('anna@example.com')).toBeOnTheScreen();
@@ -81,6 +105,7 @@ describe('signed out', () => {
   it('should sign in with a password and leave no way back to sign-in', async () => {
     await renderRouter(routes);
 
+    await press('Sign in');
     await type('Email address', 'anna@example.com');
     await type('Password', 'secret-123');
     await press('Sign in');
@@ -94,14 +119,14 @@ describe('signed out', () => {
 
     await press('Create account');
     await type('Email address', 'new@example.com');
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await press('Create account');
     expect(screen).toHavePathname('/auth/verify-otp');
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
 
     await type('Sign-in code', '123456');
 
-    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'chosen-123' });
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'Chosen-123' });
     expect(screen).toHavePathname('/');
     expect(router.canGoBack()).toBe(false);
   });
@@ -109,23 +134,24 @@ describe('signed out', () => {
   it('should go back from the code screen to account creation as typed', async () => {
     await renderRouter(routes, { initialUrl: '/auth/sign-up' });
     await type('Email address', 'new@example.com');
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await press('Create account');
 
     await act(() => router.back());
 
     expect(screen).toHavePathname('/auth/sign-up');
-    expect(screen.getByLabelText('New password')).toHaveDisplayValue('chosen-123');
+    expect(screen.getByLabelText('New password')).toHaveDisplayValue('Chosen-123');
   });
 
   it('should go back to the email screen with the address as typed', async () => {
     await renderRouter(routes);
+    await press('Sign in');
     await type('Email address', 'anna@example.com');
-    await press('Email me a code');
+    await press('Code by email');
 
     await act(() => router.back());
 
-    expect(screen).toHavePathname('/auth');
+    expect(screen).toHavePathname('/auth/sign-in');
     expect(screen.getByLabelText('Email address')).toHaveDisplayValue('anna@example.com');
   });
 

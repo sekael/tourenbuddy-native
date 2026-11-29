@@ -202,6 +202,12 @@
     }
   },
   "auth": {
+    "start": {
+      "title": "Plan tours with friends",
+      "subtitle": "Pin your next outing on the map, pick a date and bring your friends along.",
+      "createAccountBtn": "Create account",
+      "signInBtn": "Sign in"
+    },
     "emailEntry": {
       "title": "Enter your email",
       "subtitle": "We'll send you a sign-in code",
@@ -232,16 +238,15 @@
     },
     "signIn": {
       "title": "Sign in",
-      "subtitle": "With your password, or with a code we email you",
       "passwordLabel": "Password",
       "passwordRequired": "Please enter your password",
       "signInBtn": "Sign in",
       "signingInBtn": "Signing in…",
-      "emailCodeBtn": "Email me a code",
-      "passkeyBtn": "Sign in with passkey",
-      "createAccountBtn": "Create account",
-      "wrongCredentials": "Wrong email or password. No password yet? Use “Email me a code”.",
-      "notConfirmed": "This address isn't confirmed yet. Use “Email me a code” to confirm it.",
+      "withoutPassword": "Or without a password",
+      "emailCodeBtn": "Code by email",
+      "passkeyBtn": "Passkey",
+      "wrongCredentials": "Wrong email or password. No password yet? Use “Code by email”.",
+      "notConfirmed": "This address isn't confirmed yet. Use “Code by email” to confirm it.",
       "tooManyAttempts": "Too many attempts. Please wait a moment and try again.",
       "signInError": "Sign-in failed. Please try again."
     },
@@ -258,11 +263,12 @@
       "title": "Password",
       "subtitle": "From now on, sign in with your email address and this password.",
       "newLabel": "New password",
+      "rules": "At least {{min}} characters, with upper- and lowercase letters, a digit and a symbol (such as ! ? # -).",
       "tooShort_one": "Use at least {{count}} character",
       "tooShort_other": "Use at least {{count}} characters",
       "same": "That's your current password. Choose a different one.",
       "weak": "This password is too weak. Choose a stronger one.",
-      "characters": "Mix upper- and lowercase letters, digits and symbols.",
+      "characters": "Use upper- and lowercase letters, a digit and a symbol (such as ! ? # -).",
       "pwned": "This password is known from a data leak. Choose a different one.",
       "saveBtn": "Save password",
       "savingBtn": "Saving…",

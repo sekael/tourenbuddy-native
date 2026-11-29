@@ -1,3 +1,3 @@
-import { SignInScreen } from '@/features/auth/presentation/sign-in-screen';
+import { StartScreen } from '@/features/auth/presentation/start-screen';
 
-export default SignInScreen;
+export default StartScreen;

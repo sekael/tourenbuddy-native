@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('sign-in screen: email code', () => {
-  beforeEach(() => renderRouter(routes, { initialUrl: '/auth' }));
+  beforeEach(() => renderRouter(routes, { initialUrl: '/auth/sign-in' }));
 
   it('should pair the email and the password for AutoFill', () => {
     expect(field('Email address').props).toMatchObject({
@@ -53,7 +53,7 @@ describe('sign-in screen: email code', () => {
   it('should send the code to the address and ignore the password', async () => {
     await type('Email address', ' anna@example.com ');
     await type('Password', 'whatever');
-    await pressSwift('Email me a code');
+    await pressSwift('Code by email');
 
     expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'anna@example.com' }),
@@ -66,7 +66,7 @@ describe('sign-in screen: email code', () => {
     supabase.auth.signInWithOtp.mockReturnValueOnce(new Promise(() => {}));
     await type('Email address', 'anna@example.com');
 
-    const send = swiftButton('Email me a code');
+    const send = swiftButton('Code by email');
     await act(async () => {
       send.props.onButtonPress();
       send.props.onButtonPress();
@@ -79,7 +79,7 @@ describe('sign-in screen: email code', () => {
     'should reject %j without calling the server',
     async (email) => {
       await type('Email address', email);
-      await pressSwift('Email me a code');
+      await pressSwift('Code by email');
 
       expect(screen.getByText('Please enter a valid email address')).toBeOnTheScreen();
       expect(supabase.auth.signInWithOtp).not.toHaveBeenCalled();
@@ -103,15 +103,15 @@ describe('sign-in screen: email code', () => {
     supabase.auth.signInWithOtp.mockResolvedValueOnce({ data: {}, error });
 
     await type('Email address', 'anna@example.com');
-    await pressSwift('Email me a code');
+    await pressSwift('Code by email');
 
     expect(screen.getByText(message)).toBeOnTheScreen();
-    expect(screen).toHavePathname('/auth');
+    expect(screen).toHavePathname('/auth/sign-in');
   });
 });
 
 describe('sign-in screen: password', () => {
-  beforeEach(() => renderRouter(routes, { initialUrl: '/auth' }));
+  beforeEach(() => renderRouter(routes, { initialUrl: '/auth/sign-in' }));
 
   const signIn = async (email: string, password: string) => {
     await type('Email address', email);
@@ -151,16 +151,29 @@ describe('sign-in screen: password', () => {
     expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
   });
 
+  // Seen in review: the message stood beside a valid address until the next tap.
+  it.each(['Email address', 'Password'])(
+    'should take a message away as soon as the %s changes',
+    async (label) => {
+      await pressSwift('Code by email');
+      expect(screen.getByText('Please enter a valid email address')).toBeOnTheScreen();
+
+      await type(label, 'anna@example.com');
+
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
   it.each([
     [
       'wrong',
       new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'),
-      'Wrong email or password. No password yet? Use “Email me a code”.',
+      'Wrong email or password. No password yet? Use “Code by email”.',
     ],
     [
       'for an unconfirmed account',
       new AuthApiError('Email not confirmed', 400, 'email_not_confirmed'),
-      "This address isn't confirmed yet. Use “Email me a code” to confirm it.",
+      "This address isn't confirmed yet. Use “Code by email” to confirm it.",
     ],
     [
       'rate limited',
@@ -182,7 +195,7 @@ describe('sign-in screen: password', () => {
 
       expect(screen.getByText(message)).toBeOnTheScreen();
       expect(field('Email address')).toHaveDisplayValue('anna@example.com');
-      expect(screen).toHavePathname('/auth');
+      expect(screen).toHavePathname('/auth/sign-in');
     },
   );
 
@@ -196,27 +209,26 @@ describe('sign-in screen: password', () => {
       signInButton.props.onButtonPress();
       signInButton.props.onButtonPress();
     });
-    await pressSwift('Email me a code');
+    await pressSwift('Code by email');
 
     expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(1);
     expect(supabase.auth.signInWithOtp).not.toHaveBeenCalled();
     expect(isSwiftDisabled(swiftButton('Signing in…'))).toBe(true);
   });
 
-  it('should carry the typed address over to account creation', async () => {
-    await type('Email address', 'anna@example.com ');
-    await pressSwift('Create account');
-
-    expect(screen).toHavePathname('/auth/sign-up');
-    expect(field('Email address')).toHaveDisplayValue('anna@example.com');
+  it('should offer the ways without a password below the password, not account creation', () => {
+    expect(screen.getByText('Or without a password')).toBeOnTheScreen();
+    expect(swiftButton('Code by email')).toBeTruthy();
+    expect(swiftButton('Passkey')).toBeTruthy();
+    expect(() => swiftButton('Create account')).toThrow();
   });
 });
 
 describe('sign-in screen: passkey', () => {
-  beforeEach(() => renderRouter(routes, { initialUrl: '/auth' }));
+  beforeEach(() => renderRouter(routes, { initialUrl: '/auth/sign-in' }));
 
   it('should sign in with a passkey, without an email, and open the map', async () => {
-    await pressSwift('Sign in with passkey');
+    await pressSwift('Passkey');
 
     expect(supabase.auth.passkey.verifyAuthentication).toHaveBeenCalled();
     expect(screen).toHavePathname('/');
@@ -225,10 +237,10 @@ describe('sign-in screen: passkey', () => {
   it('should say nothing when the sheet is cancelled', async () => {
     Passkey.get.mockRejectedValueOnce(sheetError('UserCancelled'));
 
-    await pressSwift('Sign in with passkey');
+    await pressSwift('Passkey');
 
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen).toHavePathname('/auth');
+    expect(screen).toHavePathname('/auth/sign-in');
   });
 
   it.each([
@@ -254,7 +266,7 @@ describe('sign-in screen: passkey', () => {
   ])('should explain %s', async (_, arrange, message) => {
     arrange();
 
-    await pressSwift('Sign in with passkey');
+    await pressSwift('Passkey');
 
     expect(screen.getByText(message)).toBeOnTheScreen();
   });
@@ -274,13 +286,19 @@ describe('account creation screen', () => {
     expect(field('New password').props).toMatchObject({
       textContentType: 'newPassword',
       autoComplete: 'new-password',
-      passwordRules: 'minlength: 8;',
+      passwordRules:
+        'minlength: 8; required: lower; required: upper; required: digit; required: [-!#$%&*+=?@^_];',
       secureTextEntry: true,
     });
+    expect(
+      screen.getByText(
+        'At least 8 characters, with upper- and lowercase letters, a digit and a symbol (such as ! ? # -).',
+      ),
+    ).toBeOnTheScreen();
   });
 
   it('should send the code and open the code screen, without setting the password yet', async () => {
-    await create(' anna@example.com', 'chosen-123');
+    await create(' anna@example.com', 'Chosen-123');
 
     expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'anna@example.com' }),
@@ -290,14 +308,35 @@ describe('account creation screen', () => {
     expect(screen.getByText('anna@example.com')).toBeOnTheScreen();
   });
 
+  const characters = 'Use upper- and lowercase letters, a digit and a symbol (such as ! ? # -).';
+
+  // A password refused only after the code would leave the account without it (the server's
+  // `lower_upper_letters_digits_symbols`): the screen holds it back first.
   it.each([
-    ['anna@example', 'chosen-123', 'Please enter a valid email address'],
-    ['anna@example.com', 'short12', 'Use at least 8 characters'],
+    ['anna@example', 'Chosen-123', 'Please enter a valid email address'],
+    ['anna@example.com', 'Short-1', 'Use at least 8 characters'],
+    ['anna@example.com', 'chosen-123', characters],
+    ['anna@example.com', 'CHOSEN-123', characters],
+    ['anna@example.com', 'Chosen-abc', characters],
+    ['anna@example.com', 'Chosen1234', characters],
+    // Characters the server doesn't count: a space or € as the symbol, Ä as the capital.
+    ['anna@example.com', 'Chosen 123', characters],
+    ['anna@example.com', 'Chosen€123', characters],
+    ['anna@example.com', 'Ächosen-123', characters],
   ])('should refuse %j with %j without calling the server', async (email, password, message) => {
     await create(email, password);
 
     expect(screen.getByText(message)).toBeOnTheScreen();
     expect(supabase.auth.signInWithOtp).not.toHaveBeenCalled();
+  });
+
+  it('should take the message away as soon as the password changes', async () => {
+    await create('anna@example.com', 'short');
+    expect(screen.getByText('Use at least 8 characters')).toBeOnTheScreen();
+
+    await type('New password', 'Chosen-123');
+
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it.each([
@@ -306,7 +345,7 @@ describe('account creation screen', () => {
   ])('should explain a code that cannot be sent (%s) and stay', async (_, error, message) => {
     supabase.auth.signInWithOtp.mockResolvedValueOnce({ data: {}, error });
 
-    await create('anna@example.com', 'chosen-123');
+    await create('anna@example.com', 'Chosen-123');
 
     expect(screen.getByText(message)).toBeOnTheScreen();
     expect(screen).toHavePathname('/auth/sign-up');
@@ -315,7 +354,7 @@ describe('account creation screen', () => {
   it('should send once when Create account is tapped twice in one frame', async () => {
     supabase.auth.signInWithOtp.mockReturnValueOnce(new Promise(() => {}));
     await type('Email address', 'anna@example.com');
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
 
     const button = swiftButton('Create account');
     await act(async () => {
@@ -333,7 +372,7 @@ describe('account creation screen', () => {
       error: new AuthApiError('boom', 500, 'unexpected_failure'),
     });
 
-    await create('anna@example.com', 'chosen-123');
+    await create('anna@example.com', 'Chosen-123');
     await type('Sign-in code', '123456');
 
     expect(screen).toHavePathname('/');
@@ -352,7 +391,7 @@ describe('account creation screen', () => {
       ]),
     });
 
-    await create('anna@example.com', 'chosen-123');
+    await create('anna@example.com', 'Chosen-123');
     await type('Sign-in code', '123456');
 
     expect(screen).toHavePathname('/');
@@ -489,13 +528,13 @@ describe('resending the code', () => {
   });
 
   it('should keep the password of an account creation through a resend', async () => {
-    await act(() => useAuthStore.getState().signUp('anna@example.com', 'chosen-123'));
+    await act(() => useAuthStore.getState().signUp('anna@example.com', 'Chosen-123'));
 
     await wait(RESEND_COOLDOWN_S);
     await pressSwift('Resend code');
     await type('Sign-in code', '123456');
 
-    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'chosen-123' });
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'Chosen-123' });
   });
 
   it('should submit a new code on its own even if it repeats a rejected one', async () => {

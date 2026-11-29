@@ -59,25 +59,42 @@ describe('password sheet, just signed in', () => {
     });
     expect(field('New password').props).toMatchObject({
       textContentType: 'newPassword',
-      passwordRules: 'minlength: 8;',
+      passwordRules:
+        'minlength: 8; required: lower; required: upper; required: digit; required: [-!#$%&*+=?@^_];',
       secureTextEntry: true,
     });
   });
 
   it('should set the password and close', async () => {
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await pressSwift('Save password');
 
-    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'chosen-123' });
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'Chosen-123' });
     expect(screen).toHavePathname('/profile');
   });
 
-  it('should refuse a short password without calling the server', async () => {
-    await type('New password', 'short12');
+  it('should take the message away as soon as the password changes', async () => {
+    await type('New password', 'Short-1');
+    await pressSwift('Save password');
+    expect(screen.getByText('Use at least 8 characters')).toBeOnTheScreen();
+
+    await type('New password', 'Chosen-123');
+
+    expect(screen.queryByText('Use at least 8 characters')).toBeNull();
+  });
+
+  // The rules sign-up holds a password to: one refused there is refused here, before any code.
+  it.each([
+    ['Short-1', 'Use at least 8 characters'],
+    ['chosen-123', 'Use upper- and lowercase letters, a digit and a symbol (such as ! ? # -).'],
+    ['Chosen1234', 'Use upper- and lowercase letters, a digit and a symbol (such as ! ? # -).'],
+  ])('should refuse %j without calling the server', async (password, message) => {
+    await type('New password', password);
     await pressSwift('Save password');
 
-    expect(screen.getByText('Use at least 8 characters')).toBeOnTheScreen();
+    expect(screen.getByText(message)).toBeOnTheScreen();
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(supabase.auth.signInWithOtp).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -97,7 +114,7 @@ describe('password sheet, just signed in', () => {
       new AuthWeakPasswordError('Password should contain at least one character of each: …', 422, [
         'characters',
       ]),
-      'Mix upper- and lowercase letters, digits and symbols.',
+      'Use upper- and lowercase letters, a digit and a symbol (such as ! ? # -).',
     ],
     [
       'known from a leak',
@@ -118,11 +135,11 @@ describe('password sheet, just signed in', () => {
   ])('should explain a password that is %s and stay open with it', async (_, error, message) => {
     supabase.auth.updateUser.mockResolvedValueOnce({ data: {}, error });
 
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await pressSwift('Save password');
 
     expect(screen.getByText(message)).toBeOnTheScreen();
-    expect(field('New password')).toHaveDisplayValue('chosen-123');
+    expect(field('New password')).toHaveDisplayValue('Chosen-123');
     expect(screen).toHavePathname('/password');
   });
 
@@ -131,7 +148,7 @@ describe('password sheet, just signed in', () => {
       data: {},
       error: new AuthApiError('reauth', 400, 'reauthentication_needed'),
     });
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await pressSwift('Save password');
 
     expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith({
@@ -149,7 +166,7 @@ describe('password sheet, just signed in', () => {
       token: '123456',
       type: 'email',
     });
-    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({ password: 'chosen-123' });
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({ password: 'Chosen-123' });
     expect(screen).toHavePathname('/profile');
   });
 });
@@ -161,7 +178,7 @@ describe('password sheet, the app relaunched since the sign-in', () => {
   beforeEach(() => pressSwift('Password'));
 
   it('should confirm with an emailed code before it changes anything (an unlocked phone is not enough)', async () => {
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await pressSwift('Continue');
 
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
@@ -179,7 +196,7 @@ describe('password sheet, the app relaunched since the sign-in', () => {
     useAuthStore.setState((s) => ({
       user: s.user && { ...s.user, last_sign_in_at: new Date().toISOString() },
     }));
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await pressSwift('Continue');
 
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
@@ -188,7 +205,7 @@ describe('password sheet, the app relaunched since the sign-in', () => {
 
   it('should explain a wrong code, in sight, and keep the sheet open to try again', async () => {
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
-    await type('New password', 'chosen-123');
+    await type('New password', 'Chosen-123');
     await pressSwift('Continue');
     supabase.auth.verifyOtp.mockResolvedValueOnce({
       data: { session: null },

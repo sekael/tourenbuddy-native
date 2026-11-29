@@ -25,8 +25,8 @@ it('should lead the passkeys address back to the Profile tab', async () => {
 
 it('should offer no passkey sign-in', async () => {
   resetAuth();
-  await renderRouter(routes, { initialUrl: '/auth' });
+  await renderRouter(routes, { initialUrl: '/auth/sign-in' });
 
-  expect(screen.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Sign in with passkey' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Code by email' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Passkey' })).toBeNull();
 });

@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react';
-import {
-  ImageBackground,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { ImageBackground, StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FormScrollView } from '@/core/adaptive/form-scroll';
 import { Text } from '@/core/adaptive/text';
 import { color, radius, shadow, size, space, textShadow } from '@/core/theme/tokens';
 
@@ -20,16 +14,16 @@ const PORTRAIT_MAX_WIDTH = 768;
 /** The product name is a logo more than text: it grows with Dynamic Type only so far. */
 const BRAND_SCALE = 1.3;
 
-type AuthHeroProps = { title: string; subtitle: ReactNode; children: ReactNode };
+type AuthHeroProps = { title: string; subtitle?: ReactNode; children: ReactNode };
 
 /**
  * A sign-in screen: the PWA's photo behind a darkening gradient, the product name, and the form on
  * an opaque card. The scroll view is as tall as its content, in the middle of the safe area: content
  * that fits never scrolls or bounces; taller content (a small phone, large text) scrolls within
- * the safe area. The keyboard insets the scroll view natively, in the
- * keyboard's own animation, and brings a hidden focused field into view: the form never lays out
- * again, so moving between the fields (a secure one swaps the keyboard) never makes it jump or cuts
- * the card off. Dragging it dismisses the keyboard. The status bar turns light over the photo while
+ * the safe area. The keyboard insets the scroll view, in the keyboard's own animation, and the
+ * focused field scrolls into view above it (`FormScrollView`): the form never lays out again, so
+ * moving between the fields (a secure one swaps the keyboard) never makes it jump or cuts the card
+ * off. Dragging it dismisses the keyboard. The status bar turns light over the photo while
  * the screen is shown.
  */
 export function AuthHero({ title, subtitle, children }: AuthHeroProps) {
@@ -42,16 +36,12 @@ export function AuthHero({ title, subtitle, children }: AuthHeroProps) {
       <View style={styles.scrim} />
       {/* Within the safe area: scrolled, the card never passes under the clock over the photo. */}
       <View style={[styles.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <ScrollView
+        <FormScrollView
           style={styles.scroll}
           // iOS keeps content that reaches the navigation bar (Create account, the code) clear of
           // it itself.
           contentInsetAdjustmentBehavior="automatic"
-          automaticallyAdjustKeyboardInsets
-          alwaysBounceVertical={false}
           contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
         >
           {/* The product name, whole on one line: at the largest text sizes it shrinks rather
               than break inside the word. */}
@@ -69,10 +59,10 @@ export function AuthHero({ title, subtitle, children }: AuthHeroProps) {
             <Text variant="title" role="heading" level={2}>
               {title}
             </Text>
-            <Text style={styles.subtitle}>{subtitle}</Text>
+            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
             {children}
           </View>
-        </ScrollView>
+        </FormScrollView>
       </View>
     </ImageBackground>
   );

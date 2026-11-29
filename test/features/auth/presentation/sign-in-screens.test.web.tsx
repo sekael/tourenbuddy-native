@@ -57,13 +57,13 @@ describe('sign-in screens (web)', () => {
       target: { value: 'anna@example.com' },
     });
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Email me a code' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Code by email' })));
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/auth/verify-otp',
       params: { email: 'anna@example.com' },
     });
-    expect(screen.queryByRole('button', { name: 'Sign in with passkey' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Passkey' })).toBeNull();
   });
 
   it('should mark the new password for password managers', () => {
