@@ -5,51 +5,6 @@ TBD - created by archiving change port-pwa-web. Update Purpose after archive.
 
 ## Requirements
 
-### Requirement: The web app is the PWA
-
-On the web the app SHALL look and behave as the TourenBuddy PWA release 0.54.0: the same pages and
-overlays, the same layout at every window width, the same colors, type, icons, copy in English and
-Swiss German, motion, and the same flows with the same steps. Features of the iOS and Android apps
-that the PWA lacks SHALL NOT appear on the web. iOS and Android SHALL be unaffected.
-
-#### Scenario: Side by side on a phone
-
-- **WHEN** a long-time user opens the PWA and the web app at 390 px, signed in as the same user
-- **THEN** every page and overlay they open looks the same and offers the same actions in the same
-  places
-
-#### Scenario: Side by side on a desktop
-
-- **WHEN** both run in a 1280 px window
-- **THEN** the web app shows the PWA's desktop layout (side drawer, dialogs), not a stretched phone
-
-#### Scenario: Copy unchanged
-
-- **WHEN** the language is Swiss German
-- **THEN** every label, message and empty state reads exactly as in the PWA
-
-#### Scenario: Native additions stay native
-
-- **WHEN** a user signs in on the web
-- **THEN** sign-in is by email code only, as in the PWA, without passwords or passkeys
-
-### Requirement: The PWA's addresses
-
-The web app SHALL answer the PWA's addresses: `/` (sign-in), `/auth/verify-otp`, `/onboarding`,
-`/map`, `/calendar` and `/friends/<friendship id>/backfill-collisions`, and `/?notification=<id>`
-SHALL open the inbox entry's target and mark it read. The terms gate SHALL be at `/accept-terms`.
-Any other address SHALL lead to `/map` when signed in and `/` otherwise.
-
-#### Scenario: Bookmark of the calendar
-
-- **WHEN** a signed-in user opens `/calendar`
-- **THEN** the calendar page shows
-
-#### Scenario: Notification link
-
-- **WHEN** a signed-in user opens `/?notification=<id>` from a push or an email
-- **THEN** the entry's target opens and the entry is marked read
-
 ### Requirement: The PWA's gates
 
 A signed-out user SHALL be sent to `/`; a signed-in user whose accepted terms are not in force to
@@ -145,3 +100,60 @@ offline regions.
 - **WHEN** a user who used the installed PWA opens the app after the web app replaced it on the
   same origin and accepts the update prompt
 - **THEN** they are still signed in, in their language, with their offline regions and push working
+
+### Requirement: The web app is TourenBuddy on the web
+
+On the web the app SHALL offer the features of the iOS app, keep the PWA's flows, addresses, copy
+and platform features (offline data, service worker, update prompt, Web Push), and SHALL look like a
+modern web app that a long-time user recognises at once: the brand blue, the Swisstopo map, the
+icons and the wording stay; floating controls and bars are translucent frosted glass over the map;
+surfaces are calm, corners round, shadows soft; lists are grouped; hover and keyboard focus are
+visible on a desktop; motion is smooth and travels not at all under Reduce Motion. Passkeys SHALL
+stay on iOS. iOS and Android SHALL be unaffected.
+
+#### Scenario: A long-time user opens the new web app
+
+- **WHEN** a user who knows the PWA signs in on a phone
+- **THEN** they find their tours on the map, the capsule "Meine Touren | Tour hinzufügen" where it
+  was, and the four places in a bar at the bottom, in the colours and words they know
+
+#### Scenario: Same features as on the iPhone
+
+- **WHEN** a user who also has the iOS app looks for a place search, the map sheet with previews,
+  password sign-in or undo in the route step on the web
+- **THEN** each is there and works as in the app
+
+#### Scenario: Desktop window
+
+- **WHEN** the web app runs in a 1280 px window
+- **THEN** it shows a navigation rail at the left, the map filling the rest, and Contacts and
+  Profile in a panel beside the map, not a stretched phone
+
+#### Scenario: Native unchanged
+
+- **WHEN** the iOS app is built from the same commit
+- **THEN** it looks and behaves as before
+
+### Requirement: The web's addresses
+
+The web app SHALL answer `/` (start page), `/auth/sign-in`, `/auth/sign-up`, `/auth/verify-otp`,
+`/onboarding`, `/map`, `/calendar`, `/contacts`, `/profile` and
+`/friends/<friendship id>/backfill-collisions`; `/?notification=<id>` SHALL open the inbox entry's
+target and mark it read. The terms gate SHALL be at `/accept-terms`. Any other address SHALL lead
+to `/map` when signed in and `/` otherwise. Signed in, the start and sign-in addresses SHALL lead to
+`/map`.
+
+#### Scenario: Bookmark of Profile
+
+- **WHEN** a signed-in user opens `/profile`
+- **THEN** Profile shows, marked in the navigation, with the map beneath it
+
+#### Scenario: Notification link
+
+- **WHEN** a signed-in user opens `/?notification=<id>` from a push or an email
+- **THEN** the entry's target opens and the entry is marked read
+
+#### Scenario: Signed in at the start page
+
+- **WHEN** a signed-in user opens `/auth/sign-in`
+- **THEN** the map shows at `/map`

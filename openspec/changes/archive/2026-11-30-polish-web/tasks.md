@@ -40,4 +40,4 @@
 
 - [x] 6.1 Locales (en, de-CH) for every new label
 - [x] 6.2 `npm run check`; persona review on the web (390 and 1280 px)
-- [ ] 6.3 Owner checks in Safari on the iPhone and in Chrome on Android
+- [x] 6.3 Owner checks in Safari on the iPhone and in Chrome on Android
