@@ -39,10 +39,25 @@
 4. **Icon `swap_vert`** (already in the registry): "the same line, the other way", distinct from
    "To start"'s `u_turn_left`.
 
+5. **Climb and descent swap exactly (spec "A descent drawn the wrong way").** swisstopo answers the
+   same heights either way round, but `trackMetrics`' 5 m hysteresis remembers where a swing
+   began, so a reversed line counted a few metres differently (363/337 → 340/365, review round 1).
+   It now counts each line from its lower end (a loop, both ends as high: both ways, halved), so
+   the same line reversed swaps its numbers exactly, in the panel, on the saved tour and on the
+   web. Flat recorder noise still counts 0 m from either end. Existing tours may move a metre or
+   two.
+6. **"Edit on map" opens a saved track as saved** (needed for the descent scenario on a saved tour;
+   a gap from before this change): the native form loads the saved GPX first (`savedLine()`, as the
+   web form does), and the drawing seeds from it through the shared GPX cache. Offline and never
+   cached, it starts from the route's stops, as the web. The drawing's "heights loading" hint now
+   waits for unknown heights, not for a climb of 0 m (a line only down showed it forever).
+
 ## Risks / Trade-offs
 
 - [A loaded track keeps at most 10 of its turning points as draggable points (`trackFromLine`)] →
   reversal keeps exactly those points and the whole line between them, so nothing is lost.
 - [A reversed drawing whose goal was its last point now begins at the goal] → `routeStops` already
   reads that as no separate start; Done sets the tour's start at the goal and its end at the former
-  start, which is what "the other way" means for a one-way line.
+  start, which is what "the other way" means for a one-way line. The same the other way round: a
+  drawing begun at the goal (a tour with only a goal) has no start; reversed, it has a start and
+  ends at the goal, the form's end "not set" (owner, 2026-11-30: as specified).

@@ -3,6 +3,8 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import type { DrawnTrack } from '@/features/map/domain/drawn-track';
+import { gpxCache } from '@/features/tours/data/services/gpx-cache';
+import { getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
 import type { LngLat } from '@/features/map/domain/entities/trail';
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
 import {
@@ -52,6 +54,12 @@ function row(title: string): Node | null {
   return node;
 }
 
+/** Every text the sheet shows, the SwiftUI rows' titles and subtitles too. */
+const texts = () =>
+  screen.container
+    .queryAll((n) => typeof (n.props as { text?: unknown }).text === 'string')
+    .map((n) => (n.props as { text: string }).text);
+
 /** The line's handles as the map shows them: where each point is and what it is. */
 const handles = () =>
   useMapStore.getState().editHandles?.points.map(({ at, kind }) => ({ at, kind }));
@@ -86,6 +94,20 @@ describe('draw sheet: reverse direction', () => {
     );
   });
 
+  it('should show it disabled before there is a leg to run the other way', async () => {
+    useTourDraftStore.setState({
+      draft: { ...emptyDraft(), tourTypes: ['hiking'] } as never,
+      goal: null,
+      track: null,
+    });
+    await renderRouter(routes, { initialUrl: '/draw' });
+
+    const reverse = row('Reverse direction')!;
+    const modifiers = (reverse.props as { modifiers: { $type: string; disabled?: boolean }[] })
+      .modifiers;
+    expect(modifiers.find((m) => m.$type === 'disabled')).toMatchObject({ disabled: true });
+  });
+
   it('should not offer it when the way down is flown: the line would take off at its landing', async () => {
     editing(['hiking', 'paragliding']);
     await renderRouter(routes, { initialUrl: '/draw' });
@@ -94,5 +116,78 @@ describe('draw sheet: reverse direction', () => {
     expect(row('Reverse direction')).toBeNull();
     // The way there can still be shaped: the sheet is open, its other rows show.
     expect(row('Clear the drawing')).not.toBeNull();
+  });
+});
+
+describe('draw sheet: a saved track', () => {
+  const PATH = 'user/tour.gpx';
+  const line = (points: LngLat[]): GeoJSON.FeatureCollection => ({
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: points.map(([lng, lat]) => [lng, lat, 1500]) },
+      },
+    ],
+  });
+
+  it('should open with the saved line, not a straight line between the stops', async () => {
+    // The form loaded it before it opened the map; no track waits in the form.
+    gpxCache.set(PATH, line([A, B, C]));
+    useTourDraftStore.setState({
+      tourId: 'tour-1',
+      draft: { ...emptyDraft(), tourTypes: ['hiking'], gpxFilepath: PATH } as never,
+      goal: { lng: B[0], lat: B[1] },
+      track: null,
+      gpxRemoved: false,
+    });
+    await renderRouter(routes, { initialUrl: '/draw' });
+
+    await waitFor(() =>
+      expect(handles()).toEqual([
+        { at: A, kind: 'start' },
+        { at: B, kind: 'goal' },
+        { at: C, kind: 'end' },
+      ]),
+    );
+  });
+
+  it('should start from the stops once the saved track was removed in the form', async () => {
+    gpxCache.set(PATH, line([A, B, C]));
+    useTourDraftStore.setState({
+      tourId: 'tour-1',
+      draft: { ...emptyDraft(), tourTypes: ['hiking'], gpxFilepath: PATH } as never,
+      goal: { lng: B[0], lat: B[1] },
+      track: null,
+      gpxRemoved: true,
+    });
+    await renderRouter(routes, { initialUrl: '/draw' });
+
+    await waitFor(() => expect(handles()).toEqual([{ at: B, kind: 'goal' }]));
+  });
+});
+
+describe('draw sheet: the numbers', () => {
+  it('should show a line that only goes down as known, not as heights still loading', async () => {
+    jest.mocked(getTrackProfile).mockResolvedValue({ line: [B, C], heights: [2000, 1500] });
+    useTourDraftStore.setState({
+      draft: { ...emptyDraft(), tourTypes: ['hiking'] } as never,
+      goal: { lng: B[0], lat: B[1] },
+      track: {
+        text: '',
+        label: '',
+        line: [B, C],
+        drawing: { points: [B, C], legs: [[B, C]], goal: 0 },
+      },
+    });
+    await renderRouter(routes, { initialUrl: '/draw' });
+
+    // The profile is asked for 300 ms after the line last changed.
+    await act(() => jest.advanceTimersByTimeAsync(400));
+
+    await waitFor(() => expect(texts().some((t) => /↓\s500\sm/.test(t))).toBe(true));
+    expect(texts()).not.toContain('Loading the elevation profile…');
+    jest.mocked(getTrackProfile).mockResolvedValue(null);
   });
 });

@@ -96,6 +96,47 @@
   transform: scale(var(--press-scale));
 }
 
+/* My location: glass while off or away from the dot, the app's blue ring on white while the map
+   is on it (the next press hides it). */
+.locate-fab {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--motion-duration-short) var(--motion-ease-spring);
+}
+
+.locate-fab--on {
+  background-color: var(--color-on-primary);
+  border: 1px solid var(--color-fab-border);
+  box-shadow: var(--shadow-md);
+  color: var(--color-primary);
+}
+
+.locate-fab:active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+/* Finding the position: the crosshair breathes until the first fix (still under reduced motion). */
+.locate-fab--locating :global(svg) {
+  animation: locate-breathe 1.2s var(--motion-ease-standard) infinite alternate;
+}
+
+@keyframes locate-breathe {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locate-fab--locating :global(svg) {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
 .compass-icon {
   transition: transform var(--motion-duration-short) var(--motion-ease-standard);
 }

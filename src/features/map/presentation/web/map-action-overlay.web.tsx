@@ -15,6 +15,7 @@ import { MapLayersPanel } from './map-layers-panel.web';
 import { MapLegend } from './map-legend.web';
 import { MapSpeedDialMenu, type SpeedDialMenuItem } from './map-speed-dial-menu.web';
 import { useMapStore } from './map-store.web';
+import type { MyLocationState } from './use-my-location.web';
 import { SpeedDialTrigger } from './speed-dial-trigger.web';
 
 const c = classes(styles);
@@ -43,6 +44,7 @@ export function MapActionOverlay({
   onResetBearing,
   onDismissOverlay,
   onOpenChange,
+  locate,
   ref,
 }: {
   bearing?: number;
@@ -56,6 +58,8 @@ export function MapActionOverlay({
   onDismissOverlay: () => void;
   /** The speed dial opened or closed: the page's bar state reads it (Vue read the exposed ref). */
   onOpenChange?: (open: boolean) => void;
+  /** My location (user-location): its state, whether the map is on the dot, and the press. */
+  locate?: { state: MyLocationState; centred: boolean; onPress: () => void };
   ref?: React.Ref<MapActionOverlayHandle>;
 }) {
   'use no memo';
@@ -173,6 +177,25 @@ export function MapActionOverlay({
               className={c('compass-icon')}
               style={{ transform: `rotate(${-bearing}deg)` }}
             />
+          </button>
+        </BaseTooltip>
+      )}
+
+      {/* My location right above the menu, as the apps keep it above the map button. */}
+      {locate && !isOpen && (
+        <BaseTooltip text={t('map.location.label')}>
+          <button
+            type="button"
+            className={c('locate-fab', locate.centred ? 'locate-fab--on' : 'fab-glass', {
+              'locate-fab--locating': locate.state === 'locating',
+            })}
+            aria-label={t('map.location.label')}
+            aria-pressed={locate.state !== 'off'}
+            aria-busy={locate.state === 'locating'}
+            data-testid="locate-fab"
+            onClick={locate.onPress}
+          >
+            <BaseIcon name={locate.state === 'on' ? 'my_location' : 'location_searching'} />
           </button>
         </BaseTooltip>
       )}

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { color, motion, radius, shadow, size, space, strong } from '@/core/theme/tokens';
 import { useReducedMotion } from '@/core/theme/use-reduced-motion';
@@ -83,6 +83,52 @@ export function GlassCircleButton({
       style={({ pressed }) => [styles.circle, pressed && !reducedMotion && styles.scaled]}
     >
       <Icon name={icon} color={color.onSecondaryContainer} />
+    </Pressable>
+  );
+}
+
+/**
+ * A round switch over the map (my location): the surface with a blue glyph while off, the app's
+ * blue with a white glyph while on. Its state is the accessible value, what a press does its hint.
+ */
+export function GlassRoundToggle({
+  label,
+  value,
+  hint,
+  icon,
+  on,
+  busy = false,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  icon: IconName;
+  on: boolean;
+  /** Waiting for an answer (the position being found): a spinner in the glyph's place. */
+  busy?: boolean;
+  onPress: () => void;
+}) {
+  const reducedMotion = useReducedMotion();
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      accessibilityValue={{ text: value }}
+      accessibilityHint={hint}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.circle,
+        styles.round,
+        on && styles.chipOn,
+        pressed && !reducedMotion && styles.scaled,
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={color.primary} />
+      ) : (
+        <Icon name={icon} color={on ? color.onFab : color.primary} />
+      )}
     </Pressable>
   );
 }
@@ -190,6 +236,8 @@ const styles = StyleSheet.create({
     boxShadow: shadow.md,
   },
   statusPressed: { backgroundColor: color.surfaceVariant },
+  // A smaller round control, off the controls row (my location).
+  round: { width: size.touch, height: size.touch, backgroundColor: color.background },
   circle: {
     width: size.fab,
     height: size.fab,

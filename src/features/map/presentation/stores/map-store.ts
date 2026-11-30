@@ -103,6 +103,15 @@ export type MapState = {
   /** While a step runs (route, pick, draw, region), map taps go to it instead of the tours. */
   tapHandler: ((lngLat: LngLat) => void) | null;
   /** A step's own lines and points (legs, a drawn track, its stops); null = the open tour's. */
+  /**
+   * The user's own position on the map (user-location): off, being found, or shown. Session only,
+   * never stored: the app starts without it.
+   */
+  myLocation: 'off' | 'locating' | 'on';
+  /** Its latest fix while shown, to fly back to; never stored or sent. */
+  myPosition: LngLat | null;
+  /** How far off that fix may be, in metres (0: unknown). */
+  myAccuracy: number;
   previewLines: GeoJSON.FeatureCollection<
     GeoJSON.LineString,
     { color: string; width?: number; dashed?: boolean; casing?: boolean }
@@ -184,6 +193,9 @@ export const useMapStore = create<MapState>()((set, get) => ({
   tapHandler: null,
   previewLines: null,
   previewPoints: null,
+  myLocation: 'off',
+  myPosition: null,
+  myAccuracy: 0,
 
   setMode: (mode) => set({ mode }),
   setStyleIndex: (styleIndex) => set({ styleIndex }),

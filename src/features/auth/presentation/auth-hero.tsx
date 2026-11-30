@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { ImageBackground, StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -51,12 +51,16 @@ export function AuthBackdrop({
  */
 export function AuthHero({ title, subtitle, children }: AuthHeroProps) {
   const insets = useSafeAreaInsets();
+  const form = useRef<ComponentRef<typeof View>>(null);
 
   return (
     <AuthBackdrop scrim={color.scrimForm}>
       {/* Within the safe area: scrolled, the form never passes under the clock. */}
       <View style={[styles.fill, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
         <FormScrollView
+          // The buttons show above the keyboard with the field: the code's number pad has no
+          // return key, so its button is the way on.
+          endRef={form}
           style={styles.fill}
           contentInsetAdjustmentBehavior="never"
           contentContainerStyle={styles.content}
@@ -78,7 +82,9 @@ export function AuthHero({ title, subtitle, children }: AuthHeroProps) {
               {title}
             </Text>
             {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-            <View style={styles.form}>{children}</View>
+            <View ref={form} style={styles.form}>
+              {children}
+            </View>
           </View>
         </FormScrollView>
       </View>

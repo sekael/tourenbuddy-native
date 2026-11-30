@@ -968,6 +968,17 @@
       "back": "Zurück zu den Details, ohne diese Änderungen",
       "fold": "Routenpunkte einklappen",
       "unfold": "Routenpunkte zeigen"
+    },
+    "location": {
+      "label": "Mein Standort",
+      "state": {
+        "off": "Aus",
+        "locating": "Standort wird gesucht",
+        "on": "Angezeigt"
+      },
+      "noAccess": "Der Standort ist für diese Seite gesperrt. Erlaube ihn in den Website-Einstellungen des Browsers, um zu sehen, wo du bist.",
+      "notFound": "Dein Standort wurde nicht gefunden. Prüfe, ob die Ortung auf diesem Gerät eingeschaltet ist, und versuche es erneut.",
+      "unsupported": "Dieser Browser kann deinen Standort nicht bestimmen."
     }
   },
   "i18n": {

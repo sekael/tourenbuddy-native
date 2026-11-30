@@ -11,11 +11,12 @@ PWA as the main way to use TourenBuddy, and this is the most visible gap left.
 
 - A "My location" button on the map (iOS, Android, web and desktop). The first press asks for the
   location permission if it was never asked, then shows the user's position as a dot (with its
-  accuracy) and flies the map there. Pressing it again, while the position shows, clears the dot
-  from the map and stops following the device's position.
-- The permission is asked only on that first press, never at launch or sign-in. A refusal, location
-  services turned off, or no fix within a short wait each get a plain message (with the way to the
-  system settings where the platform has one); the map stays as it was.
+  accuracy) and flies the map there. Pressing it again flies back to the dot when the map was moved
+  away from it (owner, 2026-11-30), or clears the dot and stops listening when the map is on it:
+  two presses at most clear it.
+- The permission is asked only on that first press, never at launch or sign-in. A refusal or no fix
+  within 15 seconds (location services off, among others) each get a plain message (with the way
+  to the system settings where the platform has one); the map stays as it was.
 - The position stays on the device: it is not stored, synced or sent to the backend, and it is off
   again after the app restarts.
 - iOS gains a location usage string in English and German. Android now declares the coarse and fine
@@ -35,9 +36,9 @@ PWA as the main way to use TourenBuddy, and this is the most visible gap left.
 
 ## Impact
 
-- Native map screen (`features/map/presentation/map-screen.tsx`, `tour-map.tsx`): a glass round
-  control above the controls row's right end, and the position layer. MapLibre's own location
-  module and puck do the work: no new dependency.
+- Native map screen (`features/map/presentation/map-screen.tsx`): a round glass control above the
+  controls row's right end (a new `GlassRoundToggle` in `core/adaptive/map-controls*`), and the
+  dot drawn as map layers. MapLibre's own location module finds the position: no new dependency.
 - Web map (`features/map/presentation/web/`): a control in the map's control stack, the browser's
   Geolocation API and a position layer.
 - Map store: whether the position shows (session only).
@@ -46,4 +47,7 @@ PWA as the main way to use TourenBuddy, and this is the most visible gap left.
   the owner rebuilds (`review-up.sh --build`, a new TestFlight build).
 - i18n: button labels, VoiceOver hints and the three messages in `en.json` and `de-CH.json` (and
   the web namespace).
+- Privacy policy (`public/privacy`, `public/de/privacy` and the in-app copy in `en.json` /
+  `de-CH.json`): "the app does not use your location" becomes how it uses it, on the device only;
+  the owner's legal review before release.
 - No backend, migration or Worker change.

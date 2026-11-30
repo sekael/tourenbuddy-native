@@ -1148,6 +1148,29 @@
     "credit": {
       "title": "Kartendaten",
       "body": "Karten und Wanderwege: © swisstopo, Bundesamt für Landestopografie. Skitouren: © swisstopo, mit dem SAC."
+    },
+    "location": {
+      "label": "Mein Standort",
+      "state": {
+        "off": "Aus",
+        "locating": "Standort wird gesucht",
+        "on": "Angezeigt, ausserhalb der Kartenmitte",
+        "centred": "Angezeigt in der Kartenmitte"
+      },
+      "hint": {
+        "show": "Zeigt, wo du auf der Karte bist",
+        "cancel": "Bricht die Suche nach deinem Standort ab",
+        "centre": "Zentriert die Karte auf deinen Standort",
+        "hide": "Blendet deinen Standort aus"
+      },
+      "noAccess": {
+        "title": "Kein Zugriff auf deinen Standort",
+        "body": "TourenBuddy darf deinen Standort nicht verwenden. Erlaube es in den Einstellungen, um zu sehen, wo du auf der Karte bist."
+      },
+      "notFound": {
+        "title": "Standort nicht gefunden",
+        "body": "Dein Standort wurde nicht gefunden. Prüfe, ob die Ortungsdienste eingeschaltet sind, und versuche es erneut."
+      }
     }
   },
   "i18n": {
@@ -1715,7 +1738,7 @@
               "text": "Im Local Storage deines Browsers gespeichert, damit du angemeldet bleibst und die App in deiner Sprache zeigt. Das ist für den Dienst unbedingt nötig, deshalb fragen wir nicht um Einwilligung. Wir setzen keine Tracking-Cookies."
             },
             {
-              "text": "Die Karte kommt direkt von swisstopo: Dein Gerät lädt Kartenkacheln und Ortsnamen bei swisstopo, das dabei deine IP-Adresse und den angezeigten Ausschnitt sieht. Das ist nicht mit deinem Konto verknüpft. Die App verwendet deinen Standort nicht."
+              "text": "Die Karte kommt direkt von swisstopo: Dein Gerät lädt Kartenkacheln und Ortsnamen bei swisstopo, das dabei deine IP-Adresse und den angezeigten Ausschnitt sieht. Das ist nicht mit deinem Konto verknüpft. Deinen Standort zeigt die App nur, wenn du auf «Mein Standort» tippst: Dein Gerät bestimmt ihn, und die App verwendet ihn nur dort, um ihn auf der Karte zu zeigen und die Karte hinzubewegen. Er wird weder an uns gesendet noch gespeichert."
             },
             {
               "text": "Wir verwenden keine Werbung, keine Analyse und kein Tracking, und wir verkaufen keine Daten."
@@ -1788,7 +1811,7 @@
         }
       ],
       "title": "Datenschutzerklärung",
-      "updated": "Stand: 22. November 2026"
+      "updated": "Stand: 30. November 2026"
     },
     "terms": {
       "sections": [

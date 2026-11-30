@@ -968,6 +968,17 @@
       "back": "Back to the details, without these changes",
       "fold": "Fold the route points away",
       "unfold": "Show the route points"
+    },
+    "location": {
+      "label": "My location",
+      "state": {
+        "off": "Off",
+        "locating": "Finding your position",
+        "on": "Shown"
+      },
+      "noAccess": "Location is blocked for this site. Allow it in the browser's site settings to see where you are.",
+      "notFound": "Your position couldn't be found. Check that location is on for this device, then try again.",
+      "unsupported": "This browser can't tell where you are."
     }
   },
   "i18n": {

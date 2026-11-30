@@ -42,8 +42,9 @@ Decided or default in #346. Versions come from `npx expo install`; `package-lock
   floating map controls (D6). iOS 26 minimum, so no non-glass fallback. Navigation: Map · Calendar ·
   Contacts · Profile in the system tab bar (`NativeTabs` on iOS and Android); on the Map tab only,
   one row of map controls in the thumb zone right above it (search, the "My Tours | Add tour"
-  capsule, the map button opening map layers with previews, the legend and offline maps); other
-  destinations as sheet routes. Icons are the PWA's Material Symbols on every platform (SF Symbols
+  capsule, the map button opening map layers with previews, the legend and offline maps), with
+  "My location" at the right edge right above the map button (the web map: above its menu
+  trigger); other destinations as sheet routes. Icons are the PWA's Material Symbols on every platform (SF Symbols
   only where the system draws: menus, the tab bar, swipe actions)
 - **Web app:** the PWA's components in React DOM (`features/<f>/presentation/web/`, `core/web/`,
   routes `src/routes/**/*.web.tsx`), CSS Modules extracted from the Vue styles, the PWA's `web`

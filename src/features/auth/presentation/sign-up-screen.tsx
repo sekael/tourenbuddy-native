@@ -76,6 +76,8 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
   return (
     <AuthHero title={t('auth.signUp.title')} subtitle={t('auth.signUp.subtitle')}>
       <TextField
+        // The system keyboard in its dark look, as the screen over the photo.
+        keyboardAppearance="dark"
         label={t('auth.emailEntry.emailLabel')}
         placeholder={t('auth.emailEntry.emailPlaceholder')}
         value={email}
@@ -90,6 +92,7 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         onSubmitEditing={() => passwordField.current?.focus()}
       />
       <TextField
+        keyboardAppearance="dark"
         ref={passwordField}
         label={t('auth.password.newLabel')}
         value={password}

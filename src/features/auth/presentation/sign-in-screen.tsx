@@ -111,6 +111,8 @@ export function SignInScreen() {
   return (
     <AuthHero title={t('auth.signIn.title')}>
       <TextField
+        // The system keyboard in its dark look, as the screen over the photo.
+        keyboardAppearance="dark"
         label={t('auth.emailEntry.emailLabel')}
         placeholder={t('auth.emailEntry.emailPlaceholder')}
         value={email}
@@ -126,6 +128,7 @@ export function SignInScreen() {
         onSubmitEditing={() => passwordField.current?.focus()}
       />
       <TextField
+        keyboardAppearance="dark"
         ref={passwordField}
         label={t('auth.signIn.passwordLabel')}
         value={password}

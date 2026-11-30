@@ -1,5 +1,6 @@
 {
   "NSPhotoLibraryUsageDescription": "TourenBuddy fügt die gewählten Fotos als Anhänge zu einer Tour hinzu.",
   "NSCameraUsageDescription": "TourenBuddy nimmt ein Foto auf, um es an eine Tour anzuhängen.",
-  "NSContactsUsageDescription": "TourenBuddy übernimmt die gewählten Kontakte in deine Kontakte in TourenBuddy."
+  "NSContactsUsageDescription": "TourenBuddy übernimmt die gewählten Kontakte in deine Kontakte in TourenBuddy.",
+  "NSLocationWhenInUseUsageDescription": "TourenBuddy zeigt, wo du auf der Karte bist, wenn du auf «Mein Standort» tippst. Dein Standort bleibt auf deinem Gerät."
 }

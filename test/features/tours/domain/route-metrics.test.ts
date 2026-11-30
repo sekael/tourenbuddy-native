@@ -115,6 +115,39 @@ describe('trackMetrics', () => {
     expect(trackMetrics(track(noisy))).toMatchObject({ ascent: 0, descent: 0 });
   });
 
+  it('should not count the noise either when the flat stretch is walked the other way', () => {
+    // Counted from its first point, this way round would catch a 5 m swing at once.
+    const noisy = [2, -3, 1, 4, -2, 3, 0].map((d, i) => [9.8 + i * 0.001, 46.6, 1800 + d]);
+    expect(trackMetrics(track(noisy))).toMatchObject({ ascent: 0, descent: 0 });
+  });
+
+  it('should swap climb and descent exactly when the same line runs the other way', () => {
+    // A climb with noisy steps, whose filter would count a few metres differently from each end.
+    const heights = [1200, 1206, 1203, 1211, 1250, 1246, 1252, 1300, 1294, 1297, 1280, 1287, 1260];
+    const line = heights.map((h, i) => [7.9 + i * 0.001, 46.6, h]);
+    const there = trackMetrics(track(line));
+    const back = trackMetrics(track([...line].reverse()));
+
+    expect(back).toEqual({
+      ascent: there.descent,
+      descent: there.ascent,
+      distance: there.distance,
+    });
+  });
+
+  it('should swap the climb and descent of a loop run the other way round', () => {
+    // Both ends as high: the filter can't start from the lower one, so it counts both ways.
+    const heights = [1500, 1507, 1503, 1560, 1554, 1520, 1526, 1500];
+    const loop = heights.map((h, i) => [7.9 + i * 0.001, 46.6 + (i % 3) * 0.001, h]);
+    const there = trackMetrics(track(loop));
+
+    expect(trackMetrics(track([...loop].reverse()))).toEqual({
+      ascent: there.descent,
+      descent: there.ascent,
+      distance: there.distance,
+    });
+  });
+
   it('should count real swings past the threshold both ways, across track segments', () => {
     const up = [
       [9.8, 46.6, 1800],

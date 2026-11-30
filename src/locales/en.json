@@ -1148,6 +1148,29 @@
     "credit": {
       "title": "Map data",
       "body": "Maps and hiking trails: © swisstopo, Federal Office of Topography. Ski routes: © swisstopo, with the SAC."
+    },
+    "location": {
+      "label": "My location",
+      "state": {
+        "off": "Off",
+        "locating": "Finding your position",
+        "on": "Shown, away from the map's middle",
+        "centred": "Shown in the map's middle"
+      },
+      "hint": {
+        "show": "Shows where you are on the map",
+        "cancel": "Stops finding your position",
+        "centre": "Centres the map on your position",
+        "hide": "Hides your position"
+      },
+      "noAccess": {
+        "title": "No access to your location",
+        "body": "TourenBuddy may not use your location. Allow it in Settings to see where you are on the map."
+      },
+      "notFound": {
+        "title": "Position not found",
+        "body": "Your position couldn't be found. Check that Location Services are on, then try again."
+      }
     }
   },
   "i18n": {
@@ -1715,7 +1738,7 @@
               "text": "Kept in your browser’s local storage to keep you signed in and to show the app in your language. This is strictly necessary for the service, so we do not ask for consent. We set no tracking cookies."
             },
             {
-              "text": "The map comes straight from swisstopo: your device asks swisstopo for map tiles and place names, which shows swisstopo your IP address and the area you look at. This is not linked to your account. The app does not use your location."
+              "text": "The map comes straight from swisstopo: your device asks swisstopo for map tiles and place names, which shows swisstopo your IP address and the area you look at. This is not linked to your account. The app shows your position on the map only when you tap “My location”: your device works it out, and the app uses it there alone, to draw it and move the map. It is neither sent to us nor stored."
             },
             {
               "text": "We use no advertising, no analytics and no tracking, and we never sell data."
@@ -1788,7 +1811,7 @@
         }
       ],
       "title": "Privacy Policy",
-      "updated": "Last updated: 22 November 2026"
+      "updated": "Last updated: 30 November 2026"
     },
     "terms": {
       "sections": [

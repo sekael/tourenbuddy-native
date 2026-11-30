@@ -21,6 +21,13 @@ const project = ([lng, lat]: LngLat): LngLat => [
   (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2,
 ];
 
+/** Screen points between two places on a map at `zoom` (512-point tiles, as both map libraries). */
+export function pointsApart(a: LngLat, b: LngLat, zoom: number): number {
+  const [ax, ay] = project(a);
+  const [bx, by] = project(b);
+  return Math.hypot(ax - bx, ay - by) * TILE * 2 ** zoom;
+}
+
 /**
  * How the camera moves from one view to another on its own (map-integration "Calm camera
  * flights", the PWA's `moveCalmly`): a hop of up to a screen and two levels glides in `GLIDE_MS`;

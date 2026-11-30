@@ -42,17 +42,26 @@ shows; the camera SHALL NOT follow it. With reduced motion requested, the flight
 - **WHEN** the position shows and the user walks 100 m
 - **THEN** the dot moves with them and the map stays where it is
 
-### Requirement: Second press clears the position
+### Requirement: The next press flies back or clears the position
 
-Pressing the button while the position shows SHALL remove the dot from the map and stop listening to
-the device's position. The map SHALL stay where it is. A press while the first fix is still pending
-SHALL cancel it.
+While the position shows, a press SHALL fly the map back to the dot when it is away from the map's
+middle (the map was moved, or the user walked on), keeping the dot; and SHALL remove the dot and
+stop listening to the device's position when the map is already on it, the map staying where it is.
+So the dot can always be cleared, in two presses at most. The button's look SHALL say which the
+next press does (the app's blue while the map is on the dot), and its hint SHALL say it to screen
+reader users. A press while the first fix is still pending SHALL cancel it.
 
 #### Scenario: Clear
 
-- **GIVEN** the position shows
-- **WHEN** the user presses "My location" again
+- **GIVEN** the position shows in the middle of the map
+- **WHEN** the user presses "My location"
 - **THEN** the dot disappears, the map doesn't move, and the button turns "off"
+
+#### Scenario: Back to the dot
+
+- **GIVEN** the position shows and the user panned the map to another valley
+- **WHEN** the user presses "My location"
+- **THEN** the map flies back to the dot, the dot stays, and the button shows that the next press hides it
 
 #### Scenario: Cancel while locating
 
@@ -78,8 +87,9 @@ background.
 ### Requirement: No position, a plain message
 
 When the position cannot be had, the button SHALL stay "off", the map SHALL stay as it was, and a
-message SHALL say why in the user's language: no access (refused, or location services turned off,
-with a way to the system settings where the platform offers one), or no fix within 15 seconds.
+message SHALL say why in the user's language: no access (with a way to the system settings where
+the platform offers one), or no fix within 15 seconds (naming location services as the likely
+cause, since the platforms don't tell a switched-off service from a slow fix).
 
 #### Scenario: Access refused
 
@@ -90,7 +100,7 @@ with a way to the system settings where the platform offers one), or no fix with
 #### Scenario: No fix in a valley
 
 - **WHEN** the device finds no position within 15 seconds of the press
-- **THEN** a message says the position couldn't be found, and the button is "off" again
+- **THEN** a message says the position couldn't be found and to check that location services are on, and the button is "off" again
 
 ### Requirement: The position stays on the device
 

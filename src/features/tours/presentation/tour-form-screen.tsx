@@ -54,7 +54,7 @@ import { buildSuggestionItems } from '@/features/tours/domain/suggestion-diff';
 
 import { AttachmentsSection, usePickActions } from './attachments-section';
 import { useTourAttachmentsStore } from './stores/tour-attachments-store';
-import { makeRoundTrip, useReplannedTrack } from './replan-track';
+import { makeRoundTrip, savedLine, useReplannedTrack } from './replan-track';
 import { firstUnsavableDay, useTourDraftStore } from './stores/tour-draft-store';
 import { useTourSuggestionsStore } from './stores/tour-suggestions-store';
 import { useToursStore } from './stores/tours-store';
@@ -188,6 +188,15 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
     router.dismissAll();
     router.navigate('/');
     router.push({ pathname, params });
+  }
+
+  /**
+   * "Edit on map": a saved track opens with its turning points, so it is loaded first (at once
+   * when the map has shown it); without it the drawing would start from the route's stops.
+   */
+  async function drawOnMap() {
+    if (!track && hasTrack) await savedLine();
+    editOnMap('/draw');
   }
 
   /** Closes the form; `open` (a new tour), or the tour edited on the map, opens on the map. */
@@ -617,7 +626,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
             {
               label: hasTrack ? t('tours.form.gpxEditBtn') : t('tours.form.gpxDrawBtn'),
               icon: 'draw',
-              onPress: () => editOnMap('/draw'),
+              onPress: () => void drawOnMap(),
             },
             {
               label: hasTrack ? t('tours.form.gpxReplaceTooltip') : t('tours.form.gpxUploadBtn'),

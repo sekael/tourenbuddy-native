@@ -109,6 +109,7 @@ import { RoutePlanner } from './route-planner.web';
 import { TourActionBar } from './tour-action-bar.web';
 import { TourenbuddyMap } from './tourenbuddy-map.web';
 import { TrackDrawer } from './track-drawer.web';
+import { useMyLocation } from './use-my-location.web';
 import { TrailCard } from './trail-card.web';
 import { TRAIL_LOOKUP_MIN_ZOOM } from './trail-layers.web';
 import { useInboxNavigation } from './use-inbox-navigation.web';
@@ -1143,6 +1144,9 @@ export function MapPage() {
     notice.show(message);
   }
 
+  // My location (user-location): its messages at the map's bottom, as the other notices.
+  const myLocation = useMyLocation(s.map, (message) => showNotice(message, false));
+
   // --- Ski route lookup --------------------------------------------------------------------------
   const trailLookup = useTrailLookup({
     map: () => s.map,
@@ -1691,6 +1695,7 @@ export function MapPage() {
         onResetBearing={handleResetBearing}
         onDismissOverlay={closeOverlay}
         onOpenChange={(open) => (s.speedDialOpen = open)}
+        locate={{ ...myLocation, onPress: myLocation.press }}
       />
 
       <TourActionBar

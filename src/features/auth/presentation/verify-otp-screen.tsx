@@ -131,6 +131,8 @@ export function VerifyOtpScreen({ email }: { email: string }) {
       }
     >
       <TextField
+        // The system keyboard in its dark look, as the screen over the photo.
+        keyboardAppearance="dark"
         label={t('auth.verifyOtp.inputLabel')}
         placeholder={t('auth.verifyOtp.inputPlaceholder')}
         value={code}
