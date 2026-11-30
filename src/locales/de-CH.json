@@ -1119,8 +1119,7 @@
         "perWay": "Hinauf: {{up}} · Hinunter: {{down}}"
       },
       "back": "Zurück zu den Details, ohne diese Änderungen",
-      "fold": "Routenpunkte einklappen",
-      "unfold": "Routenpunkte zeigen",
+      "options": "Routenoptionen",
       "editTitle": "Route ändern",
       "overlays": {
         "label": "Auf der Karte zeigen"

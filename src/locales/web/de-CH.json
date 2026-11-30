@@ -971,8 +971,7 @@
         "finding": "Weg wird gesucht …"
       },
       "back": "Zurück zu den Details, ohne diese Änderungen",
-      "fold": "Routenpunkte einklappen",
-      "unfold": "Routenpunkte zeigen"
+      "options": "Routenoptionen"
     },
     "search": {
       "open": "Ort suchen",

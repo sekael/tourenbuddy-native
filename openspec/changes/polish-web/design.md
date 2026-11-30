@@ -164,6 +164,13 @@ Then, on his review of it:
   offline sync chip start past `--nav-inset-left`, not at the window's edge.
 - **On the phone, "Verfügbarkeit angeben" gets its own row below the day list**, apart from the
   list's card instead of floating over its last day.
+- **The route step leaves the map the screen on a phone** (about a third, from more than half).
+  Start, goal and end sit side by side on the app's segmented track, the next step's words below
+  with the one action the point at hand offers (skip, round trip or remove); the trail layers and
+  the follow switch fold behind an options button beside "Next day" and Continue, and show on a
+  desktop. Drawing follows the same frame: close, the title, undo and redo on top (the app's edit
+  actions); the layers behind the options button; "To start" beside Done. The sheet's grip and its
+  pull to fold go.
 - **My Tours loses its calendar button:** the bar and the rail reach the calendar. The guided
   tour's last step points at Calendar in the navigation instead.
 - **The map group stays put** when Contacts or Profile opens: it is centred on the map beside the

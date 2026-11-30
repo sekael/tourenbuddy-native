@@ -250,7 +250,7 @@ export function MapPage() {
     plannerPoints: null as RoutePoints | null,
     plannerLine: null as LngLat[] | null,
     followWays: true,
-    plannerCompact: false,
+    plannerCompact: true,
     drawingLive: null as DrawnTrack | null,
     /** The route step left for a ski route's card, to come back to when the card closes. */
     pausedPlanner: null as PlannerState | null,
@@ -327,7 +327,7 @@ export function MapPage() {
     s.dayCount = null;
     s.pausedPlanner = null;
     s.followWays = true;
-    s.plannerCompact = false;
+    s.plannerCompact = true;
     if (s.planner) closePlanner();
     // The save path holds the draft markers through the round trip (`heldPreview`).
     clearTourPreview();

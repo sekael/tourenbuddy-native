@@ -971,8 +971,7 @@
         "finding": "Finding the way…"
       },
       "back": "Back to the details, without these changes",
-      "fold": "Fold the route points away",
-      "unfold": "Show the route points"
+      "options": "Route options"
     },
     "search": {
       "open": "Search places",

@@ -1119,8 +1119,7 @@
         "perWay": "Up: {{up}} · Down: {{down}}"
       },
       "back": "Back to the details, without these changes",
-      "fold": "Fold the route points away",
-      "unfold": "Show the route points",
+      "options": "Route options",
       "editTitle": "Edit route",
       "overlays": {
         "label": "Show on the map"
