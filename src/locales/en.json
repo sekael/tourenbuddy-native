@@ -1686,7 +1686,7 @@
         {
           "rows": [
             {
-              "text": "TourenBuddy helps you plan mountain tours with your friends, on iPhone, Android and the web. It is a free, non-commercial project, offered in Switzerland. This page explains which personal data we process, why, and what you can do about it. It follows the Swiss Federal Act on Data Protection (FADP)."
+              "text": "TourenBuddy helps you plan mountain tours with your friends, on iPhone, Android and the web. It is a free, non-commercial project, offered in Switzerland. This page explains which information about you (personal data) we use, why, and what you can do about it. It follows the Swiss Federal Act on Data Protection (FADP)."
             }
           ]
         },
@@ -1699,81 +1699,84 @@
           ]
         },
         {
-          "title": "What We Process and Why",
+          "title": "What We Use and Why",
           "rows": [
             {
-              "label": "Your email address, name and, if you add it, your verified phone number",
-              "text": "To sign you in, to show you to your friends, and to let friends find you by your phone number. Anyone signed in to TourenBuddy can check whether a phone number has an account. Your number is shown only to people with a pending friend request from or to you, or who are your friends."
+              "label": "Your email address, your name and, if you add it, your phone number (confirmed by an SMS code)",
+              "text": "To sign you in, to show you to your friends, and so that friends can find you by your phone number. Anyone signed in to TourenBuddy can check whether a phone number belongs to an account. The number itself is shown only to your friends and to people with an open friend request from you or to you."
             },
             {
               "label": "Contacts you add or import (names, phone numbers, email addresses)",
-              "text": "Your address book in the app, tour partners, and connecting with friends who use TourenBuddy. Only you see your contacts; we never contact the people in them. Numbers are only checked against TourenBuddy accounts. If someone has saved you as a contact and you want that entry about you removed, write to feedback@tourenbuddy.ch."
+              "text": "For your address book in the app, to choose tour partners, and to connect with friends who use TourenBuddy. Only you see your contacts, and we never contact the people in them. We only check whether their phone numbers belong to a TourenBuddy account. If someone saved you as a contact and you want us to remove that entry about you, write to feedback@tourenbuddy.ch."
             },
             {
-              "label": "Tours: names, places, dates, routes and tracks (GPX), activities, notes; your free days",
-              "text": "The app’s purpose. You choose whom you share them with: your friends and tour partners, or keep a tour private."
+              "label": "Your tours: names, places, dates, routes and tracks (GPX files), activities and notes; your free days",
+              "text": "This is what the app is for. You choose whom you share them with: your friends and tour partners, or no one if you keep a tour private."
             },
             {
               "label": "Photos and PDFs you attach to tours",
-              "text": "Stored with the tour and shown to those who can see it. Photos keep their EXIF data, which can include where and when they were taken, and everyone who can see the tour can read it."
+              "text": "Stored with the tour and shown to everyone who can see the tour. Photos keep the details your camera saved in them (EXIF data), which can include where and when they were taken. Everyone who can see the tour can read these details."
             },
             {
-              "label": "Addresses of calendars you connect",
-              "text": "To mark your busy days. We read the calendar and keep only which days are busy, never its events. We store the address itself. It works like a password: anyone who has it can read that calendar."
+              "label": "Links to calendars you connect",
+              "text": "To mark the days you are busy. We read the calendar but keep only which days are busy, never your appointments. We do store the link itself. It works like a password: anyone who has it can read that calendar."
             },
             {
-              "label": "Inbox entries, notification settings, your devices’ push tokens, app version and platform",
-              "text": "To notify you in the app, by push and by email, as you choose"
+              "label": "Your inbox, your notification settings and, for each of your devices, the code that lets us send it notifications, the app version and the kind of device (iPhone, Android or web)",
+              "text": "To notify you in the app, by push notification and by email, as you choose."
             },
             {
-              "label": "Reports and blocks",
-              "text": "To keep TourenBuddy safe"
+              "label": "Reports and blocked people",
+              "text": "To keep TourenBuddy safe."
             },
             {
-              "label": "Your acceptance of the Terms of Use: version, time and your account’s email address",
-              "text": "To show that you accepted them. We keep it as long as your account exists, and for 10 years after you delete it, to defend against legal claims."
+              "label": "That you accepted the Terms of Use: which version, when, and your account’s email address",
+              "text": "So we can show that you accepted them. We keep this as long as your account exists, and for 10 years after you delete it, in case we need to defend ourselves against legal claims."
             },
             {
-              "label": "On the web: your sign-in and language choice",
-              "text": "Kept in your browser’s local storage to keep you signed in and to show the app in your language. This is strictly necessary for the service, so we do not ask for consent. We set no tracking cookies."
+              "label": "On the web: that you are signed in, and your language",
+              "text": "Saved in your browser, so you stay signed in and see the app in your language. The service cannot work without it, so we do not ask for your consent. We use no tracking cookies."
             },
             {
-              "text": "The map comes straight from swisstopo: your device asks swisstopo for map tiles and place names, which shows swisstopo your IP address and the area you look at. This is not linked to your account. The app shows your position on the map only when you tap “My location”: your device works it out, and the app uses it there alone, to draw it and move the map. It is neither sent to us nor stored."
+              "text": "The map comes directly from swisstopo, the Federal Office of Topography: your device loads the map images and place names from swisstopo, which therefore sees your IP address (your device’s address on the internet) and the area you are looking at. This is not linked to your account."
             },
             {
-              "text": "We use no advertising, no analytics and no tracking, and we never sell data."
+              "text": "The app uses your location only when you tap “My location”: to show you on the map and to move the map there. Your phone or browser works out where you are. Your location stays on your device: we never receive it, and the app does not save it. When the map moves there, swisstopo sees that area, as with any area you look at."
+            },
+            {
+              "text": "We show no ads, we do not analyse how you use the app, we do not track you, and we never sell data."
             }
           ]
         },
         {
-          "title": "Who Processes Data for Us and Who Receives It",
+          "title": "Who Handles Data for Us and Who Receives It",
           "rows": [
             {
               "label": "Supabase",
-              "text": "database, sign-in and file storage"
+              "text": "stores the app’s data and files, and handles signing in"
             },
             {
               "label": "Cloudflare",
-              "text": "this website and the service that sends notifications and syncs calendars"
+              "text": "runs this website and the service that sends notifications and reads your connected calendars"
             },
             {
               "label": "Brevo",
-              "text": "sending emails"
+              "text": "sends emails"
             },
             {
               "label": "Twilio",
-              "text": "sending the SMS codes that verify a phone number"
+              "text": "sends the SMS codes that confirm a phone number"
             },
             {
               "label": "Apple and Google",
-              "text": "delivering push notifications to iPhone and Android"
+              "text": "deliver push notifications to iPhones and Android phones"
             },
             {
               "label": "swisstopo (Federal Office of Topography)",
-              "text": "map tiles, place names, elevation and route profiles, requested by your device. Elevation and profile requests include the coordinates of the route you plan."
+              "text": "map images, place names, heights and height profiles, which your device fetches directly. To work out the heights along a route you plan, your device sends swisstopo where the route runs."
             },
             {
-              "text": "Supabase stores the app’s data in Switzerland (Zurich). Supabase, Cloudflare, Twilio, Apple and Google are US companies, and data can be accessed from the United States. Cloudflare can also process data on servers in other countries. Data goes to the EU only for Brevo, based in France. For the United States, each transfer relies on the Swiss-U.S. Data Privacy Framework where the recipient is certified under it, and otherwise on standard contractual clauses with the Swiss addition. Under Swiss law, EU countries have adequate data protection."
+              "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). But Supabase, Cloudflare, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, only Brevo (in France) receives data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
             }
           ]
         },
@@ -1781,7 +1784,7 @@
           "title": "How Long We Keep Data",
           "rows": [
             {
-              "text": "As long as your account exists. Inbox entries are deleted after 90 days. When you delete your account, we delete your data, except: reports, kept without a link to you; entries other people made about you themselves, such as you as a contact in their address book; and the record of your acceptance of the Terms of Use, which we keep for 10 years after deletion to defend against legal claims (see Delete account)."
+              "text": "As long as your account exists. Notifications in your inbox are deleted after 90 days. When you delete your account, we delete your data, except: reports, which we keep without any link to you; what other people saved about you themselves, such as you as a contact in their address book; and the record that you accepted the Terms of Use, which we keep for 10 years after deletion in case we need to defend ourselves against legal claims (see Delete account)."
             }
           ]
         },
@@ -1789,7 +1792,7 @@
           "title": "Your Rights",
           "rows": [
             {
-              "text": "You can ask what we hold about you, have it corrected or deleted, receive a copy of it in a common electronic format (for example JSON; you can also download each tour as GPX in the app), object to processing and withdraw your consent at any time. Write to feedback@tourenbuddy.ch; we answer within 30 days. You may also complain to the Swiss Federal Data Protection and Information Commissioner (FDPIC)."
+              "text": "You can find out which data we hold about you, and have it corrected or deleted. You can ask for a copy of it in a common file format that other programs can read (you can also download each tour as a GPX file in the app). You can object to how we use your data, and withdraw your consent at any time. To do any of this, write to feedback@tourenbuddy.ch; we answer within 30 days. You can also complain to the Federal Data Protection and Information Commissioner (FDPIC), the Swiss data protection authority."
             }
           ]
         },
@@ -1797,7 +1800,7 @@
           "title": "Minors",
           "rows": [
             {
-              "text": "If you are under 18, you need the consent of a parent or guardian. We do not check ages. If we learn that someone under 18 has an account without that consent, we delete the account."
+              "text": "If you are under 18, you need the consent of a parent or guardian to use TourenBuddy. We do not check ages. If we learn that someone under 18 has an account without that consent, we delete the account."
             }
           ]
         },
@@ -1829,13 +1832,13 @@
           "title": "What TourenBuddy Is",
           "rows": [
             {
-              "text": "TourenBuddy is a free, non-commercial app offered in Switzerland. You use it to record, store and share your plans for outdoor activities: places, dates, routes, notes, contacts and free days. To help you record them, it shows maps and trail and ski-route data from swisstopo and the SAC and calculates estimates such as walking times, distances, elevation profiles and routes along trails."
+              "text": "TourenBuddy is a free, non-commercial app offered in Switzerland. You use it to record, store and share your plans for outdoor activities: places, dates, routes, notes, contacts and free days. To help you with this, it shows maps, trail and ski-route data from swisstopo and the Swiss Alpine Club (SAC), and it calculates estimates such as walking times, distances, height profiles and routes along trails."
             },
             {
-              "text": "TourenBuddy gives no advice and makes no recommendations. It does not check conditions, does not assess whether an activity is suitable, feasible or safe for you, and does not watch over you while you are out. It is not a guide, not a navigation or safety device, and not a rescue or emergency service: in an emergency, call Rega on 1414 or the emergency number 112."
+              "text": "TourenBuddy gives no advice and makes no recommendations. It does not check conditions, does not judge whether an activity is suitable, feasible or safe for you, and does not watch over you while you are out. It is not a guide, not a navigation or safety device, and not a rescue or emergency service: in an emergency, call Rega on 1414 or the emergency number 112."
             },
             {
-              "text": "We may change, extend or end features and tell you in good time about changes that matter to you. If we end TourenBuddy, we tell you at least 30 days before, so you can download your tours as GPX and ask for a copy of your data."
+              "text": "We may change, extend or end features, and we tell you in good time about changes that matter to you. If we end TourenBuddy, we tell you at least 30 days before, so you can download your tours as GPX files and ask for a copy of your data."
             }
           ]
         },
@@ -1852,7 +1855,7 @@
               "text": "Maps, routes, trail and ski-route data, difficulty grades, times, profiles and all other content in the app may be incomplete, wrong or out of date. Do not rely on them. Before and during every activity, check the current conditions with official sources, such as the SLF avalanche bulletin and the MeteoSwiss forecast, and rely on your own training, experience and judgement. If you lack them, go with a qualified mountain guide."
             },
             {
-              "text": "Planning or sharing a tour in TourenBuddy creates no obligations between you and us, and we are not a party to arrangements between you and your tour partners."
+              "text": "Planning or sharing a tour in TourenBuddy creates no obligations between you and us. What you agree with your tour partners is a matter between you and them; we are not part of it."
             }
           ]
         },
@@ -1860,13 +1863,13 @@
           "title": "Liability",
           "rows": [
             {
-              "text": "We provide TourenBuddy free of charge and as is. We do not guarantee that it is available or works without errors, that its content is correct, complete or up to date, or that your data is kept: keep your own copy of what matters to you."
+              "text": "We provide TourenBuddy free of charge and as it is. We do not guarantee that it is available or works without errors, that its content is correct, complete or up to date, or that your data is kept: keep your own copy of what matters to you."
             },
             {
-              "text": "As far as Swiss law allows, we exclude all liability for damage of any kind arising from planning, preparing or carrying out activities, from relying on content in the app, or from interruptions, errors or loss of data. This includes personal injury, damage to property and financial loss caused by slight or medium negligence, and damage caused by the people and companies we use to run TourenBuddy."
+              "text": "As far as Swiss law allows, we exclude all liability for damage of any kind that results from planning, preparing or carrying out activities, from relying on content in the app, or from interruptions, errors or lost data. This includes personal injury, damage to property and financial loss caused by slight or medium negligence (ordinary carelessness), and damage caused by the people and companies we use to run TourenBuddy."
             },
             {
-              "text": "If third parties make claims against us because of content you posted or because you breached these terms, you indemnify us, as far as you caused the claim. This does not apply to claims caused by our intent or gross negligence."
+              "text": "If others make claims against us because of content you posted or because you broke these terms, you must cover those claims for us (indemnify us), as far as you caused them. This does not apply to claims caused by our intent or gross negligence (very serious carelessness)."
             }
           ]
         },
@@ -1874,7 +1877,7 @@
           "title": "Your Account",
           "rows": [
             {
-              "text": "Give correct details and keep your sign-in (password, passkey or email code) and your devices safe. If you are under 18, you need the consent of a parent or guardian. You can delete your account at any time (see Delete account)."
+              "text": "Give correct details, and keep your sign-in (password, passkey – signing in with your face or fingerprint – or email code) and your devices safe. If you are under 18, you need the consent of a parent or guardian. You can delete your account at any time (see Delete account)."
             }
           ]
         },
@@ -1882,7 +1885,7 @@
           "title": "Your Content",
           "rows": [
             {
-              "text": "Tours, notes, tracks and attachments stay yours. You allow us to store them and show them to the people you share them with, as far as that is needed to run the service. You choose per tour whether your friends and tour partners can see it, or whether it stays private. Only share photos of other people if they agree."
+              "text": "Tours, notes, tracks and attachments stay yours. You allow us to store them and to show them to the people you share them with, as far as that is needed to run the service. You choose for each tour whether your friends and tour partners can see it, or whether it stays private. Only share photos of other people if they agree."
             }
           ]
         },
@@ -1895,10 +1898,10 @@
           ]
         },
         {
-          "title": "Law and Venue",
+          "title": "Law and Courts",
           "rows": [
             {
-              "text": "These terms are governed by Swiss law. The courts at the domicile of the person named in the Imprint have jurisdiction, subject to mandatory places of jurisdiction. If a provision of these terms is invalid, the others remain valid. The summary at the top is not binding; the full text applies. If the German and English versions differ, the German version applies."
+              "text": "These terms are governed by Swiss law. Disputes go to the courts where the person named in the Imprint lives, unless the law requires a different court. If one provision of these terms is invalid, the others still apply. The summary at the top is not binding; the full text applies. If the German and English versions differ, the German version applies."
             }
           ]
         },
@@ -1906,7 +1909,7 @@
           "title": "Changes",
           "rows": [
             {
-              "text": "We may update these terms. Before a change that affects you takes effect, we show it to you in the app and ask you to accept it. If you do not accept it, you can no longer use TourenBuddy, and you can delete your account at any time."
+              "text": "We may update these terms. Before a change that affects you takes effect, we show it to you in the app and ask you to accept it. If you do not accept it, you can no longer use TourenBuddy; you can delete your account at any time."
             }
           ]
         },
@@ -1950,8 +1953,8 @@
     "points": {
       "plans": "TourenBuddy only stores and shares your plans.",
       "risk": "You decide on and carry out every activity at your own risk and on your own responsibility.",
-      "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence.",
-      "indemnity": "You indemnify us against claims by others that you cause."
+      "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence (ordinary carelessness).",
+      "indemnity": "If you cause claims by others against us, you must cover them for us (indemnify us)."
     },
     "read": "The full texts: {{terms}} and {{privacy}}.",
     "update": "An older version of the app cannot accept the Terms of Use. Please update the app.",

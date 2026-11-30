@@ -1431,8 +1431,8 @@
     "points": {
       "plans": "TourenBuddy speichert und teilt nur deine Pläne.",
       "risk": "Jede Aktivität entscheidest und unternimmst du auf eigene Gefahr und in eigener Verantwortung.",
-      "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit.",
-      "indemnity": "Du stellst uns von Ansprüchen Dritter frei, die du verursachst."
+      "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit (gewöhnliche Unachtsamkeit).",
+      "indemnity": "Verursachst du Ansprüche anderer gegen uns, musst du dafür aufkommen (uns davon freistellen)."
     },
     "read": "Die vollständigen Texte: {{terms}} und {{privacy}}.",
     "update": "Eine neuere Version von TourenBuddy ist verfügbar. Lade die Seite neu, um die aktuellen Bedingungen zu akzeptieren.",

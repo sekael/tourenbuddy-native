@@ -1431,8 +1431,8 @@
     "points": {
       "plans": "TourenBuddy only stores and shares your plans.",
       "risk": "You decide on and carry out every activity at your own risk and on your own responsibility.",
-      "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence.",
-      "indemnity": "You indemnify us against claims by others that you cause."
+      "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence (ordinary carelessness).",
+      "indemnity": "If you cause claims by others against us, you must cover them for us (indemnify us)."
     },
     "read": "The full texts: {{terms}} and {{privacy}}.",
     "update": "A newer version of TourenBuddy is available. Reload the page to accept the current Terms of Use.",
