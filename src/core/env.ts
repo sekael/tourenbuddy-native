@@ -12,10 +12,14 @@ const schema = z.object({
   EXPO_PUBLIC_SUPABASE_URL: required(z.url({ protocol: /^https?$/ })),
   EXPO_PUBLIC_SUPABASE_ANON_KEY: required(z.string().min(1)),
   /**
-   * The Worker (`services/email-hook` in the Vue repo): account deletion, calendar sync and the
-   * outbound calendar feed. Unset, those actions say they are unavailable.
+   * The Worker (`services/email-hook`): account deletion, calendar sync and the outbound calendar
+   * feed. Unset, those actions say they are unavailable. Callers append `/calendar/sync` and the
+   * like, so a trailing slash is dropped: `//calendar/sync` misses the Worker's routes (and its
+   * CORS headers).
    */
-  EXPO_PUBLIC_NOTIFY_HOOK_URL: optional(z.url({ protocol: /^https?$/ })),
+  EXPO_PUBLIC_NOTIFY_HOOK_URL: optional(
+    z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, '')),
+  ),
   /** The update gate's configuration; unset, `https://tourenbuddy.ch/app-config.json`. */
   EXPO_PUBLIC_APP_CONFIG_URL: optional(z.url({ protocol: /^https?$/ })),
   /** Web Push (web only): the VAPID public key the Worker signs with. Unset, push stays off. */

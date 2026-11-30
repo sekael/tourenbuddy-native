@@ -8,6 +8,7 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 
+import { passwordFailureReason } from '../auth-errors';
 import { AuthHeroLayout } from './auth-hero-layout.web';
 import styles from './verify-otp-page.module.css';
 
@@ -24,6 +25,7 @@ const RESEND_COOLDOWN = 60;
  */
 export function VerifyOtpPage() {
   const { t } = useTranslation('web');
+  const { t: ta } = useTranslation();
   const { email = '' } = useLocalSearchParams<{ email?: string }>();
   const verifyOtp = useAuthStore((s) => s.verifyOtp);
   const sendEmailOtp = useAuthStore((s) => s.sendEmailOtp);
@@ -48,7 +50,17 @@ export function VerifyOtpPage() {
     setError(null);
     setIsVerifying(true);
     try {
-      await verifyOtp(email, value);
+      const { passwordError } = await verifyOtp(email, value);
+      // Signed in either way. ponytail: the browser's alert, as the app's; a toast on the map if
+      // this ever shows more than for a password the server alone refuses.
+      if (passwordError) {
+        const reason = passwordFailureReason(passwordError, ta);
+        window.alert(
+          reason
+            ? ta('auth.signUp.passwordNotSavedBecause', { reason })
+            : ta('auth.signUp.passwordNotSaved'),
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t('auth.verifyOtp.verifyError'));
       setCode('');
@@ -94,7 +106,7 @@ export function VerifyOtpPage() {
         variant="text"
         size="sm"
         className={c('back-btn')}
-        onClick={() => router.push('/')}
+        onClick={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       >
         <BaseIcon name="arrow_back" size="sm" />
         {t('auth.verifyOtp.backBtn')}

@@ -12,7 +12,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-xs);
-  padding: 0 calc(var(--spacing-md) + var(--safe-right)) 0 calc(var(--spacing-md) + var(--safe-left));
+  padding: 0 calc(var(--spacing-md) + var(--safe-right)) 0
+    calc(var(--spacing-md) + var(--safe-left));
   background: var(--color-inverse-surface);
   color: var(--color-on-inverse-surface);
   font-size: 0.8125rem;

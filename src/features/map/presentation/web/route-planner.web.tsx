@@ -6,13 +6,7 @@ import {
   type PaddingOptions,
   type Point,
 } from 'maplibre-gl';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
@@ -47,6 +41,7 @@ import { snapNetworkFor } from '@/features/map/domain/snap-network';
 import type { TourType } from '@/features/tours/data/models/tour-type';
 import { getElevation } from '@/features/tours/data/services/swisstopo-elevation-service';
 import { suggestTourName } from '@/features/tours/data/services/swisstopo-name-service';
+import { useHistory } from '@/features/tours/presentation/use-history';
 import { getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
 import { isSameGoal } from '@/features/tours/domain/distance';
 import { tourMinutes, type RouteMetrics } from '@/features/tours/domain/route-metrics';
@@ -79,7 +74,6 @@ const STEP_ICONS: Record<RouteStep, string> = {
   goal: 'flag',
   end: 'sports_score',
 };
-const FLICK = 0.5;
 
 const coarse = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 const at = (p: PlannedPoint): LngLat => [p.location.lng, p.location.lat];
@@ -122,7 +116,7 @@ export interface RoutePlannerProps {
   /** The legs follow the ways (else straight lines); the page holds it across the trip's days. */
   follow?: boolean;
   onFollowChange?: (follow: boolean) => void;
-  /** On a phone, the panel folded down to its summary (D14); the page holds it across the days too. */
+  /** On a phone, the route options folded away (polish-web D10); the page holds it across the days too. */
   compact?: boolean;
   onCompactChange?: (compact: boolean) => void;
   onChange?: (points: RoutePoints) => void;
@@ -141,8 +135,8 @@ export interface RoutePlannerProps {
  * user's choice), and that line is the tour's track: a leg's middle handle pulls out a point between
  * the stops to shape it, as the track drawer's does, and a drawing it is handed keeps its own way and
  * its points. The numbers — distance, time, climb, descent — come from the terrain under the line. A
- * trip's days switch right here, and "+ Next day" plans the one after. On a phone the panel folds down
- * to its summary, for more map.
+ * trip's days switch right here, and "+ Next day" plans the one after. On a phone the trail layers
+ * and the follow switch fold behind the options button, for more map (polish-web D10).
  *
  * Map handlers are bound once and reach the current props and state through `live` (Vue setup
  * semantics); derived values are functions of that state.
@@ -186,11 +180,26 @@ export function RoutePlanner(props: RoutePlannerProps) {
     lineNumbers: null as { metrics: RouteMetrics; minutes: number | null } | null,
     /** Leaving the step waits for the legs still loading: the track handed on is the one shown. */
     waiting: null as ((plan: RoutePlan) => void) | null,
-    /** The rows' height while a finger pulls the sheet; null at rest. */
-    pulled: null as number | null,
   }));
   const setPoint = (step: RouteStep, point: PlannedPoint | null) =>
     (s.points = { ...s.points, [step]: point });
+
+  // Undo and redo, as in the app's route step (polish-web D7): each change a user makes records the
+  // plan it replaces. A point restored while it was still being named is looked up again.
+  const history = useHistory(
+    () => ({ points: { ...s.points }, vias: s.vias, active: s.active }),
+    (snap) => {
+      ROUTE_STEPS.forEach((step) => lookups.current[step]?.abort());
+      lookups.current = {};
+      s.points = snap.points;
+      s.vias = snap.vias;
+      s.active = snap.active;
+      ROUTE_STEPS.forEach((step) => {
+        const p = snap.points[step];
+        if (p?.loading) place(step, p.location, p.name ?? undefined);
+      });
+    },
+  );
 
   const [fixed] = useState(() => !!props.fixedLine?.length);
   const mode = (): 'follow' | 'straight' | 'fixed' =>
@@ -222,11 +231,13 @@ export function RoutePlanner(props: RoutePlannerProps) {
 
   /** A point just set moves the plan on to the next step still open. */
   function setAndAdvance(step: RouteStep, location: { lng: number; lat: number }, name?: string) {
+    history.record();
     place(step, location, name);
     s.active = nextStep(s.points, step);
   }
 
   function clear(step: RouteStep) {
+    history.record();
     lookups.current[step]?.abort();
     delete lookups.current[step];
     setPoint(step, null);
@@ -243,6 +254,7 @@ export function RoutePlanner(props: RoutePlannerProps) {
   function roundTrip() {
     const start = s.points.start;
     if (!start) return;
+    history.record();
     lookups.current.end?.abort();
     setPoint('end', { ...start, location: { ...start.location } });
     s.vias = { ...s.vias, down: [...s.vias.up].reverse() };
@@ -413,6 +425,8 @@ export function RoutePlanner(props: RoutePlannerProps) {
     }
   }
   const isSettled = settled();
+  /** Legs still routing, a point held or the step leaving: undo and redo wait. */
+  const busy = !isSettled || s.dragging || !!s.waiting;
   // Vue's watch on [pending, dragging]: any change may leave a leg to route; the guard keeps one run.
   useEffect(() => {
     if (!isSettled && !s.dragging) void routeLegs();
@@ -518,7 +532,10 @@ export function RoutePlanner(props: RoutePlannerProps) {
     const hit = grabAt(e.point);
     if (hit?.kind === 'stop') s.active = hit.step;
     // A tap on a point between takes it out: the leg runs straight on along the ways.
-    else if (hit?.kind === 'via') spliceVias(hit.index, 1);
+    else if (hit?.kind === 'via') {
+      history.record();
+      spliceVias(hit.index, 1);
+    }
     // On a leg's handle it was a grab, not a new point.
     else if (!hit && !live.current.props.routeHit?.(e.point))
       setAndAdvance(s.active, { lng: e.lngLat.lng, lat: e.lngLat.lat });
@@ -542,6 +559,8 @@ export function RoutePlanner(props: RoutePlannerProps) {
     }
     // Under 4 px it is a tap on the point, not a drag.
     if (!drag.to && e.point.dist(drag.from) < 4) return;
+    // One step back undoes the whole drag.
+    if (!drag.to) history.record();
     const to: LngLat = [e.lngLat.lng, e.lngLat.lat];
     drag.to = to;
     s.dragging = true;
@@ -776,65 +795,12 @@ export function RoutePlanner(props: RoutePlannerProps) {
   const publishInset = useSheetInset();
   useEffect(() => void publishInset(isDesktop ? 0 : height), [isDesktop, height]);
 
-  // ── Folding the sheet (phone, D14) ──
-  // Its grip, or its head, pulled down folds the points' rows away for more map — the day, the
-  // numbers and the buttons stay — and pulled up (or the grip tapped) unfolds them; a flick goes
-  // all the way.
-  const foldBody = useRef<HTMLDivElement>(null);
-  const { height: foldNatural } = useElementSize(foldBody, { box: 'border-box' });
+  // ── Route options (phone) ──
+  // The trail layers and the follow switch fold away behind the footer's options button, so the
+  // sheet holds the points, the next step and the buttons, and the map keeps the screen
+  // (polish-web D10). On a desktop they always show.
   const foldable = !isDesktop;
   const folded = foldable && compact;
-  const pull = useRef<{
-    y: number;
-    from: number;
-    prev: { y: number; t: number };
-    last: { y: number; t: number };
-  } | null>(null);
-  /** A pull ends in a click on the grip too; that one must not toggle it back. */
-  const pulledNow = useRef(false);
-
-  function onPullStart(e: ReactPointerEvent) {
-    if (!foldable || (e.target as Element).closest('button:not(.grip), a, input')) return;
-    const mark = { y: e.clientY, t: e.timeStamp };
-    pull.current = { y: e.clientY, from: folded ? 0 : foldNatural, prev: mark, last: mark };
-  }
-
-  function onPullMove(e: ReactPointerEvent) {
-    const p = pull.current;
-    if (!p) return;
-    const dy = e.clientY - p.y;
-    if (s.pulled == null) {
-      // Under 4 px it is a tap; a sideways swipe scrolls the days.
-      if (Math.abs(dy) < 4) return;
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-    s.pulled = Math.min(foldNatural, Math.max(0, p.from - dy));
-    p.prev = p.last;
-    p.last = { y: e.clientY, t: e.timeStamp };
-  }
-
-  function onPullEnd(e: ReactPointerEvent) {
-    const p = pull.current;
-    pull.current = null;
-    if (!p || s.pulled == null) return;
-    // A release still moving fast goes on that way; a resting one settles where nearer.
-    const dt = p.last.t - p.prev.t;
-    const velocity = dt > 0 && e.timeStamp - p.last.t < 100 ? (p.last.y - p.prev.y) / dt : 0;
-    props.onCompactChange?.(Math.abs(velocity) > FLICK ? velocity > 0 : s.pulled < foldNatural / 2);
-    s.pulled = null;
-    pulledNow.current = true;
-    setTimeout(() => (pulledNow.current = false), 0);
-  }
-
-  function toggleFold() {
-    if (!pulledNow.current) props.onCompactChange?.(!compact);
-  }
-
-  /** The rows glide to their height, follow the finger, or fold to none; measured first, so never a jump. */
-  const foldStyle =
-    !foldable || (!foldNatural && !folded)
-      ? undefined
-      : { height: `${s.pulled ?? (folded ? 0 : foldNatural)}px` };
 
   const { days, day, back } = props;
   const points = s.points;
@@ -886,70 +852,54 @@ export function RoutePlanner(props: RoutePlannerProps) {
         aria-label={props.title}
         data-testid="route-planner"
       >
-        <div
-          className={c('top')}
-          onPointerDown={onPullStart}
-          onPointerMove={onPullMove}
-          onPointerUp={onPullEnd}
-          onPointerCancel={onPullEnd}
-        >
-          {foldable && (
-            <button
-              type="button"
-              className={c('grip')}
-              aria-expanded={!folded}
-              aria-controls="planner-fold"
-              aria-label={folded ? t('map.plan.unfold') : t('map.plan.fold')}
-              data-testid="planner-grip"
-              onClick={toggleFold}
+        {/* Leave on the left, as the form's head and the app's sheet; undo and redo at the top
+            right, in reach at every height (the app's edit actions). */}
+        <header className={c('head')}>
+          <BaseIconButton
+            name={back ? 'arrow_back' : 'close'}
+            variant="tonal"
+            label={back ? t('map.plan.back') : t('tours.picker.cancelBtn')}
+            data-testid="planner-cancel"
+            onClick={back ? props.onCancel : close}
+          />
+          {days && days.length > 1 ? (
+            <nav
+              ref={dayStrip}
+              className={c('days')}
+              aria-label={t('tours.creation.daysLabel')}
+              data-testid="planner-days"
             >
-              <span className={c('grip-bar')} />
-            </button>
+              {days.map((label, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={c('day', { 'day--active': i === day })}
+                  aria-current={i === day ? 'step' : undefined}
+                  data-testid={`planner-day-${i}`}
+                  onClick={() => i !== day && finish((plan) => props.onSelectDay(i, plan))}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <h2 className={c('title')}>{props.title}</h2>
           )}
-          <header className={c('head')}>
-            {back && (
-              <BaseIconButton
-                name="arrow_back"
-                variant="tonal"
-                label={t('map.plan.back')}
-                data-testid="planner-cancel"
-                onClick={props.onCancel}
-              />
-            )}
-            {days && days.length > 1 ? (
-              <nav
-                ref={dayStrip}
-                className={c('days')}
-                aria-label={t('tours.creation.daysLabel')}
-                data-testid="planner-days"
-              >
-                {days.map((label, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className={c('day', { 'day--active': i === day })}
-                    aria-current={i === day ? 'step' : undefined}
-                    data-testid={`planner-day-${i}`}
-                    onClick={() => i !== day && finish((plan) => props.onSelectDay(i, plan))}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </nav>
-            ) : (
-              <h2 className={c('title')}>{props.title}</h2>
-            )}
-            {!back && (
-              <BaseIconButton
-                name="close"
-                variant="tonal"
-                label={t('tours.picker.cancelBtn')}
-                data-testid="planner-cancel"
-                onClick={close}
-              />
-            )}
-          </header>
-        </div>
+          <BaseIconButton
+            name="undo"
+            label={t('map.draw.undo')}
+            disabled={!history.canUndo || busy}
+            data-testid="planner-undo"
+            onClick={history.undo}
+          />
+          <BaseIconButton
+            name="redo"
+            label={t('map.draw.redo')}
+            disabled={!history.canRedo || busy}
+            data-testid="planner-redo"
+            onClick={history.redo}
+          />
+        </header>
 
         {s.confirmingClose && (
           <div
@@ -985,87 +935,126 @@ export function RoutePlanner(props: RoutePlannerProps) {
           </div>
         )}
 
+        {/* Start · goal · end side by side, the app's segmented look: the point the next tap sets
+            sits on the white pill, each set one shows its name and height. */}
+        <div
+          className={c('stops')}
+          role="group"
+          aria-label={t('map.plan.stepsLabel')}
+          data-tab-indicator
+          style={
+            {
+              '--tab-index': ROUTE_STEPS.indexOf(active),
+              '--tab-count': ROUTE_STEPS.length,
+            } as React.CSSProperties
+          }
+        >
+          {ROUTE_STEPS.map((kind) => {
+            const point = points[kind];
+            return (
+              <button
+                key={kind}
+                type="button"
+                className={c('stop', { 'stop--set': !!point })}
+                aria-pressed={active === kind}
+                data-testid={`planner-step-${kind}`}
+                onClick={() => (s.active = kind)}
+              >
+                <span className={c('stop-head')}>
+                  <BaseIcon
+                    name={kind === 'end' && roundTripSet ? 'u_turn_left' : STEP_ICONS[kind]}
+                    size="sm"
+                    className={c('stop-mark')}
+                  />
+                  {tk(`map.plan.step.${kind}`)}
+                  {point && !point.loading && point.elevation != null && (
+                    <span className={c('stop-height')}>{formatElevation(point.elevation)}</span>
+                  )}
+                </span>
+                {point?.loading ? (
+                  <span className={c('stop-skeleton')} aria-hidden="true" />
+                ) : (
+                  <span className={c('stop-value')}>
+                    {point
+                      ? point.name || t('map.plan.unnamed')
+                      : kind === 'goal'
+                        ? t('map.plan.required')
+                        : t('map.plan.optional')}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* The route's numbers on a line of their own, once there is a line. */}
+        {numbers ? (
+          <p
+            className={c('numbers', { 'numbers--stale': finding })}
+            role="status"
+            data-testid="planner-climb"
+          >
+            <RouteNumbers metrics={numbers.metrics} minutes={numbers.minutes} />
+          </p>
+        ) : measuringLine ? (
+          <p className={c('numbers numbers--pending')} role="status">
+            {t('map.plan.measuring')}
+          </p>
+        ) : null}
+
+        {/* What to do next, and the one thing the point at hand offers beside it. */}
+        <div className={c('next')}>
+          <p className={c('status')} role="status">
+            {folded && followNews ? (
+              <span
+                className={c('instruction', { 'instruction--warn': !finding })}
+                data-testid="planner-note"
+              >
+                {followStatus}
+              </span>
+            ) : (
+              <span className={c('instruction')}>{instruction}</span>
+            )}
+          </p>
+          {active !== 'goal' && points[active] ? (
+            <BaseIconButton
+              name="delete"
+              variant="tonal"
+              data-testid={`planner-remove-${active}`}
+              label={t('map.plan.removeStep', { step: tk(`map.plan.step.${active}`) })}
+              onClick={() => clear(active)}
+            />
+          ) : active === 'end' && points.start ? (
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              className={c('step-action')}
+              data-testid="planner-roundTrip"
+              onClick={roundTrip}
+            >
+              <BaseIcon name="u_turn_left" size="sm" />
+              {t('map.plan.roundTrip')}
+            </BaseButton>
+          ) : active === 'start' && !points.start ? (
+            <BaseButton
+              variant="text"
+              size="sm"
+              className={c('step-action')}
+              data-testid="planner-skip"
+              onClick={skip}
+            >
+              {t('map.plan.skip')}
+            </BaseButton>
+          ) : null}
+        </div>
+
         <div
           id="planner-fold"
-          className={c('fold', { 'fold--pulled': s.pulled != null })}
-          style={foldStyle}
+          className={c('fold', { 'fold--folded': folded })}
           inert={folded}
+          data-testid="planner-options"
         >
-          <div ref={foldBody} className={c('fold-body')}>
-            <ol className={c('stops')} aria-label={t('map.plan.stepsLabel')}>
-              {ROUTE_STEPS.map((kind) => {
-                const point = points[kind];
-                return (
-                  <li
-                    key={kind}
-                    className={c('stop', { 'stop--active': active === kind, 'stop--set': !!point })}
-                  >
-                    <button
-                      type="button"
-                      className={c('stop-main')}
-                      aria-pressed={active === kind}
-                      data-testid={`planner-step-${kind}`}
-                      onClick={() => (s.active = kind)}
-                    >
-                      <span className={c('stop-mark')} aria-hidden="true">
-                        <BaseIcon
-                          name={kind === 'end' && roundTripSet ? 'u_turn_left' : STEP_ICONS[kind]}
-                          size="sm"
-                        />
-                      </span>
-                      <span className={c('stop-label')}>{tk(`map.plan.step.${kind}`)}</span>
-                      {point?.loading ? (
-                        <span className={c('stop-skeleton')} aria-hidden="true" />
-                      ) : point ? (
-                        <span className={c('stop-name')}>
-                          {point.name || t('map.plan.unnamed')}
-                        </span>
-                      ) : (
-                        <span className={c('stop-empty')}>
-                          {kind === 'goal' ? t('map.plan.required') : t('map.plan.optional')}
-                        </span>
-                      )}
-                      {point && !point.loading && (
-                        <span className={c('stop-height')}>
-                          {point.elevation == null ? '' : formatElevation(point.elevation)}
-                        </span>
-                      )}
-                    </button>
-                    {kind !== 'goal' && point ? (
-                      <BaseIconButton
-                        name="close"
-                        size="sm"
-                        data-testid={`planner-remove-${kind}`}
-                        label={t('map.plan.removeStep', { step: tk(`map.plan.step.${kind}`) })}
-                        onClick={() => clear(kind)}
-                      />
-                    ) : kind === 'end' && points.start ? (
-                      <BaseButton
-                        variant="secondary"
-                        size="sm"
-                        className={c('stop-action')}
-                        data-testid="planner-roundTrip"
-                        onClick={roundTrip}
-                      >
-                        <BaseIcon name="u_turn_left" size="sm" />
-                        {t('map.plan.roundTrip')}
-                      </BaseButton>
-                    ) : kind === 'start' && !points.start && active === 'start' ? (
-                      <BaseButton
-                        variant="text"
-                        size="sm"
-                        className={c('stop-action')}
-                        data-testid="planner-skip"
-                        onClick={skip}
-                      >
-                        {t('map.plan.skip')}
-                      </BaseButton>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ol>
-
+          <div className={c('fold-body')}>
             {props.hint && <p className={c('route-hint')}>{props.hint}</p>}
 
             {/* The trail overlays, as in the drawing panel: the menu's layers are hidden while picking. */}
@@ -1126,33 +1115,23 @@ export function RoutePlanner(props: RoutePlannerProps) {
           </div>
         </div>
 
-        <p className={c('status')} role="status">
-          {numbers ? (
-            <span
-              className={c('numbers', { 'numbers--stale': finding })}
-              data-testid="planner-climb"
-            >
-              <RouteNumbers metrics={numbers.metrics} minutes={numbers.minutes} />
-            </span>
-          ) : measuringLine ? (
-            <span className={c('numbers numbers--pending')}>{t('map.plan.measuring')}</span>
-          ) : null}
-          {folded && followNews ? (
-            <span
-              className={c('instruction', { 'instruction--warn': !finding })}
-              data-testid="planner-note"
-            >
-              {followStatus}
-            </span>
-          ) : (
-            <span className={c('instruction')}>{instruction}</span>
-          )}
-        </p>
-
         <div className={c('actions')}>
+          {foldable && (
+            <BaseIconButton
+              name="tune"
+              variant="tonal"
+              label={t('map.plan.options')}
+              aria-expanded={!folded}
+              aria-controls="planner-fold"
+              className={c({ 'options--open': !folded })}
+              data-testid="planner-options-toggle"
+              onClick={() => props.onCompactChange?.(!compact)}
+            />
+          )}
           {props.canAddDay && (
             <BaseButton
               variant="secondary"
+              className={c('next-day')}
               disabled={!points.goal || !!s.waiting}
               data-testid="planner-next-day"
               onClick={() => finish((plan) => props.onNextDay(plan))}

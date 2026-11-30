@@ -1,0 +1,114 @@
+/* A place's page (polish-web D3): Contacts and Profile, as the app's tabs. */
+.place-panel {
+  position: fixed;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--page-bg);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+/* Phone: the screen above the navigation bar. */
+.place-panel--full {
+  /* Below the guided tour's banner while it shows: its spotlight stays in view. */
+  inset: var(--onboarding-tour-banner-h, 0px) 0 var(--nav-inset-bottom) 0;
+  padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+  animation: place-in var(--motion-duration-medium) var(--motion-ease-emphasized) both;
+}
+
+/* Wider: a panel beside the rail, the map to its right. */
+.place-panel--side {
+  top: calc(var(--onboarding-tour-banner-h, 0px) + var(--spacing-sm));
+  bottom: var(--spacing-sm);
+  left: calc(var(--nav-inset-left) + var(--spacing-sm));
+  width: var(--place-panel-width);
+  max-width: calc(100vw - var(--nav-inset-left) - 2 * var(--spacing-sm));
+  padding-top: var(--safe-top);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--page-bg) 92%, transparent);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    0 0 0 1px var(--glass-border),
+    var(--shadow-lg);
+  animation: place-slide var(--motion-duration-medium) var(--motion-ease-emphasized) both;
+}
+
+@keyframes place-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-offset));
+  }
+}
+
+@keyframes place-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--motion-offset)));
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-shrink: 0;
+  min-height: 64px;
+  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-xs);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.025em;
+  line-height: var(--line-height-tight);
+}
+
+.title:focus {
+  /* Focused when the page opens, for the keyboard's start; a heading is not a control. */
+  outline: none;
+}
+
+.title--small {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--overlay-title-tracking);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: var(--spacing-xs) var(--spacing-lg) var(--spacing-xl);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline-variant) transparent;
+}
+
+.footer {
+  flex-shrink: 0;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: 1px solid var(--glass-border);
+  background: var(--glass-surface-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-panel--full,
+  .place-panel--side {
+    animation: place-fade var(--motion-duration-short) var(--motion-ease-standard) both;
+  }
+}
+
+@keyframes place-fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -263,7 +263,8 @@ html.scroll-locked {
     calc(var(--spacing-xl) + var(--safe-bottom)),
     calc(var(--sheet-inset, 0px) + var(--spacing-md)),
     calc(var(--dock-inset, 0px) + var(--spacing-md)),
-    calc(var(--bar-inset, 0px) + var(--spacing-md))
+    calc(var(--bar-inset, 0px) + var(--spacing-md)),
+    calc(var(--nav-inset-bottom) + var(--spacing-md))
   );
   --float-corner-bottom: max(
     calc(var(--spacing-md) + var(--safe-bottom)),
@@ -313,10 +314,14 @@ html {
    (--color-fab-glass-strong). */
 .fab-glass {
   background-color: var(--color-fab-glass);
+  /* Glass catches the light along its top edge (polish-web). */
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0) 55%);
   -webkit-backdrop-filter: var(--fab-backdrop);
   backdrop-filter: var(--fab-backdrop);
   border: 1px solid var(--color-fab-border);
-  box-shadow: var(--shadow-md);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    var(--shadow-md);
   color: var(--color-fab-on-surface);
 }
 
@@ -349,4 +354,108 @@ textarea {
   clip-path: inset(50%);
   white-space: nowrap;
   overflow: hidden;
+}
+
+/* polish-web: one visible keyboard focus for every control that has none of its own. */
+:where(
+    button,
+    a,
+    [role='button'],
+    [role='radio'],
+    [role='option'],
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* A heading or region focused by script (a place's title when it opens) is no control: no ring. */
+:where([tabindex='-1']):focus {
+  outline: none;
+}
+
+/* Grouped inset lists (polish-web D8): the app's grouped list on the web. A section of rows on a
+   white card with hairlines between them; rows react to hover and press. */
+.list-group {
+  display: flex;
+  flex-direction: column;
+  background: var(--list-group-bg);
+  border-radius: var(--list-group-radius);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--glass-border);
+}
+
+.list-group-title {
+  margin: var(--spacing-md) var(--spacing-md) var(--spacing-xs);
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.list-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: var(--list-row-min-height);
+  padding: var(--spacing-sm) var(--spacing-md);
+  color: var(--color-on-surface);
+  font-size: var(--font-size-base);
+  text-align: start;
+  transition: background-color var(--motion-duration-short) var(--motion-ease-standard);
+}
+
+.list-row + .list-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--spacing-md) + 36px);
+  border-top: 1px solid var(--divider-color);
+}
+
+/* A plain brand-blue glyph, as Profile's rows have (owner, 2026-11-30: no tinted square around a
+   round icon). */
+.list-row-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  color: var(--color-primary);
+}
+
+.list-row-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-row-value {
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+.list-row-chevron {
+  color: var(--color-outline);
+}
+
+@media (hover: hover) {
+  button.list-row:hover {
+    background-color: var(--list-row-hover);
+  }
+}
+
+button.list-row:active {
+  background-color: var(--list-row-hover);
+}
+
+/* A place's panel (polish-web D3) positions itself: its host makes no box, and it does not ride
+   the sheet's slide (a transformed host would become the panel's containing block), so a swap
+   between a place's pages is immediate. */
+.place-host {
+  display: contents;
+  transition: none !important;
 }

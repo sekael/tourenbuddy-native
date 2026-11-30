@@ -50,3 +50,22 @@
     animation: none;
   }
 }
+
+/* In the map sheet (polish-web D5): the sheet is the card, the previews wrap on its width. */
+.panel--plain {
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  animation: none;
+  pointer-events: auto;
+}
+
+.panel--plain .heading,
+.panel--plain .hint {
+  color: var(--color-on-surface-variant);
+}
+
+.panel--plain .tiles {
+  flex-wrap: wrap;
+}

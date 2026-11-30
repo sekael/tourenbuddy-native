@@ -25,8 +25,8 @@ export type TourSurface =
   | 'friend-requests' // friend-requests sheet
   | 'tours' // My Tours list sheet (own / friends tabs)
   | 'tour-bar' // always-visible bottom tour action bar
-  | 'map-layers-panel' // speed-dial map layers panel (base map + trail overlays)
-  | 'menu' // speed-dial menu, open with nothing expanded
+  | 'map-layers-panel' // the map sheet's layers (base map + trail overlays), polish-web
+  | 'map-sheet' // the map sheet, its rows (legend, offline maps)
   | 'today-nav' // calendar: the planned/calendar nav tab (tap-again jumps to today)
   | 'availability' // calendar: availability edit FAB (planned view)
   | 'day-chips' // calendar: the today cell's demo tour/friend chips (planned view)
@@ -89,18 +89,20 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     labelKey: 'onboarding.tour.labels.mapLayers',
   },
   {
-    // The menu entry itself (not the manage sheet behind it): one tap away, and
-    // the speed-dial stays open from the map layers step — only the panel folds.
-    surface: 'menu',
-    target: '[data-tour="menu-offline-map"]',
+    // The map sheet's rows, the legend and the offline maps (not the manage sheet behind them): the
+    // sheet stays open from the map layers step, the spotlight glides down to them, and the
+    // popover above leaves both in view (polish-web D9).
+    surface: 'map-sheet',
+    target: '[data-tour="map-sheet-rows"]',
     titleKey: 'onboarding.tour.offlineMap.title',
     bodyKey: 'onboarding.tour.offlineMap.body',
     labelKey: 'onboarding.tour.labels.offlineMap',
+    side: 'top',
   },
   {
-    // Same open menu as the offline-maps step — the spotlight just glides down.
-    surface: 'menu',
-    target: '[data-tour="menu-inbox"]',
+    // The inbox lives in Profile, as in the app: its row there (polish-web D9).
+    surface: 'profile',
+    target: '[data-tour="profile-inbox"]',
     titleKey: 'onboarding.tour.inbox.title',
     bodyKey: 'onboarding.tour.inbox.body',
     labelKey: 'onboarding.tour.labels.inbox',
@@ -155,12 +157,11 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     labelKey: 'onboarding.tour.labels.tours',
   },
   {
-    // Final step: point at the calendar-open button in the My Tours sheet header
-    // (teaching where the calendar lives). Same surface as the previous step, so
-    // the spotlight just glides up. No navigation here — the hand-off to
-    // /calendar happens on tour completion.
-    surface: 'tours',
-    target: '[data-tour="open-calendar"]',
+    // Final step: point at Calendar in the navigation (teaching where the calendar lives; the My
+    // Tours sheet lost its own calendar button, polish-web D10). The sheet closes so the phone's bar
+    // shows. No navigation here — the hand-off to /calendar happens on tour completion.
+    surface: 'tour-bar',
+    target: '[data-tour="nav-calendar"]',
     titleKey: 'onboarding.tour.openCalendar.title',
     bodyKey: 'onboarding.tour.openCalendar.body',
     labelKey: 'onboarding.tour.labels.openCalendar',

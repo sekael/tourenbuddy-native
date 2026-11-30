@@ -42,4 +42,15 @@ describe('parseEnv', () => {
       /EXPO_PUBLIC_NOTIFY_HOOK_URL/,
     );
   });
+
+  // A secret saved with a trailing slash made `//calendar/sync`, which the Worker routes to its
+  // email hook, without CORS headers: calendar sync failed on the preview (owner, 2026-11-30).
+  it.each(['https://hook.workers.dev/', 'https://hook.workers.dev//'])(
+    'should drop the trailing slash of the Worker URL %s',
+    (url) => {
+      expect(
+        parseEnv({ ...valid, EXPO_PUBLIC_NOTIFY_HOOK_URL: url }).EXPO_PUBLIC_NOTIFY_HOOK_URL,
+      ).toBe('https://hook.workers.dev');
+    },
+  );
 });

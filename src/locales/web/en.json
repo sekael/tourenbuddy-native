@@ -3,10 +3,9 @@
     "title": "Planned Tours",
     "subtitle": "Adventure Planner",
     "back": "Back to map",
-    "openAriaLabel": "Open calendar",
     "featureNotice": {
       "title": "New: Calendar planning",
-      "body": "You can now plan tours by date, share availability, and see a seasonal overview. Open My Tours, then tap the calendar button to try it.",
+      "body": "You can now plan tours by date, share availability, and see a seasonal overview. Open Calendar in the navigation to try it.",
       "cta": "Got it"
     },
     "nav": {
@@ -206,6 +205,14 @@
       "resendSuccess": "Code resent! Check your email.",
       "resendError": "Failed to resend code. Please try again.",
       "backBtn": "Back"
+    },
+    "signInPage": {
+      "withoutPassword": "Sign in without password",
+      "withoutPasswordHint": "We'll email you a code.",
+      "wrongCredentials": "Wrong email or password. No password yet, or forgot it? Choose “Sign in without password”.",
+      "notConfirmed": "This address isn’t confirmed yet. Confirm it with “Sign in without password”.",
+      "passkey": "Sign in with a passkey",
+      "or": "or"
     }
   },
   "user": {
@@ -964,8 +971,17 @@
         "finding": "Finding the way…"
       },
       "back": "Back to the details, without these changes",
-      "fold": "Fold the route points away",
-      "unfold": "Show the route points"
+      "options": "Route options"
+    },
+    "search": {
+      "open": "Search places",
+      "title": "Search places",
+      "placeholder": "Peak, hut, place or stop",
+      "hint": "Places nearby come first among those with the same name."
+    },
+    "sheet": {
+      "open": "Map",
+      "title": "Map"
     }
   },
   "i18n": {
@@ -1128,7 +1144,7 @@
       },
       "mapLayers": {
         "title": "Map layers",
-        "body": "Pick a base map and add hiking trails or ski routes on top, in any combination. With ski routes on, zoom in until the routes show difficulty badges, then tap one for its details — or plan it as a tour right away. The ⓘ button at the bottom left explains the marker colours and symbols."
+        "body": "Pick a base map and add hiking trails or ski routes on top, in any combination. With ski routes on, zoom in until the routes show difficulty badges, then tap one for its details — or plan it as a tour right away. The legend below explains the marker colours and symbols."
       },
       "welcome": {
         "title": "Welcome to TourenBuddy",
@@ -1436,6 +1452,20 @@
     "privacyLink": "Privacy Policy",
     "whatChanged": {
       "2026-11-22": "the Liability section and how you accept the Terms of Use"
+    }
+  },
+  "shell": {
+    "navigation": "Navigation"
+  },
+  "account": {
+    "password": {
+      "title": "Set password",
+      "saved": "Password saved.",
+      "unchanged": "That’s already your password. Nothing changed."
+    },
+    "passkeys": {
+      "subtitle": "Sign in with your fingerprint, face or device PIN instead of a password.",
+      "deleteMessage": "“{{name}}”, added on {{date}}, will no longer sign you in. To remove it from this device too, delete it in your browser’s or system’s password settings."
     }
   }
 }

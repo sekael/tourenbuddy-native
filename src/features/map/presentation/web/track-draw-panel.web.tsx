@@ -33,11 +33,12 @@ import type { NetworkIssue } from './use-track-drawing.web';
 const c = classes(styles);
 
 /**
- * The drawing's panel, laid out like the swisstopo app's: what the line follows first (the map's
- * trail layers, switchable right here) beside the close button, the numbers — distance, time,
- * climb, descent — the elevation profile, and undo / redo / back to start beside Done. Every row
- * keeps its height from the first tap on, so the panel never jumps as the numbers arrive. The
- * time opens the pace, tortoise to hare, in the status line's place.
+ * The drawing's panel, laid out as the route step's (polish-web D10): close, the title, undo and
+ * redo on top; what the line follows, the numbers — distance, time, climb, descent — and the
+ * elevation profile; back to start beside Done. The map's trail layers, which decide what the line
+ * follows, sit behind the options button on a phone and always show on a desktop. Every row keeps
+ * its height from the first tap on, so the panel never jumps as the numbers arrive. The time opens
+ * the pace, tortoise to hare, in the status line's place.
  */
 export function TrackDrawPanel(props: {
   overlays: readonly TrailOverlayId[];
@@ -93,12 +94,14 @@ export function TrackDrawPanel(props: {
 
   const duration = props.minutes == null ? '–' : formatDuration(props.minutes);
   const [paceOpen, setPaceOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
 
   // On a phone the panel is a bottom sheet: bottom toasts (`--sheet-inset`) rise above its buttons.
   // Docked left on desktop, it leaves the centred toasts clear.
   const panel = useRef<HTMLElement>(null);
   const { height } = useElementSize(panel, { box: 'border-box' });
   const isDesktop = useIsDesktop();
+  const folded = !isDesktop && !optionsOpen;
   const publishInset = useSheetInset();
   useEffect(() => void publishInset(isDesktop ? 0 : height), [isDesktop, height]);
 
@@ -109,23 +112,7 @@ export function TrackDrawPanel(props: {
       aria-label={t('map.draw.title')}
       data-testid="track-draw-panel"
     >
-      <div className={c('snap')} role="group" aria-label={t('map.draw.followLabel')}>
-        {TRAIL_OVERLAYS.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            className={c('chip', {
-              'chip--on': props.overlays.includes(o.id),
-              'chip--snapping': network === o.id,
-            })}
-            aria-pressed={props.overlays.includes(o.id)}
-            onClick={() => props.onToggleOverlay(o.id)}
-          >
-            <BaseIcon name={o.icon} size="sm" />
-            {t(o.labelKey as never)}
-          </button>
-        ))}
-        <span className={c('spacer')} />
+      <header className={c('head')}>
         <BaseIconButton
           name="close"
           variant="tonal"
@@ -133,7 +120,22 @@ export function TrackDrawPanel(props: {
           data-testid="draw-cancel"
           onClick={props.onCancel}
         />
-      </div>
+        <h2 className={c('title')}>{t('map.draw.title')}</h2>
+        <BaseIconButton
+          name="undo"
+          label={t('map.draw.undo')}
+          disabled={!props.canUndo}
+          data-testid="draw-undo"
+          onClick={props.onUndo}
+        />
+        <BaseIconButton
+          name="redo"
+          label={t('map.draw.redo')}
+          disabled={!props.canRedo}
+          data-testid="draw-redo"
+          onClick={props.onRedo}
+        />
+      </header>
       {/* The pace takes the status line's place while open: the panel keeps its height, the map its track. */}
       {!paceOpen ? (
         <p className={c('status', { 'status--warn': !!issue || !!gap })} role="status">
@@ -192,14 +194,14 @@ export function TrackDrawPanel(props: {
         </div>
         <div>
           <dt>
-            <span aria-hidden="true">↗</span>
+            <span aria-hidden="true">↑</span>
             <span className={c('visually-hidden')}>{t('tours.route.ascent')}</span>
           </dt>
           <dd>{metrics.ascent == null ? '–' : formatElevation(metrics.ascent)}</dd>
         </div>
         <div>
           <dt>
-            <span aria-hidden="true">↘</span>
+            <span aria-hidden="true">↓</span>
             <span className={c('visually-hidden')}>{t('tours.route.descent')}</span>
           </dt>
           <dd>{metrics.descent == null ? '–' : formatElevation(metrics.descent)}</dd>
@@ -216,25 +218,46 @@ export function TrackDrawPanel(props: {
         <p className={c('profile-hint')}>{hint}</p>
       )}
 
+      <div
+        id="draw-options"
+        className={c('fold', { 'fold--folded': folded })}
+        inert={folded}
+        data-testid="draw-options"
+      >
+        <div className={c('fold-body')}>
+          <div className={c('snap')} role="group" aria-label={t('map.draw.followLabel')}>
+            {TRAIL_OVERLAYS.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                className={c('chip', {
+                  'chip--on': props.overlays.includes(o.id),
+                  'chip--snapping': network === o.id,
+                })}
+                aria-pressed={props.overlays.includes(o.id)}
+                onClick={() => props.onToggleOverlay(o.id)}
+              >
+                <BaseIcon name={o.icon} size="sm" />
+                {t(o.labelKey as never)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       <div className={c('actions')}>
-        <BaseIconButton
-          name="undo"
-          size="lg"
-          variant="tonal"
-          label={t('map.draw.undo')}
-          disabled={!props.canUndo}
-          data-testid="draw-undo"
-          onClick={props.onUndo}
-        />
-        <BaseIconButton
-          name="redo"
-          size="lg"
-          variant="tonal"
-          label={t('map.draw.redo')}
-          disabled={!props.canRedo}
-          data-testid="draw-redo"
-          onClick={props.onRedo}
-        />
+        {!isDesktop && (
+          <BaseIconButton
+            name="tune"
+            variant="tonal"
+            label={t('map.plan.options')}
+            aria-expanded={optionsOpen}
+            aria-controls="draw-options"
+            className={c({ 'options--open': optionsOpen })}
+            data-testid="draw-options-toggle"
+            onClick={() => setOptionsOpen(!optionsOpen)}
+          />
+        )}
         <BaseButton
           variant="secondary"
           className={c('return')}

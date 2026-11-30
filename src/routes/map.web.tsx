@@ -1,3 +1,4 @@
-import { MapPage } from '@/features/map/presentation/web/map-page.web';
-
-export default MapPage;
+/** On the web the map is rendered by the root layout, kept under Contacts and Profile (polish-web D1). */
+export default function MapRoute() {
+  return null;
+}

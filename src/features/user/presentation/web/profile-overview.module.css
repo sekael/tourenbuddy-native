@@ -6,7 +6,8 @@
   gap: var(--spacing-md);
 }
 
-/* Identity card and settings rows share one tappable-tile look */
+/* Identity card and settings rows share one tappable-tile look: white inset groups on the place's
+   grey page, as the app's grouped lists (polish-web). */
 .identity,
 .row {
   display: flex;
@@ -14,7 +15,8 @@
   gap: var(--spacing-md);
   width: 100%;
   padding: var(--spacing-xs) var(--spacing-md);
-  background-color: var(--color-surface-variant);
+  background-color: var(--list-group-bg);
+  text-decoration: none;
   color: var(--color-on-surface);
   text-align: start;
   transition:
@@ -25,13 +27,13 @@
 @media (hover: hover) {
   .identity:hover,
   .row--nav:hover {
-    background-color: var(--color-secondary-container);
+    background-color: var(--list-row-hover);
   }
 }
 
 .identity:active,
 .row--nav:active {
-  background-color: var(--color-secondary-container);
+  background-color: var(--list-row-hover);
 }
 
 .identity:active,
@@ -41,7 +43,7 @@
 
 .identity {
   padding-block: var(--spacing-sm);
-  border-radius: var(--card-radius);
+  border-radius: var(--list-group-radius);
 }
 
 .avatar {
@@ -112,11 +114,12 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   margin: 0;
   padding: 0;
   overflow: hidden;
-  border-radius: var(--card-radius);
+  border-radius: var(--list-group-radius);
+  background-color: var(--color-outline-variant);
   list-style: none;
 }
 
@@ -178,4 +181,63 @@
 .delete-account {
   align-self: center;
   color: var(--color-error);
+}
+
+/* The app's section header and footer around a group (polish-web). */
+.group-title {
+  margin: 0 0 var(--spacing-xs);
+  padding-inline: var(--spacing-md);
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.group-footer {
+  margin: var(--spacing-xs) 0 0;
+  padding-inline: var(--spacing-md);
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+/* The inbox's count, as the navigation's badge. */
+.count {
+  flex-shrink: 0;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-error);
+  color: var(--white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 22px;
+  text-align: center;
+}
+
+.row--pace {
+  gap: var(--spacing-sm);
+}
+
+.row--pace > .row-label {
+  flex: 0 0 auto;
+  margin-inline-end: auto;
+}
+
+.pace {
+  flex: 1 1 96px;
+  min-width: 72px;
+  accent-color: var(--color-primary);
+}
+
+.pace-end {
+  flex-shrink: 0;
+  color: var(--color-on-surface-variant);
+  font-size: var(--icon-size-sm);
+}
+
+.pace-value {
+  flex-shrink: 0;
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
 }

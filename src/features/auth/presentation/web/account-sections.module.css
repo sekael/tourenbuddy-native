@@ -1,0 +1,118 @@
+/* Profile's password and passkeys on the web (polish-web). */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.lead {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--field-label-color);
+}
+
+.input {
+  padding: var(--spacing-md);
+  border: 1.5px solid var(--color-outline-variant);
+  border-radius: var(--input-radius);
+  font-size: var(--font-size-base);
+  color: var(--color-on-surface);
+  background-color: var(--input-bg);
+  outline: none;
+  transition:
+    border-color var(--motion-duration-short) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-short) var(--motion-ease-standard);
+}
+
+.input:focus {
+  border-color: var(--color-primary);
+  background-color: var(--input-bg-focus);
+  box-shadow: var(--input-focus-ring);
+}
+
+.input--code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+}
+
+.hint {
+  margin: calc(-1 * var(--spacing-xs)) 0 0;
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error-text);
+  font-size: var(--font-size-sm);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--list-group-radius);
+  background-color: var(--color-outline-variant);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-height: var(--list-row-min-height);
+  padding: var(--spacing-xs) var(--spacing-md);
+  background-color: var(--list-group-bg);
+}
+
+.row--muted {
+  color: var(--color-on-surface-variant);
+}
+
+.row--confirm {
+  flex-direction: column;
+  align-items: stretch;
+  padding-block: var(--spacing-md);
+}
+
+.row--confirm p {
+  margin: 0;
+}
+
+.row-icon {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-sub {
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-sm);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}

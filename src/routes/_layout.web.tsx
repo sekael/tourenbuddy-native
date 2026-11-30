@@ -20,9 +20,11 @@ import { OfflineSyncStatus } from '@/core/web/offline-sync-status.web';
 import { UpdatePrompt } from '@/core/web/update-prompt.web';
 import { registerServiceWorker } from '@/core/web/use-pwa-update.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
+import { MapPage } from '@/features/map/presentation/web/map-page.web';
 import { forgetSignedOutDevice } from '@/features/notifications/presentation/stores/notifications-store';
 import { useSessionStores } from '@/features/shell/presentation/session-stores';
-import { webRedirect } from '@/features/shell/presentation/web/web-routes';
+import { NavBar } from '@/features/shell/presentation/web/nav-bar.web';
+import { isMapPlace, isPlace, webRedirect } from '@/features/shell/presentation/web/web-routes';
 import { useTermsGate } from '@/features/terms/presentation/stores/terms-store';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
@@ -94,10 +96,16 @@ export default function WebRootLayout() {
     target === '/map' && params.notification ? `?notification=${params.notification}` : '';
   // A redirect needs a mounted navigator: without the Slot (a cold start at `/` signed in, an
   // unknown address) Expo Router re-dispatches it forever. The page it leaves stays hidden.
+  // The map is one page under Map, Contacts and Profile (polish-web D1): rendered here, at a fixed
+  // place in the tree, so switching between them never builds the map again; their routes render
+  // nothing on the web.
+  const settled = !target;
   return (
     <>
       <div style={{ display: target ? 'none' : 'contents' }}>
+        {settled && isMapPlace(pathname) ? <MapPage /> : null}
         <Slot />
+        {settled && isPlace(pathname) ? <NavBar /> : null}
       </div>
       {target ? (
         <Redirect href={`${target}${query}` as Href} />

@@ -22,7 +22,12 @@
 /* Hidden, not unmounted: the collapsed form keeps what was typed. */
 :global(
   html.picker-searching
-    :is(.full-screen-page--collapsed, .bottom-sheet--collapsed, .dialog-card--collapsed, .side-drawer--collapsed)
+    :is(
+      .full-screen-page--collapsed,
+      .bottom-sheet--collapsed,
+      .dialog-card--collapsed,
+      .side-drawer--collapsed
+    )
 ) {
   visibility: hidden;
 }
@@ -44,6 +49,18 @@
    (2.02:1); an underline makes them identifiable (WCAG 1.4.1). */
 :global(.maplibregl-ctrl-attrib a) {
   text-decoration: underline;
+}
+
+/* Swisstopo's credit stays visible: above the navigation bar on a phone, beside the rail and a
+   place's panel on a wider window, under the map's controls (polish-web). */
+/* MapLibre's style sheet sets the corners at the same weight; the map's class outranks it. */
+:global(.maplibregl-map .maplibregl-ctrl-bottom-right),
+:global(.maplibregl-map .maplibregl-ctrl-bottom-left) {
+  bottom: var(--nav-inset-bottom);
+}
+
+:global(.maplibregl-map .maplibregl-ctrl-bottom-left) {
+  left: var(--map-left);
 }
 
 /* Sheet → sheet: the outgoing sheet fades out quickly, the next one rises into place. */

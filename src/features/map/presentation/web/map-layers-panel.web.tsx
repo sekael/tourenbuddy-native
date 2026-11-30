@@ -19,8 +19,11 @@ export function MapLayersPanel({
   activeOverlays,
   onSelectStyle,
   onToggleOverlay,
+  plain,
   ref,
 }: {
+  /** In the map sheet (polish-web): on the sheet's light surface, not a glass card of its own. */
+  plain?: boolean;
   currentStyleIndex: number;
   activeOverlays: TrailOverlayId[];
   onSelectStyle: (index: number) => void;
@@ -53,7 +56,7 @@ export function MapLayersPanel({
         if (typeof ref === 'function') ref(node);
         else if (ref) ref.current = node;
       }}
-      className={c('panel fab-glass')}
+      className={c('panel', plain ? 'panel--plain' : 'fab-glass')}
       data-tour="map-layers"
     >
       <section>

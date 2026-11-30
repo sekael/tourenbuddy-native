@@ -3,10 +3,9 @@
     "title": "Geplante Touren",
     "subtitle": "Tourenplanung",
     "back": "Zurück zur Karte",
-    "openAriaLabel": "Kalender öffnen",
     "featureNotice": {
       "title": "Neu: Planung im Kalender",
-      "body": "Du kannst Touren jetzt nach Datum planen, deine Verfügbarkeit teilen und die Saisonübersicht nutzen. Öffne Meine Touren und tippe dann auf den Kalender-Button.",
+      "body": "Du kannst Touren jetzt nach Datum planen, deine Verfügbarkeit teilen und die Saisonübersicht nutzen. Öffne dazu den Kalender in der Navigation.",
       "cta": "Verstanden"
     },
     "nav": {
@@ -206,6 +205,14 @@
       "resendSuccess": "Code erneut gesendet! Prüfe Deine E-Mails.",
       "resendError": "Code konnte nicht erneut gesendet werden. Bitte versuche es erneut.",
       "backBtn": "Zurück"
+    },
+    "signInPage": {
+      "withoutPassword": "Ohne Passwort anmelden",
+      "withoutPasswordHint": "Wir senden dir einen Code per E-Mail.",
+      "wrongCredentials": "E-Mail-Adresse oder Passwort falsch. Noch kein Passwort oder vergessen? Wähle «Ohne Passwort anmelden».",
+      "notConfirmed": "Diese Adresse ist noch nicht bestätigt. Bestätige sie mit «Ohne Passwort anmelden».",
+      "passkey": "Mit Passkey anmelden",
+      "or": "oder"
     }
   },
   "user": {
@@ -964,8 +971,17 @@
         "finding": "Weg wird gesucht …"
       },
       "back": "Zurück zu den Details, ohne diese Änderungen",
-      "fold": "Routenpunkte einklappen",
-      "unfold": "Routenpunkte zeigen"
+      "options": "Routenoptionen"
+    },
+    "search": {
+      "open": "Ort suchen",
+      "title": "Ort suchen",
+      "placeholder": "Gipfel, Hütte, Ort oder Haltestelle",
+      "hint": "Gleichnamige Orte in deiner Nähe stehen zuoberst."
+    },
+    "sheet": {
+      "open": "Karte",
+      "title": "Karte"
     }
   },
   "i18n": {
@@ -1128,7 +1144,7 @@
       },
       "mapLayers": {
         "title": "Kartenebenen",
-        "body": "Wähle eine Grundkarte und blende Wanderwege oder Skitouren darüber ein, in beliebiger Kombination. Mit Skitouren zoomst du hinein, bis die Routen Schwierigkeits-Badges zeigen, und tippst dann für Details auf eine Route – oder planst sie gleich als Tour. Der ⓘ-Knopf unten links erklärt die Farben und Symbole der Tourenmarker."
+        "body": "Wähle eine Grundkarte und blende Wanderwege oder Skitouren darüber ein, in beliebiger Kombination. Mit Skitouren zoomst du hinein, bis die Routen Schwierigkeits-Badges zeigen, und tippst dann für Details auf eine Route – oder planst sie gleich als Tour. Die Legende darunter erklärt die Farben und Symbole der Tourenmarker."
       },
       "welcome": {
         "title": "Willkommen bei TourenBuddy",
@@ -1436,6 +1452,20 @@
     "privacyLink": "Datenschutzerklärung",
     "whatChanged": {
       "2026-11-22": "der Abschnitt Haftung und wie du die Bedingungen akzeptierst"
+    }
+  },
+  "shell": {
+    "navigation": "Navigation"
+  },
+  "account": {
+    "password": {
+      "title": "Passwort festlegen",
+      "saved": "Passwort gespeichert.",
+      "unchanged": "Das ist bereits dein Passwort. Es bleibt, wie es ist."
+    },
+    "passkeys": {
+      "subtitle": "Melde dich mit Fingerabdruck, Gesichtserkennung oder der PIN deines Geräts an statt mit einem Passwort.",
+      "deleteMessage": "Mit «{{name}}» (hinzugefügt am {{date}}) kannst du dich danach nicht mehr anmelden. Vom Gerät entfernst du ihn in den Passwort-Einstellungen deines Browsers oder Systems."
     }
   }
 }

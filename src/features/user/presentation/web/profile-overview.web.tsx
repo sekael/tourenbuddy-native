@@ -8,9 +8,20 @@ import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
+import {
+  formatPace,
+  PACE_MAX,
+  PACE_MIN,
+  PACE_STEP,
+  setPace,
+  usePace,
+} from '@/core/web/use-pace.web';
+import { passkeysSupported } from '@/features/auth/presentation/stores/auth-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 import { useNotificationCapability } from '@/features/notifications/presentation/web/use-notification-capability.web';
+import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
+import { badgeText } from '@/features/shell/presentation/web/nav-bar.web';
 
 import { AppUpdateNotice } from './app-update-notice.web';
 import { AppVersionLine } from './app-version-line.web';
@@ -19,21 +30,30 @@ import { useFullProfile } from './use-full-profile.web';
 
 const c = classes(styles);
 
-export type ProfileSection = 'edit' | 'notifications' | 'calendar';
+export type ProfileSection = 'edit' | 'notifications' | 'calendar' | 'password' | 'passkeys';
 
 /** The profile at a glance: who you are, each setting's state, one tap to the section that changes it. */
 export function ProfileOverview({
   onOpen,
+  onOpenInbox,
+  onOpenFeedback,
   onShowTour,
   onSignOut,
   onDeleteAccount,
 }: {
   onOpen: (section: ProfileSection) => void;
+  /** The inbox and feedback live in Profile, as in the app (polish-web). */
+  onOpenInbox?: () => void;
+  onOpenFeedback?: () => void;
   onShowTour: () => void;
   onSignOut: () => void;
   onDeleteAccount: () => void;
 }) {
   const { t, i18n } = useTranslation('web');
+  // The app's own copy for what the app has and the PWA had not (polish-web).
+  const { t: ta } = useTranslation();
+  const attention = badgeText(useInboxAttention());
+  const pace = usePace();
   const tk = t as unknown as (key: string, params?: Record<string, unknown>) => string;
   const isDesktop = useIsDesktop();
   const full = useFullProfile();
@@ -49,6 +69,49 @@ export function ProfileOverview({
   const phone = full?.phoneNumber;
   const displayPhone = phone ? formatPhoneForDisplay(phone) || phone : null;
   const localeIndex = SUPPORTED_LOCALES.findIndex((l) => l.code === i18n.language);
+  const site = `https://tourenbuddy.ch${i18n.language.startsWith('de') ? '/de' : ''}`;
+  const navRow = (
+    icon: string,
+    label: string,
+    onClick: (() => void) | undefined,
+    extra?: { value?: string; badge?: string | null; tour?: string; testId?: string },
+  ) => (
+    <li>
+      <button
+        type="button"
+        className={c('row row--nav')}
+        data-tour={extra?.tour}
+        data-testid={extra?.testId}
+        onClick={onClick}
+      >
+        <BaseIcon name={icon} className={c('row-icon')} />
+        <span className={c('row-text')}>
+          <span className={c('row-label')}>
+            {label}
+            {extra?.badge && <span className="visually-hidden">, {extra.badge}</span>}
+          </span>
+          {extra?.value !== undefined && <span className={c('row-value')}>{extra.value}</span>}
+        </span>
+        {extra?.badge && (
+          <span className={c('count')} aria-hidden="true">
+            {extra.badge}
+          </span>
+        )}
+        <BaseIcon name="chevron_right" className={c('chevron')} />
+      </button>
+    </li>
+  );
+  const linkRow = (icon: string, label: string, href: string) => (
+    <li>
+      <a className={c('row row--nav')} href={href} target="_blank" rel="noopener">
+        <BaseIcon name={icon} className={c('row-icon')} />
+        <span className={c('row-text')}>
+          <span className={c('row-label')}>{label}</span>
+        </span>
+        <BaseIcon name="open_in_new" className={c('chevron')} />
+      </a>
+    </li>
+  );
 
   const notificationsValue = (() => {
     if (!prefs) return '';
@@ -107,6 +170,20 @@ export function ProfileOverview({
       </button>
 
       <ul className={c('group')}>
+        {onOpenInbox &&
+          navRow('inbox', t('inbox.title'), onOpenInbox, {
+            badge: attention,
+            tour: 'profile-inbox',
+            testId: 'profile-inbox',
+          })}
+        {navRow('notifications', t('notifications.sectionTitle'), () => onOpen('notifications'), {
+          value: notificationsValue,
+          tour: 'notifications',
+        })}
+        {navRow('sync_alt', t('calendar.sync.title'), () => onOpen('calendar'), {
+          value: calendarValue,
+          tour: 'calendar-sync',
+        })}
         <li className={c('row')}>
           <BaseIcon name="language" className={c('row-icon')} />
           <span id="profile-language-label" className={c('row-label')}>
@@ -136,48 +213,62 @@ export function ProfileOverview({
             ))}
           </div>
         </li>
-        <li>
-          <button
-            type="button"
-            className={c('row row--nav')}
-            data-tour="notifications"
-            onClick={() => onOpen('notifications')}
-          >
-            <BaseIcon name="notifications" className={c('row-icon')} />
-            <span className={c('row-text')}>
-              <span className={c('row-label')}>{t('notifications.sectionTitle')}</span>
-              <span className={c('row-value')}>{notificationsValue}</span>
-            </span>
-            <BaseIcon name="chevron_right" className={c('chevron')} />
-          </button>
-        </li>
-        <li>
-          <button
-            type="button"
-            className={c('row row--nav')}
-            data-tour="calendar-sync"
-            onClick={() => onOpen('calendar')}
-          >
-            <BaseIcon name="calendar_today" className={c('row-icon')} />
-            <span className={c('row-text')}>
-              <span className={c('row-label')}>{t('calendar.sync.title')}</span>
-              <span className={c('row-value', { 'row-value--alert': calendarProblem })}>
-                {calendarValue}
-              </span>
-            </span>
-            <BaseIcon name="chevron_right" className={c('chevron')} />
-          </button>
-        </li>
-        <li>
-          <button type="button" className={c('row row--nav')} onClick={onShowTour}>
-            <BaseIcon name="tour" className={c('row-icon')} />
-            <span className={c('row-text')}>
-              <span className={c('row-label')}>{t('onboarding.tour.controls.reopen')}</span>
-            </span>
-            <BaseIcon name="chevron_right" className={c('chevron')} />
-          </button>
-        </li>
       </ul>
+
+      <div>
+        <ul className={c('group')}>
+          <li className={c('row row--pace')}>
+            <BaseIcon name="speed" className={c('row-icon')} />
+            <label htmlFor="profile-pace" className={c('row-label')}>
+              {ta('tours.route.pace')}
+            </label>
+            <BaseIcon name="snail" className={c('pace-end')} />
+            <input
+              id="profile-pace"
+              className={c('pace')}
+              type="range"
+              value={pace}
+              min={PACE_MIN}
+              max={PACE_MAX}
+              step={PACE_STEP}
+              aria-valuetext={formatPace(pace)}
+              onChange={(e) => setPace(Number(e.target.value))}
+            />
+            <BaseIcon name="cruelty_free" className={c('pace-end')} />
+            <output htmlFor="profile-pace" className={c('pace-value')}>
+              {formatPace(pace)}
+            </output>
+          </li>
+        </ul>
+        <p className={c('group-footer')}>{ta('user.profile.paceHint')}</p>
+      </div>
+
+      <div>
+        <h2 className={c('group-title')}>{ta('user.profile.accountSection')}</h2>
+        <ul className={c('group')}>
+          {navRow('lock', t('account.password.title'), () => onOpen('password'), {
+            testId: 'profile-password',
+          })}
+          {passkeysSupported &&
+            navRow('badge', ta('auth.passkey.entryBtn'), () => onOpen('passkeys'), {
+              testId: 'profile-passkeys',
+            })}
+          {navRow('help', t('onboarding.tour.controls.reopen'), onShowTour)}
+          {onOpenFeedback &&
+            navRow('feedback', t('map.overlay.feedback'), onOpenFeedback, {
+              testId: 'profile-feedback',
+            })}
+        </ul>
+      </div>
+
+      <div>
+        <h2 className={c('group-title')}>{ta('user.profile.legalSection')}</h2>
+        <ul className={c('group')}>
+          {linkRow('privacy_tip', ta('user.profile.privacy'), `${site}/privacy`)}
+          {linkRow('description', ta('user.profile.terms'), `${site}/terms`)}
+          {linkRow('info', ta('user.profile.imprint'), `${site}/imprint`)}
+        </ul>
+      </div>
 
       <BaseButton variant="secondary" className={c('sign-out')} onClick={onSignOut}>
         <BaseIcon name="logout" />

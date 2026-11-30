@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { LngLatBounds, type Map as MapLibreMap, type Point } from 'maplibre-gl';
 import { useEffect, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,6 +11,7 @@ import { classes } from '@/core/web/classes';
 import { DialogWindow } from '@/core/web/dialog-window.web';
 import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
 import { FeedbackSheet } from '@/core/web/feedback-sheet.web';
+import { PlaceSurface } from '@/core/web/place-panel.web';
 import { Transition } from '@/core/web/transition.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useNextTick } from '@/core/web/use-next-tick.web';
@@ -88,6 +89,7 @@ import type {
   PointChange,
   PointPick,
 } from '@/features/tours/presentation/web/use-swisstopo-fill.web';
+import { navTask } from '@/features/shell/presentation/web/nav-bar.web';
 import { useTourAttachmentsStore } from '@/features/tours/presentation/stores/tour-attachments-store';
 import { useTourSuggestionsStore } from '@/features/tours/presentation/stores/tour-suggestions-store';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
@@ -97,13 +99,15 @@ import { useUserProfileStore } from '@/features/user/presentation/stores/user-pr
 import { computeBarState } from './compute-bar-state.web';
 import { frameBounds, frameTours, isBoundsVisible, ROUTE_ZOOM } from './frame-tour.web';
 import { LocationPicker } from './location-picker.web';
-import { MapActionOverlay, type MapActionOverlayHandle } from './map-action-overlay.web';
+import { MapActionOverlay } from './map-action-overlay.web';
 import styles from './map-page.module.css';
+import { MapLegendSheet, MapSheet } from './map-sheet.web';
 import { useMapStore, type DraftStage } from './map-store.web';
 import { OfflineDownloadSheet } from './offline-download-sheet.web';
 import { OfflineManageSheet } from './offline-manage-sheet.web';
 import { OfflineRegionDraw } from './offline-region-draw.web';
 import { OfflineRegionOutline } from './offline-region-outline.web';
+import { PlaceSearch } from './place-search.web';
 import { planFromRoute } from './plan-from-route.web';
 import { RoutePlanner } from './route-planner.web';
 import { TourActionBar } from './tour-action-bar.web';
@@ -130,7 +134,23 @@ type OverlayName =
   | 'inbox'
   | 'offline-manage'
   | 'offline-download'
-  | 'trail-info';
+  | 'trail-info'
+  | 'map-sheet'
+  | 'legend'
+  | 'place-search';
+
+/** The web's places over the map (polish-web D2): Contacts and Profile, and the map itself. */
+type Place = 'map' | 'contacts' | 'profile';
+const PLACE_OF: Partial<Record<OverlayName, Place>> = {
+  contacts: 'contacts',
+  'friend-requests': 'contacts',
+  profile: 'profile',
+  inbox: 'profile',
+  feedback: 'profile',
+};
+const placeOf = (overlay: OverlayName | null): Place => (overlay && PLACE_OF[overlay]) ?? 'map';
+const placeOfPath = (path: string): Place =>
+  path === '/contacts' ? 'contacts' : path === '/profile' ? 'profile' : 'map';
 
 /** What a stage's form shows the map. */
 type StageLive = {
@@ -169,6 +189,9 @@ const RESTORABLE_ORIGINS = new Set<OverlayName>([
 ]);
 // ponytail: mirrors `.side-drawer { width }`; measure it if the drawer ever resizes.
 const SIDE_DRAWER_WIDTH = 400;
+// ponytail: mirror `--nav-rail-width` and `--place-panel-width` (tokens.css, polish-web).
+const NAV_RAIL_WIDTH = 100;
+const PLACE_PANEL_WIDTH = 400 + 16;
 /** The draft framed this close at most: a short day out still fills the map. */
 const DRAFT_ZOOM = 14;
 
@@ -227,9 +250,8 @@ export function MapPage() {
     plannerPoints: null as RoutePoints | null,
     plannerLine: null as LngLat[] | null,
     followWays: true,
-    plannerCompact: false,
+    plannerCompact: true,
     drawingLive: null as DrawnTrack | null,
-    speedDialOpen: false,
     /** The route step left for a ski route's card, to come back to when the card closes. */
     pausedPlanner: null as PlannerState | null,
     sheetTransition: 'sheet' as 'sheet' | 'sheet-swap',
@@ -248,9 +270,10 @@ export function MapPage() {
     /** The draft held on the map while a save is under way, until the real markers replace it. */
     heldPreview: null as DraftStage[] | null,
     sheetMounted: false,
+    /** Offline maps were opened from the map sheet: their way back leads there. */
+    offlineFromSheet: false,
   }));
   const creationRef = useRef<TourCreationHandle | null>(null);
-  const mapOverlayRef = useRef<MapActionOverlayHandle | null>(null);
   const tourOrigin = useRef<OverlayName | null>(null);
 
   // The collapsed overlay then only takes room from the keyboard and results; on phones it is
@@ -304,7 +327,7 @@ export function MapPage() {
     s.dayCount = null;
     s.pausedPlanner = null;
     s.followWays = true;
-    s.plannerCompact = false;
+    s.plannerCompact = true;
     if (s.planner) closePlanner();
     // The save path holds the draft markers through the round trip (`heldPreview`).
     clearTourPreview();
@@ -353,45 +376,38 @@ export function MapPage() {
     ctx: StageContext,
     from: TourSurface | null,
   ) {
-    async function showMenu() {
-      if (from === 'menu' || from === 'map-layers-panel') {
-        mapOverlayRef.current?.openMenu();
+    /** A place through the navigation, as a user would get there (polish-web D9). */
+    async function openViaNav(place: 'contacts' | 'profile', hintKey: string) {
+      if (placeOf(s.activeOverlay) === place) {
+        openOverlay(place);
         return;
       }
       closeOverlay();
-      mapOverlayRef.current?.closeMenu();
-      await ctx.spotlight('[data-tour="open-menu"]', 'onboarding.tour.nav.openMenu');
-      mapOverlayRef.current?.openMenu();
+      await ctx.spotlight(`[data-tour="nav-${place}"]`, hintKey);
+      openOverlay(place);
     }
-    async function openViaMenu(name: OverlayName, itemSelector: string, itemHintKey: string) {
-      await showMenu();
-      await ctx.spotlight(itemSelector, itemHintKey);
-      mapOverlayRef.current?.closeMenu();
-      openOverlay(name);
+    /** The map sheet through the map button; already open, it stays. */
+    async function showMapSheet() {
+      if (s.activeOverlay === 'map-sheet') return;
+      closeOverlay();
+      await ctx.spotlight('[data-tour="open-map-sheet"]', 'onboarding.tour.nav.mapLayers');
+      openOverlay('map-sheet');
     }
     switch (surface) {
       case 'profile': {
         // The Notifications and Calendar sync rows' summaries come from fetches: load them first.
         const notifications = useNotificationsStore.getState();
         const prefsReady = notifications.prefs ? null : notifications.loadPrefs();
-        await openViaMenu('profile', '[data-tour="menu-profile"]', 'onboarding.tour.nav.profile');
+        if (s.activeOverlay !== 'profile')
+          await openViaNav('profile', 'onboarding.tour.nav.profile');
         await prefsReady;
         break;
       }
       case 'contacts':
-        await openViaMenu(
-          'contacts',
-          '[data-tour="menu-contacts"]',
-          'onboarding.tour.nav.contacts',
-        );
+        await openViaNav('contacts', 'onboarding.tour.nav.contacts');
         break;
       case 'friend-requests':
-        if (from !== 'contacts')
-          await openViaMenu(
-            'contacts',
-            '[data-tour="menu-contacts"]',
-            'onboarding.tour.nav.contacts',
-          );
+        if (from !== 'contacts') await openViaNav('contacts', 'onboarding.tour.nav.contacts');
         await ctx.spotlight(
           '[data-tour="open-friend-requests"]',
           'onboarding.tour.nav.friendRequests',
@@ -400,21 +416,15 @@ export function MapPage() {
         break;
       case 'tours':
         closeOverlay();
-        mapOverlayRef.current?.closeMenu();
         await ctx.spotlight('[data-tour="open-tours"]', 'onboarding.tour.nav.tours');
         openOverlay('tours');
         break;
       case 'tour-bar':
         closeOverlay();
-        mapOverlayRef.current?.closeMenu();
         break;
-      case 'menu':
-        await showMenu();
-        break;
+      case 'map-sheet':
       case 'map-layers-panel':
-        await showMenu();
-        await ctx.spotlight('[data-tour="menu-map-layers"]', 'onboarding.tour.nav.mapLayers');
-        mapOverlayRef.current?.openMapLayers();
+        await showMapSheet();
         break;
     }
     await nextTick();
@@ -423,10 +433,7 @@ export function MapPage() {
   const onboardingTour = useOnboardingTour({
     steps: ONBOARDING_STEPS,
     stage: stageTourSurface,
-    cleanup: () => {
-      closeOverlay();
-      mapOverlayRef.current?.closeMenu();
-    },
+    cleanup: () => closeOverlay(),
     // Quit early: back to where the tour was started from, not a bare map.
     onDismissed: () => {
       if (tourOrigin.current && RESTORABLE_ORIGINS.has(tourOrigin.current))
@@ -663,10 +670,13 @@ export function MapPage() {
   }
 
   /** The map area the open drawer (desktop) or sheet (phone) covers: camera moves frame beside it. */
+  const placeOpen = placeOf(s.activeOverlay) !== 'map';
   const mapCovered = isDesktop
-    ? s.activeOverlay
-      ? { right: SIDE_DRAWER_WIDTH }
-      : {}
+    ? placeOpen
+      ? { left: NAV_RAIL_WIDTH + PLACE_PANEL_WIDTH }
+      : s.activeOverlay
+        ? { left: NAV_RAIL_WIDTH, right: SIDE_DRAWER_WIDTH }
+        : { left: NAV_RAIL_WIDTH }
     : { bottom: coveredBySheet };
   const latest = useRef({ selectedTour, selectedOutingSegments, mapCovered });
   latest.current = { selectedTour, selectedOutingSegments, mapCovered };
@@ -1261,16 +1271,16 @@ export function MapPage() {
     openOverlay('offline-manage');
   }
 
+  // A place's panel is not a sheet over the map: the capsule works beside it (polish-web D2).
   const barState = computeBarState({
-    activeOverlay: s.activeOverlay,
+    activeOverlay: placeOf(s.activeOverlay) === 'map' ? s.activeOverlay : null,
     isPickingLocation,
-    speedDialOpen: s.speedDialOpen,
+    speedDialOpen: false,
     isAuthenticated,
   });
 
   function dismissActive() {
     closeOverlay();
-    mapOverlayRef.current?.closeMenu();
   }
   function handleBarTours() {
     if (barState.toursAction === 'dismiss') {
@@ -1358,6 +1368,47 @@ export function MapPage() {
     return id;
   }
 
+  // --- Places (polish-web D2) --------------------------------------------------------------------
+  // The address and the open overlay follow each other: each effect acts only when they disagree,
+  // and only on its own change, so neither undoes the other.
+  const pathname = usePathname();
+  const place = placeOfPath(pathname);
+  useEffect(() => {
+    if (placeOf(s.activeOverlay) === place) return;
+    if (place === 'map') closeOverlay();
+    else openOverlay(place);
+  }, [place]);
+  const lastOverlay = useRef(s.activeOverlay);
+  useEffect(() => {
+    if (lastOverlay.current === s.activeOverlay) return;
+    lastOverlay.current = s.activeOverlay;
+    const next = placeOf(s.activeOverlay);
+    if (next !== placeOfPath(window.location.pathname))
+      router.replace(next === 'map' ? '/map' : `/${next}`);
+  }, [s.activeOverlay]);
+  // A desktop place's panel takes the map's left: the capsule centres beside it.
+  useEffect(() => {
+    document.documentElement.classList.toggle('place-open', placeOpen);
+  }, [placeOpen]);
+  // On a phone the navigation gives way while the map is in a task, and under a map sheet, as the
+  // app's sheets cover its tab bar. (The page is its own stacking context: its sheets cannot rise
+  // above the bar, so the bar steps aside.)
+  const inTask =
+    isPickingLocation ||
+    isDrawingTrack ||
+    isDrawingRegion ||
+    s.planner !== null ||
+    s.activeOverlay === 'tour-creation' ||
+    (s.activeOverlay !== null && !placeOpen);
+  useEffect(() => navTask.setState({ active: inTask }), [inTask]);
+  useEffect(
+    () => () => {
+      navTask.setState({ active: false });
+      document.documentElement.classList.remove('place-open');
+    },
+    [],
+  );
+
   // --- Watchers ----------------------------------------------------------------------------------
   const first = useRef(true);
   // Leaving the tour list resets its search and filters; a tour or outing opened from it is "in" it.
@@ -1365,6 +1416,8 @@ export function MapPage() {
     const name = s.activeOverlay;
     if (name !== 'tours' && name !== 'tour' && name !== 'outing') resetTourFilters();
     if (name !== 'profile') s.profileSection = undefined;
+    if (name !== null && name !== 'map-sheet' && !name.startsWith('offline-'))
+      s.offlineFromSheet = false;
     // One rule for every way out of the trail card: close, a tour, any other sheet.
     if (name !== 'trail-info') {
       mapStore().clearTrails();
@@ -1511,41 +1564,88 @@ export function MapPage() {
     );
   else if (overlay === 'feedback')
     sheet = (
-      <div key="feedback" className="sheet-host">
-        <FeedbackSheet onClose={closeOverlay} />
+      <div key="feedback" className="place-host">
+        <PlaceSurface.Provider value>
+          <FeedbackSheet
+            onClose={() => openOverlay('profile')}
+            onBack={() => openOverlay('profile')}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'profile')
     sheet = (
-      <div key="profile" className="sheet-host">
-        <UserProfileSheet initialSection={s.profileSection} onClose={closeOverlay} />
+      <div key="profile" className="place-host">
+        <PlaceSurface.Provider value>
+          <UserProfileSheet
+            initialSection={s.profileSection}
+            onClose={closeOverlay}
+            onOpenInbox={() => openOverlay('inbox')}
+            onOpenFeedback={() => openOverlay('feedback')}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'contacts')
     sheet = (
-      <div key="contacts" className="sheet-host">
-        <ContactsListSheet
-          initialContactId={s.editContactId}
-          onClose={handleContactsClose}
-          onOpenFriendRequests={handleOpenFriendRequests}
-          onShowFriendTours={handleShowFriendTours}
-        />
+      <div key="contacts" className="place-host">
+        <PlaceSurface.Provider value>
+          <ContactsListSheet
+            initialContactId={s.editContactId}
+            onClose={handleContactsClose}
+            onOpenFriendRequests={handleOpenFriendRequests}
+            onShowFriendTours={handleShowFriendTours}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'friend-requests')
     sheet = (
-      <div key="friend-requests" className="sheet-host">
-        <FriendRequestsSheet onClose={closeOverlay} onBack={() => openOverlay('contacts')} />
+      <div key="friend-requests" className="place-host">
+        <PlaceSurface.Provider value>
+          <FriendRequestsSheet
+            onClose={() => openOverlay('contacts')}
+            onBack={() => openOverlay('contacts')}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'inbox')
     sheet = (
-      <div key="inbox" className="sheet-host">
-        <InboxOverlay
+      <div key="inbox" className="place-host">
+        <PlaceSurface.Provider value>
+          <InboxOverlay
+            onClose={() => openOverlay('profile')}
+            onBack={() => openOverlay('profile')}
+            onOpen={openInboxEntry}
+            onOpenSettings={openNotificationSettings}
+          />
+        </PlaceSurface.Provider>
+      </div>
+    );
+  else if (overlay === 'map-sheet')
+    sheet = (
+      <div key="map-sheet" className="sheet-host">
+        <MapSheet
           onClose={closeOverlay}
-          onOpen={openInboxEntry}
-          onOpenSettings={openNotificationSettings}
+          onOpenLegend={() => openOverlay('legend')}
+          onOpenOffline={() => {
+            s.offlineFromSheet = true;
+            openOverlay('offline-manage');
+          }}
         />
+      </div>
+    );
+  else if (overlay === 'legend')
+    sheet = (
+      <div key="legend" className="sheet-host">
+        <MapLegendSheet onClose={closeOverlay} onBack={() => openOverlay('map-sheet')} />
+      </div>
+    );
+  else if (overlay === 'place-search')
+    sheet = (
+      <div key="place-search" className="sheet-host">
+        <PlaceSearch map={s.map} onClose={closeOverlay} />
       </div>
     );
   else if (overlay === 'tours')
@@ -1564,6 +1664,7 @@ export function MapPage() {
       <div key="offline-manage" className="sheet-host">
         <OfflineManageSheet
           onClose={closeOverlay}
+          onBack={s.offlineFromSheet ? () => openOverlay('map-sheet') : undefined}
           onStartDraw={handleStartDrawRegion}
           onDownloadWhole={handleDownloadWhole}
         />
@@ -1680,30 +1781,25 @@ export function MapPage() {
       />
 
       <MapActionOverlay
-        ref={mapOverlayRef}
         bearing={s.mapBearing}
-        overlayActive={overlay !== null}
-        onOpenFeedback={() => openOverlay('feedback')}
-        onOpenProfile={() => openOverlay('profile')}
-        onOpenContacts={() => openOverlay('contacts')}
-        onOpenOfflineMap={() => openOverlay('offline-manage')}
-        onOpenInbox={() => openOverlay('inbox')}
+        visible={barState.visible && !isDrawingRegion && (isDesktop || overlay === null)}
+        onOpenSearch={() => openOverlay('place-search')}
+        onOpenMapSheet={() => openOverlay('map-sheet')}
         onResetBearing={handleResetBearing}
-        onDismissOverlay={closeOverlay}
-        onOpenChange={(open) => (s.speedDialOpen = open)}
-      />
-
-      <TourActionBar
-        visible={barState.visible && !isDrawingRegion}
-        toursDisabled={barState.toursAction === 'dismiss'}
-        addTourDisabled={
-          barState.addTourAction === 'dismiss' || barState.addTourAction === 'disabled'
-        }
-        addTourTooltip={isAuthenticated ? undefined : t('map.overlay.signInToAddToursTooltip')}
-        dismissMode={barState.toursAction === 'dismiss'}
-        onTours={handleBarTours}
-        onAddTour={handleBarAddTour}
-      />
+      >
+        <TourActionBar
+          // A phone's place covers the map: no capsule under it, nor toasts lifted over it.
+          visible={barState.visible && !isDrawingRegion && (isDesktop || !placeOpen)}
+          toursDisabled={barState.toursAction === 'dismiss'}
+          addTourDisabled={
+            barState.addTourAction === 'dismiss' || barState.addTourAction === 'disabled'
+          }
+          addTourTooltip={isAuthenticated ? undefined : t('map.overlay.signInToAddToursTooltip')}
+          dismissMode={barState.toursAction === 'dismiss'}
+          onTours={handleBarTours}
+          onAddTour={handleBarAddTour}
+        />
+      </MapActionOverlay>
 
       {isPickingLocation && !isDrawingTrack && !s.planner && (
         <LocationPicker
