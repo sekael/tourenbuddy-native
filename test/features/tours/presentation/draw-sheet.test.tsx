@@ -72,7 +72,8 @@ describe('draw sheet: reverse direction', () => {
     await renderRouter(routes, { initialUrl: '/draw' });
     await waitFor(() => expect(handles()).toHaveLength(3));
 
-    await act(() => fireEvent(row('Reverse direction')!, 'buttonPress'));
+    // Beside undo, redo and delete in the sheet's header.
+    await fireEvent.press(screen.getByRole('button', { name: 'Reverse direction' }));
 
     await waitFor(() =>
       expect(handles()).toEqual([
@@ -82,7 +83,7 @@ describe('draw sheet: reverse direction', () => {
       ]),
     );
 
-    // Undo, in the sheet's header: the drawing's own history takes the reversal back.
+    // Undo: the drawing's own history takes the reversal back.
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
 
     await waitFor(() =>
@@ -102,10 +103,7 @@ describe('draw sheet: reverse direction', () => {
     });
     await renderRouter(routes, { initialUrl: '/draw' });
 
-    const reverse = row('Reverse direction')!;
-    const modifiers = (reverse.props as { modifiers: { $type: string; disabled?: boolean }[] })
-      .modifiers;
-    expect(modifiers.find((m) => m.$type === 'disabled')).toMatchObject({ disabled: true });
+    expect(screen.getByRole('button', { name: 'Reverse direction' })).toBeDisabled();
   });
 
   it('should not offer it when the way down is flown: the line would take off at its landing', async () => {
@@ -113,8 +111,9 @@ describe('draw sheet: reverse direction', () => {
     await renderRouter(routes, { initialUrl: '/draw' });
     await waitFor(() => expect(handles()).toHaveLength(3));
 
-    expect(row('Reverse direction')).toBeNull();
-    // The way there can still be shaped: the sheet is open, its other rows show.
+    expect(screen.queryByRole('button', { name: 'Reverse direction' })).toBeNull();
+    // The way there can still be shaped: the sheet is open, undo and the rows show.
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
     expect(row('Clear the drawing')).not.toBeNull();
   });
 });

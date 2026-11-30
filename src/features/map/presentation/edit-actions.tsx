@@ -10,21 +10,27 @@ type Action = { onPress: () => void; disabled: boolean };
 /**
  * Undo, redo and delete for a line being shaped (track-drawing "Undo, redo and delete in every
  * drawing step"), side by side at the sheet's top as in the swisstopo app: in reach at every
- * height, apart from the bar's Back, which leaves the step.
+ * height, apart from the bar's Back, which leaves the step. "Reverse direction" sits among them
+ * where the line can run the other way (no `reverse`: not shown).
  */
 export function EditActions({
   undo,
   redo,
+  reverse,
   remove,
 }: {
   undo: Action;
   redo: Action;
+  reverse?: Action;
   remove: Action;
 }) {
   const { t } = useTranslation();
   const buttons: { icon: IconName; label: string; action: Action }[] = [
     { icon: 'undo', label: t('map.draw.undo'), action: undo },
     { icon: 'redo', label: t('map.draw.redo'), action: redo },
+    ...(reverse
+      ? [{ icon: 'swap_vert' as const, label: t('map.draw.reverse'), action: reverse }]
+      : []),
     { icon: 'delete', label: t('map.draw.delete'), action: remove },
   ];
   return (

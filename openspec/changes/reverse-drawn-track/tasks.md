@@ -18,9 +18,15 @@
 - [x] 4.0a `trackMetrics` counts each line from its lower end (a loop both ways, halved), so a reversed line swaps climb and descent exactly; verify `route-metrics.test.ts`: the swap, a loop, flat noise from either end stays 0 m
 - [x] 4.0b "Edit on map" on a saved track: the form loads it first (`savedLine()`), `seedTrack()` seeds from the GPX cache unless the track was removed; the "heights loading" hint only while heights are unknown; verify `draw-sheet.test.tsx`: the saved line's points, a removed track starts from the stops, a line only down shows its numbers without the hint
 
+## 4b. Owner review (2026-11-30)
+
+- [x] 4.1 "Reverse direction" as a button in `EditActions` (undo · redo · reverse · delete), the draw sheet's row gone, `map.draw.reverseHint` removed; verify `draw-sheet.test.tsx` presses the button
+- [x] 4.2 The route step (`plan-sheet.tsx`): `reverse()` swaps start and end, turns the points between and the legs around (`turned`, part of the undo snapshot); hidden for a round trip and a flown way down; verify `plan-sheet.test.tsx`: the route runs the other way along the same legs, undo restores it, no button for a round trip
+- [x] 4.3 "Skip" only while there is a step after the start to go on to (iOS, Android, web); verify `plan-sheet.test.tsx`: no Skip with goal and end set, Skip moves on from an empty start
+
 ## 5. Integration
 
-- [ ] 5.1 `npm run check` passes; owner checks in the Simulator (JS only, no rebuild): draw A → summit → B, "Richtung umkehren", Done → the form shows start B and end A; "Edit on map" on a tour with an uploaded descent track → reverse → the profile climbs; and once on desktop Chrome
+- [ ] 5.1 `npm run check` passes; owner checks in the Simulator (JS only, no rebuild): plan A → summit → B in the route step, the ⇅ button beside undo, Done → the form shows start B and end A; the same in "Edit on map"; "Edit on map" on a tour with an uploaded descent track → reverse → the profile climbs; and once on desktop Chrome
 
 ## Workflow follow-up
 

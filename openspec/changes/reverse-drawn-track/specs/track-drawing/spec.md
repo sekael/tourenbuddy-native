@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Reverse the drawn line
-The drawing panel SHALL offer "Reverse direction" on every platform, beside "To start": the whole line SHALL run the other way, through the same points along the same path, without routing anything anew, in one undoable step. The start SHALL become the end and the end the start; the goal SHALL stay where it is. It SHALL be disabled before the first leg and while a leg is routed, and not offered when the way down ends in a flight (as "To start").
+Drawing SHALL offer "Reverse direction" on every platform: on iOS and Android as a button beside undo, redo and delete, in the route step too; on the web beside "To start". The whole line SHALL run the other way, through the same points along the same path, without routing anything anew, in one undoable step. The start SHALL become the end and the end the start; the goal SHALL stay where it is. It SHALL be disabled before the first leg and while a leg is routed, and not offered when the way down ends in a flight (as "To start") nor, in the route step, for a round trip back the same way.
 
 #### Scenario: A descent drawn the wrong way
 - **WHEN** the user loads a GPX track recorded from the summit down to the valley, opens "Edit on map" and taps "Reverse direction"
@@ -16,6 +16,16 @@ The drawing panel SHALL offer "Reverse direction" on every platform, beside "To 
 #### Scenario: A loop the other way round
 - **WHEN** the user reverses a closed loop
 - **THEN** the loop runs the other way round from the same start, the points and path unchanged
+
+#### Scenario: A planned route the other way
+
+- **WHEN** on iOS the user plans valley A → summit → village C in the route step and taps "Reverse direction"
+- **THEN** C is the start and A the end, each with its name and height, the line keeps its path, and undo brings the first way back
+
+#### Scenario: A round trip
+
+- **WHEN** the route step holds a round trip back the same way («Rundtour»)
+- **THEN** it offers no "Reverse direction"
 
 #### Scenario: Hike and fly
 - **WHEN** the tour's way down is paragliding to a landing

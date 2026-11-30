@@ -229,6 +229,15 @@ export function DrawSheet() {
             <EditActions
               undo={{ onPress: step(drawing.undo), disabled: !drawing.canUndo }}
               redo={{ onPress: step(drawing.redo), disabled: !drawing.canRedo }}
+              // As "To start": run the other way, a flown way down would take off at its landing.
+              reverse={
+                landsByAir(draft)
+                  ? undefined
+                  : {
+                      onPress: step(drawing.reverse),
+                      disabled: drawing.busy || track.legs.length === 0,
+                    }
+              }
               remove={{
                 onPress: () => removable !== null && remove(removable),
                 disabled: removable === null || drawing.busy,
@@ -287,16 +296,6 @@ export function DrawSheet() {
               icon="u_turn_left"
               disabled={drawing.busy}
               onPress={drawing.returnToStart}
-            />
-          ) : null}
-          {/* The same rule: run the other way, a flown way down would take off at its landing. */}
-          {!landsByAir(draft) ? (
-            <ListRow
-              title={t('map.draw.reverse')}
-              subtitle={t('map.draw.reverseHint')}
-              icon="swap_vert"
-              disabled={drawing.busy || track.legs.length === 0}
-              onPress={step(drawing.reverse)}
             />
           ) : null}
           {track.points.length > 0 ? (
