@@ -143,9 +143,11 @@
   --color-fab-surface-strong: var(--blue-800);
   --color-fab-on-surface: var(--white);
   --color-fab-border: var(--white-a25);
-  --color-fab-glass: color-mix(in srgb, var(--color-fab-surface) 85%, transparent);
+  /* The app's tinted glass (`fabGlass`, 70%): the map shows through, dimmed by the backdrop
+     filter so white labels keep 4.5:1 over the lightest terrain (polish-web). */
+  --color-fab-glass: color-mix(in srgb, var(--color-fab-surface) 68%, transparent);
   --color-fab-glass-strong: color-mix(in srgb, var(--color-fab-surface-strong) 90%, transparent);
-  --fab-backdrop: blur(10px);
+  --fab-backdrop: saturate(180%) blur(20px) brightness(0.8);
 
   /* --- Component sizing (consumed by shared Button/IconButton/Icon) --------- */
 
@@ -223,6 +225,73 @@
 
   --divider-color: var(--slate-200);
   --card-radius: var(--radius-md);
+
+  /* --- polish-web: the app's frosted glass, its places and grouped lists ------ */
+
+  /* Light frosted glass for bars, the rail and panels over the map (the iOS app's
+     Liquid Glass, in CSS): mostly white, blurred and saturated behind. */
+  --glass-surface: color-mix(in srgb, var(--white) 78%, transparent);
+  --glass-surface-strong: color-mix(in srgb, var(--white) 90%, transparent);
+  --glass-border: rgba(15, 23, 42, 0.08);
+  --glass-blur: saturate(180%) blur(20px);
+  --glass-shadow: 0 1px 2px rgba(23, 37, 84, 0.06), 0 10px 30px -8px rgba(23, 37, 84, 0.2);
+  --glass-shadow-up: 0 -1px 2px rgba(23, 37, 84, 0.04), 0 -10px 30px -14px rgba(23, 37, 84, 0.22);
+
+  /* Keyboard focus, one ring for every control */
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-primary) 45%, transparent);
+
+  /* The places' navigation: a bar on phones, a rail from 600 px */
+  --nav-bar-height: 64px;
+  --nav-rail-width: 80px;
+  /* What the navigation takes at the bottom (phone) or the left (desktop); 0 without it. */
+  --nav-inset-bottom: 0px;
+  --nav-inset-left: 0px;
+  /* The map's control row sits on this floor: the bar, or the home indicator. */
+  /* The map's attribution line: Swisstopo's credit stays in view above the navigation bar. */
+  --map-attrib-height: 24px;
+  /* What the map's bottom controls stand on: the navigation bar (or the home indicator), then
+     the attribution line above it. */
+  --map-floor: calc(
+    max(calc(var(--spacing-xs) + var(--safe-bottom)), var(--nav-inset-bottom)) +
+      var(--map-attrib-height)
+  );
+
+  /* A place's panel beside the rail (desktop) */
+  --place-panel-width: 400px;
+  /* Where the map's free area starts at the left: past the rail, and past a place's panel. */
+  --map-left: var(--nav-inset-left);
+  /* The map's round controls and the tours capsule share one height. */
+  --map-control-size: 52px;
+  /* The map's control row: its distance from the screen's sides, and between its controls. */
+  --map-row-edge: var(--spacing-md);
+  --map-row-gap: var(--spacing-sm);
+
+  /* Grouped inset lists (Profile, Contacts), as the app's grouped lists */
+  --list-group-bg: var(--color-background);
+  --list-group-radius: 16px;
+  --list-row-min-height: 52px;
+  --list-row-hover: var(--color-neutral-container);
+  --page-bg: var(--slate-100);
+}
+
+:root.has-nav-bar {
+  --nav-inset-bottom: calc(var(--nav-bar-height) + var(--safe-bottom));
+}
+
+:root.has-nav-rail {
+  --nav-inset-left: calc(var(--nav-rail-width) + var(--safe-left));
+}
+
+/* A phone gives the row's sides to the capsule, so «Meine Touren» fits whole from 360 px. */
+@media (max-width: 389px) {
+  :root {
+    --map-row-edge: var(--spacing-xs);
+    --map-row-gap: var(--spacing-xs);
+  }
+}
+
+:root.has-nav-rail.place-open {
+  --map-left: calc(var(--nav-inset-left) + var(--place-panel-width) + var(--spacing-sm));
 }
 
 @media (prefers-reduced-motion: reduce) {

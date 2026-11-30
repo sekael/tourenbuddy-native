@@ -8,7 +8,8 @@
      hangs below the page in-browser as a dead zone the document scrolls into.
      The bottom nav owns its safe-area-inset-bottom, so PWA is unchanged. */
   position: fixed;
-  inset: 0;
+  /* Beside the app's rail, above its bottom bar (polish-web). */
+  inset: 0 0 var(--nav-inset-bottom) var(--nav-inset-left);
   overflow: hidden;
   background-color: var(--color-background);
 }
@@ -167,4 +168,10 @@
   .top-title {
     font-size: var(--font-size-lg);
   }
+}
+
+/* Planned · Seasons under the title, as in the app (polish-web). */
+.segment-row {
+  flex-shrink: 0;
+  padding: 0 var(--spacing-md) var(--spacing-sm);
 }

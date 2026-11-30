@@ -6,13 +6,20 @@
   position: fixed;
   /* Docked at the screen edge, level with the location picker: floating higher, the controls
      blocked a band of live map (objectives) instead of the edge. */
-  bottom: calc(var(--spacing-lg) + var(--safe-bottom));
-  left: 50%;
+  bottom: calc(var(--map-floor) + var(--spacing-sm));
+  /* Centred on the map's free area: beside the rail and a place's panel (polish-web). */
+  left: calc(var(--map-left) + (100vw - var(--map-left)) / 2);
   transform: translateX(-50%);
   z-index: 20;
   display: flex;
   align-items: stretch;
-  height: 52px;
+  height: var(--map-control-size);
+  /* Its own width, not what is left right of its centre (`left` + translate). */
+  width: max-content;
+  max-width: calc(
+    100vw - var(--map-left) - 2 *
+      (var(--map-control-size) + var(--map-row-edge) + var(--map-row-gap))
+  );
   border-radius: var(--radius-pill);
   overflow: hidden;
   pointer-events: auto;
@@ -22,7 +29,7 @@
 /* While the pill shows, bottom toasts (`--float-bottom`, global.css) rise above the map's control
    row — pill, speed dial and info button, all docked at this height — instead of covering it. */
 :global(:root:has(.tour-action-pill)) {
-  --bar-inset: calc(52px + var(--spacing-lg) + var(--safe-bottom));
+  --bar-inset: calc(var(--map-control-size) + var(--spacing-sm) + var(--map-floor));
 }
 
 .segment {
@@ -35,6 +42,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--spacing-xs);
+  min-width: 0;
   padding: 0 var(--spacing-lg);
   color: var(--color-fab-on-surface);
   font-size: var(--font-size-base);
@@ -67,7 +75,41 @@
 }
 
 .segment-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1;
+}
+
+/* The segments sit in tooltip wrappers: those are the pill's flex items. My Tours gives way (its
+   label ellipsizes as a last resort), Add tour never does. */
+.pill > * {
+  display: flex;
+  min-width: 0;
+}
+
+.pill > :last-child {
+  flex-shrink: 0;
+}
+
+/* A phone keeps the row on one line with «Meine Touren» whole: the segments' sides give way. */
+@media (max-width: 480px) {
+  .segment {
+    padding: 0 var(--spacing-md);
+  }
+
+  .segment--add {
+    padding: 0 var(--spacing-sm);
+  }
+}
+
+@media (max-width: 374px) {
+  .segment {
+    padding: 0 var(--spacing-xs) 0 var(--spacing-sm);
+  }
+
+  .segment--add {
+    padding: 0 var(--spacing-sm);
+  }
 }
 
 .divider {

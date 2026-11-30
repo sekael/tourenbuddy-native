@@ -22,10 +22,13 @@ const c = classes(styles);
  */
 export function InboxOverlay({
   onClose,
+  onBack,
   onOpen,
   onOpenSettings,
 }: {
   onClose: () => void;
+  /** Opened within Profile (polish-web): its way back there. */
+  onBack?: () => void;
   onOpen: (entry: InboxNotification) => void;
   onOpenSettings: () => void;
 }) {
@@ -55,10 +58,10 @@ export function InboxOverlay({
   return (
     <AdaptiveOverlay
       title={note ? t('inbox.releaseNote.heading') : t('inbox.title')}
-      showBack={!!note}
+      showBack={!!note || !!onBack}
       fitContent
       onClose={onClose}
-      onBack={() => setNote(null)}
+      onBack={() => (note ? setNote(null) : onBack?.())}
       headerActions={
         hasUnread && !note ? (
           <BaseButton

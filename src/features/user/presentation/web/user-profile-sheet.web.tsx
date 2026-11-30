@@ -12,9 +12,15 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { classes } from '@/core/web/classes';
+import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
 import { Transition } from '@/core/web/transition.web';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
+import { useSnackbar } from '@/core/web/use-snackbar.web';
+import {
+  PasskeysSection,
+  PasswordSection,
+} from '@/features/auth/presentation/web/account-sections.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { CalendarSyncSettings } from '@/features/calendar/presentation/web/calendar-sync-settings.web';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
@@ -39,11 +45,17 @@ const c = classes(styles);
 export function UserProfileSheet({
   initialSection,
   onClose,
+  onOpenInbox,
+  onOpenFeedback,
 }: {
   initialSection?: ProfileSection;
   onClose: () => void;
+  onOpenInbox?: () => void;
+  onOpenFeedback?: () => void;
 }) {
   const { t } = useTranslation('web');
+  const { t: ta } = useTranslation();
+  const { snackbar, show: showSnackbar, dismiss: dismissSnackbar } = useSnackbar();
   const router = useRouter();
   const isDesktop = useIsDesktop();
   const online = useStore(connectivity, (s) => s.online);
@@ -57,6 +69,8 @@ export function UserProfileSheet({
     edit: t('user.profile.editBtn'),
     notifications: t('notifications.sectionTitle'),
     calendar: t('calendar.sync.title'),
+    password: t('account.password.title'),
+    passkeys: ta('auth.passkey.title'),
   }[view];
 
   const [editFirstName, setEditFirstName] = useState('');
@@ -354,6 +368,8 @@ export function UserProfileSheet({
             <div key="overview">
               <ProfileOverview
                 onOpen={openSection}
+                onOpenInbox={onOpenInbox}
+                onOpenFeedback={onOpenFeedback}
                 onShowTour={handleShowTour}
                 onSignOut={() => void handleSignOut()}
                 onDeleteAccount={() => {
@@ -370,12 +386,31 @@ export function UserProfileSheet({
             <div key="calendar">
               <CalendarSyncSettings />
             </div>
+          ) : view === 'password' ? (
+            <div key="password">
+              <PasswordSection
+                onDone={(message) => {
+                  setView('overview');
+                  showSnackbar(message);
+                }}
+              />
+            </div>
+          ) : view === 'passkeys' ? (
+            <div key="passkeys">
+              <PasskeysSection />
+            </div>
           ) : (
             editForm
           )}
         </Transition>
       </AdaptiveOverlay>
 
+      <ErrorSnackbar
+        info
+        message={snackbar.message}
+        visible={snackbar.visible}
+        onDismiss={dismissSnackbar}
+      />
       {showDeleteAccount && (
         <DeleteAccountDialog
           deleting={isDeletingAccount}

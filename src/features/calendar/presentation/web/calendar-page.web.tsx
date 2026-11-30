@@ -95,12 +95,8 @@ export function CalendarPage() {
     year: 'numeric',
   }).format(currentMonth);
 
-  // Back → the tour list on the map; a tour → its detail on the map, remembering where it came from.
-  function goBack() {
-    if (availability().editing) availability().cancel();
-    useMapStore.getState().setPendingIntent({ openTours: true });
-    router.push('/map');
-  }
+  // A tour → its detail on the map, remembering where it came from. The way back to the map is the
+  // app's navigation now (polish-web).
   function selectTour(tourId: string, originDay?: string) {
     useMapStore.getState().setPendingIntent({
       selectTourId: tourId,
@@ -240,18 +236,9 @@ export function CalendarPage() {
         document.body,
       )}
 
-      <CalendarNav active={activeView} onSelect={onNavSelect} />
-
       <main className={c('calendar-main')}>
         <header className={c('top-bar')}>
-          <div className={c('bar-left')}>
-            <BaseIconButton
-              name="arrow_back"
-              variant="tonal"
-              label={t('calendar.back')}
-              onClick={goBack}
-            />
-          </div>
+          <div className={c('bar-left')} />
           <div className={c('bar-center')}>
             {activeView === 'planned' ? (
               <>
@@ -283,6 +270,9 @@ export function CalendarPage() {
             />
           </div>
         </header>
+        <div className={c('segment-row')}>
+          <CalendarNav active={activeView} onSelect={onNavSelect} />
+        </div>
 
         <div className={c('calendar-canvas', { 'tour-seasons': seasonsTourActive })}>
           {activeView === 'planned' ? (

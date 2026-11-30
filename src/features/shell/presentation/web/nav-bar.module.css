@@ -1,0 +1,159 @@
+/* The app's places on the web (polish-web D4): frosted glass over the map, as the app's tab bar. */
+.nav {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  background: var(--glass-surface);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    transform var(--motion-duration-medium) var(--motion-ease-emphasized),
+    opacity var(--motion-duration-short) var(--motion-ease-standard);
+}
+
+/* Phone: a bar along the bottom edge, its items sharing the width. */
+.nav--bar {
+  inset: auto 0 0;
+  height: calc(var(--nav-bar-height) + var(--safe-bottom));
+  padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-up);
+}
+
+.nav--bar .item {
+  flex: 1;
+}
+
+.nav--hidden {
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Wider: a rail at the left edge, the places from the top. */
+.nav--rail {
+  inset: 0 auto 0 0;
+  width: calc(var(--nav-rail-width) + var(--safe-left));
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-xs);
+  padding: calc(var(--spacing-xl) + var(--safe-top)) 0 var(--spacing-xl) var(--safe-left);
+  border-right: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: var(--spacing-xxs) 0;
+  color: var(--color-on-surface-variant);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+
+/* The selected place sits in a tinted pill, as Material 3's navigation and the app's own tabs. */
+.indicator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--motion-duration-short) var(--motion-ease-standard),
+    transform var(--motion-duration-short) var(--motion-ease-spring);
+}
+
+.icon {
+  font-size: var(--icon-size-lg);
+}
+
+.label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.item--selected {
+  color: var(--color-primary);
+}
+
+.item--selected .indicator {
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.item--selected .label {
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (hover: hover) {
+  .item:hover:not(.item--selected) .indicator {
+    background-color: var(--color-neutral-container);
+  }
+
+  .item:hover {
+    color: var(--color-on-surface);
+  }
+
+  .item--selected:hover {
+    color: var(--color-primary);
+  }
+}
+
+.item:active .indicator {
+  transform: scale(var(--press-scale));
+}
+
+.item:focus-visible .indicator {
+  box-shadow: var(--focus-ring);
+}
+
+.badge {
+  position: absolute;
+  top: -2px;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-error);
+  color: var(--color-on-error);
+  font-size: 11px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--color-background);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .indicator {
+    transition: none;
+  }
+
+  .nav--hidden {
+    transform: none;
+  }
+
+  .item:active .indicator {
+    transform: none;
+  }
+}

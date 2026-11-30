@@ -47,6 +47,7 @@ import { snapNetworkFor } from '@/features/map/domain/snap-network';
 import type { TourType } from '@/features/tours/data/models/tour-type';
 import { getElevation } from '@/features/tours/data/services/swisstopo-elevation-service';
 import { suggestTourName } from '@/features/tours/data/services/swisstopo-name-service';
+import { useHistory } from '@/features/tours/presentation/use-history';
 import { getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
 import { isSameGoal } from '@/features/tours/domain/distance';
 import { tourMinutes, type RouteMetrics } from '@/features/tours/domain/route-metrics';
@@ -192,6 +193,23 @@ export function RoutePlanner(props: RoutePlannerProps) {
   const setPoint = (step: RouteStep, point: PlannedPoint | null) =>
     (s.points = { ...s.points, [step]: point });
 
+  // Undo and redo, as in the app's route step (polish-web D7): each change a user makes records the
+  // plan it replaces. A point restored while it was still being named is looked up again.
+  const history = useHistory(
+    () => ({ points: { ...s.points }, vias: s.vias, active: s.active }),
+    (snap) => {
+      ROUTE_STEPS.forEach((step) => lookups.current[step]?.abort());
+      lookups.current = {};
+      s.points = snap.points;
+      s.vias = snap.vias;
+      s.active = snap.active;
+      ROUTE_STEPS.forEach((step) => {
+        const p = snap.points[step];
+        if (p?.loading) place(step, p.location, p.name ?? undefined);
+      });
+    },
+  );
+
   const [fixed] = useState(() => !!props.fixedLine?.length);
   const mode = (): 'follow' | 'straight' | 'fixed' =>
     fixed ? 'fixed' : (live.current.props.follow ?? true) ? 'follow' : 'straight';
@@ -222,11 +240,13 @@ export function RoutePlanner(props: RoutePlannerProps) {
 
   /** A point just set moves the plan on to the next step still open. */
   function setAndAdvance(step: RouteStep, location: { lng: number; lat: number }, name?: string) {
+    history.record();
     place(step, location, name);
     s.active = nextStep(s.points, step);
   }
 
   function clear(step: RouteStep) {
+    history.record();
     lookups.current[step]?.abort();
     delete lookups.current[step];
     setPoint(step, null);
@@ -243,6 +263,7 @@ export function RoutePlanner(props: RoutePlannerProps) {
   function roundTrip() {
     const start = s.points.start;
     if (!start) return;
+    history.record();
     lookups.current.end?.abort();
     setPoint('end', { ...start, location: { ...start.location } });
     s.vias = { ...s.vias, down: [...s.vias.up].reverse() };
@@ -413,6 +434,8 @@ export function RoutePlanner(props: RoutePlannerProps) {
     }
   }
   const isSettled = settled();
+  /** Legs still routing, a point held or the step leaving: undo and redo wait. */
+  const busy = !isSettled || s.dragging || !!s.waiting;
   // Vue's watch on [pending, dragging]: any change may leave a leg to route; the guard keeps one run.
   useEffect(() => {
     if (!isSettled && !s.dragging) void routeLegs();
@@ -518,7 +541,10 @@ export function RoutePlanner(props: RoutePlannerProps) {
     const hit = grabAt(e.point);
     if (hit?.kind === 'stop') s.active = hit.step;
     // A tap on a point between takes it out: the leg runs straight on along the ways.
-    else if (hit?.kind === 'via') spliceVias(hit.index, 1);
+    else if (hit?.kind === 'via') {
+      history.record();
+      spliceVias(hit.index, 1);
+    }
     // On a leg's handle it was a grab, not a new point.
     else if (!hit && !live.current.props.routeHit?.(e.point))
       setAndAdvance(s.active, { lng: e.lngLat.lng, lat: e.lngLat.lat });
@@ -542,6 +568,8 @@ export function RoutePlanner(props: RoutePlannerProps) {
     }
     // Under 4 px it is a tap on the point, not a drag.
     if (!drag.to && e.point.dist(drag.from) < 4) return;
+    // One step back undoes the whole drag.
+    if (!drag.to) history.record();
     const to: LngLat = [e.lngLat.lng, e.lngLat.lat];
     drag.to = to;
     s.dragging = true;
@@ -1162,6 +1190,22 @@ export function RoutePlanner(props: RoutePlannerProps) {
             </BaseButton>
           )}
           <span className={c('spacer')} />
+          <BaseIconButton
+            name="undo"
+            variant="tonal"
+            label={t('map.draw.undo')}
+            disabled={!history.canUndo || busy}
+            data-testid="planner-undo"
+            onClick={history.undo}
+          />
+          <BaseIconButton
+            name="redo"
+            variant="tonal"
+            label={t('map.draw.redo')}
+            disabled={!history.canRedo || busy}
+            data-testid="planner-redo"
+            onClick={history.redo}
+          />
           <BaseButton
             variant="primary"
             disabled={!points.goal || !!s.waiting}

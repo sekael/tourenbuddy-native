@@ -1,0 +1,27 @@
+/* The map's place search (polish-web D5). */
+.place-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-height: 0;
+}
+
+.field {
+  width: 100%;
+}
+
+/* In the sheet the results are part of it, not a floating card of their own. */
+.place-search :global([role='listbox']) {
+  max-height: min(56dvh, 420px);
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 0;
+}
+
+.hint {
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-sm);
+}
