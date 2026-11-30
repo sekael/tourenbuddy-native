@@ -3,10 +3,9 @@
     "title": "Geplante Touren",
     "subtitle": "Tourenplanung",
     "back": "Zurück zur Karte",
-    "openAriaLabel": "Kalender öffnen",
     "featureNotice": {
       "title": "Neu: Planung im Kalender",
-      "body": "Du kannst Touren jetzt nach Datum planen, deine Verfügbarkeit teilen und die Saisonübersicht nutzen. Öffne Meine Touren und tippe dann auf den Kalender-Button.",
+      "body": "Du kannst Touren jetzt nach Datum planen, deine Verfügbarkeit teilen und die Saisonübersicht nutzen. Öffne dazu den Kalender in der Navigation.",
       "cta": "Verstanden"
     },
     "nav": {
@@ -1103,6 +1102,10 @@
       "removeStep": "{{step}} entfernen",
       "measuring": "Route wird berechnet …",
       "nextDay": "Nächster Tag",
+      "saveTrack": {
+        "label": "GPX-Track speichern",
+        "off": "Nur Start, Ziel und Ende werden gespeichert."
+      },
       "follow": {
         "label": "Den Wegen folgen",
         "hiking": "Folgt den Wanderwegen",
@@ -1122,8 +1125,7 @@
         "perWay": "Hinauf: {{up}} · Hinunter: {{down}}"
       },
       "back": "Zurück zu den Details, ohne diese Änderungen",
-      "fold": "Routenpunkte einklappen",
-      "unfold": "Routenpunkte zeigen",
+      "options": "Routenoptionen",
       "editTitle": "Route ändern",
       "overlays": {
         "label": "Auf der Karte zeigen"

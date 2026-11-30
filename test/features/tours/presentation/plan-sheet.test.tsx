@@ -38,6 +38,8 @@ const point = ([lng, lat]: LngLat, name: string): PlannedPoint => ({
 function planned(points: RoutePoints, backSame = false) {
   useTourDraftStore.setState({
     mode: 'edit',
+    // Done returns to the form, which keys its errors by the draft.
+    draftId: 'draft-1',
     draft: { ...emptyDraft(), tourTypes: ['hiking'] } as never,
     goal: points.goal?.location ?? null,
     route: { points, track: null, backSame },
@@ -145,5 +147,47 @@ describe('plan sheet: skip', () => {
     await fireEvent(row('Skip')!, 'buttonPress');
 
     await waitFor(() => expect(row('Skip')).toBeNull());
+  });
+});
+
+describe('plan sheet: save GPX track', () => {
+  /** The "Save GPX track" switch (a SwiftUI Toggle, inert under Jest). */
+  const toggle = () =>
+    screen.container.queryAll(
+      (n) => typeof (n.props as { onIsOnChange?: unknown }).onIsOnChange === 'function',
+    )[0]!;
+  async function done() {
+    let node: Node | null =
+      screen.container.queryAll((n) => (n.props as { label?: string }).label === 'Done')[0] ?? null;
+    while (node && !(node.props as { onButtonPress?: unknown }).onButtonPress) node = node.parent;
+    await fireEvent(node!, 'buttonPress');
+  }
+
+  it('should take an uploaded track away when switched off', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    useTourDraftStore.setState((s) => ({ draft: { ...s.draft, gpxFilepath: 'u/track.gpx' } }));
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    expect((toggle().props as { isOn: boolean }).isOn).toBe(true);
+
+    await fireEvent(toggle(), 'isOnChange', { nativeEvent: { isOn: false } });
+    await waitFor(() => expect(shows('Only start, goal and end are saved.')).toBe(true));
+    await done();
+
+    await waitFor(() => expect(useTourDraftStore.getState().gpxRemoved).toBe(true));
+    expect(useTourDraftStore.getState().track).toBeNull();
+    // The points stay where they were.
+    expect(useTourDraftStore.getState().draft.endPoint).toEqual({ lng: C[0], lat: C[1] });
+  });
+
+  it('should start off for an edited tour without a track, and add none', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    useTourDraftStore.setState({ track: null });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+
+    expect((toggle().props as { isOn: boolean }).isOn).toBe(false);
+    await done();
+
+    await waitFor(() => expect(useTourDraftStore.getState().route?.track).toBeNull());
+    expect(useTourDraftStore.getState().track).toBeNull();
   });
 });

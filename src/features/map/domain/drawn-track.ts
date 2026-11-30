@@ -1,5 +1,6 @@
 import type { LngLat } from '@/features/map/domain/entities/trail';
 import { haversineMeters } from '@/core/utils/haversine';
+import { lineEnds } from '@/features/tours/domain/distance';
 import { progressNearest } from '@/features/tours/domain/route-metrics';
 
 /** A track drawn on the map: the points the user set and the way between each two. */
@@ -42,6 +43,23 @@ export function routeStops({ points, goal }: DrawnTrack & { goal: number }) {
     goal: points[goal]!,
     end: goal < points.length - 1 ? points.at(-1)! : null,
   };
+}
+
+/**
+ * The tour's start and end as a drawing leaves them (track-drawing "A line has one start, one goal
+ * and one end"): a route's stops when it marks its goal, else the line's ends, an end at `goal`
+ * being the goal (null: none there). Shown live while drawing, and set so on Done.
+ */
+export function drawnEnds(
+  track: DrawnTrack,
+  goal: { lng: number; lat: number } | null,
+): { start: LngLat | null; end: LngLat | null } {
+  if (track.goal != null) {
+    const { start, end } = routeStops({ ...track, goal: track.goal });
+    return { start, end };
+  }
+  const line = trackLine(track);
+  return line.length < 2 ? { start: null, end: null } : lineEnds(line[0]!, line.at(-1)!, goal);
 }
 
 /**

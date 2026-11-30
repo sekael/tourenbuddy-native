@@ -8,8 +8,8 @@
   way back from it; "To start" commits it through the drawing's undo history.
 - Native: `use-track-drawing.ts` owns the track, `past` / `future` (undo/redo) and the busy state;
   `draw-sheet.tsx` shows "To start" (hidden for a closed line and when `landsByAir(draft)`) and
-  "Clear". Web: `track-drawer.web.tsx` and `track-draw-panel.web.tsx` share the domain and show "To
-  start" beside undo, redo and Done.
+  "Clear". Web: `track-drawer.web.tsx` and `track-draw-panel.web.tsx` share the domain; undo and
+  redo sit at the panel's top (polish-web), "To start" beside Done.
 - Done turns the drawing into GPX and sets the tour's start and end from the line's ends (spec "A
   line has one start, one goal and one end"), which already covers the swapped ends.
 
@@ -33,7 +33,7 @@
    and the profile refresh need nothing new. The profile is fetched for the new track as after any
    commit; the heights could be reversed locally instead, but one more profile request per tap
    isn't worth a second code path.
-3. **On iOS and Android a button in the undo bar (`EditActions`), on the web beside "To start"**
+3. **A button in the undo bar (`EditActions`), on the web beside undo and redo at the panel's top**
    (owner, 2026-11-30: a row below the numbers went unnoticed): undo · redo · reverse · delete, in
    reach at every sheet height. Hidden when the way down is flown (`landsByAir`), disabled while
    `busy` or without a leg. A closed loop can be reversed (only "To start" is hidden for it).

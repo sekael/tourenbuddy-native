@@ -18,7 +18,7 @@ const c = classes(styles);
 const log = createLogger('feedback-sheet');
 
 /** Feedback and bug reports: GitHub issue templates in a new tab, or email. */
-export function FeedbackSheet({ onClose }: { onClose: () => void }) {
+export function FeedbackSheet({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) {
   const { t } = useTranslation('web');
   const { snackbar, show, dismiss } = useSnackbar();
 
@@ -32,7 +32,12 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <>
-      <AdaptiveOverlay title={t('core.feedback.sheet.title')} onClose={onClose}>
+      <AdaptiveOverlay
+        title={t('core.feedback.sheet.title')}
+        onClose={onClose}
+        showBack={!!onBack}
+        onBack={onBack}
+      >
         <div className={c('feedback-content')}>
           <BaseButton variant="primary" onClick={() => openIssue(BUG_REPORT_GITHUB_ISSUE_URL)}>
             {t('core.feedback.sheet.openBugReport')}

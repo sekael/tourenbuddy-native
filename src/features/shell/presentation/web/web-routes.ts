@@ -18,11 +18,26 @@ type Meta = { requiresAuth?: true; redirectIfAuth?: true; requiresCompleteProfil
 const signedOut: Meta = { redirectIfAuth: true };
 const page: Meta = { requiresAuth: true, requiresCompleteProfile: true };
 
-/** The PWA's routes (`src/app/router/index.ts` there); the terms gate moved to `/accept-terms`. */
+/** The web's places (polish-web), in the navigation's order; the map is the first. */
+export const PLACES = ['/map', '/calendar', '/contacts', '/profile'] as const;
+export type PlacePath = (typeof PLACES)[number];
+
+export const isPlace = (path: string): path is PlacePath =>
+  (PLACES as readonly string[]).includes(path);
+
+/** The places that are one map underneath: Contacts and Profile open beside or over it. */
+export const isMapPlace = (path: string) => isPlace(path) && path !== '/calendar';
+
+const SIGNED_OUT_PAGES = ['/', '/auth/sign-in', '/auth/sign-up', '/auth/verify-otp'];
+
+/**
+ * The PWA's routes (`src/app/router/index.ts` there), the terms gate moved to `/accept-terms`,
+ * plus the app's places and sign-in pages (polish-web).
+ */
 function metaOf(path: string): Meta | null {
-  if (path === '/' || path === '/auth/verify-otp') return signedOut;
+  if (SIGNED_OUT_PAGES.includes(path)) return signedOut;
   if (path === '/accept-terms' || path === '/onboarding') return { requiresAuth: true };
-  if (path === '/map' || path === '/calendar') return page;
+  if (isPlace(path)) return page;
   if (/^\/friends\/[^/]+\/backfill-collisions$/.test(path)) return page;
   return null;
 }

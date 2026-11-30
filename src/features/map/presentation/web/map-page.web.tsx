@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { LngLatBounds, type Map as MapLibreMap, type Point } from 'maplibre-gl';
 import { useEffect, useRef, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,6 +11,7 @@ import { classes } from '@/core/web/classes';
 import { DialogWindow } from '@/core/web/dialog-window.web';
 import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
 import { FeedbackSheet } from '@/core/web/feedback-sheet.web';
+import { PlaceSurface } from '@/core/web/place-panel.web';
 import { Transition } from '@/core/web/transition.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useNextTick } from '@/core/web/use-next-tick.web';
@@ -24,8 +25,9 @@ import { ContactsListSheet } from '@/features/contacts/presentation/web/contacts
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { FriendRequestsSheet } from '@/features/friendships/presentation/web/friend-requests-sheet.web';
 import {
-  routeStops,
+  drawnEnds,
   sameTrack,
+  trackFromLine,
   trackLine,
   withGoal,
   type DrawnTrack,
@@ -71,6 +73,7 @@ import {
 import type {
   CreationStage,
   StagePayload,
+  StageRoute,
 } from '@/features/tours/presentation/web/creation-stages.web';
 import { OutingOverviewSheet } from '@/features/tours/presentation/web/outing-overview-sheet.web';
 import {
@@ -84,10 +87,8 @@ import {
   showFriendTours,
   useListedTourIds,
 } from '@/features/tours/presentation/web/use-tour-filters.web';
-import type {
-  PointChange,
-  PointPick,
-} from '@/features/tours/presentation/web/use-swisstopo-fill.web';
+import type { PointChange } from '@/features/tours/presentation/web/use-swisstopo-fill.web';
+import { navTask } from '@/features/shell/presentation/web/nav-bar.web';
 import { useTourAttachmentsStore } from '@/features/tours/presentation/stores/tour-attachments-store';
 import { useTourSuggestionsStore } from '@/features/tours/presentation/stores/tour-suggestions-store';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
@@ -96,14 +97,15 @@ import { useUserProfileStore } from '@/features/user/presentation/stores/user-pr
 
 import { computeBarState } from './compute-bar-state.web';
 import { frameBounds, frameTours, isBoundsVisible, ROUTE_ZOOM } from './frame-tour.web';
-import { LocationPicker } from './location-picker.web';
-import { MapActionOverlay, type MapActionOverlayHandle } from './map-action-overlay.web';
+import { MapActionOverlay } from './map-action-overlay.web';
 import styles from './map-page.module.css';
+import { MapLegendSheet, MapSheet } from './map-sheet.web';
 import { useMapStore, type DraftStage } from './map-store.web';
 import { OfflineDownloadSheet } from './offline-download-sheet.web';
 import { OfflineManageSheet } from './offline-manage-sheet.web';
 import { OfflineRegionDraw } from './offline-region-draw.web';
 import { OfflineRegionOutline } from './offline-region-outline.web';
+import { PlaceSearch } from './place-search.web';
 import { planFromRoute } from './plan-from-route.web';
 import { RoutePlanner } from './route-planner.web';
 import { TourActionBar } from './tour-action-bar.web';
@@ -118,7 +120,6 @@ import { useTrailLookup } from './use-trail-lookup.web';
 
 const c = classes(styles);
 
-type PickPointType = PointPick['type'];
 type OverlayName =
   | 'feedback'
   | 'profile'
@@ -131,7 +132,23 @@ type OverlayName =
   | 'inbox'
   | 'offline-manage'
   | 'offline-download'
-  | 'trail-info';
+  | 'trail-info'
+  | 'map-sheet'
+  | 'legend'
+  | 'place-search';
+
+/** The web's places over the map (polish-web D2): Contacts and Profile, and the map itself. */
+type Place = 'map' | 'contacts' | 'profile';
+const PLACE_OF: Partial<Record<OverlayName, Place>> = {
+  contacts: 'contacts',
+  'friend-requests': 'contacts',
+  profile: 'profile',
+  inbox: 'profile',
+  feedback: 'profile',
+};
+const placeOf = (overlay: OverlayName | null): Place => (overlay && PLACE_OF[overlay]) ?? 'map';
+const placeOfPath = (path: string): Place =>
+  path === '/contacts' ? 'contacts' : path === '/profile' ? 'profile' : 'map';
 
 /** What a stage's form shows the map. */
 type StageLive = {
@@ -155,6 +172,8 @@ type PlannerState = {
   fixedLine: LngLat[] | null;
   /** The first stage this round of planning made (or edits): "Continue" opens its details. */
   first: number;
+  /** An open tour's route, edited (its form waits behind): no stages, no days. */
+  edit?: boolean;
 };
 
 const NO_ROUTE: RoutePoints = { start: null, goal: null, end: null };
@@ -170,6 +189,9 @@ const RESTORABLE_ORIGINS = new Set<OverlayName>([
 ]);
 // ponytail: mirrors `.side-drawer { width }`; measure it if the drawer ever resizes.
 const SIDE_DRAWER_WIDTH = 400;
+// ponytail: mirror `--nav-rail-width` and `--place-panel-width` (tokens.css, polish-web).
+const NAV_RAIL_WIDTH = 100;
+const PLACE_PANEL_WIDTH = 400 + 16;
 /** The draft framed this close at most: a short day out still fills the map. */
 const DRAFT_ZOOM = 14;
 
@@ -207,14 +229,10 @@ export function MapPage() {
   const coveredBySheet = useStore(sheetInset, (s) => s.px);
 
   const s = useReactive(() => ({
-    /** The picker reports a touch-screen search; read only while picking. */
-    pickerSearching: false,
     map: null as MapLibreMap | null,
     mapBearing: 0,
     activeOverlay: null as OverlayName | null,
     offlineBbox: null as [number, number, number, number] | null,
-    /** The crosshair pick of a saved tour's edit: which point. */
-    pendingPickType: 'goal' as 'goal' | 'start' | 'end',
     stages: [] as CreationStage[],
     activeStage: 0,
     stageLive: {} as Record<string, StageLive>,
@@ -228,9 +246,13 @@ export function MapPage() {
     plannerPoints: null as RoutePoints | null,
     plannerLine: null as LngLat[] | null,
     followWays: true,
-    plannerCompact: false,
+    plannerCompact: true,
     drawingLive: null as DrawnTrack | null,
-    speedDialOpen: false,
+    /** A tour's start and end drafts as they were before its track was drawn: cancel puts them back. */
+    endsBeforeDrawing: null as {
+      start: { lng: number; lat: number } | null;
+      end: { lng: number; lat: number } | null;
+    } | null,
     /** The route step left for a ski route's card, to come back to when the card closes. */
     pausedPlanner: null as PlannerState | null,
     sheetTransition: 'sheet' as 'sheet' | 'sheet-swap',
@@ -242,27 +264,26 @@ export function MapPage() {
     tourDetailOrigin: null as 'list' | 'outing' | 'cal-seasons' | 'cal-planned' | null,
     tourDetailOriginDay: null as string | null,
     editContactId: null as string | null,
-    editPickedPoint: null as PointPick | null,
+    /** What an open tour's route step changed, for its form. */
+    editPicks: null as PointChange[] | null,
+    /** An open tour's previews before its route step: cancel puts them back. */
+    previewsBefore: null as {
+      goal: { lng: number; lat: number } | null;
+      start: { lng: number; lat: number } | null;
+      end: { lng: number; lat: number } | null;
+      track: LngLat[] | null;
+    } | null,
     profileSection: undefined as 'notifications' | undefined,
     showCalendarFeatureNotice: false,
     noticeInfo: false,
     /** The draft held on the map while a save is under way, until the real markers replace it. */
     heldPreview: null as DraftStage[] | null,
     sheetMounted: false,
+    /** Offline maps were opened from the map sheet: their way back leads there. */
+    offlineFromSheet: false,
   }));
   const creationRef = useRef<TourCreationHandle | null>(null);
-  const mapOverlayRef = useRef<MapActionOverlayHandle | null>(null);
   const tourOrigin = useRef<OverlayName | null>(null);
-
-  // The collapsed overlay then only takes room from the keyboard and results; on phones it is
-  // portaled to <body>, so the switch lives on <html>.
-  useEffect(() => {
-    document.documentElement.classList.toggle(
-      'picker-searching',
-      isPickingLocation && s.pickerSearching,
-    );
-  }, [isPickingLocation, s.pickerSearching]);
-  useEffect(() => () => document.documentElement.classList.remove('picker-searching'), []);
 
   const selectedTour =
     tours.find((x) => x.id === selectedTourId) ??
@@ -289,6 +310,8 @@ export function MapPage() {
   }
 
   function closePlanner() {
+    // An open tour's switch was its own: a new tour's first plan starts on.
+    if (s.planner?.edit) s.followWays = true;
     s.planner = null;
     s.plannerPoints = null;
     s.plannerLine = null;
@@ -305,7 +328,7 @@ export function MapPage() {
     s.dayCount = null;
     s.pausedPlanner = null;
     s.followWays = true;
-    s.plannerCompact = false;
+    s.plannerCompact = true;
     if (s.planner) closePlanner();
     // The save path holds the draft markers through the round trip (`heldPreview`).
     clearTourPreview();
@@ -354,45 +377,38 @@ export function MapPage() {
     ctx: StageContext,
     from: TourSurface | null,
   ) {
-    async function showMenu() {
-      if (from === 'menu' || from === 'map-layers-panel') {
-        mapOverlayRef.current?.openMenu();
+    /** A place through the navigation, as a user would get there (polish-web D9). */
+    async function openViaNav(place: 'contacts' | 'profile', hintKey: string) {
+      if (placeOf(s.activeOverlay) === place) {
+        openOverlay(place);
         return;
       }
       closeOverlay();
-      mapOverlayRef.current?.closeMenu();
-      await ctx.spotlight('[data-tour="open-menu"]', 'onboarding.tour.nav.openMenu');
-      mapOverlayRef.current?.openMenu();
+      await ctx.spotlight(`[data-tour="nav-${place}"]`, hintKey);
+      openOverlay(place);
     }
-    async function openViaMenu(name: OverlayName, itemSelector: string, itemHintKey: string) {
-      await showMenu();
-      await ctx.spotlight(itemSelector, itemHintKey);
-      mapOverlayRef.current?.closeMenu();
-      openOverlay(name);
+    /** The map sheet through the map button; already open, it stays. */
+    async function showMapSheet() {
+      if (s.activeOverlay === 'map-sheet') return;
+      closeOverlay();
+      await ctx.spotlight('[data-tour="open-map-sheet"]', 'onboarding.tour.nav.mapLayers');
+      openOverlay('map-sheet');
     }
     switch (surface) {
       case 'profile': {
         // The Notifications and Calendar sync rows' summaries come from fetches: load them first.
         const notifications = useNotificationsStore.getState();
         const prefsReady = notifications.prefs ? null : notifications.loadPrefs();
-        await openViaMenu('profile', '[data-tour="menu-profile"]', 'onboarding.tour.nav.profile');
+        if (s.activeOverlay !== 'profile')
+          await openViaNav('profile', 'onboarding.tour.nav.profile');
         await prefsReady;
         break;
       }
       case 'contacts':
-        await openViaMenu(
-          'contacts',
-          '[data-tour="menu-contacts"]',
-          'onboarding.tour.nav.contacts',
-        );
+        await openViaNav('contacts', 'onboarding.tour.nav.contacts');
         break;
       case 'friend-requests':
-        if (from !== 'contacts')
-          await openViaMenu(
-            'contacts',
-            '[data-tour="menu-contacts"]',
-            'onboarding.tour.nav.contacts',
-          );
+        if (from !== 'contacts') await openViaNav('contacts', 'onboarding.tour.nav.contacts');
         await ctx.spotlight(
           '[data-tour="open-friend-requests"]',
           'onboarding.tour.nav.friendRequests',
@@ -401,21 +417,15 @@ export function MapPage() {
         break;
       case 'tours':
         closeOverlay();
-        mapOverlayRef.current?.closeMenu();
         await ctx.spotlight('[data-tour="open-tours"]', 'onboarding.tour.nav.tours');
         openOverlay('tours');
         break;
       case 'tour-bar':
         closeOverlay();
-        mapOverlayRef.current?.closeMenu();
         break;
-      case 'menu':
-        await showMenu();
-        break;
+      case 'map-sheet':
       case 'map-layers-panel':
-        await showMenu();
-        await ctx.spotlight('[data-tour="menu-map-layers"]', 'onboarding.tour.nav.mapLayers');
-        mapOverlayRef.current?.openMapLayers();
+        await showMapSheet();
         break;
     }
     await nextTick();
@@ -424,10 +434,7 @@ export function MapPage() {
   const onboardingTour = useOnboardingTour({
     steps: ONBOARDING_STEPS,
     stage: stageTourSurface,
-    cleanup: () => {
-      closeOverlay();
-      mapOverlayRef.current?.closeMenu();
-    },
+    cleanup: () => closeOverlay(),
     // Quit early: back to where the tour was started from, not a bare map.
     onDismissed: () => {
       if (tourOrigin.current && RESTORABLE_ORIGINS.has(tourOrigin.current))
@@ -664,10 +671,13 @@ export function MapPage() {
   }
 
   /** The map area the open drawer (desktop) or sheet (phone) covers: camera moves frame beside it. */
+  const placeOpen = placeOf(s.activeOverlay) !== 'map';
   const mapCovered = isDesktop
-    ? s.activeOverlay
-      ? { right: SIDE_DRAWER_WIDTH }
-      : {}
+    ? placeOpen
+      ? { left: NAV_RAIL_WIDTH + PLACE_PANEL_WIDTH }
+      : s.activeOverlay
+        ? { left: NAV_RAIL_WIDTH, right: SIDE_DRAWER_WIDTH }
+        : { left: NAV_RAIL_WIDTH }
     : { bottom: coveredBySheet };
   const latest = useRef({ selectedTour, selectedOutingSegments, mapCovered });
   latest.current = { selectedTour, selectedOutingSegments, mapCovered };
@@ -718,29 +728,6 @@ export function MapPage() {
     openOverlay('tour');
   }
 
-  /** The crosshair pick of a saved tour's edit; the form names the point and looks up its height. */
-  function handleLocationConfirmed({
-    name,
-    ...location
-  }: {
-    lng: number;
-    lat: number;
-    name?: string;
-  }) {
-    mapStore().setPickingLocation(false);
-    const pickType = s.pendingPickType as PickPointType;
-    s.isPickingForEdit = false;
-    s.pendingPickType = 'goal';
-    if (pickType === 'goal') mapStore().setPreviewGoal(location);
-    s.editPickedPoint = { type: pickType, location, name };
-  }
-
-  function handleLocationCancelled() {
-    mapStore().setPickingLocation(false);
-    s.isPickingForEdit = false;
-    s.pendingPickType = 'goal';
-  }
-
   /** "+" (bar or list): a new tour starts on the map, with its start. */
   function startNewTour() {
     closeOverlay();
@@ -749,31 +736,67 @@ export function MapPage() {
     planStage(null);
   }
 
-  /** The form's Pick or Change: back to the route step on that point, with the stage's points. */
-  function handlePickPoint(type: RouteStep) {
-    planSavedStage(s.activeStage, type, s.activeStage);
-  }
-
   /** The route step for a stage there is: its points, and its track to go on from. */
   function planSavedStage(index: number, step: RouteStep, first: number) {
     const route = creationRef.current?.routeOf(index);
     const stage = s.stages[index];
     if (!route || !stage) return;
-    const track = route.drawing && withGoal(route.drawing, [stage.goal.lng, stage.goal.lat]);
-    openPlanner({
+    openPlanner({ ...plannerOf(route, stage.goal), step, stage: index, seed: null, first });
+  }
+
+  /**
+   * A route a form holds, as the route step opens it. Its track, uploaded too, is a line to edit:
+   * the stops stay on it, a moved one reroutes its legs (owner, 2026-11-30). "Save GPX track"
+   * starts as the route is: on with a track.
+   */
+  function plannerOf(route: StageRoute, goal: { lng: number; lat: number }) {
+    const drawing = route.drawing ?? (route.fixedLine && trackFromLine(route.fixedLine));
+    const track = drawing && withGoal(drawing, [goal.lng, goal.lat]);
+    s.followWays = !!drawing;
+    return {
       initial: {
-        goal: pointOf(stage.goal, route.goal.name, route.goal.elevation),
+        goal: pointOf(goal, route.goal.name, route.goal.elevation),
         start:
           route.start && pointOf(route.start.location, route.start.name, route.start.elevation),
         end: route.end && pointOf(route.end.location, route.end.name, route.end.elevation),
       },
-      step,
-      stage: index,
-      seed: null,
       track,
-      fixedLine: route.fixedLine ?? (route.drawing && !track ? trackLine(route.drawing) : null),
-      first,
+      // ponytail: a track passing over 200 m from its goal can't be cut there: it stays as it is,
+      // its stops free. Snap them onto it if such tracks turn up.
+      fixedLine: drawing && !track ? trackLine(drawing) : null,
+    };
+  }
+
+  /** An open tour's "Change route on the map": the route step, as a new tour's. */
+  function handleEditRoute(route: StageRoute) {
+    if (!selectedTour) return;
+    const m = mapStore();
+    s.previewsBefore = {
+      goal: m.previewGoal,
+      start: m.previewStart,
+      end: m.previewEnd,
+      track: m.previewTrack,
+    };
+    openPlanner({
+      ...plannerOf(route, m.previewGoal ?? selectedTour.goal),
+      step: 'goal',
+      stage: 0,
+      seed: null,
+      first: 0,
+      edit: true,
     });
+  }
+
+  /** An open tour's route step: its points and line ride on the map as drafts beside the saved. */
+  function showPlanned(points: RoutePoints) {
+    if (!selectedTour) return;
+    const m = mapStore();
+    const goal = points.goal?.location ?? null;
+    m.setPreviewGoal(draftIfChanged(goal, selectedTour.goal));
+    m.setPreviewStart(
+      draftIfChanged(points.start?.location ?? null, selectedTour.startPoint ?? null),
+    );
+    m.setPreviewEnd(draftIfChanged(points.end?.location ?? null, selectedTour.endPoint ?? null));
   }
 
   /** What moved in the route step, for the form: a found name and height go along. */
@@ -798,9 +821,7 @@ export function MapPage() {
     const goal = points.goal?.location;
     if (!goal) return false;
     const picks = changedPoints(state.initial, points);
-    let drawnTrack: DrawnTrack | null = null;
-    if (track && !(state.track && sameTrack(track, state.track))) drawnTrack = track;
-    else if (!track && state.track && !state.fixedLine) drawnTrack = { points: [], legs: [] };
+    const drawnTrack = trackChange(state, track);
     if (state.stage >= s.stages.length)
       s.stages = [
         ...s.stages,
@@ -814,8 +835,30 @@ export function MapPage() {
     return true;
   }
 
+  /**
+   * What the route step did to the track, for the form: a new one, one of no points ("Save GPX
+   * track" off: the tour's goes, uploaded too), or null (as it was).
+   */
+  function trackChange(state: PlannerState, track: DrawnTrack | null): DrawnTrack | null {
+    if (!s.followWays) return state.track || state.fixedLine ? { points: [], legs: [] } : null;
+    return track && !(state.track && sameTrack(track, state.track)) ? track : null;
+  }
+
+  /** An open tour's route step done: its form takes the points and the track. */
+  function finishEditPlan(state: PlannerState, { points, track }: RoutePlan) {
+    if (!points.goal) return;
+    s.editPicks = changedPoints(state.initial, points);
+    s.editDrawnTrack = trackChange(state, track);
+    s.previewsBefore = null;
+    closePlanner();
+  }
+
   function handlePlannerDone(plan: RoutePlan) {
     const state = s.planner;
+    if (state?.edit) {
+      finishEditPlan(state, plan);
+      return;
+    }
     if (!state || !commitPlan(state, plan)) return;
     // A split span goes on day by day: the next day's route step follows at once.
     if (
@@ -876,8 +919,16 @@ export function MapPage() {
 
   /** Leaving the route step: back to the form as it was, or with none yet, no tour at all. */
   function handlePlannerCancel() {
+    const before = s.planner?.edit ? s.previewsBefore : null;
     closePlanner();
-    if (s.stages.length === 0) resetTourCreationState();
+    if (before) {
+      const m = mapStore();
+      m.setPreviewGoal(before.goal);
+      m.setPreviewStart(before.start);
+      m.setPreviewEnd(before.end);
+      m.setPreviewTrack(before.track);
+      s.previewsBefore = null;
+    } else if (s.stages.length === 0) resetTourCreationState();
   }
 
   /** "+ Next day", or a span split into days: the route step of the day after the last stage. */
@@ -986,6 +1037,7 @@ export function MapPage() {
   const plannerKey = planner && s.stages[planner.stage]?.key;
   const plannerTourTypes =
     (plannerKey && s.stageLive[plannerKey]?.tourTypes) || planner?.seed?.tourTypes || [];
+  const plannerLegs = (plannerKey && s.stageLive[plannerKey]?.legs) || planner?.seed?.legs;
 
   /** The map's draft: every stage, the planned one as the route step has it. */
   function computeDraftStages(): DraftStage[] {
@@ -1000,7 +1052,7 @@ export function MapPage() {
         track: live?.track ?? null,
       };
     });
-    const state = s.planner;
+    const state = s.planner?.edit ? null : s.planner;
     const points = s.plannerPoints;
     if (state && points) {
       const base = out[state.stage] ?? {
@@ -1021,24 +1073,24 @@ export function MapPage() {
       if (next?.startPoint && was && now && isSameGoal(next.startPoint, was.location, 1))
         out[state.stage + 1] = { ...next, startPoint: now.location };
     }
-    // A drawing moves its stage's start, goal and end as it goes; the drawer draws the line itself.
+    // A drawing moves its stage's start, goal and end as it goes, as Done will set them (`drawnEnds`);
+    // the drawer draws the line itself.
     const live = s.drawingLive;
     const drawn = out[s.activeStage];
     if (live && drawn) {
       const ll = (p: LngLat | null) => p && { lng: p[0], lat: p[1] };
-      const stops =
-        live.goal != null && live.points.length > live.goal
-          ? routeStops({ ...live, goal: live.goal })
-          : null;
-      out[s.activeStage] = stops
-        ? {
-            ...drawn,
-            goal: ll(stops.goal),
-            startPoint: ll(stops.start),
-            endPoint: ll(stops.end),
-            track: null,
-          }
-        : { ...drawn, track: null };
+      const marked = live.goal != null ? live.points[live.goal] : undefined;
+      const { start, end } = drawnEnds(live, drawn.goal);
+      out[s.activeStage] =
+        marked || live.points.length > 1
+          ? {
+              ...drawn,
+              goal: marked ? ll(marked) : drawn.goal,
+              startPoint: ll(start),
+              endPoint: ll(end),
+              track: null,
+            }
+          : { ...drawn, track: null };
     }
     if (out.length < 2) return out;
     const current = state?.stage ?? s.activeStage;
@@ -1074,20 +1126,16 @@ export function MapPage() {
     frameBounds(s.map, bounds, latest.current.mapCovered, { maxZoom: DRAFT_ZOOM });
   }
 
-  function handleInfoSheetPickPoint(type: 'start' | 'end' | 'goal') {
-    s.isPickingForEdit = true;
-    s.pendingPickType = type;
-    mapStore().setPickingLocation(true);
-  }
-
   function handlePointConsumed() {
-    s.editPickedPoint = null;
+    s.editPicks = null;
     s.editDrawnTrack = null;
   }
 
   /** The form asks to draw its track, going on from its current one. */
   function handleDrawTrack(seed: DrawnTrack | null, forEdit = false) {
     s.isPickingForEdit = forEdit;
+    const { previewStart, previewEnd } = mapStore();
+    s.endsBeforeDrawing = forEdit ? { start: previewStart, end: previewEnd } : null;
     s.trackSeed = seed;
     mapStore().setDrawingTrack(true);
   }
@@ -1096,6 +1144,8 @@ export function MapPage() {
     mapStore().setDrawingTrack(false);
     s.trackSeed = null;
     s.drawingLive = null;
+    // The form takes the ends from here (they stay where the drawing showed them).
+    s.endsBeforeDrawing = null;
     if (s.isPickingForEdit) s.editDrawnTrack = track;
     else {
       // The route's goal dragged elsewhere in the drawing moves the stage's goal: named there anew.
@@ -1112,10 +1162,35 @@ export function MapPage() {
     s.isPickingForEdit = false;
   }
 
+  /**
+   * An open tour's track being drawn: its start and end ride on the line's ends as Done will set
+   * them (drafts beside the saved ones, as a picked point shows). A line of less than two points
+   * leaves them as they were.
+   */
+  function showDrawnEnds(track: DrawnTrack) {
+    const before = s.endsBeforeDrawing;
+    if (!selectedTour || !before) return;
+    if (track.points.length < 2) {
+      mapStore().setPreviewStart(before.start);
+      mapStore().setPreviewEnd(before.end);
+      return;
+    }
+    const { start, end } = drawnEnds(track, mapStore().previewGoal ?? selectedTour.goal);
+    const spot = (p: LngLat | null) => p && { lng: p[0], lat: p[1] };
+    mapStore().setPreviewStart(draftIfChanged(spot(start), selectedTour.startPoint ?? null));
+    mapStore().setPreviewEnd(draftIfChanged(spot(end), selectedTour.endPoint ?? null));
+  }
+
   function handleTrackCancelled() {
     mapStore().setDrawingTrack(false);
     s.trackSeed = null;
     s.drawingLive = null;
+    const before = s.endsBeforeDrawing;
+    if (before) {
+      mapStore().setPreviewStart(before.start);
+      mapStore().setPreviewEnd(before.end);
+    }
+    s.endsBeforeDrawing = null;
     s.isPickingForEdit = false;
   }
 
@@ -1167,6 +1242,7 @@ export function MapPage() {
   /** A new tour's route step: a tap on a marked ski route opens its card, to plan it as the tour. */
   const routesTappableInPick =
     !!s.planner &&
+    !s.planner.edit &&
     s.stages.length === 0 &&
     !s.segmentAnchorId &&
     activeOverlays.includes('ski') &&
@@ -1265,16 +1341,16 @@ export function MapPage() {
     openOverlay('offline-manage');
   }
 
+  // A place's panel is not a sheet over the map: the capsule works beside it (polish-web D2).
   const barState = computeBarState({
-    activeOverlay: s.activeOverlay,
+    activeOverlay: placeOf(s.activeOverlay) === 'map' ? s.activeOverlay : null,
     isPickingLocation,
-    speedDialOpen: s.speedDialOpen,
+    speedDialOpen: false,
     isAuthenticated,
   });
 
   function dismissActive() {
     closeOverlay();
-    mapOverlayRef.current?.closeMenu();
   }
   function handleBarTours() {
     if (barState.toursAction === 'dismiss') {
@@ -1362,6 +1438,47 @@ export function MapPage() {
     return id;
   }
 
+  // --- Places (polish-web D2) --------------------------------------------------------------------
+  // The address and the open overlay follow each other: each effect acts only when they disagree,
+  // and only on its own change, so neither undoes the other.
+  const pathname = usePathname();
+  const place = placeOfPath(pathname);
+  useEffect(() => {
+    if (placeOf(s.activeOverlay) === place) return;
+    if (place === 'map') closeOverlay();
+    else openOverlay(place);
+  }, [place]);
+  const lastOverlay = useRef(s.activeOverlay);
+  useEffect(() => {
+    if (lastOverlay.current === s.activeOverlay) return;
+    lastOverlay.current = s.activeOverlay;
+    const next = placeOf(s.activeOverlay);
+    if (next !== placeOfPath(window.location.pathname))
+      router.replace(next === 'map' ? '/map' : `/${next}`);
+  }, [s.activeOverlay]);
+  // A desktop place's panel takes the map's left: the capsule centres beside it.
+  useEffect(() => {
+    document.documentElement.classList.toggle('place-open', placeOpen);
+  }, [placeOpen]);
+  // On a phone the navigation gives way while the map is in a task, and under a map sheet, as the
+  // app's sheets cover its tab bar. (The page is its own stacking context: its sheets cannot rise
+  // above the bar, so the bar steps aside.)
+  const inTask =
+    isPickingLocation ||
+    isDrawingTrack ||
+    isDrawingRegion ||
+    s.planner !== null ||
+    s.activeOverlay === 'tour-creation' ||
+    (s.activeOverlay !== null && !placeOpen);
+  useEffect(() => navTask.setState({ active: inTask }), [inTask]);
+  useEffect(
+    () => () => {
+      navTask.setState({ active: false });
+      document.documentElement.classList.remove('place-open');
+    },
+    [],
+  );
+
   // --- Watchers ----------------------------------------------------------------------------------
   const first = useRef(true);
   // Leaving the tour list resets its search and filters; a tour or outing opened from it is "in" it.
@@ -1369,6 +1486,8 @@ export function MapPage() {
     const name = s.activeOverlay;
     if (name !== 'tours' && name !== 'tour' && name !== 'outing') resetTourFilters();
     if (name !== 'profile') s.profileSection = undefined;
+    if (name !== null && name !== 'map-sheet' && !name.startsWith('offline-'))
+      s.offlineFromSheet = false;
     // One rule for every way out of the trail card: close, a tour, any other sheet.
     if (name !== 'trail-info') {
       mapStore().clearTrails();
@@ -1474,14 +1593,13 @@ export function MapPage() {
       <div key="tour" ref={sheetRef} className="sheet-host">
         <TourInfoSheet
           tour={selectedTour}
-          editPickedPoint={s.editPickedPoint}
+          editPicks={s.editPicks}
           showBack={s.tourDetailOrigin !== null}
           backText={s.tourDetailOrigin === 'outing' ? t('tours.outing.backToOuting') : undefined}
-          activePickType={s.isPickingForEdit ? s.pendingPickType : null}
           editDrawnTrack={s.editDrawnTrack}
           onClose={closeOverlay}
           onBack={handleTourInfoBack}
-          onPickPoint={handleInfoSheetPickPoint}
+          onEditRoute={handleEditRoute}
           onDrawTrack={(seed) => handleDrawTrack(seed, true)}
           onTrackChange={(line) => mapStore().setPreviewTrack(line)}
           onPointConsumed={handlePointConsumed}
@@ -1515,41 +1633,88 @@ export function MapPage() {
     );
   else if (overlay === 'feedback')
     sheet = (
-      <div key="feedback" className="sheet-host">
-        <FeedbackSheet onClose={closeOverlay} />
+      <div key="feedback" className="place-host">
+        <PlaceSurface.Provider value>
+          <FeedbackSheet
+            onClose={() => openOverlay('profile')}
+            onBack={() => openOverlay('profile')}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'profile')
     sheet = (
-      <div key="profile" className="sheet-host">
-        <UserProfileSheet initialSection={s.profileSection} onClose={closeOverlay} />
+      <div key="profile" className="place-host">
+        <PlaceSurface.Provider value>
+          <UserProfileSheet
+            initialSection={s.profileSection}
+            onClose={closeOverlay}
+            onOpenInbox={() => openOverlay('inbox')}
+            onOpenFeedback={() => openOverlay('feedback')}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'contacts')
     sheet = (
-      <div key="contacts" className="sheet-host">
-        <ContactsListSheet
-          initialContactId={s.editContactId}
-          onClose={handleContactsClose}
-          onOpenFriendRequests={handleOpenFriendRequests}
-          onShowFriendTours={handleShowFriendTours}
-        />
+      <div key="contacts" className="place-host">
+        <PlaceSurface.Provider value>
+          <ContactsListSheet
+            initialContactId={s.editContactId}
+            onClose={handleContactsClose}
+            onOpenFriendRequests={handleOpenFriendRequests}
+            onShowFriendTours={handleShowFriendTours}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'friend-requests')
     sheet = (
-      <div key="friend-requests" className="sheet-host">
-        <FriendRequestsSheet onClose={closeOverlay} onBack={() => openOverlay('contacts')} />
+      <div key="friend-requests" className="place-host">
+        <PlaceSurface.Provider value>
+          <FriendRequestsSheet
+            onClose={() => openOverlay('contacts')}
+            onBack={() => openOverlay('contacts')}
+          />
+        </PlaceSurface.Provider>
       </div>
     );
   else if (overlay === 'inbox')
     sheet = (
-      <div key="inbox" className="sheet-host">
-        <InboxOverlay
+      <div key="inbox" className="place-host">
+        <PlaceSurface.Provider value>
+          <InboxOverlay
+            onClose={() => openOverlay('profile')}
+            onBack={() => openOverlay('profile')}
+            onOpen={openInboxEntry}
+            onOpenSettings={openNotificationSettings}
+          />
+        </PlaceSurface.Provider>
+      </div>
+    );
+  else if (overlay === 'map-sheet')
+    sheet = (
+      <div key="map-sheet" className="sheet-host">
+        <MapSheet
           onClose={closeOverlay}
-          onOpen={openInboxEntry}
-          onOpenSettings={openNotificationSettings}
+          onOpenLegend={() => openOverlay('legend')}
+          onOpenOffline={() => {
+            s.offlineFromSheet = true;
+            openOverlay('offline-manage');
+          }}
         />
+      </div>
+    );
+  else if (overlay === 'legend')
+    sheet = (
+      <div key="legend" className="sheet-host">
+        <MapLegendSheet onClose={closeOverlay} onBack={() => openOverlay('map-sheet')} />
+      </div>
+    );
+  else if (overlay === 'place-search')
+    sheet = (
+      <div key="place-search" className="sheet-host">
+        <PlaceSearch map={s.map} onClose={closeOverlay} />
       </div>
     );
   else if (overlay === 'tours')
@@ -1568,6 +1733,7 @@ export function MapPage() {
       <div key="offline-manage" className="sheet-host">
         <OfflineManageSheet
           onClose={closeOverlay}
+          onBack={s.offlineFromSheet ? () => openOverlay('map-sheet') : undefined}
           onStartDraw={handleStartDrawRegion}
           onDownloadWhole={handleDownloadWhole}
         />
@@ -1606,7 +1772,7 @@ export function MapPage() {
           onClose={closeOverlay}
           onSelect={(i) => (s.activeStage = i)}
           onRemove={handleRemoveStage}
-          onPickPoint={handlePickPoint}
+          onEditRoute={() => planSavedStage(s.activeStage, 'goal', s.activeStage)}
           onDrawTrack={(seed) => handleDrawTrack(seed)}
           onNextDay={handleNextDay}
           onStageChange={handleStageChange}
@@ -1684,42 +1850,26 @@ export function MapPage() {
       />
 
       <MapActionOverlay
-        ref={mapOverlayRef}
         bearing={s.mapBearing}
-        overlayActive={overlay !== null}
-        onOpenFeedback={() => openOverlay('feedback')}
-        onOpenProfile={() => openOverlay('profile')}
-        onOpenContacts={() => openOverlay('contacts')}
-        onOpenOfflineMap={() => openOverlay('offline-manage')}
-        onOpenInbox={() => openOverlay('inbox')}
+        visible={barState.visible && !isDrawingRegion && (isDesktop || overlay === null)}
+        onOpenSearch={() => openOverlay('place-search')}
+        onOpenMapSheet={() => openOverlay('map-sheet')}
         onResetBearing={handleResetBearing}
-        onDismissOverlay={closeOverlay}
-        onOpenChange={(open) => (s.speedDialOpen = open)}
         locate={{ ...myLocation, onPress: myLocation.press }}
-      />
-
-      <TourActionBar
-        visible={barState.visible && !isDrawingRegion}
-        toursDisabled={barState.toursAction === 'dismiss'}
-        addTourDisabled={
-          barState.addTourAction === 'dismiss' || barState.addTourAction === 'disabled'
-        }
-        addTourTooltip={isAuthenticated ? undefined : t('map.overlay.signInToAddToursTooltip')}
-        dismissMode={barState.toursAction === 'dismiss'}
-        onTours={handleBarTours}
-        onAddTour={handleBarAddTour}
-      />
-
-      {isPickingLocation && !isDrawingTrack && !s.planner && (
-        <LocationPicker
-          map={s.map}
-          role={s.pendingPickType}
-          actionsBottom={!isDesktop && s.isPickingForEdit ? 80 : undefined}
-          onConfirm={handleLocationConfirmed}
-          onCancel={handleLocationCancelled}
-          onSearching={(searching) => (s.pickerSearching = searching)}
+      >
+        <TourActionBar
+          // A phone's place covers the map: no capsule under it, nor toasts lifted over it.
+          visible={barState.visible && !isDrawingRegion && (isDesktop || !placeOpen)}
+          toursDisabled={barState.toursAction === 'dismiss'}
+          addTourDisabled={
+            barState.addTourAction === 'dismiss' || barState.addTourAction === 'disabled'
+          }
+          addTourTooltip={isAuthenticated ? undefined : t('map.overlay.signInToAddToursTooltip')}
+          dismissMode={barState.toursAction === 'dismiss'}
+          onTours={handleBarTours}
+          onAddTour={handleBarAddTour}
         />
-      )}
+      </MapActionOverlay>
 
       {s.planner && s.map && (
         <RoutePlanner
@@ -1731,22 +1881,33 @@ export function MapPage() {
           map={s.map}
           initial={s.planner.initial}
           step={s.planner.step}
-          title={plannerTitle}
+          title={s.planner.edit ? t('map.plan.editTitle') : plannerTitle}
           doneLabel={
-            s.planner.stage < s.stages.length ? t('map.plan.done') : t('map.plan.continue')
+            s.planner.edit || s.planner.stage < s.stages.length
+              ? t('map.plan.done')
+              : t('map.plan.continue')
           }
           routeHit={plannerRouteHit}
           hint={routesTappableInPick ? t('tours.picker.routeHint') : undefined}
           covered={mapCovered}
           track={s.planner.track}
           fixedLine={s.planner.fixedLine}
-          tourTypes={plannerTourTypes}
-          days={plannerDays}
+          tourTypes={
+            s.planner.edit ? (previewTourTypes ?? selectedTour?.tourTypes ?? []) : plannerTourTypes
+          }
+          legs={
+            s.planner.edit ? (previewTourTypes ? previewLegs : selectedTour?.legs) : plannerLegs
+          }
+          days={s.planner.edit ? [] : plannerDays}
           day={s.planner.stage}
-          canAddDay={s.planner.stage >= s.stages.length - 1}
-          back={s.stages.length > 0}
-          onChange={(points) => (s.plannerPoints = points)}
-          onLine={(line) => (s.plannerLine = line)}
+          canAddDay={!s.planner.edit && s.planner.stage >= s.stages.length - 1}
+          back={s.planner.edit || s.stages.length > 0}
+          onChange={(points) =>
+            s.planner?.edit ? showPlanned(points) : (s.plannerPoints = points)
+          }
+          onLine={(line) =>
+            s.planner?.edit ? mapStore().setPreviewTrack(line ?? []) : (s.plannerLine = line)
+          }
           onDone={handlePlannerDone}
           onNextDay={handlePlannerNextDay}
           onSelectDay={(i, plan) => void handlePlannerSelectDay(i, plan)}
@@ -1767,7 +1928,7 @@ export function MapPage() {
           }
           onDone={handleTrackDrawn}
           onCancel={handleTrackCancelled}
-          onLive={(live) => (s.drawingLive = s.isPickingForEdit ? null : live)}
+          onLive={(live) => (s.isPickingForEdit ? showDrawnEnds(live) : (s.drawingLive = live))}
         />
       )}
 

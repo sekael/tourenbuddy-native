@@ -11,7 +11,7 @@
 
 ## 3. Web and desktop
 
-- [x] 3.1 The button beside "To start" in `track-draw-panel.web.tsx`, wired through `track-drawer.web.tsx` to the same domain function and the web drawing's undo history, strings in `src/locales/web/*.json`; verify a `*.test.web.tsx`: reversing swaps the ends, undo brings the first way back, disabled while a leg routes
+- [x] 3.1 The button beside undo and redo in `track-draw-panel.web.tsx`, wired through `track-drawer.web.tsx` to the same domain function and the web drawing's undo history, strings in `src/locales/web/*.json`; verify a `*.test.web.tsx`: reversing swaps the ends, undo brings the first way back, disabled while a leg routes
 
 ## 4. Found in review
 

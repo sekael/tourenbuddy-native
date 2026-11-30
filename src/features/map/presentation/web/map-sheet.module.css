@@ -1,0 +1,21 @@
+/* The map sheet (polish-web D5). The layer tiles and the legend were drawn on the blue glass panel;
+   on the sheet's light surface their glass colours turn to the sheet's text and background. */
+.on-light {
+  --color-fab-on-surface: var(--color-on-surface);
+  --color-fab-surface: var(--color-background);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-bottom: var(--spacing-xs);
+}
+
+.content :global(.list-group) {
+  background: var(--color-surface);
+}
+
+.legend {
+  padding-top: var(--spacing-xs);
+}

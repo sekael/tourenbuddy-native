@@ -78,7 +78,7 @@ export function TourCreationDialog({
   onClose,
   onSelect,
   onRemove,
-  onPickPoint,
+  onEditRoute,
   onDrawTrack,
   onNextDay,
   onHandoverMoved,
@@ -98,7 +98,8 @@ export function TourCreationDialog({
   onSelect: (index: number) => void;
   /** Drop a later stage (its form's uploads are already discarded). */
   onRemove: (index: number) => void;
-  onPickPoint: (type: 'start' | 'end' | 'goal') => void;
+  /** The active stage's route step, on its points and track. */
+  onEditRoute: () => void;
   onDrawTrack: (seed: DrawnTrack | null) => void;
   onNextDay: (split?: number) => void;
   /** The day before stage `index` now ends elsewhere, and the stage still starts where it ended. */
@@ -392,7 +393,6 @@ export function TourCreationDialog({
           idPrefix={i === 0 ? 'tf' : `tf${i}`}
           embedded={!isDesktop}
           submitLabel={saveLabel}
-          allowGoalEdit
           currentGoal={stage.goal}
           initialDraft={stage.seed}
           pick={stage.picks}
@@ -418,7 +418,7 @@ export function TourCreationDialog({
           onPublic={(p) => (pubs.byKey = { ...pubs.byKey, [stage.key]: p })}
           onSubmit={handleSubmit}
           onCancel={() => setConfirmingClose(true)}
-          onPickPoint={onPickPoint}
+          onEditRoute={onEditRoute}
           onDrawTrack={onDrawTrack}
           onNextDay={onNextDay}
           onTrackChange={(track) => onStageChange(i, { track })}

@@ -10,10 +10,13 @@ import type { Follow } from '@/features/map/domain/snap-network';
  * through. The footer says what each way follows. The map's overlays stay as the user set them.
  */
 export function FollowSection({
+  title,
   value,
   onChange,
   status,
 }: {
+  /** The switch's name: the route step's "Save GPX track"; the drawing's "Follow the trails". */
+  title?: string;
   value: boolean;
   onChange: (value: boolean) => void;
   status: string;
@@ -22,7 +25,7 @@ export function FollowSection({
   return (
     <ListSection footer={status}>
       <ToggleRow
-        title={t('map.plan.follow.label')}
+        title={title ?? t('map.plan.follow.label')}
         icon="route"
         value={value}
         onValueChange={onChange}

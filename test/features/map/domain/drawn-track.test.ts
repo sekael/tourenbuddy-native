@@ -1,6 +1,7 @@
 import type { LngLat } from '@/features/map/domain/entities/trail';
 import {
   draggedLine,
+  drawnEnds,
   goalShare,
   legsAlong,
   reversed,
@@ -121,6 +122,32 @@ describe('drawnTrack', () => {
         goal: 1,
       }),
     ).toMatchObject({ start: [8, 46], end: null });
+  });
+});
+
+describe('drawnEnds', () => {
+  // A saved track (no goal marked): from the valley A up to the summit G, on to the village C.
+  const A: LngLat = [7.8, 46.5];
+  const G: LngLat = [7.81, 46.52];
+  const C: LngLat = [7.83, 46.5];
+  const goal = { lng: G[0], lat: G[1] };
+  const track = (...points: LngLat[]) => ({
+    points,
+    legs: points.slice(1).map((p, i) => [points[i]!, p]),
+  });
+
+  it("should take a saved track's ends as start and end, whatever start the tour had", () => {
+    expect(drawnEnds(track(A, G, C), goal)).toEqual({ start: A, end: C });
+  });
+
+  it('should leave no end where the line stops at the goal, and end a loop at its start', () => {
+    expect(drawnEnds(track(A, G), goal)).toEqual({ start: A, end: null });
+    expect(drawnEnds(track(A, G, [7.8001, 46.5001]), goal)).toEqual({ start: A, end: A });
+  });
+
+  it("should take a route's stops when it marks its goal, and nothing from a lone point", () => {
+    expect(drawnEnds({ ...track(G, C), goal: 0 }, goal)).toEqual({ start: null, end: C });
+    expect(drawnEnds(track(A), goal)).toEqual({ start: null, end: null });
   });
 });
 

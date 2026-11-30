@@ -28,7 +28,9 @@ const traverse: DrawnTrack = {
   goal: 1,
 };
 
-function panel(props: { busy?: boolean; onReverse?: () => void } = {}) {
+type PanelProps = Partial<Parameters<typeof TrackDrawPanel>[0]>;
+
+function panel(props: PanelProps = {}) {
   render(
     <TrackDrawPanel
       overlays={[]}
@@ -43,10 +45,16 @@ function panel(props: { busy?: boolean; onReverse?: () => void } = {}) {
       busy={props.busy ?? false}
       canUndo={false}
       canRedo={false}
+      canDelete={props.canDelete ?? false}
+      picked={props.picked ?? null}
       closed={false}
+      following={props.following ?? true}
+      onFollowChange={props.onFollowChange ?? jest.fn()}
       onToggleOverlay={jest.fn()}
       onUndo={jest.fn()}
       onRedo={jest.fn()}
+      onDelete={props.onDelete ?? jest.fn()}
+      onClear={props.onClear ?? jest.fn()}
       onReturnToStart={jest.fn()}
       onReverse={props.onReverse}
       onCancel={jest.fn()}
@@ -72,6 +80,114 @@ describe('track draw panel (web): reverse direction', () => {
 
   it('should be absent when the way down is flown', () => {
     expect(panel()).toBeNull();
+  });
+});
+
+describe('track draw panel (web): the options iOS and Android have', () => {
+  it('should delete only a selected point, from the bin beside undo and redo', () => {
+    const onDelete = jest.fn();
+    panel({ onDelete });
+    const bin = screen.getByRole('button', { name: 'Delete point' }) as HTMLButtonElement;
+    expect(bin.disabled).toBe(true);
+  });
+
+  it('should say what a selected point does next, and delete it', () => {
+    const onDelete = jest.fn();
+    panel({ onDelete, canDelete: true, picked: 'point' });
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Drag the selected point, or tap the map where it should go. The bin removes the selected point.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete point' }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it('should clear the drawing', () => {
+    const onClear = jest.fn();
+    panel({ onClear });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the drawing' }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('should switch following off, and say the line goes straight', () => {
+    const onFollowChange = jest.fn();
+    panel({ onFollowChange, following: false });
+
+    expect(screen.getByRole('status').textContent).toBe('Straight lines between the points');
+    fireEvent.click(screen.getByRole('switch', { name: 'Follow the trails' }));
+    expect(onFollowChange).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('useTrackDrawing (web): delete, clear and straight lines', () => {
+  const D: LngLat = [7.83, 46.49];
+  const drawing = (seed: DrawnTrack = traverse) =>
+    renderHook(() =>
+      useTrackDrawing({
+        seed,
+        network: () => null,
+        skiTemplate: async () => null,
+        straight: () => true,
+      }),
+    ).result;
+  const settled = async (result: ReturnType<typeof drawing>) =>
+    waitFor(() => expect(result.current.busy).toBe(false));
+
+  it('should take out a point between, its neighbours joined, and undo it', async () => {
+    const line: DrawnTrack = {
+      points: [A, B, C, D],
+      legs: [
+        [A, B],
+        [B, C],
+        [C, D],
+      ],
+    };
+    const result = drawing(line);
+
+    act(() => result.current.remove(1));
+    await settled(result);
+    expect(result.current.track).toEqual({
+      points: [A, C, D],
+      legs: [
+        [A, C],
+        [C, D],
+      ],
+    });
+
+    act(() => result.current.undo());
+    expect(result.current.track).toEqual(line);
+  });
+
+  it('should keep a route’s goal and shift it past a point taken out before it', async () => {
+    const result = drawing();
+
+    act(() => result.current.remove(1));
+    await settled(result);
+    expect(result.current.track).toEqual(traverse);
+
+    act(() => result.current.remove(0));
+    await settled(result);
+    expect(result.current.track).toEqual({ points: [B, C], legs: [[B, C]], goal: 0 });
+  });
+
+  it('should clear every point in one step undo takes back', () => {
+    const result = drawing();
+
+    act(() => result.current.clear());
+    expect(result.current.track.points).toEqual([]);
+
+    act(() => result.current.undo());
+    expect(result.current.track).toEqual(traverse);
+  });
+
+  it('should draw a new leg straight to the tap while following is off', async () => {
+    const result = drawing();
+
+    act(() => result.current.add(D, 30));
+    await settled(result);
+    expect(result.current.track.points.at(-1)).toEqual(D);
+    expect(result.current.track.legs.at(-1)).toEqual([C, D]);
   });
 });
 

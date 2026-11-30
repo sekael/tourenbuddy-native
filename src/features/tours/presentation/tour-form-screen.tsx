@@ -40,7 +40,7 @@ import {
 } from '@/features/tours/data/models/tour-type';
 import { GpxFileTooLargeError, parseGpxText } from '@/features/tours/data/services/gpx-parser';
 import { gpxStorageKey, uploadGpxToKey } from '@/features/tours/data/services/gpx-storage-service';
-import { isSameGoal, lineEnds, TRACK_END_NEAR_M } from '@/features/tours/domain/distance';
+import { isSameGoal, lineEnds } from '@/features/tours/domain/distance';
 import type { TourDraft } from '@/features/tours/domain/entities/tour';
 import {
   chosenDirection,
@@ -54,7 +54,7 @@ import { buildSuggestionItems } from '@/features/tours/domain/suggestion-diff';
 
 import { AttachmentsSection, usePickActions } from './attachments-section';
 import { useTourAttachmentsStore } from './stores/tour-attachments-store';
-import { makeRoundTrip, savedLine, useReplannedTrack } from './replan-track';
+import { savedLine, useReplannedTrack } from './replan-track';
 import { firstUnsavableDay, useTourDraftStore } from './stores/tour-draft-store';
 import { useTourSuggestionsStore } from './stores/tour-suggestions-store';
 import { useToursStore } from './stores/tours-store';
@@ -428,11 +428,6 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
   const hasTrack = !!track || (!!draft.gpxFilepath && !gpxRemoved);
   const roundTrip =
     !!draft.startPoint && !!draft.endPoint && isSameGoal(draft.startPoint, draft.endPoint);
-  // Offered while the tour ends at its goal (no end, or one on it), not for a flown way down.
-  const roundTripOffered =
-    !!draft.startPoint &&
-    !landsByAir(draft) &&
-    (!draft.endPoint || (!!goal && isSameGoal(draft.endPoint, goal, TRACK_END_NEAR_M)));
   const trackLabel = track
     ? track.label
     : hasTrack
@@ -587,17 +582,6 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
           icon={roundTrip ? 'u_turn_left' : 'sports_score'}
           chevron={false}
         />
-        {roundTripOffered ? (
-          <ListRow
-            title={t('tours.form.roundTripBtn')}
-            subtitle={t('map.draw.returnToStartHint')}
-            icon="u_turn_left"
-            onPress={() => {
-              void Haptics.selectionAsync();
-              void makeRoundTrip(t('tours.form.gpxDrawn'));
-            }}
-          />
-        ) : null}
         {/* "+ Next day" after the end (tour-outings): the next day's goal on the map, then its form. */}
         {mode === 'create' && goal && active === days - 1 && !missingDay ? (
           <ListRow

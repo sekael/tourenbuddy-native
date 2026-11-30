@@ -62,10 +62,14 @@ On iOS and Android, the route step and drawing SHALL show undo, redo and delete 
 
 ### Requirement: Undo on the web
 
-On the web, drawing SHALL offer undo and redo beside "To start" and Done, through every set, move,
-split, loop, way back and reversal, disabled while a leg is still being routed; a drawn point SHALL go only by
-undo. The route step SHALL offer no undo, redo or delete: a point between goes with a tap, a start
-or end with the remove button on its row, together with the points between that led from it.
+On the web, drawing SHALL offer undo and redo at the top of its panel, as the app's sheet does,
+through every set, move, split, loop, way back and reversal, disabled while a leg is still being
+routed; a drawn point SHALL go only by undo. The route step SHALL offer undo and redo in the same
+place, through every point set by a tap or a search, moved, pulled out of a leg or removed, and the
+round trip switched on or off, a point brought back keeping its name and height; disabled while a
+leg is still being routed. In the route step a point between SHALL still go with a tap, a start or
+end with the remove button shown beside the next step while it is the point at hand, together with
+the points between that led from it.
 
 #### Scenario: Undo a loop
 
@@ -74,5 +78,5 @@ or end with the remove button on its row, together with the points between that 
 
 #### Scenario: Remove the start in the route step
 
-- **WHEN** on the web the user taps the remove button on the start's row
+- **WHEN** on the web the user selects the start and taps its remove button
 - **THEN** the start goes, together with the points between pulled out on the way up

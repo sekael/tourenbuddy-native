@@ -9,16 +9,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  padding: var(--spacing-md) var(--spacing-md) calc(var(--spacing-md) + var(--safe-bottom));
+  padding: var(--spacing-sm) var(--spacing-md) calc(var(--spacing-md) + var(--safe-bottom));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-background);
   box-shadow: var(--shadow-lg);
 }
 
-/* Docked left: the middle of the map, where the tour is drawn, stays clear. */
+/* Docked left, beside the rail: the middle of the map, where the tour is drawn, stays clear. */
 @media (min-width: 600px) {
   .draw-panel {
-    left: var(--spacing-lg);
+    left: calc(var(--nav-inset-left) + var(--spacing-sm));
     right: auto;
     bottom: var(--spacing-lg);
     width: 420px;
@@ -27,10 +27,67 @@
   }
 }
 
-.snap {
+/* As the route step's head: close, the title, undo and redo. */
+.head {
   display: flex;
   align-items: center;
+  gap: var(--spacing-sm);
+  min-height: 44px;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The trail layers: behind the options button on a phone, folded to no gap; the grid row glides
+   between none and their height (as the route step's). */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-bottom: calc(-1 * var(--spacing-sm));
+  overflow: hidden;
+  transition: grid-template-rows var(--motion-duration-medium) var(--motion-ease-emphasized);
+}
+
+.fold--folded {
+  grid-template-rows: 0fr;
+}
+
+.fold-body {
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: var(--spacing-sm);
+  transition: padding var(--motion-duration-medium) var(--motion-ease-emphasized);
+}
+
+/* Its padding would hold the row open by itself. */
+.fold--folded .fold-body {
+  padding-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold {
+    transition: none;
+  }
+}
+
+.snap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--spacing-xs);
+}
+
+.options--open {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .chip {
@@ -59,6 +116,18 @@
 .chip--snapping {
   background: color-mix(in srgb, #1f2937 12%, var(--color-background));
   color: #1f2937;
+}
+
+/* The status beside "Follow the trails"; the pace takes the whole row's place. */
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.status-row .status {
+  flex: 1;
+  min-width: 0;
 }
 
 .status {
@@ -206,22 +275,23 @@
 .actions {
   display: flex;
   align-items: center;
-  /* Four controls on a 360 px phone. */
-  gap: var(--spacing-xxs);
+  gap: var(--spacing-sm);
 }
 
 .spacer {
   flex: 1;
 }
 
-/* Tight on a 360 px phone beside undo, redo and Done: the label carries it, not padding. */
+/* One height across the row, a thumb's (48 px): the round buttons beside the padded ones looked shrunk. */
+.actions > button {
+  padding-block: 0;
+}
+
 .actions .return {
-  min-height: var(--icon-button-size-lg);
-  padding-inline: var(--spacing-sm) var(--spacing-md);
   white-space: nowrap;
 }
 
-/* Beside undo, redo, reverse and Done a phone narrower than 420 px has no room for the words: the
+/* Beside the options, clear and Done a phone narrower than 420 px has no room for the words: the
    button keeps its icon, its name (read out, and its tooltip) stays. */
 @media (max-width: 419px) {
   .actions .return {

@@ -3,10 +3,9 @@
     "title": "Planned Tours",
     "subtitle": "Adventure Planner",
     "back": "Back to map",
-    "openAriaLabel": "Open calendar",
     "featureNotice": {
       "title": "New: Calendar planning",
-      "body": "You can now plan tours by date, share availability, and see a seasonal overview. Open My Tours, then tap the calendar button to try it.",
+      "body": "You can now plan tours by date, share availability, and see a seasonal overview. Open Calendar in the navigation to try it.",
       "cta": "Got it"
     },
     "nav": {
@@ -206,6 +205,14 @@
       "resendSuccess": "Code resent! Check your email.",
       "resendError": "Failed to resend code. Please try again.",
       "backBtn": "Back"
+    },
+    "signInPage": {
+      "withoutPassword": "Sign in without password",
+      "withoutPasswordHint": "We'll email you a code.",
+      "wrongCredentials": "Wrong email or password. No password yet, or forgot it? Choose “Sign in without password”.",
+      "notConfirmed": "This address isn’t confirmed yet. Confirm it with “Sign in without password”.",
+      "passkey": "Sign in with a passkey",
+      "or": "or"
     }
   },
   "user": {
@@ -472,19 +479,14 @@
       "namePlaceholder": "e.g. Rigi Kulm",
       "nameRequired": "Tour name is required.",
       "goalLabel": "Goal",
-      "changeGoalBtn": "Change",
+      "changeRouteBtn": "Change route on the map",
       "elevationLabel": "Elevation (m)",
       "elevationPlaceholder": "Elevation in meters",
       "startPointLabel": "Start Point",
       "endPointLabel": "End Point",
       "pointNotSet": "Not set",
       "sameAsEnd": "same as end",
-      "pickBtn": "Pick",
-      "removeStartBtn": "Remove start point",
-      "removeEndBtn": "Remove end point",
       "roundTrip": "round trip",
-      "addEndPointBtn": "Add end point",
-      "roundTripBtn": "Round Trip",
       "pointNameLabel": "Name",
       "pointElevationLabel": "Elevation (m)",
       "partnersLabel": "Tour Partners",
@@ -533,11 +535,6 @@
       "gradePlaceholderClimbing": "e.g. 5c or V+",
       "gradeOptional": "Optional",
       "gradeScale": "{{activity}} scale",
-      "suggestions": {
-        "label": "Suggestions",
-        "history": "{{name}} – as on your last tour here",
-        "stop": "{{name}} – public transport stop"
-      },
       "legs": {
         "label": "Way up and down",
         "up": "Up",
@@ -550,14 +547,10 @@
       "landingLabel": "Landing",
       "fromGoal": "{{distance}} from the goal",
       "farFromGoal": "{{distance}} from the goal – right place?",
-      "addLandingBtn": "Add landing",
       "gpxDrawBtn": "Draw on map",
       "gpxEditBtn": "Edit on map",
       "gpxDrawn": "Drawn track",
       "routeSectionLabel": "Route",
-      "pointsFromTrack": "Start and end come from the track.",
-      "pointsByHandBtn": "Set by hand",
-      "fromTrack": "from the track",
       "gpxDrawnFile": "Drawn track · {{distance}}",
       "gpxPreparing": "Adding heights to the track…",
       "nextDayBtn": "Next day",
@@ -664,10 +657,6 @@
     },
     "picker": {
       "cancelBtn": "Cancel",
-      "confirmBtn": "Confirm",
-      "goalTitle": "Tour Goal",
-      "startTitle": "Start Point",
-      "endTitle": "End Point",
       "search": {
         "placeholder": "Search summit, place or address",
         "placeholderAccess": "Search stop, village or hut",
@@ -926,7 +915,8 @@
       "returnToStart": "To start",
       "returnToStartHint": "Back to the start the same way",
       "reverse": "Reverse direction",
-      "reverseHint": "The same line, the other way"
+      "delete": "Delete point",
+      "clear": "Clear the drawing"
     },
     "plan": {
       "stepsLabel": "Route points",
@@ -935,8 +925,10 @@
         "goal": "Where to? Tap your goal on the map or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Tap or drag point on the map.",
-        "shape": "Drag a line’s middle dot to change the way.",
-        "via": "Tap a point you pulled out to remove it again."
+        "select": "To change the way, tap a point or a line’s middle dot to select it.",
+        "selected": "Drag the selected point, or tap the map where it should go.",
+        "selectedLeg": "Drag the selected dot, or tap the map where the way should go.",
+        "remove": "The bin removes the selected point."
       },
       "required": "Required",
       "optional": "Optional",
@@ -954,6 +946,11 @@
       "removeStep": "Remove {{step}}",
       "measuring": "Working out the route…",
       "nextDay": "Next day",
+      "editTitle": "Edit route",
+      "saveTrack": {
+        "label": "Save GPX track",
+        "off": "Only start, goal and end are saved."
+      },
       "follow": {
         "label": "Follow the trails",
         "hiking": "Follows the hiking trails",
@@ -966,8 +963,7 @@
         "finding": "Finding the way…"
       },
       "back": "Back to the details, without these changes",
-      "fold": "Fold the route points away",
-      "unfold": "Show the route points"
+      "options": "Route options"
     },
     "location": {
       "label": "My location",
@@ -979,6 +975,16 @@
       "noAccess": "Location is blocked for this site. Allow it in the browser's site settings to see where you are.",
       "notFound": "Your position couldn't be found. Check that location is on for this device, then try again.",
       "unsupported": "This browser can't tell where you are."
+    },
+    "search": {
+      "open": "Search places",
+      "title": "Search places",
+      "placeholder": "Peak, hut, place or stop",
+      "hint": "Places nearby come first among those with the same name."
+    },
+    "sheet": {
+      "open": "Map",
+      "title": "Map"
     }
   },
   "i18n": {
@@ -1141,7 +1147,7 @@
       },
       "mapLayers": {
         "title": "Map layers",
-        "body": "Pick a base map and add hiking trails or ski routes on top, in any combination. With ski routes on, zoom in until the routes show difficulty badges, then tap one for its details — or plan it as a tour right away. The ⓘ button at the bottom left explains the marker colours and symbols."
+        "body": "Pick a base map and add hiking trails or ski routes on top, in any combination. With ski routes on, zoom in until the routes show difficulty badges, then tap one for its details — or plan it as a tour right away. The legend below explains the marker colours and symbols."
       },
       "welcome": {
         "title": "Welcome to TourenBuddy",
@@ -1449,6 +1455,20 @@
     "privacyLink": "Privacy Policy",
     "whatChanged": {
       "2026-11-22": "the Liability section and how you accept the Terms of Use"
+    }
+  },
+  "shell": {
+    "navigation": "Navigation"
+  },
+  "account": {
+    "password": {
+      "title": "Set password",
+      "saved": "Password saved.",
+      "unchanged": "That’s already your password. Nothing changed."
+    },
+    "passkeys": {
+      "subtitle": "Sign in with your fingerprint, face or device PIN instead of a password.",
+      "deleteMessage": "“{{name}}”, added on {{date}}, will no longer sign you in. To remove it from this device too, delete it in your browser’s or system’s password settings."
     }
   }
 }

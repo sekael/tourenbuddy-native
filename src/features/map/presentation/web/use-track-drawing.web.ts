@@ -21,6 +21,7 @@ import {
 } from '@/features/tours/data/services/swisstopo-profile-service';
 import { trackMetrics, type RouteMetrics } from '@/features/tours/domain/route-metrics';
 
+import { straightRouter } from '../leg-router';
 import { legEnd, useLegRouter } from './use-leg-router.web';
 
 export type { NetworkIssue } from './use-leg-router.web';
@@ -51,6 +52,10 @@ interface Options {
   network: () => SnapNetwork | null;
   /** URL template of the current ski-route tiles. */
   skiTemplate: () => Promise<string | null>;
+  /** Following switched off: new legs go straight. */
+  straight?: () => boolean;
+  /** The way down is flown whole: its legs, past the goal, go straight (activity-legs). */
+  flownDown?: () => boolean;
 }
 
 /**
@@ -92,7 +97,9 @@ export function useTrackDrawing(options: Options) {
   const chain = useRef(Promise.resolve());
 
   const [api] = useState(() => {
-    const { resolve, between } = router;
+    /** Leg `leg`'s router (point `leg` → `leg + 1`): straight past the goal on a flight, as on iOS. */
+    const routerAt = (leg: number, goal: number | null | undefined) =>
+      goal != null && leg >= goal && options.flownDown?.() ? straightRouter : router;
     const busy = () => s.running > 0;
 
     function enqueue(step: () => Promise<void>) {
@@ -192,7 +199,7 @@ export function useTrackDrawing(options: Options) {
           const legs: LngLat[][] = [];
           for (let i = 1; i < points.length; i++)
             legs.push(
-              await between(points[i - 1]!, points[i]!, [
+              await routerAt(i - 1, goal).between(points[i - 1]!, points[i]!, [
                 legEnd(i - 1, points.length, goal),
                 legEnd(i, points.length, goal),
               ]),
@@ -204,13 +211,17 @@ export function useTrackDrawing(options: Options) {
       add(point: LngLat, radiusM: number) {
         s.queued = [...s.queued, point];
         enqueue(async () => {
-          const { points, legs } = s.track;
-          const { to, line } = await resolve(points.at(-1) ?? null, point, radiusM);
+          const { points, legs, goal } = s.track;
+          const { to, line } = await routerAt(points.length - 1, goal).resolve(
+            points.at(-1) ?? null,
+            point,
+            radiusM,
+          );
           s.queued = s.queued.filter((q) => q !== point);
           commit({
             points: [...points, to],
             legs: line ? [...legs, line] : legs,
-            goal: s.track.goal,
+            goal,
           });
         });
       },
@@ -223,9 +234,13 @@ export function useTrackDrawing(options: Options) {
       drop(index: number, point: LngLat, radiusM: number) {
         enqueue(async () => {
           const { points, legs, goal } = s.track;
-          const before = await resolve(points[index - 1] ?? null, point, radiusM);
+          const before = await routerAt(index - 1, goal).resolve(
+            points[index - 1] ?? null,
+            point,
+            radiusM,
+          );
           const next = points[index + 1];
-          const after = next && (await resolve(before.to, next, radiusM));
+          const after = next && (await routerAt(index, goal).resolve(before.to, next, radiusM));
           s.dragging = null;
           commit({
             points: points.map((p, i) => (i === index ? before.to : p)),
@@ -244,8 +259,9 @@ export function useTrackDrawing(options: Options) {
         enqueue(async () => {
           const { points, legs, goal } = s.track;
           const [a, b] = [points[leg]!, points[leg + 1]!];
-          const first = await resolve(a, point, radiusM);
-          const second = await resolve(first.to, b, radiusM);
+          const way = routerAt(leg, goal);
+          const first = await way.resolve(a, point, radiusM);
+          const second = await way.resolve(first.to, b, radiusM);
           s.dragging = null;
           commit({
             points: [...points.slice(0, leg + 1), first.to, ...points.slice(leg + 1)],
@@ -271,6 +287,40 @@ export function useTrackDrawing(options: Options) {
       reverse() {
         if (busy() || s.track.legs.length === 0) return;
         commit(reversed(s.track));
+      },
+
+      /** Point `index` taken out (never a route's goal): its neighbours join along the ways. */
+      remove(index: number) {
+        enqueue(async () => {
+          const { points, legs, goal } = s.track;
+          if (!points[index] || index === goal) return;
+          const next = points.filter((_, i) => i !== index);
+          const g = goal != null && goal > index ? goal - 1 : goal;
+          const end = (i: number) => legEnd(i, next.length, g);
+          commit({
+            points: next,
+            legs:
+              index === 0
+                ? legs.slice(1)
+                : index === points.length - 1
+                  ? legs.slice(0, -1)
+                  : [
+                      ...legs.slice(0, index - 1),
+                      await routerAt(index - 1, g).between(next[index - 1]!, next[index]!, [
+                        end(index - 1),
+                        end(index),
+                      ]),
+                      ...legs.slice(index + 1),
+                    ],
+            goal: g,
+          });
+        });
+      },
+
+      /** Every point gone, in one step undo takes back. */
+      clear() {
+        if (busy() || s.track.points.length === 0) return;
+        commit(EMPTY_TRACK);
       },
 
       undo() {

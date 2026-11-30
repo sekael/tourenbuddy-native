@@ -25,7 +25,8 @@
 .sync-deadletter {
   position: fixed;
   bottom: var(--float-corner-bottom);
-  left: var(--spacing-md);
+  /* Clear of the rail on a desktop (0 without it). */
+  left: calc(var(--nav-inset-left) + var(--spacing-md));
   display: flex;
   align-items: center;
   gap: 0;

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -140,13 +139,6 @@ export function TourListSheet({
           onClick={() => setShowBackfill(true)}
         />
       ) : null}
-      <BaseIconButton
-        name="calendar_today"
-        label={t('calendar.openAriaLabel')}
-        data-testid="header-open-calendar"
-        data-tour="open-calendar"
-        onClick={() => router.push('/calendar')}
-      />
       {!isAuthenticated ? (
         <BaseTooltip text={t('map.overlay.signInToAddToursTooltip')}>
           <BaseIconButton

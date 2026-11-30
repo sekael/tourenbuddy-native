@@ -129,8 +129,15 @@ export function PlanSheet({ back }: { back: boolean }) {
   const [active, setActive] = useState<RouteStep>(() =>
     points.goal ? 'goal' : points.start ? 'goal' : 'start',
   );
-  /** The legs follow the ways (the PWA's switch); off, straight lines between the points. */
-  const [following, setFollowing] = useState(true);
+  /**
+   * "Save GPX track" (owner, 2026-11-30): on, the legs follow the ways and the line is the tour's
+   * track; off, the tour keeps its points alone and Done takes a track it had away. It starts as
+   * the tour is: on with a track, off without; a new tour's first plan starts on.
+   */
+  const [following, setFollowing] = useState(() => {
+    const { track, draft, gpxRemoved, mode, route } = useTourDraftStore.getState();
+    return !!track || (!!draft.gpxFilepath && !gpxRemoved) || (mode === 'create' && !route);
+  });
   /** The end is back at the start: its row says so, and the map marks the place once. */
   const roundTripSet =
     !!points.start && !!points.end && isSameGoal(points.start.location, points.end.location, 1);
@@ -712,9 +719,9 @@ export function PlanSheet({ back }: { back: boolean }) {
           // The form routes a way anew when its activities change what it follows.
           follows: following ? ways : null,
         });
-      } else if (store.track?.drawing) {
-        // A route gone straight takes a planned track away; an uploaded file stays.
-        store.setTrack(null);
+      } else if (!following && (store.track || (store.draft.gpxFilepath && !store.gpxRemoved))) {
+        // No GPX track saved: the one the tour had goes, drawn or uploaded.
+        store.removeTrack();
       }
       return true;
     } finally {
@@ -726,14 +733,16 @@ export function PlanSheet({ back }: { back: boolean }) {
   const [first, second] = [points.start ? ways.up : null, points.end ? ways.down : null].filter(
     (way): way is Follow => way !== null,
   );
-  const status = followStatus(t, {
-    following,
-    up: first ?? ways.up,
-    down: second ?? null,
-    finding,
-    unavailable: issue === 'unavailable',
-    gap,
-  });
+  const status = following
+    ? followStatus(t, {
+        following,
+        up: first ?? ways.up,
+        down: second ?? null,
+        finding,
+        unavailable: issue === 'unavailable',
+        gap,
+      })
+    : t('map.plan.saveTrack.off');
   /** What the bin takes out: the selected point between, else a set start or end (never the goal). */
   const removable: { via: number } | { step: RouteStep } | null =
     pickedVia !== null
@@ -934,7 +943,12 @@ export function PlanSheet({ back }: { back: boolean }) {
           ) : null}
         </ListSection>
 
-        <FollowSection value={following} onChange={setFollowing} status={status} />
+        <FollowSection
+          title={t('map.plan.saveTrack.label')}
+          value={following}
+          onChange={setFollowing}
+          status={status}
+        />
       </Page>
     </Screen>
   );

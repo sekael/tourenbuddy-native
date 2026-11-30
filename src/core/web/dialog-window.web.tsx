@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { BaseIconButton } from './base-icon-button.web';
 import { classes } from './classes';
@@ -39,6 +40,7 @@ export function DialogWindow({
   children,
   ref,
 }: OverlayProps) {
+  const { t } = useTranslation('web');
   const body = useRef<HTMLDivElement>(null);
   const [bodyHeight, setBodyHeight] = useState<number | null>(null);
   const [glide, setGlide] = useState(false);
@@ -79,7 +81,7 @@ export function DialogWindow({
               name="arrow_back"
               variant="tonal"
               size="sm"
-              label="Back"
+              label={t('core.drawer.back')}
               onClick={onBack}
             />
           )}
@@ -96,7 +98,7 @@ export function DialogWindow({
               name="close"
               variant="tonal"
               size="sm"
-              label="Close"
+              label={t('core.drawer.close')}
               onClick={onClose}
             />
           )}

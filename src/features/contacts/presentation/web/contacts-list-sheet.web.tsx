@@ -416,7 +416,14 @@ export function ContactsListSheet({
                 <li
                   key={contact.id}
                   className={c('contact-row')}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => openDetail(contact)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    openDetail(contact);
+                  }}
                 >
                   <div className={c('contact-avatar')}>{name[0]?.toUpperCase()}</div>
                   <div className={c('contact-info')}>

@@ -5,16 +5,16 @@ import {
   type MapTouchEvent,
   type Point,
 } from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { usePace } from '@/core/web/use-pace.web';
-import { goalShare, type DrawnTrack } from '@/features/map/domain/drawn-track';
+import { goalShare, withGoal, type DrawnTrack } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
 import { snapNetworkFor } from '@/features/map/domain/snap-network';
 import { routeShares } from '@/features/map/domain/track-bands';
 import type { TourType } from '@/features/tours/data/models/tour-type';
-import { landsByAir, type TourLegs } from '@/features/tours/domain/legs';
+import { flownWhole, landsByAir, type TourLegs } from '@/features/tours/domain/legs';
 import { tourMinutes } from '@/features/tours/domain/route-metrics';
 
 import { isBoundsVisible } from './frame-tour.web';
@@ -26,10 +26,14 @@ import { useTrackDrawing } from './use-track-drawing.web';
 
 const coarse = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
+/** A point (its index) or a leg's handle selected by a tap. */
+type Pick = { point: number } | { leg: number };
+
 /**
  * Draw a track on the map the way the swisstopo app does: a tap sets a point and the line runs
- * there along the trails the map shows; a point can be dragged, a tap on the start closes a loop.
- * The map stays free to pan and zoom between taps. A tour's route (a seed with its `goal`) opens
+ * there along the trails the map shows (or straight, following switched off); a point can be
+ * dragged. As on iOS and Android, a tap on a point or a leg's handle selects it: the next map tap
+ * moves it there, the bin takes a point out. The map stays free to pan and zoom between taps. A tour's route (a seed with its `goal`) opens
  * with its start, goal and end as the drawing's first points; the page draws their markers from
  * `live`, so they move with the drawing.
  */
@@ -62,18 +66,33 @@ export function TrackDrawer({
   const pace = usePace();
   const network = snapNetworkFor(activeOverlays, tourTypes);
   const byActivity = activeOverlays.length > 1;
-  const latest = useRef({ network, map });
-  latest.current = { network, map };
+  /** The legs follow the ways (the route step's switch); off, new legs go straight. */
+  const [following, setFollowing] = useState(true);
+  /** The glider alone on the way down: it flies straight from the goal (track-drawing). */
+  const flownDown = flownWhole({ tourTypes, legs }).down;
+  const latest = useRef({ network, map, following, flownDown });
+  latest.current = { network, map, following, flownDown };
+  const [picked, setPicked] = useState<Pick | null>(null);
+  const pickedRef = useRef(picked);
+  /** Map handlers are bound once: they read the selection through the ref. */
+  const select = (target: Pick | null) => {
+    pickedRef.current = target;
+    setPicked(target);
+  };
 
   const drawing = useTrackDrawing({
-    seed,
+    // A saved line names no goal: found near the tour's, its way down can fly.
+    seed: seed && goal ? (withGoal(seed, [goal.lng, goal.lat]) ?? seed) : seed,
     network: () => latest.current.network,
     skiTemplate: () => skiTilesTemplate(latest.current.map),
+    straight: () => !latest.current.following,
+    flownDown: () => latest.current.flownDown,
   });
   const shown = drawing.shown;
   const track = drawing.track;
-  /** A leg that found no way goes straight: the panel says so, as the route step does. */
-  const gap = track.legs.some(isGap);
+  /** A leg that found no way goes straight: the panel says so, as the route step does. A flight is meant straight. */
+  const flies = (leg: number) => flownDown && track.goal != null && leg >= track.goal;
+  const gap = track.legs.some((leg, i) => !flies(i) && isGap(leg));
   useEffect(() => void onLive(shown), [shown]);
 
   // The time as the saved tour will show it: the activity's way of moving at the user's pace.
@@ -85,17 +104,36 @@ export function TrackDrawer({
     drawing.handles.map((_, i) => legHandle(drawing.shown.legs[i]!, zoom.current));
 
   const layer = useRef<ReturnType<typeof createTrackDrawLayer> | null>(null);
-  useEffect(
-    () => void layer.current?.update(shown, drawing.queued, handles()),
-    [shown, drawing.queued],
-  );
+  /** The drawing on the map, the selected point or handle ringed. */
+  function paint() {
+    const target = pickedRef.current;
+    const spots = handles();
+    const at = !target
+      ? null
+      : 'point' in target
+        ? (drawing.shown.points[target.point] ?? null)
+        : (spots[target.leg] ?? null);
+    layer.current?.update(drawing.shown, drawing.queued, spots, [], at);
+  }
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+  useEffect(() => paintRef.current(), [shown, drawing.queued, picked]);
+
+  /** The selected point taken out (never a route's goal): its neighbours join along the ways. */
+  const removable =
+    picked && 'point' in picked && picked.point !== track.goal ? picked.point : null;
+  /** Undo, redo and the rest change the points: a selection by index would land on another. */
+  const step = (go: () => void) => () => {
+    select(null);
+    go();
+  };
 
   useEffect(() => {
     if (!map) return;
     const snapRadiusM = (lat: number) => tapSnapM(lat, map.getZoom(), coarse());
     const onZoom = () => {
       zoom.current = map.getZoom();
-      layer.current?.update(drawing.shown, drawing.queued, handles());
+      paintRef.current();
     };
 
     /** The point (or else the leg handle) under `at`, within fingertip reach. */
@@ -123,11 +161,20 @@ export function TrackDrawer({
 
     function onClick(e: MapMouseEvent) {
       const hit = grabAt(e.point);
-      const { points } = drawing.track;
-      // A tap on the start closes the loop; on any other point or handle it was a grab, not a new point.
-      if (hit && !hit.insert && hit.index === 0 && points.length > 1)
-        drawing.add(points[0]!, snapRadiusM(points[0]![1]));
-      else if (!hit) drawing.add(lngLat(e), snapRadiusM(e.lngLat.lat));
+      const chosen = pickedRef.current;
+      // As on iOS and Android (owner, 2026-11-30): a tap selects, a tap on the selected one lets it go.
+      if (hit) {
+        const target = hit.insert ? { leg: hit.index } : { point: hit.index };
+        select(JSON.stringify(chosen) === JSON.stringify(target) ? null : target);
+        return;
+      }
+      select(null);
+      const at = lngLat(e);
+      const radius = snapRadiusM(e.lngLat.lat);
+      // The selected point moves there, a selected handle's leg goes through there.
+      if (chosen && 'point' in chosen) drawing.drop(chosen.point, at, radius);
+      else if (chosen) drawing.dropInsert(chosen.leg, at, radius);
+      else drawing.add(at, radius);
     }
 
     let drag: { index: number; insert: boolean; from: Point; to: LngLat | null } | null = null;
@@ -148,6 +195,8 @@ export function TrackDrawer({
       }
       // Under 4 px it is a tap on the point, not a drag.
       if (!drag.to && e.point.dist(drag.from) < 4) return;
+      // A selection by index may point elsewhere once this lands.
+      if (!drag.to) select(null);
       drag.to = lngLat(e);
       drawing.drag(drag.index, drag.to, drag.insert);
     }
@@ -160,7 +209,7 @@ export function TrackDrawer({
 
     layer.current = createTrackDrawLayer(map, 'track-draw');
     layer.current.setup();
-    layer.current.update(drawing.shown, drawing.queued, handles());
+    paintRef.current();
     map.on('zoom', onZoom);
     // Double-tap zoom would read as two new points.
     map.doubleClickZoom.disable();
@@ -220,12 +269,18 @@ export function TrackDrawer({
       busy={drawing.busy}
       canUndo={drawing.canUndo}
       canRedo={drawing.canRedo}
+      canDelete={removable !== null && !drawing.busy}
+      picked={picked ? ('point' in picked ? (removable !== null ? 'point' : 'goal') : 'leg') : null}
       closed={drawing.closed}
+      following={following}
+      onFollowChange={setFollowing}
       onToggleOverlay={toggleOverlay}
-      onUndo={drawing.undo}
-      onRedo={drawing.redo}
-      onReturnToStart={drawing.returnToStart}
-      onReverse={landsByAir({ tourTypes, legs }) ? undefined : drawing.reverse}
+      onUndo={step(drawing.undo)}
+      onRedo={step(drawing.redo)}
+      onDelete={step(() => removable !== null && drawing.remove(removable))}
+      onClear={step(drawing.clear)}
+      onReturnToStart={step(drawing.returnToStart)}
+      onReverse={landsByAir({ tourTypes, legs }) ? undefined : step(drawing.reverse)}
       onCancel={onCancel}
       onDone={() => onDone(drawing.track)}
     />,

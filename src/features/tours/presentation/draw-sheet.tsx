@@ -11,9 +11,9 @@ import { useFormatter } from '@/core/i18n/format';
 import { space } from '@/core/theme/tokens';
 import { isOnline } from '@/core/offline/online';
 import {
+  drawnEnds,
   goalShare,
   lineLength,
-  routeStops,
   trackFromLine,
   trackLine,
   withGoal,
@@ -28,7 +28,6 @@ import { EditActions } from '@/features/map/presentation/edit-actions';
 import { ElevationProfile } from '@/features/map/presentation/elevation-profile';
 import { FollowSection, followStatus } from '@/features/map/presentation/follow-section';
 import { profileMetrics, useTrackDrawing } from '@/features/map/presentation/use-track-drawing';
-import { lineEnds } from '@/features/tours/domain/distance';
 import { landsByAir } from '@/features/tours/domain/legs';
 import { tourMinutes, trackLines } from '@/features/tours/domain/route-metrics';
 import { gpxCache } from '@/features/tours/data/services/gpx-cache';
@@ -200,13 +199,8 @@ export function DrawSheet() {
         follows: following ? ways : null,
       });
       // One start and one end, where the line begins and ends (a goal at either end is the goal).
-      if (track.goal == null) {
-        const { start, end } = lineEnds(line[0]!, line.at(-1)!, store.goal);
-        store.setEnds(start, end);
-      } else {
-        const { start, end } = routeStops({ ...track, goal: track.goal });
-        store.setEnds(start, end);
-      }
+      const { start, end } = drawnEnds(track, store.goal);
+      store.setEnds(start, end);
       router.replace('/tour/edit');
     } finally {
       setSaving(false);

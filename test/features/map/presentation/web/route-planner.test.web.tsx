@@ -1,0 +1,301 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import '@/core/i18n';
+import type { DrawnTrack } from '@/features/map/domain/drawn-track';
+import type { LngLat } from '@/features/map/domain/entities/trail';
+import type { PlannedPoint, RoutePoints } from '@/features/map/domain/route-plan';
+import {
+  RoutePlanner,
+  type RoutePlannerProps,
+} from '@/features/map/presentation/web/route-planner.web';
+import { createTrackDrawLayer } from '@/features/map/presentation/web/track-draw-layer.web';
+
+// maplibre-gl ships an ES module alone, which Jest can't load: the bounds the planner frames with.
+jest.mock(
+  'maplibre-gl',
+  () => ({
+    LngLatBounds: class {
+      extend() {
+        return this;
+      }
+    },
+  }),
+  { virtual: true },
+);
+jest.mock('@/features/map/presentation/web/frame-tour.web', () => ({
+  FLIGHT_SPEED: 1,
+  TOUR_ZOOM: 13,
+  frameBounds: jest.fn(),
+  isBoundsVisible: () => true,
+}));
+// The points between and the handles as the map would draw them: what was drawn last is read back.
+jest.mock('@/features/map/presentation/web/track-draw-layer.web', () => {
+  const update = jest.fn();
+  return {
+    TRACK_PEN: '#1F2937',
+    createTrackDrawLayer: jest.fn(() => ({ setup: jest.fn(), update, remove: jest.fn() })),
+  };
+});
+// No ways to load: a leg routed anew goes straight.
+jest.mock('@/features/map/data/services/trail-network-service', () => ({
+  loadNetworkLines: jest.fn().mockRejectedValue(new Error('offline')),
+  TooFarError: class extends Error {},
+}));
+jest.mock('@/features/tours/data/services/swisstopo-profile-service', () => ({
+  getTrackProfile: jest.fn().mockResolvedValue(null),
+}));
+jest.mock('@/core/web/use-element-size.web', () => ({ useElementSize: () => ({ height: 300 }) }));
+
+// Valley A up past X to the summit B, down past Y to the village C.
+const A: LngLat = [7.8, 46.5];
+const X: LngLat = [7.805, 46.51];
+const B: LngLat = [7.81, 46.52];
+const Y: LngLat = [7.815, 46.51];
+const C: LngLat = [7.82, 46.5];
+
+const point = ([lng, lat]: LngLat, name: string): PlannedPoint => ({
+  location: { lng, lat },
+  name,
+  elevation: null,
+  loading: false,
+});
+const route: RoutePoints = {
+  start: point(A, 'Valley'),
+  goal: point(B, 'Summit'),
+  end: point(C, 'Village'),
+};
+/** The way planned before, through a point pulled out on each side of the summit. */
+const drawn: DrawnTrack = {
+  points: [A, X, B, Y, C],
+  legs: [
+    [A, X],
+    [X, B],
+    [B, Y],
+    [Y, C],
+  ],
+  goal: 2,
+};
+
+/** A screen point: 10 000 px per degree, so the points lie 50 px and more apart. */
+type Spot = { x: number; y: number; dist: (o: Spot) => number };
+const spot = ([lng, lat]: LngLat): Spot => ({
+  x: lng * 10_000,
+  y: lat * 10_000,
+  dist(o) {
+    return Math.hypot(this.x - o.x, this.y - o.y);
+  },
+});
+
+/** The map the planner binds its gestures to: its handlers, to click it as a user would. */
+function fakeMap() {
+  const handlers = new Map<string, (e: unknown) => void>();
+  return {
+    map: {
+      getZoom: () => 14,
+      getCenter: () => ({ lng: B[0], lat: B[1] }),
+      project: (p: LngLat) => spot(p),
+      on: (event: string, handler: (e: unknown) => void) => handlers.set(event, handler),
+      off: jest.fn(),
+      getCanvas: () => ({ style: {} }),
+      getContainer: () => document.createElement('div'),
+      doubleClickZoom: { disable: jest.fn(), enable: jest.fn() },
+      flyTo: jest.fn(),
+      jumpTo: jest.fn(),
+    },
+    click: (at: LngLat) =>
+      act(() =>
+        handlers.get('click')!({
+          point: spot(at),
+          lngLat: { lng: at[0], lat: at[1] },
+          originalEvent: {},
+        }),
+      ),
+  };
+}
+
+function planner(props: Partial<RoutePlannerProps> = {}) {
+  const map = fakeMap();
+  const onLine = jest.fn();
+  const onChange = jest.fn();
+  render(
+    <RoutePlanner
+      map={map.map as never}
+      initial={route}
+      step="goal"
+      title="New tour"
+      doneLabel="Continue"
+      track={drawn}
+      onLine={onLine}
+      onChange={onChange}
+      onDone={jest.fn()}
+      onNextDay={jest.fn()}
+      onSelectDay={jest.fn()}
+      onCancel={jest.fn()}
+      {...props}
+    />,
+  );
+  return {
+    click: map.click,
+    /** The line the map draws now. */
+    line: () => onLine.mock.lastCall?.[0] as LngLat[] | null,
+    points: () => onChange.mock.lastCall?.[0] as RoutePoints,
+    button: (id: string) => screen.queryByTestId(`planner-${id}`) as HTMLButtonElement | null,
+  };
+}
+
+/** Where the selected point or handle is ringed on the map, as drawn last. */
+const ringed = () => {
+  const update = jest.mocked(createTrackDrawLayer).mock.results[0]!.value.update as jest.Mock;
+  return update.mock.lastCall?.[4] as LngLat | null;
+};
+
+beforeEach(() => jest.mocked(createTrackDrawLayer).mockClear());
+
+describe('route planner (web): undo, redo, reverse and delete as on iOS and Android', () => {
+  it('should select a point between with a tap, not remove it, and delete it from the bin', async () => {
+    const p = planner();
+    // The goal is the active point, and the goal stays: nothing to delete yet.
+    expect(p.button('delete')!.disabled).toBe(true);
+
+    p.click(X);
+
+    // Selected and ringed; the line still runs through it.
+    expect(ringed()).toEqual(X);
+    expect(p.line()).toEqual([A, X, B, Y, C]);
+
+    fireEvent.click(p.button('delete')!);
+    // The leg runs on without it, straight here: no ways load.
+    await waitFor(() => expect(p.line()).toEqual([A, B, Y, C]));
+
+    await waitFor(() => expect(p.button('undo')!.disabled).toBe(false));
+    fireEvent.click(p.button('undo')!);
+    expect(p.line()).toEqual([A, X, B, Y, C]);
+  });
+
+  it('should move a selected point between to the next map tap', async () => {
+    const p = planner();
+    const Z: LngLat = [7.803, 46.515];
+
+    p.click(X);
+    p.click(Z);
+
+    await waitFor(() => expect(p.line()).toEqual([A, Z, B, Y, C]));
+    expect(ringed()).toBeNull();
+  });
+
+  it('should run the route the other way along the same path, and undo it', () => {
+    const p = planner();
+
+    fireEvent.click(p.button('reverse')!);
+
+    expect(p.points().start?.name).toBe('Village');
+    expect(p.points().end?.name).toBe('Valley');
+    expect(p.line()).toEqual([C, Y, B, X, A]);
+
+    fireEvent.click(p.button('undo')!);
+    expect(p.points().start?.name).toBe('Valley');
+    expect(p.line()).toEqual([A, X, B, Y, C]);
+
+    fireEvent.click(p.button('redo')!);
+    expect(p.line()).toEqual([C, Y, B, X, A]);
+  });
+
+  it('should undo a start removed from its row, with the point between that led from it', () => {
+    const p = planner();
+
+    // Its remove button shows beside the next step while the start is the point at hand.
+    fireEvent.click(screen.getByTestId('planner-step-start'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Start' }));
+    expect(p.points().start).toBeNull();
+    expect(p.line()).toEqual([B, Y, C]);
+
+    fireEvent.click(p.button('undo')!);
+    expect(p.points().start?.name).toBe('Valley');
+    expect(p.line()).toEqual([A, X, B, Y, C]);
+  });
+
+  it('should fly the way down straight, a saved descent along the trails too, and keep the way up', () => {
+    const saved: DrawnTrack = {
+      points: [A, X, B, C],
+      legs: [
+        [A, X],
+        [X, B],
+        [B, Y, C],
+      ],
+      goal: 2,
+    };
+    const p = planner({
+      track: saved,
+      tourTypes: ['hiking', 'paragliding'],
+      legs: { ascent: ['hiking'], descent: ['paragliding'] },
+    });
+
+    expect(p.line()).toEqual([A, X, B, C]);
+  });
+
+  it('should keep the way down on its trail when another activity goes down too', () => {
+    const saved: DrawnTrack = {
+      points: [A, X, B, C],
+      legs: [
+        [A, X],
+        [X, B],
+        [B, Y, C],
+      ],
+      goal: 2,
+    };
+    const p = planner({
+      track: saved,
+      tourTypes: ['hiking', 'paragliding'],
+      legs: { ascent: ['hiking'], descent: ['hiking', 'paragliding'] },
+    });
+
+    expect(p.line()).toEqual([A, X, B, Y, C]);
+  });
+
+  it('should not offer reverse when the way down is flown', () => {
+    const p = planner({ tourTypes: ['paragliding'] });
+
+    expect(p.button('reverse')).toBeNull();
+    expect(p.button('undo')).not.toBeNull();
+  });
+});
+
+describe('route planner (web): skip', () => {
+  it('should not offer Skip once goal and end are set', () => {
+    const p = planner({ initial: { ...route, start: null }, step: 'start', track: null });
+
+    expect(p.button('skip')).toBeNull();
+  });
+
+  it('should offer Skip on an empty start with steps to go on to', () => {
+    const p = planner({
+      initial: { start: null, goal: null, end: null },
+      step: 'start',
+      track: null,
+    });
+
+    fireEvent.click(p.button('skip')!);
+    expect(p.button('skip')).toBeNull();
+  });
+});
+
+describe('route planner (web): save GPX track', () => {
+  it('should draw no line with the switch off, an uploaded track neither', () => {
+    const p = planner({ follow: false, track: null, fixedLine: [A, X, B, Y, C] });
+
+    expect(
+      screen.getByRole('switch', { name: 'Save GPX track' }).getAttribute('aria-checked'),
+    ).toBe('false');
+    expect(screen.getByText('Only start, goal and end are saved.')).toBeTruthy();
+    expect(p.line()).toBeNull();
+  });
+
+  it('should hand the switch back to the page', () => {
+    const onFollowChange = jest.fn();
+    planner({ follow: true, onFollowChange });
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Save GPX track' }));
+
+    expect(onFollowChange).toHaveBeenCalledWith(false);
+  });
+});

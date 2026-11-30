@@ -1,3 +1,1 @@
-import { SignInScreen } from '@/features/auth/presentation/sign-in-screen';
-
-export default SignInScreen;
+export { default } from '@/routes/auth/sign-in';

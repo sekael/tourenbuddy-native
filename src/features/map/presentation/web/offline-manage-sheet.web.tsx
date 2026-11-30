@@ -17,10 +17,13 @@ const c = classes(styles);
 
 export function OfflineManageSheet({
   onClose,
+  onBack,
   onStartDraw,
   onDownloadWhole,
 }: {
   onClose: () => void;
+  /** Opened from the map sheet: its way back there (polish-web D5). */
+  onBack?: () => void;
   onStartDraw: () => void;
   onDownloadWhole: (bbox: [number, number, number, number]) => void;
 }) {
@@ -34,7 +37,12 @@ export function OfflineManageSheet({
   useEffect(() => void useOfflineMapStore.getState().loadRegions(), []);
 
   return (
-    <AdaptiveOverlay title={t('offlineMap.manage.title')} onClose={onClose}>
+    <AdaptiveOverlay
+      title={t('offlineMap.manage.title')}
+      onClose={onClose}
+      showBack={!!onBack}
+      onBack={onBack}
+    >
       <div className={c('body')}>
         {!durable && <p className={c('install-hint')}>{t('offlineMap.manage.installHint')}</p>}
         <div className={c('usage')}>

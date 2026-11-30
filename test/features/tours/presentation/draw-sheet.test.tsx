@@ -17,6 +17,7 @@ import { routes as appRoutes } from '../../../app/routes';
 
 // The terrain profile is a network call: none here, the numbers stay unknown.
 jest.mock('@/features/tours/data/services/swisstopo-profile-service', () => ({
+  ...jest.requireActual('@/features/tours/data/services/swisstopo-profile-service'),
   getTrackProfile: jest.fn().mockResolvedValue(null),
 }));
 
@@ -188,5 +189,41 @@ describe('draw sheet: the numbers', () => {
     await waitFor(() => expect(texts().some((t) => /↓\s500\sm/.test(t))).toBe(true));
     expect(texts()).not.toContain('Loading the elevation profile…');
     jest.mocked(getTrackProfile).mockResolvedValue(null);
+  });
+});
+
+describe('draw sheet: start and end follow the line', () => {
+  it('should move the end to a point drawn past it at once, and keep it there on Done', async () => {
+    editing(['hiking']);
+    // Done opens the form, which keys its state by the draft (no UUIDs under Jest).
+    useTourDraftStore.setState({ draftId: 'draft-1' });
+    await renderRouter(routes, { initialUrl: '/draw' });
+    await waitFor(() => expect(handles()).toHaveLength(3));
+    const D: LngLat = [7.83, 46.49];
+
+    await act(async () => useMapStore.getState().tapHandler!(D));
+
+    // Live: the end is the new last point, the old end one on the way.
+    await waitFor(() =>
+      expect(handles()).toEqual([
+        { at: A, kind: 'start' },
+        { at: B, kind: 'goal' },
+        { at: C, kind: 'via' },
+        { at: D, kind: 'end' },
+      ]),
+    );
+
+    // The toolbar's SwiftUI Done.
+    let done: Node | null =
+      screen.container.queryAll((n) => (n.props as { label?: string }).label === 'Done')[0] ?? null;
+    while (done && !(done.props as { onButtonPress?: unknown }).onButtonPress) done = done.parent;
+    await fireEvent(done!, 'buttonPress');
+
+    await waitFor(() =>
+      expect(useTourDraftStore.getState().draft).toMatchObject({
+        startPoint: { lng: A[0], lat: A[1] },
+        endPoint: { lng: D[0], lat: D[1] },
+      }),
+    );
   });
 });
