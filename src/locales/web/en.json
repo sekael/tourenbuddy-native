@@ -924,7 +924,9 @@
       "redo": "Redo",
       "done": "Done",
       "returnToStart": "To start",
-      "returnToStartHint": "Back to the start the same way"
+      "returnToStartHint": "Back to the start the same way",
+      "reverse": "Reverse direction",
+      "reverseHint": "The same line, the other way"
     },
     "plan": {
       "stepsLabel": "Route points",

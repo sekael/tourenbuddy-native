@@ -8,6 +8,7 @@ import {
   EMPTY_TRACK,
   lineLength,
   trackLine,
+  reversed,
   withWayBack,
   type DrawnTrack,
 } from '@/features/map/domain/drawn-track';
@@ -172,6 +173,11 @@ export function useTrackDrawing(seed: DrawnTrack | null, ways: Record<Way, Follo
     returnToStart: () => {
       if (busy || trackRef.current.legs.length === 0) return;
       commit(withWayBack(trackRef.current));
+    },
+    /** The same line run the other way, start and end swapped: one step undo takes back. */
+    reverse: () => {
+      if (busy || trackRef.current.legs.length === 0) return;
+      commit(reversed(trackRef.current));
     },
     undo: () => {
       if (busy || past.length === 0) return;

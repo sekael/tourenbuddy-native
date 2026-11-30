@@ -3,6 +3,7 @@ import {
   draggedLine,
   goalShare,
   legsAlong,
+  reversed,
   routeStops,
   trackFromLine,
   trackLine,
@@ -237,5 +238,59 @@ describe('goalShare', () => {
       1 / 3,
       2,
     );
+  });
+});
+
+describe('reversed', () => {
+  const [A, B, C, D]: LngLat[] = [
+    [7.8, 46.5],
+    [7.81, 46.51],
+    [7.82, 46.5],
+    [7.83, 46.49],
+  ];
+  // A wiggly first leg: its inner vertex must run backwards too.
+  const traverse = {
+    points: [A, B, C, D],
+    legs: [
+      [A, [7.805, 46.502] as LngLat, B],
+      [B, C],
+      [C, D],
+    ],
+    goal: 1,
+  };
+
+  it('should run every leg the other way, the goal kept on its point', () => {
+    expect(reversed(traverse)).toEqual({
+      points: [D, C, B, A],
+      legs: [[D, C], [C, B], [B, [7.805, 46.502], A]],
+      goal: 2,
+    });
+    expect(trackLine(reversed(traverse))).toEqual([...trackLine(traverse)].reverse());
+  });
+
+  it('should make a line that set off at its goal end there, and the other way round', () => {
+    const fromGoal = { ...traverse, goal: 0 };
+    expect(reversed(fromGoal).goal).toBe(3);
+    expect(routeStops({ ...reversed(fromGoal), goal: 3 })).toMatchObject({ start: D, end: null });
+    expect(reversed({ ...traverse, goal: 3 }).goal).toBe(0);
+  });
+
+  it('should run a loop the other way round, from the same start', () => {
+    const loop = { points: [A, B, C, A], legs: [[A, B], [B, C], [C, A]], goal: 1 };
+    expect(reversed(loop)).toEqual({
+      points: [A, C, B, A],
+      legs: [[A, C], [C, B], [B, A]],
+      goal: 2,
+    });
+  });
+
+  it('should keep a line without a goal without one, and a single leg whole', () => {
+    expect(reversed({ points: [A, B], legs: [[A, B]] })).toEqual({ points: [B, A], legs: [[B, A]] });
+  });
+
+  it('should be its own inverse, leaving the original untouched', () => {
+    const copy = JSON.parse(JSON.stringify(traverse));
+    expect(reversed(reversed(traverse))).toEqual(traverse);
+    expect(traverse).toEqual(copy);
   });
 });

@@ -924,7 +924,9 @@
       "redo": "Wiederholen",
       "done": "Fertig",
       "returnToStart": "Zum Start",
-      "returnToStartHint": "Auf demselben Weg zurück zum Start"
+      "returnToStartHint": "Auf demselben Weg zurück zum Start",
+      "reverse": "Richtung umkehren",
+      "reverseHint": "Dieselbe Linie, andersherum"
     },
     "plan": {
       "stepsLabel": "Routenpunkte",

@@ -23,6 +23,18 @@ export function withWayBack({ points, legs, goal }: DrawnTrack): DrawnTrack {
   };
 }
 
+/**
+ * The same line run the other way: every point and leg turned around, the goal kept where it is
+ * (so start and end trade places). Its own inverse.
+ */
+export function reversed({ points, legs, goal }: DrawnTrack): DrawnTrack {
+  return {
+    points: [...points].reverse(),
+    legs: [...legs].reverse().map((leg) => [...leg].reverse()),
+    ...(goal != null && { goal: points.length - 1 - goal }),
+  };
+}
+
 /** A route's start, goal and end as its track has them. */
 export function routeStops({ points, goal }: DrawnTrack & { goal: number }) {
   return {

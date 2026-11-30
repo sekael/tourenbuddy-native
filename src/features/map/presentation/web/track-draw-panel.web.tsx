@@ -62,6 +62,8 @@ export function TrackDrawPanel(props: {
   onUndo: () => void;
   onRedo: () => void;
   onReturnToStart: () => void;
+  /** Absent when the way down is flown: run the other way, it would take off at its landing. */
+  onReverse?: () => void;
   onCancel: () => void;
   onDone: () => void;
 }) {
@@ -235,6 +237,17 @@ export function TrackDrawPanel(props: {
           data-testid="draw-redo"
           onClick={props.onRedo}
         />
+        {props.onReverse ? (
+          <BaseIconButton
+            name="swap_vert"
+            size="lg"
+            variant="tonal"
+            label={t('map.draw.reverse')}
+            disabled={points < 2 || props.busy}
+            data-testid="draw-reverse"
+            onClick={props.onReverse}
+          />
+        ) : null}
         <BaseButton
           variant="secondary"
           className={c('return')}
@@ -244,7 +257,7 @@ export function TrackDrawPanel(props: {
           onClick={props.onReturnToStart}
         >
           <BaseIcon name="u_turn_left" />
-          {t('map.draw.returnToStart')}
+          <span className={c('return-label')}>{t('map.draw.returnToStart')}</span>
         </BaseButton>
         <span className={c('spacer')} />
         <BaseButton

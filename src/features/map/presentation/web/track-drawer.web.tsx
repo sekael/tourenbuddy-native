@@ -14,7 +14,7 @@ import type { LngLat } from '@/features/map/domain/entities/trail';
 import { snapNetworkFor } from '@/features/map/domain/snap-network';
 import { routeShares } from '@/features/map/domain/track-bands';
 import type { TourType } from '@/features/tours/data/models/tour-type';
-import type { TourLegs } from '@/features/tours/domain/legs';
+import { landsByAir, type TourLegs } from '@/features/tours/domain/legs';
 import { tourMinutes } from '@/features/tours/domain/route-metrics';
 
 import { isBoundsVisible } from './frame-tour.web';
@@ -225,6 +225,7 @@ export function TrackDrawer({
       onUndo={drawing.undo}
       onRedo={drawing.redo}
       onReturnToStart={drawing.returnToStart}
+      onReverse={landsByAir({ tourTypes, legs }) ? undefined : drawing.reverse}
       onCancel={onCancel}
       onDone={() => onDone(drawing.track)}
     />,

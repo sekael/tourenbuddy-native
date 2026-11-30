@@ -9,6 +9,7 @@ import {
   lineLength,
   pointAlong,
   trackLine,
+  reversed,
   withWayBack,
   type DrawnTrack,
 } from '@/features/map/domain/drawn-track';
@@ -264,6 +265,12 @@ export function useTrackDrawing(options: Options) {
       returnToStart() {
         if (busy() || s.track.legs.length === 0) return;
         commit(withWayBack(s.track));
+      },
+
+      /** The same line run the other way, start and end swapped: one step undo takes back. */
+      reverse() {
+        if (busy() || s.track.legs.length === 0) return;
+        commit(reversed(s.track));
       },
 
       undo() {

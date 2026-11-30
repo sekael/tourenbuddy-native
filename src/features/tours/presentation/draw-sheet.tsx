@@ -283,6 +283,16 @@ export function DrawSheet() {
               onPress={drawing.returnToStart}
             />
           ) : null}
+          {/* The same rule: run the other way, a flown way down would take off at its landing. */}
+          {track.legs.length > 0 && !landsByAir(draft) ? (
+            <ListRow
+              title={t('map.draw.reverse')}
+              subtitle={t('map.draw.reverseHint')}
+              icon="swap_vert"
+              disabled={drawing.busy}
+              onPress={step(drawing.reverse)}
+            />
+          ) : null}
           {track.points.length > 0 ? (
             <ListRow
               title={t('map.draw.clear')}
