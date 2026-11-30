@@ -3,16 +3,17 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  border: 1px solid var(--color-outline-variant);
+  border: 1px solid var(--divider-color);
   border-radius: var(--radius-md);
   overflow: hidden;
   background-color: var(--color-background);
+  box-shadow: var(--shadow-sm);
 }
 
 .weekday-row {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  border-bottom: 1px solid var(--color-outline-variant);
+  border-bottom: 1px solid var(--divider-color);
   background-color: var(--color-surface);
 }
 
@@ -35,8 +36,8 @@
 
 .day-cell {
   padding: var(--spacing-xs);
-  border-right: 1px solid var(--color-outline-variant);
-  border-bottom: 1px solid var(--color-outline-variant);
+  border-right: 1px solid var(--divider-color);
+  border-bottom: 1px solid var(--divider-color);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xxs);
@@ -51,14 +52,28 @@
   opacity: 0.4;
 }
 
-/* Current day: darker border around the whole tile (outline avoids the layout
-   shift a real border would add over the existing right/bottom borders) plus a
-   light tint. Wins over the muted dim when today falls on an adjacent-month cell. */
+/* Current day: a light tint and its number in a filled badge (owner, 2026-11-30). No outline
+   around the tile: in a corner of the rounded grid the card's clip cut it off. Wins over the muted
+   dim when today falls on an adjacent-month cell. */
 .day-cell--today {
-  outline: 1.5px solid var(--color-primary);
-  outline-offset: -1.5px;
-  background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  background-color: color-mix(in srgb, var(--color-primary) 6%, transparent);
   opacity: 1;
+}
+
+/* The badge keeps the day's content on the other days' line: the negative margins take back
+   what its height adds, and most of its padding, short of the cell's edge. */
+.day-cell--today .day-number {
+  align-self: flex-start;
+  min-width: 26px;
+  height: 26px;
+  margin: -3px 0 -2px -4px;
+  padding: 0 7px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
+  color: var(--color-on-primary);
+  line-height: 26px;
+  text-align: center;
 }
 
 /* Own availability: light-green background. After --today so it wins on a day
@@ -139,9 +154,10 @@
 .day-list {
   height: 100%;
   overflow-y: auto;
-  border: 1px solid var(--color-outline-variant);
+  border: 1px solid var(--divider-color);
   border-radius: var(--radius-md);
   background-color: var(--color-background);
+  box-shadow: var(--shadow-sm);
 }
 
 .day-row {
@@ -149,7 +165,7 @@
   gap: var(--spacing-sm);
   padding: var(--spacing-sm);
   min-height: 48px;
-  border-bottom: 1px solid var(--color-outline-variant);
+  border-bottom: 1px solid var(--divider-color);
 }
 
 /* The container's rounded border already closes the bottom edge — a last-row
@@ -159,12 +175,22 @@
 }
 
 .day-row--today {
-  outline: 1.5px solid var(--color-primary);
-  outline-offset: -1.5px;
-  background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
-  /* Land below the container's rounded top corner when scrolled to, so the
-     outline isn't clipped. scrollIntoView honours scroll-margin. */
+  background-color: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  /* Land below the container's rounded top corner when scrolled to. scrollIntoView honours
+     scroll-margin. */
   scroll-margin-top: var(--radius-md);
+}
+
+/* Today's number in the same filled badge as the desktop grid's. */
+.day-row--today .day-num {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-round);
+  background: var(--gradient-primary);
+  box-shadow: var(--shadow-primary);
+  color: var(--color-on-primary);
 }
 
 .day-row--available {

@@ -30,16 +30,32 @@
   pointer-events: none;
 }
 
-/* Wider: a rail at the left edge, the places from the top. */
+/* Wider: a floating glass rail inside the window's left edge (owner, 2026-11-30): the app's mark
+   on top, the places below it, Profile at the foot, as a desktop app's sidebar. */
 .nav--rail {
-  inset: 0 auto 0 0;
-  width: calc(var(--nav-rail-width) + var(--safe-left));
+  top: calc(var(--nav-rail-margin) + var(--safe-top));
+  bottom: var(--nav-rail-margin);
+  left: calc(var(--nav-rail-margin) + var(--safe-left));
+  width: calc(var(--nav-rail-width) - var(--nav-rail-margin));
   flex-direction: column;
-  align-items: stretch;
-  gap: var(--spacing-xs);
-  padding: calc(var(--spacing-xl) + var(--safe-top)) 0 var(--spacing-xl) var(--safe-left);
-  border-right: 1px solid var(--glass-border);
-  box-shadow: var(--glass-shadow);
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) 0 var(--spacing-sm);
+  border-radius: var(--radius-lg);
+  background: var(--glass-surface-strong);
+  box-shadow:
+    0 0 0 1px var(--glass-border),
+    var(--glass-shadow);
+}
+
+.brand {
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--spacing-xs);
+  border-radius: 13px;
+  box-shadow:
+    0 0 0 1px var(--glass-border),
+    var(--shadow-sm);
 }
 
 .item {
@@ -57,7 +73,7 @@
   outline: none;
 }
 
-/* The selected place sits in a tinted pill, as Material 3's navigation and the app's own tabs. */
+/* Phone: the selected place sits in a tinted pill, as Material 3's navigation bar. */
 .indicator {
   position: relative;
   display: flex;
@@ -86,35 +102,73 @@
   color: var(--color-primary);
 }
 
-.item--selected .indicator {
-  background-color: var(--color-secondary-container);
-  color: var(--color-on-secondary-container);
-}
-
 .item--selected .label {
   font-weight: var(--font-weight-semibold);
 }
 
-@media (hover: hover) {
-  .item:hover:not(.item--selected) .indicator {
-    background-color: var(--color-neutral-container);
-  }
-
-  .item:hover {
-    color: var(--color-on-surface);
-  }
-
-  .item--selected:hover {
-    color: var(--color-primary);
-  }
+.nav--bar .item--selected .indicator {
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
 }
 
-.item:active .indicator {
+.nav--bar .item:active .indicator {
   transform: scale(var(--press-scale));
 }
 
-.item:focus-visible .indicator {
+.nav--bar .item:focus-visible .indicator {
   box-shadow: var(--focus-ring);
+}
+
+/* Rail: each place is a tile, its label clear of the tile's edges (owner, 2026-11-30); the selected
+   one is filled with the brand gradient. */
+.nav--rail .item {
+  width: 72px;
+  min-height: 66px;
+  gap: 6px;
+  padding: var(--spacing-sm) 0 10px;
+  border-radius: 18px;
+  transition:
+    background-color var(--motion-duration-short) var(--motion-ease-standard),
+    color var(--motion-duration-short) var(--motion-ease-standard),
+    transform var(--motion-duration-short) var(--motion-ease-spring);
+}
+
+.nav--rail .item:last-child {
+  margin-top: auto;
+}
+
+.nav--rail .indicator {
+  width: auto;
+  height: auto;
+}
+
+.nav--rail .item--selected {
+  background: var(--gradient-primary);
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-primary);
+}
+
+.nav--rail .item:active {
+  transform: scale(var(--press-scale));
+}
+
+.nav--rail .item:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.nav--rail .item--selected:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-primary);
+}
+
+@media (hover: hover) {
+  .nav--bar .item:hover:not(.item--selected) .indicator,
+  .nav--rail .item:hover:not(.item--selected) {
+    background-color: var(--color-neutral-container);
+  }
+
+  .item:hover:not(.item--selected) {
+    color: var(--color-on-surface);
+  }
 }
 
 .badge {
@@ -134,6 +188,11 @@
   box-shadow: 0 0 0 2px var(--color-background);
 }
 
+.nav--rail .badge {
+  top: -6px;
+  left: calc(50% + 4px);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -145,7 +204,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav,
-  .indicator {
+  .indicator,
+  .nav--rail .item {
     transition: none;
   }
 
@@ -153,7 +213,8 @@
     transform: none;
   }
 
-  .item:active .indicator {
+  .nav--bar .item:active .indicator,
+  .nav--rail .item:active {
     transform: none;
   }
 }

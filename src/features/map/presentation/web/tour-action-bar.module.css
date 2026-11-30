@@ -1,25 +1,13 @@
 /* Ported from the PWA's features/map/presentation/components/tour-action-bar.vue (scoped style). */
 .pill {
-  /* fixed (not absolute) so position tracks the visual viewport in mobile
-     browsers — keeps the pill above Android system nav and Brave/Chrome bottom
-     chrome, not buried under page-root 100lvh. */
-  position: fixed;
-  /* Docked at the screen edge, level with the location picker: floating higher, the controls
-     blocked a band of live map (objectives) instead of the edge. */
-  bottom: calc(var(--map-floor) + var(--spacing-sm));
-  /* Centred on the map's free area: beside the rail and a place's panel (polish-web). */
-  left: calc(var(--map-left) + (100vw - var(--map-left)) / 2);
-  transform: translateX(-50%);
-  z-index: 20;
+  /* The middle of the map's control row (`map-action-overlay.module.css`), which docks it on the
+     map's floor, centred on the map's free area, and gives it what the round buttons leave. */
   display: flex;
   align-items: stretch;
+  justify-self: center;
   height: var(--map-control-size);
-  /* Its own width, not what is left right of its centre (`left` + translate). */
-  width: max-content;
-  max-width: calc(
-    100vw - var(--map-left) - 2 *
-      (var(--map-control-size) + var(--map-row-edge) + var(--map-row-gap))
-  );
+  min-width: 0;
+  max-width: 100%;
   border-radius: var(--radius-pill);
   overflow: hidden;
   pointer-events: auto;
@@ -129,5 +117,5 @@
 .pill-enter-from,
 .pill-leave-to {
   opacity: 0;
-  transform: translateX(-50%) translateY(var(--motion-offset));
+  transform: translateY(var(--motion-offset));
 }

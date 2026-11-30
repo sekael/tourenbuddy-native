@@ -1,27 +1,81 @@
 /* The map's control row (polish-web D5): search | tours capsule | map button, docked on the
    map's floor (the navigation bar on a phone, the home indicator otherwise). */
-.row-start,
-.row-end,
-.compass-anchor {
+.row {
   position: fixed;
   z-index: 20;
-  animation: control-in var(--motion-duration-medium) var(--motion-ease-emphasized) backwards;
+  left: calc(var(--map-left) + var(--map-row-edge) + var(--safe-left));
+  right: calc(var(--map-row-edge) + var(--safe-right));
+  bottom: calc(var(--map-floor) + var(--spacing-sm));
+  /* Phone: the round buttons at the screen's edges, the capsule centred between them; it gives way
+     (its label ellipsizes) before it ever reaches them. */
+  display: grid;
+  grid-template-columns:
+    minmax(var(--map-control-size), 1fr) minmax(0, auto)
+    minmax(var(--map-control-size), 1fr);
+  align-items: center;
+  column-gap: var(--map-row-gap);
+  /* The row spans the map: only its controls take the pointer, the map between them stays live. */
+  pointer-events: none;
+}
+
+.row-start,
+.row-end {
+  display: flex;
 }
 
 .row-start {
-  left: calc(var(--map-left) + var(--map-row-edge) + var(--safe-left));
-  bottom: calc(var(--map-floor) + var(--spacing-sm));
+  justify-self: start;
 }
 
 .row-end {
-  right: calc(var(--map-row-edge) + var(--safe-right));
-  bottom: calc(var(--map-floor) + var(--spacing-sm));
+  justify-self: end;
+}
+
+/* Wider: the three as one group in the middle of the map beside the rail, a short reach from one to
+   the next, and they stay put when Contacts or Profile opens its panel (owner, 2026-11-30). Two
+   growing spacers centre the group; the left one is at least as wide as the panel, so the group
+   only moves when the panel would cover it, and then just clear of it. */
+@media (min-width: 600px) {
+  .row {
+    left: calc(var(--nav-inset-left) + var(--map-row-edge) + var(--safe-left));
+    display: flex;
+    gap: var(--spacing-xs);
+  }
+
+  .row::before,
+  .row::after {
+    content: '';
+    flex: 1 1 0;
+  }
+
+  /* With the row's gap after it, the group keeps the panel's own gap (12 px) to the panel. */
+  .row::before {
+    min-width: calc(
+      var(--map-left) - var(--nav-inset-left) - var(--map-row-edge) - var(--spacing-xs) +
+        var(--spacing-sm)
+    );
+  }
+
+  .row-start,
+  .row-end {
+    flex-shrink: 0;
+  }
 }
 
 /* The compass above the map button, where a rotated map is set straight in reach. */
 .compass-anchor {
+  position: fixed;
+  z-index: 20;
+  animation: control-in var(--motion-duration-medium) var(--motion-ease-emphasized) backwards;
   right: calc(var(--map-row-edge) + var(--safe-right));
   bottom: calc(var(--map-floor) + var(--spacing-sm) + var(--map-control-size) + var(--spacing-sm));
+}
+
+/* Wider: the map button sits in the middle group; the compass keeps to the corner, out of it. */
+@media (min-width: 600px) {
+  .compass-anchor {
+    bottom: calc(var(--map-floor) + var(--spacing-sm));
+  }
 }
 
 .round {
@@ -32,6 +86,8 @@
   height: var(--map-control-size);
   border-radius: 50%;
   font-size: var(--icon-size-lg);
+  pointer-events: auto;
+  animation: control-in var(--motion-duration-medium) var(--motion-ease-emphasized) backwards;
   transition:
     background-color var(--motion-duration-short) var(--motion-ease-standard),
     transform var(--motion-duration-short) var(--motion-ease-spring);

@@ -133,6 +133,41 @@ through the motion tokens.
 item, then go to the place". Map layers and offline maps are spotlighted in the map sheet, and the
 inbox on Profile's row. The `data-tour` anchors move with their controls.
 
+### D10 Desktop refresher (owner, 2026-11-30)
+
+After the first desktop check the owner asked for four things:
+
+- **Today in the calendar** loses its outline, which the grid's rounded corner clipped. A light
+  tint and the day's number in a filled badge mark it instead, on the grid and in the phone's list.
+- **The rail floats.** A glass column inside the window's edge (`--nav-rail-margin`), the app's
+  icon on top, the selected place as a tile filled with the brand gradient, Profile at the foot.
+  The phone's bar is unchanged.
+- **One group on the map from 600 px.** `MapActionOverlay` owns the row and takes the capsule as
+  its child: on a phone a grid with the round buttons at the edges, as before; wider, the three
+  sit together in the middle of the map's free area. The compass moves to the corner there.
+- **Less grey.** Neutrals tinted toward the brand blue (`--mist-*`), a soft blue wash behind the
+  calendar, lighter grid lines, and `--gradient-primary` for "you are here" marks (selected place,
+  today). Buttons keep the solid brand blue.
+
+Then, on his review of it:
+
+- **"Verfügbarkeit angeben" sits in the calendar's header on a desktop**, beside the help button;
+  the floating button over the grid stays on the phone.
+- **The rail breathes:** 88 px wide, 72 px tiles.
+- **The map sheet's icons:** each overlay's chip keeps its own colour (white glyph, white ring) on
+  the sheet's light surface and sits inside the preview's rounded corner; the Legend and Offline
+  rows show plain blue glyphs, as Profile's rows do.
+- **The Worker URL loses a trailing slash** (`env.ts`). The preview's secret had one, so the app
+  called `//calendar/sync`, which the Worker routes to its email hook, without CORS headers:
+  calendar sync, account deletion and the feed address all broke. No Worker change.
+- **Map tasks sit beside the rail:** the route planner and its search, the track-draw panel and the
+  offline sync chip start past `--nav-inset-left`, not at the window's edge.
+- **On the phone, "Verfügbarkeit angeben" gets its own row below the day list**, apart from the
+  list's card instead of floating over its last day.
+- **The map group stays put** when Contacts or Profile opens: it is centred on the map beside the
+  rail, and moves only when the panel would cover it, then to 12 px beside the panel (two growing
+  spacers, the left one at least the panel's width). Map labels under the group are accepted.
+
 ## Risks / Trade-offs
 
 - `MapPage` is 1 800 lines of ported state. D2 adds two effects and no new state machine, and the

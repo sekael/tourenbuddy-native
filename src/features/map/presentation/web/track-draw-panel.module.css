@@ -15,10 +15,10 @@
   box-shadow: var(--shadow-lg);
 }
 
-/* Docked left: the middle of the map, where the tour is drawn, stays clear. */
+/* Docked left, beside the rail: the middle of the map, where the tour is drawn, stays clear. */
 @media (min-width: 600px) {
   .draw-panel {
-    left: var(--spacing-lg);
+    left: calc(var(--nav-inset-left) + var(--spacing-sm));
     right: auto;
     bottom: var(--spacing-lg);
     width: 420px;

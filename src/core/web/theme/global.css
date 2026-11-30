@@ -357,9 +357,21 @@ textarea {
 }
 
 /* polish-web: one visible keyboard focus for every control that has none of its own. */
-:where(button, a, [role='button'], [role='radio'], [role='option'], [tabindex]):focus-visible {
+:where(
+    button,
+    a,
+    [role='button'],
+    [role='radio'],
+    [role='option'],
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* A heading or region focused by script (a place's title when it opens) is no control: no ring. */
+:where([tabindex='-1']):focus {
+  outline: none;
 }
 
 /* Grouped inset lists (polish-web D8): the app's grouped list on the web. A section of rows on a
@@ -405,17 +417,15 @@ textarea {
   border-top: 1px solid var(--divider-color);
 }
 
+/* A plain brand-blue glyph, as Profile's rows have (owner, 2026-11-30: no tinted square around a
+   round icon). */
 .list-row-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--color-secondary-container);
-  color: var(--color-on-secondary-container);
-  font-size: var(--icon-size-sm);
+  width: 24px;
+  color: var(--color-primary);
 }
 
 .list-row-label {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { BaseIcon } from '@/core/web/base-icon.web';
@@ -10,20 +11,24 @@ import { useMapStore } from './map-store.web';
 const c = classes(styles);
 
 /**
- * The map's controls around the tours capsule, as in the app (polish-web D5): search at the left,
- * the map button at the right, both frosted glass in the app's blue, and the compass while the map
- * is rotated. Inbox, feedback, contacts and profile moved to the navigation and Profile.
+ * The map's control row, as in the app (polish-web D5): search, the tours capsule (`children`) and
+ * the map button, frosted glass in the app's blue, and the compass while the map is rotated. A
+ * phone spreads the row to the screen's edges for the thumbs; a wider window keeps the three
+ * together in one group, in reach of each other (owner, 2026-11-30).
  */
 export function MapActionOverlay({
   bearing = 0,
   visible,
+  children,
   onOpenSearch,
   onOpenMapSheet,
   onResetBearing,
 }: {
   bearing?: number;
-  /** The row shows (no sheet or task covers the map). */
+  /** The round buttons show (no sheet or task covers the map). */
   visible: boolean;
+  /** The tours capsule, between the two; it shows and hides on its own. */
+  children?: ReactNode;
   onOpenSearch: () => void;
   onOpenMapSheet: () => void;
   onResetBearing: () => void;
@@ -32,8 +37,8 @@ export function MapActionOverlay({
   const isPickingLocation = useMapStore((s) => s.isPickingLocation);
   const isDrawingRegion = useMapStore((s) => s.isDrawingRegion);
 
-  if (isPickingLocation || isDrawingRegion) return null;
-  const showCompass = Math.abs(bearing) > 0.5;
+  const showRound = visible && !isPickingLocation && !isDrawingRegion;
+  const showCompass = !isPickingLocation && !isDrawingRegion && Math.abs(bearing) > 0.5;
   return (
     <>
       {showCompass && (
@@ -54,9 +59,9 @@ export function MapActionOverlay({
           </BaseTooltip>
         </div>
       )}
-      {visible && (
-        <>
-          <div className={c('row-start')}>
+      <div className={c('row')}>
+        <div className={c('row-start')}>
+          {showRound && (
             <BaseTooltip text={t('map.search.open')}>
               <button
                 type="button"
@@ -68,8 +73,11 @@ export function MapActionOverlay({
                 <BaseIcon name="search" />
               </button>
             </BaseTooltip>
-          </div>
-          <div className={c('row-end')}>
+          )}
+        </div>
+        {children}
+        <div className={c('row-end')}>
+          {showRound && (
             <BaseTooltip text={t('map.sheet.open')}>
               <button
                 type="button"
@@ -81,9 +89,9 @@ export function MapActionOverlay({
                 <BaseIcon name="layers" />
               </button>
             </BaseTooltip>
-          </div>
-        </>
-      )}
+          )}
+        </div>
+      </div>
     </>
   );
 }

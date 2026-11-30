@@ -68,6 +68,7 @@ export function NavBar() {
       aria-label={tw('shell.navigation')}
       inert={hidden || undefined}
     >
+      {isDesktop && <img className={c('brand')} src="/icons/icon-192.png" alt="" />}
       {PLACES.map((path) => {
         const item = ITEMS[path];
         const selected = pathname === path;

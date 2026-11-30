@@ -40,6 +40,17 @@
   --amber-700: #b45309;
   --orange-500: #f97316;
 
+  /* Mist: neutrals tinted toward the brand blue, so surfaces, lines and quiet text read fresh
+     instead of grey (owner, 2026-11-30). mist-600 on white is 7.4:1. */
+  --mist-50: #f5f8ff;
+  --mist-100: #ebf0fb;
+  --mist-200: #dce4f5;
+  --mist-300: #c6d1ea;
+  --mist-400: #93a1c2;
+  --mist-600: #46557a;
+
+  --indigo-500: #6366f1;
+
   --white: #ffffff;
   --white-a25: rgba(255, 255, 255, 0.25);
 
@@ -88,13 +99,18 @@
 
   --color-accent: var(--blue-500);
 
-  --color-surface: var(--slate-50);
+  /* The brand blue, lit toward indigo: selected places, today, primary floating actions. */
+  --gradient-primary: linear-gradient(135deg, var(--blue-600) 0%, var(--indigo-500) 100%);
+  /* Coloured glow under a filled primary element, so it lifts off the surface. */
+  --shadow-primary: 0 6px 16px -6px color-mix(in srgb, var(--blue-600) 60%, transparent);
+
+  --color-surface: var(--mist-50);
   --color-on-surface: var(--slate-900);
   /* Quiet tinted containers: cards, hovered rows, info boxes */
   --color-surface-variant: var(--blue-50);
-  --color-on-surface-variant: var(--slate-600);
-  --color-outline: var(--slate-400);
-  --color-outline-variant: var(--slate-300);
+  --color-on-surface-variant: var(--mist-600);
+  --color-outline: var(--mist-400);
+  --color-outline-variant: var(--mist-300);
 
   /* Tonal controls (secondary buttons, close/back circles, tab tracks): one step
      stronger than surface-variant, so a control stands off a white sheet and off
@@ -105,8 +121,8 @@
 
   /* Neutral tonal fills: where the activity colours carry meaning (tour detail), so a
      control or card never reads as an activity. Labels use --color-on-surface. */
-  --color-neutral-container: var(--slate-100);
-  --color-neutral-container-hover: var(--slate-200);
+  --color-neutral-container: var(--mist-100);
+  --color-neutral-container-hover: var(--mist-200);
 
   --color-background: var(--white);
   --color-on-background: var(--slate-900);
@@ -223,7 +239,7 @@
   --chip-selected-color: var(--color-primary-dark);
   --chip-selected-border-color: var(--color-primary);
 
-  --divider-color: var(--slate-200);
+  --divider-color: var(--mist-200);
   --card-radius: var(--radius-md);
 
   /* --- polish-web: the app's frosted glass, its places and grouped lists ------ */
@@ -242,7 +258,9 @@
 
   /* The places' navigation: a bar on phones, a rail from 600 px */
   --nav-bar-height: 64px;
-  --nav-rail-width: 80px;
+  /* The rail floats inside the window's edge: its margin, then the rail itself. */
+  --nav-rail-margin: var(--spacing-sm);
+  --nav-rail-width: calc(var(--nav-rail-margin) + 88px);
   /* What the navigation takes at the bottom (phone) or the left (desktop); 0 without it. */
   --nav-inset-bottom: 0px;
   --nav-inset-left: 0px;
@@ -271,7 +289,12 @@
   --list-group-radius: 16px;
   --list-row-min-height: 52px;
   --list-row-hover: var(--color-neutral-container);
-  --page-bg: var(--slate-100);
+  --page-bg: var(--mist-100);
+  /* A page's own background (the calendar): a soft wash of the brand blue, not flat grey. */
+  --page-wash:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--blue-100) 70%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in srgb, var(--indigo-500) 8%, transparent), transparent 60%),
+    var(--mist-50);
 }
 
 :root.has-nav-bar {

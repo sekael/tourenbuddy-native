@@ -68,19 +68,24 @@
   border: 2px solid var(--color-fab-surface);
 }
 
+/* The overlay's own colour (the caller's `iconColor`, else the brand blue) with a white glyph and
+   a white ring, whatever surface the tile sits on: the glass tokens turn white on the map sheet.
+   Inset far enough to sit wholly inside the thumbnail's rounded corner (owner, 2026-11-30). */
 .chip {
   position: absolute;
-  left: 4px;
-  bottom: 4px;
+  left: 7px;
+  bottom: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background-color: var(--color-fab-surface);
-  color: var(--color-fab-on-surface);
-  box-shadow: var(--shadow-sm);
+  background-color: var(--color-primary);
+  color: var(--white);
+  box-shadow:
+    0 0 0 2px var(--white),
+    var(--shadow-sm);
 }
 
 .badge-enter-active {

@@ -10,6 +10,7 @@ import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { classes } from '@/core/web/classes';
 import { ExtendedFab } from '@/core/web/extended-fab.web';
 import { Transition } from '@/core/web/transition.web';
+import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useNextTick } from '@/core/web/use-next-tick.web';
 import { useScrollLock } from '@/core/web/use-scroll-lock.web';
 import { useAvailabilityStore } from '@/features/calendar/presentation/stores/availability-store';
@@ -56,6 +57,7 @@ export function CalendarPage() {
   const hasFeeds = useCalendarFeedStore((s) => s.feeds.length > 0);
   const availability = () => useAvailabilityStore.getState();
   const nextTick = useNextTick();
+  const isDesktop = useIsDesktop();
   const planned = useRef<PlannedCalendarHandle>(null);
 
   // The view is a query param (deep-linkable, restored by the detail's back); planned by default.
@@ -261,6 +263,17 @@ export function CalendarPage() {
             )}
           </div>
           <div className={c('bar-right')}>
+            {/* Desktop: in the header, where it never covers a day (owner, 2026-11-30). */}
+            {isDesktop && activeView === 'planned' && !editing && (
+              <BaseButton
+                size="sm"
+                data-tour="availability-edit"
+                onClick={() => availability().enterEdit()}
+              >
+                <BaseIcon name="edit" />
+                {t('calendar.availability.edit')}
+              </BaseButton>
+            )}
             {/* Always-visible replay: the calendar tour on demand, past the gate. */}
             <BaseIconButton
               name="help"
@@ -288,7 +301,7 @@ export function CalendarPage() {
           )}
         </div>
 
-        {activeView === 'planned' && !editing && (
+        {!isDesktop && activeView === 'planned' && !editing && (
           <ExtendedFab
             className={c('availability-fab')}
             data-tour="availability-edit"

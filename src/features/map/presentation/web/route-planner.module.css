@@ -33,10 +33,11 @@
   pointer-events: auto;
 }
 
-/* Docked left on desktop: the middle of the map, and the form drawer on the right, stay clear. */
+/* Docked left on desktop, beside the rail: the middle of the map, and the form drawer on the right,
+   stay clear. */
 @media (min-width: 600px) {
   .planner {
-    left: var(--spacing-lg);
+    left: calc(var(--nav-inset-left) + var(--spacing-sm));
     right: auto;
     bottom: var(--spacing-lg);
     width: 420px;
@@ -46,7 +47,7 @@
 
   .planner-search {
     top: calc(var(--safe-top) + var(--spacing-lg));
-    left: var(--spacing-lg);
+    left: calc(var(--nav-inset-left) + var(--spacing-sm));
     right: auto;
     width: 420px;
   }

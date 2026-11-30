@@ -190,7 +190,7 @@ const RESTORABLE_ORIGINS = new Set<OverlayName>([
 // ponytail: mirrors `.side-drawer { width }`; measure it if the drawer ever resizes.
 const SIDE_DRAWER_WIDTH = 400;
 // ponytail: mirror `--nav-rail-width` and `--place-panel-width` (tokens.css, polish-web).
-const NAV_RAIL_WIDTH = 80;
+const NAV_RAIL_WIDTH = 100;
 const PLACE_PANEL_WIDTH = 400 + 16;
 /** The draft framed this close at most: a short day out still fills the map. */
 const DRAFT_ZOOM = 14;
@@ -1786,20 +1786,20 @@ export function MapPage() {
         onOpenSearch={() => openOverlay('place-search')}
         onOpenMapSheet={() => openOverlay('map-sheet')}
         onResetBearing={handleResetBearing}
-      />
-
-      <TourActionBar
-        // A phone's place covers the map: no capsule under it, nor toasts lifted over it.
-        visible={barState.visible && !isDrawingRegion && (isDesktop || !placeOpen)}
-        toursDisabled={barState.toursAction === 'dismiss'}
-        addTourDisabled={
-          barState.addTourAction === 'dismiss' || barState.addTourAction === 'disabled'
-        }
-        addTourTooltip={isAuthenticated ? undefined : t('map.overlay.signInToAddToursTooltip')}
-        dismissMode={barState.toursAction === 'dismiss'}
-        onTours={handleBarTours}
-        onAddTour={handleBarAddTour}
-      />
+      >
+        <TourActionBar
+          // A phone's place covers the map: no capsule under it, nor toasts lifted over it.
+          visible={barState.visible && !isDrawingRegion && (isDesktop || !placeOpen)}
+          toursDisabled={barState.toursAction === 'dismiss'}
+          addTourDisabled={
+            barState.addTourAction === 'dismiss' || barState.addTourAction === 'disabled'
+          }
+          addTourTooltip={isAuthenticated ? undefined : t('map.overlay.signInToAddToursTooltip')}
+          dismissMode={barState.toursAction === 'dismiss'}
+          onTours={handleBarTours}
+          onAddTour={handleBarAddTour}
+        />
+      </MapActionOverlay>
 
       {isPickingLocation && !isDrawingTrack && !s.planner && (
         <LocationPicker
