@@ -48,6 +48,14 @@ describe('signed out', () => {
       )?.style;
     expect(style('Sign in')).toBe('glassProminent');
     expect(style('Create account')).toBe('glass');
+    // On the photo, no card (owner, 2026-11-30): the glass door's word is white as the text there,
+    // the filled one keeps the brand blue.
+    const tint = (label: string) =>
+      JSON.stringify(
+        (swiftButton(label).props.modifiers as { $type: string }[]).find((m) => m.$type === 'tint'),
+      );
+    expect(tint('Create account')).toContain('#ffffff');
+    expect(tint('Sign in')).toContain('#2563eb');
     // The ways to sign in wait behind its door.
     expect(screen.queryByLabelText('Password')).toBeNull();
     expect(screen.queryByText('Coming soon')).toBeNull();

@@ -16,14 +16,20 @@ export const linkMark = (id: string) => `${MARK}${id}${MARK}`;
 export function LinkedText({
   text,
   links,
+  linkStyle,
   ...props
-}: TextProps & { text: string; links: Record<string, { label: string; onPress: () => void }> }) {
+}: TextProps & {
+  text: string;
+  links: Record<string, { label: string; onPress: () => void }>;
+  /** The links' look where the app's blue wouldn't read (over a photo). */
+  linkStyle?: TextProps['style'];
+}) {
   return (
     <Text {...props}>
       {text.split(MARK).map((part, i) => {
         const link = i % 2 ? links[part] : undefined;
         return link ? (
-          <Text key={i} role="link" style={styles.link} onPress={link.onPress}>
+          <Text key={i} role="link" style={[styles.link, linkStyle]} onPress={link.onPress}>
             {link.label}
           </Text>
         ) : (

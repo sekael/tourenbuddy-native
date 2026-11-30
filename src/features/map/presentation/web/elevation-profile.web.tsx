@@ -1,11 +1,15 @@
-import { useId, useRef, useState, type PointerEvent } from 'react';
+import { useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 
-import { haversineMeters } from '@/core/utils/haversine';
 import { classes } from '@/core/web/classes';
 import { useElementSize } from '@/core/web/use-element-size.web';
 import { useFormatter } from '@/core/web/use-formatter.web';
 import type { LngLat } from '@/features/map/domain/entities/trail';
-import { cursorLabelBox, profileSpot, type ScrubSpot } from '@/features/map/domain/profile-cursor';
+import {
+  cursorLabelBox,
+  profileSpot,
+  profileStations,
+  type ScrubSpot,
+} from '@/features/map/domain/profile-cursor';
 import { shareColor, type Share } from '@/features/map/domain/track-bands';
 
 import styles from './elevation-profile.module.css';
@@ -46,17 +50,13 @@ export function ElevationProfile({
   const box = useRef<HTMLDivElement>(null);
   const { width } = useElementSize(box);
 
-  let walked = 0;
-  const stations = line
-    .map((p, i) => ({ d: (walked += i > 0 ? haversineMeters(line[i - 1]!, p) : 0), h: heights[i] }))
-    .filter((s): s is { d: number; h: number } => s.h != null);
+  // A recorded track draws at most a few hundred points (`profileStations`), measured once.
+  const shape = useMemo(() => profileStations(line, heights), [line, heights]);
 
   let chart = null;
-  if (stations.length >= 2 && width > LEFT) {
-    const s = stations;
+  if (shape && width > LEFT) {
+    const { stations: s, low, high } = shape;
     const total = s.at(-1)!.d || 1;
-    const low = Math.min(...s.map((p) => p.h));
-    const high = Math.max(...s.map((p) => p.h));
     // At least 50 m of range, so a flat walk doesn't draw as a mountain.
     const pad = Math.max(0, 50 - (high - low)) / 2;
     const [min, max] = [low - pad, high + pad];
@@ -87,7 +87,12 @@ export function ElevationProfile({
   const scrub = (event: PointerEvent<HTMLDivElement>) => {
     if (!chart || !onScrub) return;
     const px = event.clientX - event.currentTarget.getBoundingClientRect().left;
-    const found = profileSpot(line, heights, ((px - LEFT) / (chart.right - LEFT)) * chart.total);
+    const found = profileSpot(
+      line,
+      heights,
+      ((px - LEFT) / (chart.right - LEFT)) * chart.total,
+      shape?.along,
+    );
     // The activity's colour there, as on the line and the map's dot.
     const spot = found && {
       ...found,

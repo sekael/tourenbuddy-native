@@ -463,14 +463,22 @@ function onHandle(lngLat: LngLat): boolean {
   return spots.some((spot) => haversineMeters(spot, lngLat) < reach);
 }
 
-/** The box around these points; null without any. */
+/**
+ * The box around these points; null without any. A loop, not `Math.min(...lngs)`: a recorded
+ * track's tens of thousands of points are too many arguments for Hermes.
+ */
 function boxOf(points: LngLat[]): [LngLat, LngLat] | null {
   if (!points.length) return null;
-  const lngs = points.map((p) => p[0]);
-  const lats = points.map((p) => p[1]);
+  let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [lng, lat] of points) {
+    west = Math.min(west, lng);
+    east = Math.max(east, lng);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
   return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
+    [west, south],
+    [east, north],
   ];
 }
 

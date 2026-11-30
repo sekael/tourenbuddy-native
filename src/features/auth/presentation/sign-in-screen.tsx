@@ -145,6 +145,7 @@ export function SignInScreen() {
         </Text>
       )}
       <Button
+        overPhoto
         label={running === 'password' ? t('auth.signIn.signingInBtn') : t('auth.signIn.signInBtn')}
         onPress={signIn}
         disabled={running !== null}
@@ -154,6 +155,7 @@ export function SignInScreen() {
       </Text>
       {/* One under the other: side by side, a label that wraps made the pills unequal. */}
       <Button
+        overPhoto
         variant="secondary"
         label={running === 'code' ? t('auth.shared.sendingBtn') : t('auth.signIn.emailCodeBtn')}
         onPress={sendCode}
@@ -161,6 +163,7 @@ export function SignInScreen() {
       />
       {passkeysSupported && (
         <Button
+          overPhoto
           variant="secondary"
           label={
             running === 'passkey' ? t('auth.signIn.signingInBtn') : t('auth.signIn.passkeyBtn')
@@ -174,6 +177,6 @@ export function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  error: { color: color.error },
-  or: { color: color.onSurfaceVariant, textAlign: 'center', marginTop: space.xs },
+  error: { color: color.errorOnContrast },
+  or: { color: color.onContrastVariant, textAlign: 'center', marginTop: space.xs },
 });

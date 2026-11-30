@@ -24,10 +24,12 @@ export function useRouteNumbers(
   numbers: { text: string; label: string } | null;
   /** The tour's track with the heights it could get (null without one, or while it loads). */
   track: GeoJSON.FeatureCollection | null;
+  /** The track is still loading. */
+  loading: boolean;
 } {
   const { t } = useTranslation();
   const { formatElevation, formatDistance, formatDuration } = useFormatter();
-  const { metrics, track } = useRouteMetrics(tour);
+  const { metrics, track, loading } = useRouteMetrics(tour);
   const minutes = minutesFor(metrics);
   const flown = tour ? flight(tour) : { up: null, down: null };
   const way = (key: keyof typeof LABELS, ways: FlownWay) =>
@@ -53,6 +55,7 @@ export function useRouteNumbers(
   return {
     metrics,
     track,
+    loading,
     numbers: parts.length
       ? {
           // A number keeps its unit and arrow on its line ("10:31 h"); lines break between numbers.

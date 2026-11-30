@@ -153,11 +153,13 @@ export function VerifyOtpScreen({ email }: { email: string }) {
         </Text>
       )}
       <Button
+        overPhoto
         label={verifying ? t('auth.shared.sendingBtn') : t('auth.verifyOtp.verifyBtn')}
         onPress={() => void verify(code)}
         disabled={verifying || code.length < CODE_LENGTH}
       />
       <Button
+        overPhoto
         variant="secondary"
         label={
           cooldown > 0
@@ -174,8 +176,8 @@ export function VerifyOtpScreen({ email }: { email: string }) {
 }
 
 const styles = StyleSheet.create({
-  email: { color: color.onSurface, ...strong },
+  email: { color: color.onContrast, ...strong },
   code: { ...fieldType.code, textAlign: 'center' },
-  error: { color: color.error },
-  success: { color: color.success },
+  error: { color: color.errorOnContrast },
+  success: { color: color.successOnContrast },
 });

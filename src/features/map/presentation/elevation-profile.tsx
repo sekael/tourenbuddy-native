@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import {
   Platform,
   ScrollView,
@@ -20,9 +20,13 @@ import Svg, {
 
 import { useFormatter } from '@/core/i18n/format';
 import { color, radius } from '@/core/theme/tokens';
-import { haversineMeters } from '@/core/utils/haversine';
 import type { LngLat } from '@/features/map/domain/entities/trail';
-import { cursorLabelBox, profileSpot, type ScrubSpot } from '@/features/map/domain/profile-cursor';
+import {
+  cursorLabelBox,
+  profileSpot,
+  profileStations,
+  type ScrubSpot,
+} from '@/features/map/domain/profile-cursor';
 import { shareColor, type Share } from '@/features/map/domain/track-bands';
 
 const HEIGHT = 72;
@@ -61,16 +65,15 @@ export function ElevationProfile({
   const gradient = `profile-${useId()}`;
   const [height, top] = onScrub ? [TALL, TALL_TOP] : [HEIGHT, TOP];
 
-  const stations = stationsOf(line, heights).filter(
-    (s): s is { d: number; h: number } => s.h != null,
-  );
+  // Measured once per line, not per frame of a finger on it; a recorded track draws at most a few
+  // hundred points (`profileStations`): its tens of thousands froze the app.
+  const shape = useMemo(() => profileStations(line, heights), [line, heights]);
 
   let chart = null;
   let scrub: ((x: number) => void) | null = null;
-  if (stations.length >= 2 && width > LEFT) {
+  if (shape && width > LEFT) {
+    const { along, stations, low, high } = shape;
     const total = stations.at(-1)!.d || 1;
-    const low = Math.min(...stations.map((p) => p.h));
-    const high = Math.max(...stations.map((p) => p.h));
     // At least 50 m of range, so a flat walk doesn't draw as a mountain.
     const pad = Math.max(0, 50 - (high - low)) / 2;
     const [min, max] = [low - pad, high + pad];
@@ -80,7 +83,7 @@ export function ElevationProfile({
     const base = height - BOTTOM;
     const right = width - 4;
     scrub = (px: number) => {
-      const found = profileSpot(line, heights, ((px - LEFT) / (right - LEFT)) * total);
+      const found = profileSpot(line, heights, ((px - LEFT) / (right - LEFT)) * total, along);
       // The activity's colour there, as on the line and the map's dot.
       const spot = found && { ...found, color: shareColor(marks, found.share) ?? color.primary };
       setCursor(spot);
@@ -272,13 +275,6 @@ function ScrubSurface({ onMove, onEnd }: { onMove: (x: number) => void; onEnd: (
       onScrollEndDrag={end}
     />
   );
-}
-
-/** Distance along the line and height of each point that has one. */
-function stationsOf(line: readonly LngLat[], heights: readonly (number | null)[]) {
-  const along: number[] = [];
-  line.forEach((p, i) => along.push(i > 0 ? along[i - 1]! + haversineMeters(line[i - 1]!, p) : 0));
-  return line.map((_, i) => ({ d: along[i]!, h: heights[i] }));
 }
 
 const label = { fill: color.onSurfaceVariant, fontSize: LABEL } as const;
