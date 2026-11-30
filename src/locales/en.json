@@ -1769,7 +1769,7 @@
             },
             {
               "label": "Apple and Google",
-              "text": "deliver push notifications to iPhones and Android phones"
+              "text": "deliver push notifications to iPhones and Android phones. On the web, your browser’s push service does this (for example Google for Chrome, Apple for Safari, Mozilla for Firefox)."
             },
             {
               "label": "swisstopo (Federal Office of Topography)",
