@@ -409,56 +409,20 @@
 }
 
 .follow-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+  padding-block: var(--spacing-xxs);
 }
 
-.switch {
-  position: relative;
-  flex: none;
-  width: 52px;
-  height: 44px;
-  border: 0;
-  background: none;
-  cursor: pointer;
+.follow-label {
+  font-weight: var(--font-weight-semibold);
 }
 
-/* The track; the thumb slides along it. */
-.switch::before {
-  content: '';
-  position: absolute;
-  inset: 11px 6px;
-  border-radius: var(--radius-pill);
-  background: var(--color-outline-variant);
-  transition: background var(--motion-duration-short) var(--motion-ease-standard);
-}
-
-.switch[aria-checked='true']::before {
-  background: var(--color-primary);
-}
-
-.switch-thumb {
-  position: absolute;
-  top: 14px;
-  left: 9px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--color-background);
-  box-shadow: var(--shadow-sm);
-  transition: transform var(--motion-duration-short) var(--motion-ease-standard);
-}
-
-.switch[aria-checked='true'] .switch-thumb {
-  transform: translateX(18px);
-}
-
-.switch:focus-visible {
-  outline: none;
-}
-
-.switch:focus-visible::before {
-  box-shadow: var(--input-focus-ring);
+.follow-status {
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-xs);
 }
 
 .actions {
@@ -480,6 +444,11 @@
 
 .spacer {
   flex: 1;
+}
+
+/* One height across the row, a thumb's (48 px): the round buttons beside the padded ones looked shrunk. */
+.actions > button {
+  padding-block: 0;
 }
 
 /* Floating pill over the map, as in the picker: frosted and lifted, brand ring while typing. */

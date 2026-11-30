@@ -33,6 +33,15 @@ export async function parseGpxFile(file: GpxSource): Promise<GeoJSON.FeatureColl
   return parseGpxText(await file.text());
 }
 
+/**
+ * What the app never reads of a track, dropped before parsing: each point's time and the
+ * device's extensions (heart rate, cadence, temperature), and the indentation between tags. A
+ * recorded track (a point a second) is mostly these; parsed whole, its document took several
+ * seconds and hundreds of megabytes on the phone.
+ */
+const UNREAD = /<extensions>[\s\S]*?<\/extensions>|<time>[^<]*<\/time>/g;
+const BETWEEN_TAGS = />\s+</g;
+
 /** Parses GPX text; no browser needed (`@xmldom/xmldom` stands in for `DOMParser`). */
 export function parseGpxText(text: string): GeoJSON.FeatureCollection {
   let doc: Document;
@@ -42,7 +51,7 @@ export function parseGpxText(text: string): GeoJSON.FeatureCollection {
       onError: (level) => {
         if (level !== 'warning') throw new Error(level);
       },
-    }).parseFromString(text, 'application/xml');
+    }).parseFromString(text.replace(UNREAD, '').replace(BETWEEN_TAGS, '><'), 'application/xml');
     doc = parsed as unknown as Document;
   } catch {
     throw new GpxParseError('Invalid XML in GPX file');

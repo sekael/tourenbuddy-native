@@ -15,9 +15,16 @@ import type { ButtonProps } from './button';
 
 /**
  * The system button (iOS), full width, in Liquid Glass: prominent glass tinted with the brand color
- * for primary, clear glass for secondary; plain is a borderless button in the brand color.
+ * for primary, clear glass for secondary; plain is a borderless button in the brand color. Over a
+ * photo, the secondary and plain ones are white, as the words there.
  */
-export function Button({ label, onPress, variant = 'primary', disabled = false }: ButtonProps) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  overPhoto = false,
+}: ButtonProps) {
   return (
     <Host matchContents={{ vertical: true }} style={layout.host}>
       <SwiftUIButton
@@ -26,7 +33,7 @@ export function Button({ label, onPress, variant = 'primary', disabled = false }
           buttonStyle(buttonStyles[variant]),
           buttonBorderShape('capsule'),
           controlSize('large'),
-          tint(color.primary),
+          tint(overPhoto && variant !== 'primary' ? color.onContrast : color.primary),
           disabledModifier(disabled),
         ]}
       >

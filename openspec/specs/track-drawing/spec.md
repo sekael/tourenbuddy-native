@@ -63,7 +63,7 @@ straight, without a notice: a straight line reads as one, as on any map.
 A point SHALL be draggable with a finger or the mouse, showing straight legs while held and
 following the network again when let go: on iOS and Android once selected by a tap, on the web from
 a press on it. Undo and redo SHALL step through every change to the line's points, as "Undo, redo
-and delete in every drawing step" (iOS and Android) and "Undo on the web" list them.
+and delete in every drawing step" lists them.
 
 #### Scenario: Drag a point
 
@@ -284,18 +284,26 @@ The route step and the drawing SHALL route each way (start → goal, goal → en
 - **THEN** the line follows the ski routes, and the overlays stay as they were (only hiking shown)
 
 ### Requirement: Following can be switched off
-A switch "Den Wegen folgen" SHALL turn following off, every leg straight, and on again.
+The route step's switch "GPX-Track speichern" ("Save GPX track") SHALL decide whether the tour has a track: on, the legs follow the ways (ski routes, then hiking trails, then other ways, else straight) and the line becomes the tour's GPX; off, the step draws no line, the tour keeps only its points, and Done takes any track it had away, an uploaded one too. It SHALL start on for a tour with a track and off for one without; a new tour's first plan starts on. The drawing's switch "Den Wegen folgen" SHALL turn following off, every new leg straight, and on again.
 
-#### Scenario: Straight by choice
-- **WHEN** the user switches "Den Wegen folgen" off
-- **THEN** every leg runs straight between its points, and switched on again the ways are followed as before
+#### Scenario: No track by choice
+- **WHEN** the user edits a tour with an uploaded GPX, switches "Save GPX track" off in the route step and taps Done
+- **THEN** the form shows no track and the points where they were, and saving leaves the tour without a GPX
+
+#### Scenario: A tour without a track
+- **WHEN** the user opens the route step of a tour that has no track
+- **THEN** "Save GPX track" is off, and Done adds no track
+
+#### Scenario: Straight by choice while drawing
+- **WHEN** the user switches "Den Wegen folgen" off while drawing
+- **THEN** every new leg runs straight between its points, and switched on again the ways are followed as before
 
 #### Scenario: Overlays at hand
 - **WHEN** the user is in the route step or drawing and taps the "Skitouren" chip at the top of the map
 - **THEN** the ski overlay shows on the map, the step and its points stay as they were, and another tap hides it
 
 ### Requirement: The route step's line can be shaped
-In the route step, the user SHALL be able to move start, goal, end or a point between (each is named and measured anew), and the dot halfway along a leg to send the route through another point, with a drag that starts as soon as the finger moves on it, with no hold first and without panning the map. On iOS and Android a tap selects the point or dot first, and only a selected one drags, or moves to the next map tap; on the web a press on any of them drags it. Points pulled out SHALL stay with the route when the user comes back to it from the form, and a saved route SHALL open in the step with its shape (its track cut at its points) until a point moves.
+In the route step, the user SHALL be able to move start, goal, end or a point between (each is named and measured anew), and the dot halfway along a leg to send the route through another point, with a drag that starts as soon as the finger moves on it, with no hold first and without panning the map. On every platform a tap selects the point or dot, and the next map tap moves it there; on iOS and Android only a selected one drags, on the web a press on any of them drags it. Points pulled out SHALL stay with the route when the user comes back to it from the form, and a saved route SHALL open in the step with its shape (its track cut at its points) until a point moves.
 
 #### Scenario: The line follows the finger
 - **WHEN** the user drags a point (or a leg's dot) across the map, on iOS and Android a selected one
@@ -306,14 +314,22 @@ In the route step, the user SHALL be able to move start, goal, end or a point be
 - **THEN** the route goes through that point along the ways, and climb, distance and time update
 
 ### Requirement: A line has one start, one goal and one end
-A tour's route and its track SHALL have exactly one start, one goal and one end: the start where the line begins, the end where it ends (none when it ends at the goal). Finishing a drawing or importing a GPX file SHALL set the tour's start and end to the line's ends, each named and measured anew when it moved.
+A tour's route and its track SHALL have exactly one start, one goal and one end: the start where the line begins, the end where it ends (none when it ends at the goal). Finishing a drawing or importing a GPX file SHALL set the tour's start and end to the line's ends, each named and measured anew when it moved. While a line is drawn, the map SHALL show its start and end where Done will set them, from the first change on, on every platform: on the web an open tour's show as drafts beside its saved points, as a picked point does, and cancelling the drawing puts back what showed before (owner, 2026-11-30).
 
 #### Scenario: Drawing on past the end
 - **WHEN** the user plans start, goal and end, then draws three more points beyond the end and saves
 - **THEN** the tour's end is the last drawn point, named after its place, and the map shows one end flag where the track ends
 
+#### Scenario: The end follows while drawing
+- **WHEN** the user edits a saved tour's track and draws a point past its end
+- **THEN** the end shows at the new point at once, before Done, and stays there after Done
+
+#### Scenario: Cancel the drawing
+- **WHEN** the user moves the line's first point while editing a saved tour's track and then cancels
+- **THEN** the start shows where it was before the drawing
+
 ### Requirement: A drawn point goes with a tap
-On iOS and Android, while drawing and in the route step, a tap on a point or a leg's dot SHALL select it, however long the finger rested; a tap on the selected one SHALL release it (in the route step a start, goal or end stays the active point, which map taps set). A tap never removes a point. While one is selected, the next map tap SHALL move the point there (a leg's dot: send the leg through there) and release it; without a selection a map tap sets a point as before. The selected point SHALL be marked clearly on the map, and the sheet's hint SHALL say what to do next. A tap on the web: "The web shapes a line with the PWA's gestures".
+On every platform, while drawing and in the route step, a tap on a point or a leg's dot SHALL select it, however long the finger rested; a tap on the selected one SHALL release it (in the route step a start, goal or end stays the active point, which map taps set). A tap never removes a point and never closes a loop. While one is selected, the next map tap SHALL move the point there (a leg's dot: send the leg through there) and release it; without a selection a map tap sets a point as before. The selected point SHALL be marked clearly on the map, and the panel's hint SHALL say what to do next.
 
 #### Scenario: Select a point by tapping it
 - **WHEN** the user taps a point of the drawn line
@@ -327,6 +343,10 @@ On iOS and Android, while drawing and in the route step, a tap on a point or a l
 - **WHEN** a point between start and goal is selected and the user taps elsewhere on the map
 - **THEN** the point moves there, its legs follow the ways, and it is no longer selected
 
+#### Scenario: A point between on the web
+- **WHEN** on the web the route runs through a point pulled out of a leg and the user taps it
+- **THEN** the point is selected and stays; the bin takes it out, and undo brings it back
+
 ### Requirement: The web draws a route in no activity's colour
 
 On the web a line being drawn, its points and an unsaved route behind the form SHALL wear a dark pen
@@ -338,56 +358,6 @@ colour that no activity and no trail layer wears. The PWA drew swisstopo's red, 
 - **WHEN** the user plans a ski tour from a ski route on the web map
 - **THEN** the route behind the form is drawn in the dark pen, apart from the blue ski routes and
   from the hiking red
-
-### Requirement: The web shapes a line with the PWA's gestures
-
-On the web, drawing and the route step SHALL keep the PWA's gestures, with no selection: a press on
-a point or a leg's dot SHALL drag it at once, the map held still, and a tap on a dot SHALL do
-nothing. While drawing, a tap on the start of a line with two or more points SHALL close a loop back
-to it, and a tap on another point SHALL do nothing. In the route step, a tap on start, goal or end
-SHALL make it the active point, which the next map tap sets, and a tap on a point between SHALL
-remove it.
-
-#### Scenario: Close a loop
-
-- **WHEN** on the web the line has three points and the user taps its start
-- **THEN** a last leg SHALL run back to the start
-
-#### Scenario: Drag without selecting
-
-- **WHEN** on the web the user presses a point and moves the pointer
-- **THEN** the point follows at once, the map stays still, and on the drop its legs follow the ways
-
-#### Scenario: Take out a point between in the route step
-
-- **WHEN** on the web the route runs through a point pulled out of a leg and the user taps it
-- **THEN** the point goes and the leg follows the ways without it
-
-### Requirement: Undo on the web
-
-On the web, drawing SHALL offer undo and redo at the top of its panel, as the app's sheet does,
-through every set, move, split, loop and way back, disabled while a leg is still being routed; a
-drawn point SHALL go only by undo. The route step SHALL offer undo and redo in the same place,
-through every point set by a tap or a search, moved, pulled out of a leg or removed, and the round
-trip switched on or off, a point brought back keeping its name and height; disabled while a leg is
-still being routed. In the route step a point between SHALL still go with a tap, a start or end
-with the remove button shown beside the next step while it is the point at hand, together with the
-points between that led from it.
-
-#### Scenario: Undo a loop
-
-- **WHEN** on the web the user closes a loop and taps undo
-- **THEN** the leg back to the start goes, and redo brings it back
-
-#### Scenario: Remove the start in the route step
-
-- **WHEN** on the web the user selects the start and taps its remove button
-- **THEN** the start goes, together with the points between pulled out on the way up
-
-#### Scenario: Undo a moved goal in the web route step
-
-- **WHEN** on the web the user drags the goal to another summit and taps undo
-- **THEN** the goal is back on the first summit with its name and height, and redo moves it again
 
 ### Requirement: A picked route wears the pen
 
@@ -418,7 +388,7 @@ the goal where the ways differ, banded where a way has several. Without an activ
 - **THEN** the profile is ski-touring-coloured up to the goal and banded in both colours after it
 
 ### Requirement: Undo, redo and delete in every drawing step
-On iOS and Android, the route step and drawing SHALL show undo, redo and delete as three buttons side by side in the sheet, in reach at the sheet's lowest height on a 6.1-inch phone, as the swisstopo app does; the bar's "Back" SHALL keep leaving the step. Undo and redo SHALL step through every change to the line's points: set by a tap or a search, moved, pulled out of a leg, removed, and (in the route step) the round trip switched on or off; a point brought back SHALL keep its name and height, and a new change SHALL clear redo. Delete SHALL remove the selected point, its neighbours joined along the ways; in the route step a removed start or end is set anew by the next map tap. Delete SHALL be disabled without a selection, for a leg's dot and for the goal. All three SHALL be disabled while a change is still being routed.
+On every platform, the route step and drawing SHALL show undo, redo and delete side by side at the top of the sheet or panel, in reach at its lowest height on a 6.1-inch phone, as the swisstopo app does. The bar's "Back" SHALL keep leaving the step. Undo and redo SHALL step through every change to the line's points: set by a tap or a search, moved, pulled out of a leg, removed, the whole line reversed, cleared, and (in the route step) the round trip switched on or off; a point brought back SHALL keep its name and height, and a new change SHALL clear redo. Delete SHALL remove the selected point, its neighbours joined along the ways; in the route step a removed start or end is set anew by the next map tap. Delete SHALL be disabled without a selection, for a leg's dot and for the goal. All three SHALL be disabled while a change is still being routed.
 
 #### Scenario: Delete a selected point
 - **WHEN** the user taps a point between start and goal and then the delete button
@@ -435,3 +405,58 @@ On iOS and Android, the route step and drawing SHALL show undo, redo and delete 
 #### Scenario: Nothing selected
 - **WHEN** no point is selected
 - **THEN** the delete button is disabled
+
+#### Scenario: Undo a reversal
+- **WHEN** the user reverses the drawn line and taps undo
+- **THEN** the line runs its first way again, with the same points and path; redo reverses it again
+
+#### Scenario: Remove the start in the route step on the web
+- **WHEN** on the web the user selects the start, taps its remove button, then undo
+- **THEN** the start goes together with the points between pulled out on the way up, and undo brings both back
+
+### Requirement: Reverse the drawn line
+Drawing SHALL offer "Reverse direction" on every platform: on iOS and Android as a button beside undo, redo and delete, in the route step too; on the web beside "To start". The whole line SHALL run the other way, through the same points along the same path, without routing anything anew, in one undoable step. The start SHALL become the end and the end the start; the goal SHALL stay where it is. It SHALL be disabled before the first leg and while a leg is routed, and not offered when the way down ends in a flight (as "To start") nor, in the route step, for a round trip back the same way.
+
+#### Scenario: A descent drawn the wrong way
+- **WHEN** the user loads a GPX track recorded from the summit down to the valley, opens "Edit on map" and taps "Reverse direction"
+- **THEN** the line runs from the valley up to the summit along the same path, its climb is the former descent, its distance is unchanged, and the profile rises toward the summit
+
+#### Scenario: Start and end after Done
+- **WHEN** the user reverses a line drawn from A over the summit to B and taps Done
+- **THEN** the tour's start is B and its end is A, each with its name and height, and the goal is unchanged
+
+#### Scenario: A loop the other way round
+- **WHEN** the user reverses a closed loop
+- **THEN** the loop runs the other way round from the same start, the points and path unchanged
+
+#### Scenario: A planned route the other way
+
+- **WHEN** on iOS the user plans valley A → summit → village C in the route step and taps "Reverse direction"
+- **THEN** C is the start and A the end, each with its name and height, the line keeps its path, and undo brings the first way back
+
+#### Scenario: A round trip
+
+- **WHEN** the route step holds a round trip back the same way («Rundtour»)
+- **THEN** it offers no "Reverse direction"
+
+#### Scenario: Hike and fly
+- **WHEN** the tour's way down is paragliding to a landing
+- **THEN** the panel offers no "Reverse direction", as it offers no "To start"
+
+#### Scenario: Nothing to reverse yet
+- **WHEN** fewer than two points are set, or a leg is still being routed
+- **THEN** "Reverse direction" is disabled
+
+### Requirement: The web drags any point at once
+On the web, a press on any point or leg's dot SHALL drag it at once, selected or not, the map held still, with the mouse and on touch; let go, it lands as a drag does on iOS and Android.
+
+#### Scenario: Drag without selecting
+- **WHEN** on the web the user presses a point and moves the pointer
+- **THEN** the point follows at once, the map stays still, and on the drop its legs follow the ways
+
+### Requirement: Clear the drawing
+Drawing SHALL offer "Clear the drawing" on every platform while the line has a point: every point goes in one step, which undo takes back.
+
+#### Scenario: Clear and undo
+- **WHEN** on the web the user taps "Clear the drawing" and then undo
+- **THEN** the line is gone, and undo brings it back with all its points

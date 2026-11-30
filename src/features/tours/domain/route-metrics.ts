@@ -130,29 +130,41 @@ export function trackMetrics(track: GeoJSON.FeatureCollection): RouteMetrics {
   let descent = 0;
   let heights = true;
   for (const line of lines) {
-    let level: number | undefined;
     line.forEach((p, i) => {
       if (i > 0)
         distance += haversineMeters(line[i - 1] as [number, number], p as [number, number]);
-      const h = p[2];
-      if (h === undefined) {
-        heights = false;
-        return;
-      }
-      if (level === undefined) {
-        level = h;
-      } else if (Math.abs(h - level) >= HYSTERESIS_M) {
-        if (h > level) ascent += h - level;
-        else descent += level - h;
-        level = h;
-      }
+      if (p[2] === undefined) heights = false;
     });
+    if (!heights) continue;
+    // The filter remembers where a swing began, so it would count a line run the other way a few
+    // metres differently. It counts from the lower end instead: the same line reversed swaps its
+    // climb and descent exactly (reverse-drawn-track). A loop, both ends as high, both ways halved.
+    const h = line.map((p) => p[2]!);
+    const forward = swings(h);
+    const back = swings([...h].reverse());
+    const share = h[0]! < h.at(-1)! ? 1 : h[0]! > h.at(-1)! ? 0 : 0.5;
+    ascent += forward.up * share + back.down * (1 - share);
+    descent += forward.down * share + back.up * (1 - share);
   }
   return {
     ascent: heights ? Math.round(ascent) : null,
     descent: heights ? Math.round(descent) : null,
     distance: Math.round(distance),
   };
+}
+
+/** Metres up and down along `heights`, each swing counted once it reaches `HYSTERESIS_M`. */
+function swings(heights: readonly number[]): { up: number; down: number } {
+  let up = 0;
+  let down = 0;
+  let level = heights[0]!;
+  for (const h of heights) {
+    if (Math.abs(h - level) < HYSTERESIS_M) continue;
+    if (h > level) up += h - level;
+    else down += level - h;
+    level = h;
+  }
+  return { up, down };
 }
 
 function asTrack(coordinates: GeoJSON.Position[]): GeoJSON.FeatureCollection {

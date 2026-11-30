@@ -66,7 +66,8 @@ import styles from './tour-info-sheet.module.css';
 import { TourSuggestionHistorySheet } from './tour-suggestion-history-sheet.web';
 import { TourSuggestionReviewSheet } from './tour-suggestion-review-sheet.web';
 import { TourTypeBadge } from './tour-type-badge.web';
-import type { PointPick } from './use-swisstopo-fill.web';
+import type { StageRoute } from './creation-stages.web';
+import type { PointChange } from './use-swisstopo-fill.web';
 
 const c = classes(styles);
 const log = createLogger('tour-info-sheet');
@@ -82,14 +83,13 @@ const initialOf = (name: string) => name.trim().charAt(0).toUpperCase();
  */
 export function TourInfoSheet({
   tour,
-  editPickedPoint,
+  editPicks,
   showBack,
   backText,
-  activePickType,
   editDrawnTrack,
   onClose,
   onBack,
-  onPickPoint,
+  onEditRoute,
   onDrawTrack,
   onTrackChange,
   onPointConsumed,
@@ -103,19 +103,18 @@ export function TourInfoSheet({
   onSplitDays,
 }: {
   tour: Tour;
-  /** Set by map-page after a location pick triggered from this sheet. Reset via `onPointConsumed`. */
-  editPickedPoint?: PointPick | null;
+  /** Set by map-page after the route step opened from this sheet. Reset via `onPointConsumed`. */
+  editPicks?: PointChange[] | null;
   /** Show a back button (to the tours list, or the outing). */
   showBack?: boolean;
   /** Desktop back label when the back leads elsewhere than the tour list (e.g. the outing). */
   backText?: string;
-  /** Which pick type is active: drives the collapsed header label in edit mode. */
-  activePickType?: 'goal' | 'start' | 'end' | null;
   /** Set by map-page after a track drawing started from this sheet. Reset via `onPointConsumed`. */
   editDrawnTrack?: DrawnTrack | null;
   onClose: () => void;
   onBack: () => void;
-  onPickPoint: (type: 'start' | 'end' | 'goal') => void;
+  /** The edited route in the route step (start, goal and end move only there). */
+  onEditRoute: (route: StageRoute) => void;
   onDrawTrack: (seed: DrawnTrack | null) => void;
   onTrackChange: (line: LngLat[] | null) => void;
   onPointConsumed: () => void;
@@ -179,7 +178,7 @@ export function TourInfoSheet({
   const editBaseAttachmentIds = useRef(new Set<string>());
   // Pending goal during edit, and the latest pick for the form (it looks up name + elevation).
   const [pendingGoal, setPendingGoal] = useState<Point>({ ...tour.goal });
-  const [pendingPick, setPendingPick] = useState<PointPick | null>(null);
+  const [pendingPick, setPendingPick] = useState<PointChange[] | null>(null);
   const [pendingTrack, setPendingTrack] = useState<DrawnTrack | null>(null);
   const editForm = useRef<TourFormHandle>(null);
   const [formBlocked, setFormBlocked] = useState(false);
@@ -218,13 +217,14 @@ export function TourInfoSheet({
     [],
   );
 
-  // Reactive handoff from map-page after a location pick or a drawing in edit mode.
+  // Reactive handoff from map-page after the route step or a drawing in edit mode.
   useEffect(() => {
-    if (!editPickedPoint) return;
-    if (editPickedPoint.type === 'goal') setPendingGoal(editPickedPoint.location);
-    setPendingPick(editPickedPoint);
+    if (!editPicks) return;
+    const goal = editPicks.find((p) => p.type === 'goal')?.location;
+    if (goal) setPendingGoal(goal);
+    setPendingPick(editPicks);
     onPointConsumed();
-  }, [editPickedPoint]);
+  }, [editPicks]);
   useEffect(() => {
     if (!editDrawnTrack) return;
     setPendingTrack(editDrawnTrack);
@@ -394,7 +394,7 @@ export function TourInfoSheet({
 
   async function handleEditSubmit({ draft, gpxRemoved }: TourFormOutput) {
     if (useMapStore.getState().isPickingLocation) {
-      log.debug('Ignoring edit submit while location picker is active');
+      log.debug('Ignoring edit submit while the route step is open');
       return;
     }
     const breakage = wouldBreakLink(draft, pendingGoal);
@@ -490,7 +490,7 @@ export function TourInfoSheet({
 
   // ── Read-only values ───────────────────────────────────────────────────────
   const displayName = tour.name ?? t('tours.infoSheet.unnamedTour');
-  // Picking while editing collapses the surface to its header, so the map and crosshair stay visible.
+  // The route step or the drawing collapses the surface to its header, so the map stays visible.
   const sheetCollapsed = isPicking && (mode === 'edit' || mode === 'suggest');
   // On phones an edit takes a full-screen page; a pick collapses it in place (no remount, #337).
   const editAsPage = !isDesktop && (mode === 'edit' || mode === 'suggest');
@@ -503,10 +503,7 @@ export function TourInfoSheet({
 
   const sheetTitle = (() => {
     if (sheetCollapsed) {
-      if (isDrawingTrack) return t('map.draw.title');
-      if (activePickType === 'start') return t('tours.picker.startTitle');
-      if (activePickType === 'end') return t('tours.picker.endTitle');
-      return t('tours.picker.goalTitle');
+      return isDrawingTrack ? t('map.draw.title') : t('map.plan.editTitle');
     }
     if (linksView) return t('tourLinks.linkedWithHeader');
     if (addSegmentView) return t('tours.outing.addTitle');
@@ -613,14 +610,13 @@ export function TourInfoSheet({
   // ── Body ───────────────────────────────────────────────────────────────────
   const formProps = {
     embedded: editAsPage,
-    allowGoalEdit: true,
     currentGoal: pendingGoal,
     tourId: tour.id,
     pick: pendingPick,
     drawnTrack: pendingTrack,
     disabled: isPicking,
     onPublic: (p: { submitBlocked: boolean }) => setFormBlocked(p.submitBlocked),
-    onPickPoint,
+    onEditRoute,
     onDrawTrack,
     onTrackChange,
     onTourTypesChange,

@@ -1,0 +1,41 @@
+/* The user's position on the web map (user-location): the apps' blue dot, ringed in white, with a
+   soft halo breathing out from it (still under reduced motion). */
+.dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 3px solid var(--color-on-primary);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--color-primary);
+  opacity: 0;
+  animation: my-location-halo 2.4s var(--motion-ease-standard) infinite;
+}
+
+@keyframes my-location-halo {
+  from {
+    transform: scale(0.5);
+    opacity: 0.35;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot::after {
+    animation: none;
+    opacity: 0.15;
+  }
+}

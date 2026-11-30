@@ -479,19 +479,14 @@
       "namePlaceholder": "e.g. Rigi Kulm",
       "nameRequired": "Tour name is required.",
       "goalLabel": "Goal",
-      "changeGoalBtn": "Change",
+      "changeRouteBtn": "Change route on the map",
       "elevationLabel": "Elevation (m)",
       "elevationPlaceholder": "Elevation in meters",
       "startPointLabel": "Start Point",
       "endPointLabel": "End Point",
       "pointNotSet": "Not set",
       "sameAsEnd": "same as end",
-      "pickBtn": "Pick",
-      "removeStartBtn": "Remove start point",
-      "removeEndBtn": "Remove end point",
       "roundTrip": "round trip",
-      "addEndPointBtn": "Add end point",
-      "roundTripBtn": "Round Trip",
       "pointNameLabel": "Name",
       "pointElevationLabel": "Elevation (m)",
       "partnersLabel": "Tour Partners",
@@ -540,11 +535,6 @@
       "gradePlaceholderClimbing": "e.g. 5c or V+",
       "gradeOptional": "Optional",
       "gradeScale": "{{activity}} scale",
-      "suggestions": {
-        "label": "Suggestions",
-        "history": "{{name}} – as on your last tour here",
-        "stop": "{{name}} – public transport stop"
-      },
       "legs": {
         "label": "Way up and down",
         "up": "Up",
@@ -557,14 +547,10 @@
       "landingLabel": "Landing",
       "fromGoal": "{{distance}} from the goal",
       "farFromGoal": "{{distance}} from the goal – right place?",
-      "addLandingBtn": "Add landing",
       "gpxDrawBtn": "Draw on map",
       "gpxEditBtn": "Edit on map",
       "gpxDrawn": "Drawn track",
       "routeSectionLabel": "Route",
-      "pointsFromTrack": "Start and end come from the track.",
-      "pointsByHandBtn": "Set by hand",
-      "fromTrack": "from the track",
       "gpxDrawnFile": "Drawn track · {{distance}}",
       "gpxPreparing": "Adding heights to the track…",
       "nextDayBtn": "Next day",
@@ -671,10 +657,6 @@
     },
     "picker": {
       "cancelBtn": "Cancel",
-      "confirmBtn": "Confirm",
-      "goalTitle": "Tour Goal",
-      "startTitle": "Start Point",
-      "endTitle": "End Point",
       "search": {
         "placeholder": "Search summit, place or address",
         "placeholderAccess": "Search stop, village or hut",
@@ -931,7 +913,10 @@
       "redo": "Redo",
       "done": "Done",
       "returnToStart": "To start",
-      "returnToStartHint": "Back to the start the same way"
+      "returnToStartHint": "Back to the start the same way",
+      "reverse": "Reverse direction",
+      "delete": "Delete point",
+      "clear": "Clear the drawing"
     },
     "plan": {
       "stepsLabel": "Route points",
@@ -940,8 +925,10 @@
         "goal": "Where to? Tap your goal on the map or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Tap or drag point on the map.",
-        "shape": "Drag a line’s middle dot to change the way.",
-        "via": "Tap a point you pulled out to remove it again."
+        "select": "To change the way, tap a point or a line’s middle dot to select it.",
+        "selected": "Drag the selected point, or tap the map where it should go.",
+        "selectedLeg": "Drag the selected dot, or tap the map where the way should go.",
+        "remove": "The bin removes the selected point."
       },
       "required": "Required",
       "optional": "Optional",
@@ -959,6 +946,11 @@
       "removeStep": "Remove {{step}}",
       "measuring": "Working out the route…",
       "nextDay": "Next day",
+      "editTitle": "Edit route",
+      "saveTrack": {
+        "label": "Save GPX track",
+        "off": "Only start, goal and end are saved."
+      },
       "follow": {
         "label": "Follow the trails",
         "hiking": "Follows the hiking trails",
@@ -972,6 +964,17 @@
       },
       "back": "Back to the details, without these changes",
       "options": "Route options"
+    },
+    "location": {
+      "label": "My location",
+      "state": {
+        "off": "Off",
+        "locating": "Finding your position",
+        "on": "Shown"
+      },
+      "noAccess": "Location is blocked for this site. Allow it in the browser's site settings to see where you are.",
+      "notFound": "Your position couldn't be found. Check that location is on for this device, then try again.",
+      "unsupported": "This browser can't tell where you are."
     },
     "search": {
       "open": "Search places",
@@ -1434,8 +1437,8 @@
     "points": {
       "plans": "TourenBuddy only stores and shares your plans.",
       "risk": "You decide on and carry out every activity at your own risk and on your own responsibility.",
-      "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence.",
-      "indemnity": "You indemnify us against claims by others that you cause."
+      "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence (ordinary carelessness).",
+      "indemnity": "If you cause claims by others against us, you must cover them for us (indemnify us)."
     },
     "read": "The full texts: {{terms}} and {{privacy}}.",
     "update": "A newer version of TourenBuddy is available. Reload the page to accept the current Terms of Use.",

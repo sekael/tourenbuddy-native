@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { processColor } from 'react-native';
 
 import '@/core/i18n';
+import { PROFILE_POINTS } from '@/features/map/domain/profile-cursor';
 import { ElevationProfile } from '@/features/map/presentation/elevation-profile';
 
 const line: [number, number][] = [
@@ -88,6 +89,39 @@ describe('ElevationProfile', () => {
     await fireEvent(surface(), 'touchStart', { nativeEvent: { locationX: MIDDLE + 100 } });
     await fireEvent(surface(), 'touchEnd', {});
     expect(onScrub).toHaveBeenLastCalledWith(null);
+  });
+
+  it('should draw a recorded track’s tens of thousands of points as a few hundred', async () => {
+    const points = 40_000;
+    const long = Array.from({ length: points }, (_, i): [number, number] => [
+      9.8 + i * 0.00002,
+      46.7 + (i % 7) * 0.000003,
+    ]);
+    const heights = long.map((_, i) => 1500 + Math.sin(i / 500) * 300);
+    heights[31_000] = 2500;
+    const onScrub = jest.fn();
+    await render(
+      <ElevationProfile
+        line={long}
+        heights={heights}
+        bands={[{ from: 0, to: 1, color: '#90132E' }]}
+        onScrub={onScrub}
+      />,
+    );
+    const box = screen.container.queryAll((n) => typeof n.props.onLayout === 'function')[0]!;
+    await fireEvent(box, 'layout', { nativeEvent: { layout: { width: 320, height: 112 } } });
+
+    const paths = screen.container.queryAll((n) => n.type === 'RNSVGPath');
+    for (const path of paths) {
+      expect((path.props.d as string).split('L').length).toBeLessThanOrEqual(PROFILE_POINTS + 2);
+    }
+    // The summit still labels the chart.
+    expect(texts()).toContain('2500 m');
+    // The finger still finds its spot on the whole track: at the end, the track's last point.
+    await fireEvent(surface(), 'touchStart', { nativeEvent: { locationX: MIDDLE + 400 } });
+    const [lng, lat] = onScrub.mock.lastCall[0].point;
+    expect(lng).toBeCloseTo(long.at(-1)![0], 6);
+    expect(lat).toBeCloseTo(long.at(-1)![1], 6);
   });
 
   it('should take no touches without a listener (the drawing sheet’s profile)', async () => {

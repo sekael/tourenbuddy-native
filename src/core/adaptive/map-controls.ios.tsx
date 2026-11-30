@@ -10,6 +10,7 @@ import {
 import {
   accessibilityHint,
   accessibilityLabel,
+  accessibilityValue,
   buttonBorderShape,
   buttonStyle,
   contentShape,
@@ -26,7 +27,7 @@ import {
   shapes,
 } from '@expo/ui/swift-ui/modifiers';
 import { GlassView } from 'expo-glass-effect';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { color, shadow, size, space } from '@/core/theme/tokens';
 
@@ -210,6 +211,70 @@ export function GlassToggle({
         </Text>
       </Pressable>
     </GlassView>
+  );
+}
+
+/**
+ * A round switch over the map (my location), as Apple Maps' location button: clear glass with a
+ * blue glyph while off, the app's blue glass with a white glyph while on. Its state is the
+ * accessible value, what a press does its hint; the modifiers stay the same either way, so SwiftUI
+ * keeps the view and only its tint changes.
+ */
+export function GlassRoundToggle({
+  label,
+  value,
+  hint,
+  icon,
+  on,
+  busy = false,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  icon: IconName;
+  on: boolean;
+  /** Waiting for an answer (the position being found): a spinner in the glyph's place. */
+  busy?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Host matchContents style={styles.circle}>
+      <Button
+        onPress={onPress}
+        modifiers={[
+          buttonStyle('plain'),
+          accessibilityLabel(label),
+          accessibilityValue(value),
+          accessibilityHint(hint),
+        ]}
+      >
+        <HStack
+          modifiers={[
+            frame({ width: size.mapControl, height: size.mapControl }),
+            contentShape(shapes.circle()),
+            glassEffect({
+              glass: {
+                variant: 'regular',
+                tint: on ? color.fabGlassTint : color.glassTint,
+                interactive: true,
+              },
+              shape: 'circle',
+            }),
+          ]}
+        >
+          <RNHostView matchContents>
+            <View pointerEvents="none" style={on && styles.glyph}>
+              {busy ? (
+                <ActivityIndicator color={color.primary} />
+              ) : (
+                <Icon name={icon} size={22} color={on ? color.onFab : color.primary} />
+              )}
+            </View>
+          </RNHostView>
+        </HStack>
+      </Button>
+    </Host>
   );
 }
 

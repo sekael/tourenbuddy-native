@@ -99,30 +99,6 @@ dates' seasons, and SHALL stop following the dates once the user taps a chip.
 - **WHEN** the user has tapped a season chip and then changes the date
 - **THEN** the seasons SHALL stay as the user set them
 
-### Requirement: Round Trip Tour shortcut
-
-When a start point is set and the tour ends at its goal (no end point, or one within 200 m of the goal), the form SHALL offer "Round Trip" (`tours.form.roundTripBtn`): a button on the web, a row in the route section on the phone, as the route step's. Not for a flown way down, which offers "Add landing" instead. One tap SHALL copy the start point's coordinates, name and elevation into the end point, and send the tour's track, if it has one (drawn, planned, from a ski route, a file or the saved one), back the same way to the start, exactly, so its descent is its climb. A route from the route step SHALL open there again as a round trip.
-
-#### Scenario: User clicks Round Trip Tour
-
-- **WHEN** the user has set a start point, has no end point, and clicks "Round Trip"
-- **THEN** `endPoint` SHALL be set to a copy of `startPoint`'s coordinates, `endPointName` SHALL equal `startPointName`, and `endPointElevation` SHALL equal `startPointElevation`
-
-#### Scenario: A ski route made a round trip
-
-- **WHEN** the user plans a ski route without a way down as a tour and taps "Round Trip" in the form
-- **THEN** the end is the start, the track runs up to the summit and back down the same way, and the tour's climb and descent are equal
-
-#### Scenario: Round Trip button hidden without start point
-
-- **WHEN** no start point is set
-- **THEN** the "Round Trip" button SHALL NOT be rendered (an empty end point section offers only "Add end point" or "Add landing" and its suggestions)
-
-#### Scenario: Round Trip button hidden when end point already set
-
-- **WHEN** an end point away from the goal is already set
-- **THEN** the "Round Trip" button SHALL NOT be rendered (only the populated end point row is shown)
-
 ### Requirement: Visual grouping of point sections
 
 The tour form SHALL render each of goal, start point, and end point inside a distinct visual container so that name and elevation inputs are unambiguously scoped to one point. Each container SHALL display a header consisting of an icon and the section title, and SHALL use a distinct accent color so the three sections are visually separable at a glance.
@@ -256,22 +232,20 @@ empty, the end date SHALL be cleared as well.
 
 ### Requirement: Location pick preserves unsaved form edits
 
-Starting, confirming or cancelling a location pick (goal, start or end) from the tour create, edit or suggest form SHALL NOT discard any value the user has entered but not yet saved. After the pick, every field SHALL show the value it had before the pick, except the field the pick itself sets. This SHALL hold on both mobile and desktop viewports.
+Opening, finishing or cancelling the route step from the tour create, edit or suggest form SHALL
+NOT discard any value the user has entered but not yet saved. After it, every field SHALL show the
+value it had before, except the points and track the step changed. This SHALL hold on every
+platform and viewport.
 
-#### Scenario: Start pick during creation keeps partners and activity type
+#### Scenario: Route step during creation keeps partners and activity type
 
-- **WHEN** the user creates a tour on a mobile viewport, selects partners and an activity type, then picks and confirms a start point
+- **WHEN** the user creates a tour on a mobile viewport, selects partners and an activity type, then moves the start in the route step and taps Done
 - **THEN** the form SHALL show the selected partners and activity type unchanged
-- **AND** the start point SHALL be set to the picked location
+- **AND** the start point SHALL be where the route step left it
 
-#### Scenario: Cancelled pick keeps edits
+#### Scenario: Route step during tour edit keeps edits
 
-- **WHEN** the user edits any form field, starts a location pick and cancels it
-- **THEN** the form SHALL show every edited field unchanged
-
-#### Scenario: Pick during tour edit keeps edits
-
-- **WHEN** the user edits an existing tour on a mobile viewport, changes the notes, then picks and confirms an end point
+- **WHEN** the user edits an existing tour on a mobile viewport, changes the notes, then sets an end point in the route step
 - **THEN** the changed notes SHALL still be in the form
 
 ### Requirement: Way up and way down in the form
@@ -402,166 +376,6 @@ a planned date and cleared with it.
 - **WHEN** the user clears the planned date
 - **THEN** the start time SHALL be cleared too
 
-### Requirement: Start and end suggestions
-
-With the goal set, an empty start card SHALL offer up to three suggestions: the user's latest start for a goal within 300 m, then the public-transport stops nearest the goal, none within 500 m of it. An empty end card SHALL offer the user's latest end the same way, then the nearest stops, none within 100 m of the start; a landing only an earlier landing, no stops. A suggestion SHALL set the point with its name and look up its height; none SHALL block the form; a failed lookup SHALL show none.
-
-#### Scenario: Stop near the Sustenhorn
-
-- **WHEN** the goal is the Sustenhorn and the start is empty
-- **THEN** "Steingletscher, Susten" SHALL be offered, and tapping it SHALL set the start there with that name and its height
-
-#### Scenario: Been here before
-
-- **WHEN** the user's earlier tour to the same summit started at "Tierberglihütte SAC"
-- **THEN** that start SHALL be offered first
-
-#### Scenario: Been here before, the way down
-
-- **WHEN** the user's earlier tour to the same summit ended at "Steingletscher" and the end is empty
-- **THEN** that end SHALL be offered first, before the nearest stops
-
-#### Scenario: Been here before, the landing
-
-- **WHEN** the user's latest tour to the same launch was a hike that ended at "Wiler, Bahnhof", an older one a flight that landed at "Landeplatz Wiler", and the way down is flown
-- **THEN** the landing card SHALL offer "Landeplatz Wiler" and not "Wiler, Bahnhof"
-
-### Requirement: GPX fills empty points
-
-Picking a GPX SHALL set an empty start point to the track's first point and an empty end point to
-its last point, or make it a round trip when first and last point lie within 200 m of each other
-and the tour has a start (set before or by the same pick). A track end within 200 m of the goal
-SHALL set nothing — it is the goal: a tour without an end ends at its goal, and a flight from the
-goal has no start to show. Set points and the goal SHALL never
-change.
-
-#### Scenario: Loop track
-
-- **WHEN** a GPX whose ends are 40 m apart is picked for a tour without start and end
-- **THEN** the start SHALL be the first track point and the end SHALL equal the start
-
-#### Scenario: Track from the goal
-
-- **WHEN** a GPX of a flight that starts 80 m from the goal and ends in the valley is picked for a tour without start and end
-- **THEN** the start SHALL stay empty and the end SHALL be the track's last point
-
-#### Scenario: Track up to the goal
-
-- **WHEN** a GPX that starts in the valley and ends 110 m from the goal is picked for a tour without start and end
-- **THEN** the start SHALL be the track's first point and the end SHALL stay empty
-
-#### Scenario: Track from the goal back to it
-
-- **WHEN** a GPX of a flight that starts and lands within 200 m of the goal is picked for a tour without start and end
-- **THEN** the start and the end SHALL both stay empty: the tour ends at its goal and has no start to show
-
-### Requirement: Start and end points in any order
-
-The tour form SHALL allow optional start and end point selection via map coordinate pickers, in create, edit and suggest alike. The start point section and the end point section SHALL both always be rendered, so either point can be set first or alone. Picking or removing one point SHALL NOT change the other.
-
-#### Scenario: Initial form offers both points
-
-- **WHEN** the form opens with no draft start or end point
-- **THEN** the start point section SHALL offer its picker and the end point section SHALL offer "Add end point" (a flown way down: "Add landing") without "Round Trip"
-
-#### Scenario: End point set without a start
-
-- **WHEN** the user picks an end point while no start point is set
-- **THEN** the end point SHALL be stored in the draft with its name and elevation, and `startPoint`, `startPointName`, and `startPointElevation` SHALL stay null
-
-#### Scenario: Round Trip offered once a start is set
-
-- **WHEN** the user confirms a start point pick (or the form opens with a draft that already has a start point) and no end point is set
-- **THEN** the end point section SHALL show an "Add end point" button and a "Round Trip" button (a flown way down: "Add landing", and no "Round Trip")
-
-#### Scenario: User sets start point
-
-- **WHEN** the user activates the start point picker and confirms a location
-- **THEN** the start point coordinates SHALL be stored in the draft and displayed; the end point SHALL remain unchanged
-
-#### Scenario: User sets end point
-
-- **WHEN** the user activates the end point picker and confirms a location
-- **THEN** the end point coordinates SHALL be stored in the draft; the start point SHALL remain unchanged
-
-#### Scenario: User removes end point
-
-- **WHEN** the user clears a previously set end point
-- **THEN** `endPoint`, `endPointName`, and `endPointElevation` SHALL be null in the draft and the end point section SHALL collapse back to "Add end point" — with "Round Trip" while a start is set — or "Add landing" for a flown way down
-
-#### Scenario: User removes start point and the end stays
-
-- **WHEN** the user clears a previously set start point while an end point is set
-- **THEN** `startPoint`, `startPointName`, and `startPointElevation` SHALL be null in the draft, and `endPoint`, `endPointName`, and `endPointElevation` SHALL keep their values, with the end point section still showing the end
-
-#### Scenario: Editing a tour without a start
-
-- **WHEN** the form opens for a tour that has an end point but no start point
-- **THEN** the start point section SHALL offer a picker and the end point section SHALL show the end point with its name and elevation
-
-#### Scenario: No start/end points
-
-- **WHEN** the user does not set start or end points
-- **THEN** both SHALL be null in the draft, representing a one-way tour from an unspecified start to the goal
-
-### Requirement: Start and end fold away until set
-
-While a tour has neither start nor end, the form SHALL show them as one row with "Set by hand",
-which opens both point sections with their suggestions. A pick, a track or a saved point SHALL show
-the sections; removing both points SHALL fold them again.
-
-#### Scenario: New tour
-
-- **WHEN** the creation form opens after a goal pick
-- **THEN** start and end SHALL show as one "Set by hand" row, with no pick buttons or suggestions
-
-#### Scenario: Set by hand
-
-- **WHEN** the user taps "Set by hand"
-- **THEN** the start and end sections SHALL open as they were before this change
-
-#### Scenario: Drawn track
-
-- **WHEN** the user draws a track from the valley to the goal
-- **THEN** the start section SHALL open with the track's first point, named and with its height
-
-#### Scenario: Editing a tour with a start
-
-- **WHEN** the user edits a tour that has a start point
-- **THEN** the start and end sections SHALL show open
-
-### Requirement: Points from the track follow it
-
-A start or end the track set SHALL move with the track: a redrawn or replaced track SHALL set it
-anew by the "GPX fills empty points" rules, and clear it when the new track ends at the goal. A
-point picked, suggested, renamed or saved before SHALL never move. Removing the track SHALL leave
-the points.
-
-#### Scenario: Redrawn end
-
-- **WHEN** a drawn track set the end and the user extends the drawing to another valley
-- **THEN** the end SHALL move to the new track's last point, with its name and height looked up
-
-#### Scenario: Hand-picked start
-
-- **WHEN** the user picked the start by hand, then draws a track starting elsewhere
-- **THEN** the start SHALL stay where it was picked
-
-#### Scenario: Ski route planned as a tour
-
-- **WHEN** the user plans a marked ski route as a tour
-- **THEN** start and end SHALL both come from the route's track and show as such
-
-#### Scenario: Redrawn in the middle
-
-- **WHEN** a drawn track set start and end and the user redraws only its middle
-- **THEN** start and end SHALL keep their names, with no lookup again
-
-#### Scenario: New track ends at the goal
-
-- **WHEN** a drawn track set the end and the user redraws it to end at the goal
-- **THEN** the end SHALL be cleared
-
 ### Requirement: Ways up and down beside the activities
 
 With two or more activities selected, or paragliding alone, the form SHALL show a "Way up and down"
@@ -607,3 +421,31 @@ neither it nor the drawing SHALL offer the way back to the start. The form's sta
 
 - **WHEN** the landing found by a search lies 35 km from the goal
 - **THEN** the form SHALL show "35 km vom Ziel – stimmt der Ort?" under it
+
+### Requirement: Start, goal and end move in the route step only
+On every platform the form SHALL show start, goal and end and offer "Change route on the map", the
+route step; it SHALL offer no other way to set, move or remove them, so they stay on the tour's
+track. Their names and heights SHALL stay editable in the form. A saved or uploaded track SHALL open
+in the route step as a line to edit: its points on the line, a moved one rerouting only the legs it
+touches.
+
+#### Scenario: Editing the start of a tour with a track
+- **WHEN** the user edits a tour with a GPX track and taps "Change route on the map"
+- **THEN** the route step shows the track with its start, goal and end on it, and moving the start reroutes only its leg; Done shows the new start in the form, named and measured
+
+#### Scenario: No controls of its own
+- **WHEN** the form shows a tour with a start and no end
+- **THEN** it offers no pick, remove, suggestion, "Set by hand" or "Round trip" for them
+
+#### Scenario: A GPX file's ends
+- **WHEN** the user picks a GPX file whose line starts in another valley than the tour's start
+- **THEN** the start moves to the line's first point, named and measured anew
+
+### Requirement: The route step suspends the form
+While the route step is open from a tour's form (create, edit or suggest), the form SHALL collapse
+to its header with its inputs disabled and no way to dismiss or submit it, and SHALL keep every
+value entered; Done applies what the step changed, cancel nothing.
+
+#### Scenario: Notes kept
+- **WHEN** the user edits a tour's notes, opens the route step and cancels it
+- **THEN** the form shows the edited notes and the points as they were

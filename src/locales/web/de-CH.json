@@ -479,19 +479,14 @@
       "namePlaceholder": "z. B. Rigi Kulm",
       "nameRequired": "Tourname ist erforderlich.",
       "goalLabel": "Ziel",
-      "changeGoalBtn": "Ändern",
+      "changeRouteBtn": "Route auf der Karte ändern",
       "elevationLabel": "Höhe (m)",
       "elevationPlaceholder": "Höhe in Metern",
       "startPointLabel": "Startpunkt",
       "endPointLabel": "Endpunkt",
       "pointNotSet": "Nicht gesetzt",
       "sameAsEnd": "gleich wie Ende",
-      "pickBtn": "Wählen",
-      "removeStartBtn": "Startpunkt entfernen",
-      "removeEndBtn": "Endpunkt entfernen",
       "roundTrip": "Rundtour",
-      "addEndPointBtn": "Endpunkt hinzufügen",
-      "roundTripBtn": "Rundtour",
       "pointNameLabel": "Name",
       "pointElevationLabel": "Höhe (m)",
       "partnersLabel": "Tourenpartner",
@@ -540,11 +535,6 @@
       "gradePlaceholderClimbing": "z. B. 5c oder V+",
       "gradeOptional": "Optional",
       "gradeScale": "Skala für {{activity}}",
-      "suggestions": {
-        "label": "Vorschläge",
-        "history": "{{name}} – wie bei deiner letzten Tour hierher",
-        "stop": "{{name}} – ÖV-Haltestelle"
-      },
       "legs": {
         "label": "Hinauf und hinunter",
         "up": "Hinauf",
@@ -557,14 +547,10 @@
       "landingLabel": "Landeplatz",
       "fromGoal": "{{distance}} vom Ziel",
       "farFromGoal": "{{distance}} vom Ziel – stimmt der Ort?",
-      "addLandingBtn": "Landeplatz hinzufügen",
       "gpxDrawBtn": "Auf Karte zeichnen",
       "gpxEditBtn": "Auf Karte bearbeiten",
       "gpxDrawn": "Gezeichneter Track",
       "routeSectionLabel": "Route",
-      "pointsFromTrack": "Start und Ende kommen aus dem Track.",
-      "pointsByHandBtn": "Selbst setzen",
-      "fromTrack": "aus dem Track",
       "gpxDrawnFile": "Gezeichneter Track · {{distance}}",
       "gpxPreparing": "Höhen werden ergänzt …",
       "nextDayBtn": "Nächster Tag",
@@ -671,10 +657,6 @@
     },
     "picker": {
       "cancelBtn": "Abbrechen",
-      "confirmBtn": "Bestätigen",
-      "goalTitle": "Tourenziel",
-      "startTitle": "Startpunkt",
-      "endTitle": "Endpunkt",
       "search": {
         "placeholder": "Gipfel, Ort oder Adresse suchen",
         "placeholderAccess": "Haltestelle, Ort oder Hütte suchen",
@@ -931,7 +913,10 @@
       "redo": "Wiederholen",
       "done": "Fertig",
       "returnToStart": "Zum Start",
-      "returnToStartHint": "Auf demselben Weg zurück zum Start"
+      "returnToStartHint": "Auf demselben Weg zurück zum Start",
+      "reverse": "Richtung umkehren",
+      "delete": "Punkt löschen",
+      "clear": "Zeichnung löschen"
     },
     "plan": {
       "stepsLabel": "Routenpunkte",
@@ -940,8 +925,10 @@
         "goal": "Wohin? Ziel auf der Karte antippen oder suchen.",
         "end": "Wo endest du? Auf die Karte tippen – oder ohne Endpunkt weiter.",
         "move": "Setze oder ziehe den Punkt auf der Karte.",
-        "shape": "Ziehe den Punkt in der Mitte einer Linie, um den Weg zu ändern.",
-        "via": "Tippe einen herausgezogenen Punkt an, um ihn wieder zu entfernen."
+        "select": "Um den Weg zu ändern, tippe auf einen Punkt oder den Punkt in der Mitte einer Linie, um ihn auszuwählen.",
+        "selected": "Ziehe den ausgewählten Punkt oder tippe auf die Karte, wohin er soll.",
+        "selectedLeg": "Ziehe den ausgewählten Punkt oder tippe auf die Karte, wo der Weg durchgehen soll.",
+        "remove": "Der Papierkorb entfernt den ausgewählten Punkt."
       },
       "required": "Erforderlich",
       "optional": "Optional",
@@ -959,6 +946,11 @@
       "removeStep": "{{step}} entfernen",
       "measuring": "Route wird berechnet …",
       "nextDay": "Nächster Tag",
+      "editTitle": "Route ändern",
+      "saveTrack": {
+        "label": "GPX-Track speichern",
+        "off": "Nur Start, Ziel und Ende werden gespeichert."
+      },
       "follow": {
         "label": "Den Wegen folgen",
         "hiking": "Folgt den Wanderwegen",
@@ -972,6 +964,17 @@
       },
       "back": "Zurück zu den Details, ohne diese Änderungen",
       "options": "Routenoptionen"
+    },
+    "location": {
+      "label": "Mein Standort",
+      "state": {
+        "off": "Aus",
+        "locating": "Standort wird gesucht",
+        "on": "Angezeigt"
+      },
+      "noAccess": "Der Standort ist für diese Seite gesperrt. Erlaube ihn in den Website-Einstellungen des Browsers, um zu sehen, wo du bist.",
+      "notFound": "Dein Standort wurde nicht gefunden. Prüfe, ob die Ortung auf diesem Gerät eingeschaltet ist, und versuche es erneut.",
+      "unsupported": "Dieser Browser kann deinen Standort nicht bestimmen."
     },
     "search": {
       "open": "Ort suchen",
@@ -1434,8 +1437,8 @@
     "points": {
       "plans": "TourenBuddy speichert und teilt nur deine Pläne.",
       "risk": "Jede Aktivität entscheidest und unternimmst du auf eigene Gefahr und in eigener Verantwortung.",
-      "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit.",
-      "indemnity": "Du stellst uns von Ansprüchen Dritter frei, die du verursachst."
+      "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit (gewöhnliche Unachtsamkeit).",
+      "indemnity": "Verursachst du Ansprüche anderer gegen uns, musst du dafür aufkommen (uns davon freistellen)."
     },
     "read": "Die vollständigen Texte: {{terms}} und {{privacy}}.",
     "update": "Eine neuere Version von TourenBuddy ist verfügbar. Lade die Seite neu, um die aktuellen Bedingungen zu akzeptieren.",

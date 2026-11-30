@@ -4,8 +4,16 @@ import { View } from 'react-native';
 // MapLibre's native views do not run under Jest: each export is a plain view around its children,
 // so screens that hold a map render and their own controls stay testable.
 const stub = (name: string) => {
-  const Stub = ({ children, testID }: { children?: ReactNode; testID?: string }) => (
-    <View testID={testID ?? `maplibre-${name}`}>{children}</View>
+  const Stub = ({
+    children,
+    testID,
+    id,
+  }: {
+    children?: ReactNode;
+    testID?: string;
+    id?: string;
+  }) => (
+    <View testID={testID ?? (id ? `maplibre-${name}-${id}` : `maplibre-${name}`)}>{children}</View>
   );
   Stub.displayName = name;
   return Stub;
@@ -19,6 +27,26 @@ export const RasterSource = stub('RasterSource');
 export const Images = stub('Images');
 export const Layer = stub('Layer');
 export const UserLocation = stub('UserLocation');
+
+type Fix = { coords: { longitude: number; latitude: number }; timestamp: number };
+
+/**
+ * The device's position: access granted unless a test says otherwise (`requestPermissions`), fixes
+ * sent by the test (`emit`) to whoever listens.
+ */
+export const LocationManager = {
+  listeners: [] as ((fix: Fix) => void)[],
+  requestPermissions: jest.fn(async () => true),
+  addListener(listener: (fix: Fix) => void) {
+    if (!this.listeners.includes(listener)) this.listeners.push(listener);
+  },
+  removeListener(listener: (fix: Fix) => void) {
+    this.listeners = this.listeners.filter((l) => l !== listener);
+  },
+  emit(fix: Fix) {
+    [...this.listeners].forEach((listener) => listener(fix));
+  },
+};
 export const LogManager = { setLogLevel: () => {}, onLog: () => {} };
 export const OfflineManager = {
   setTileCountLimit: () => {},

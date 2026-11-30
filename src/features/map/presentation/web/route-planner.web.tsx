@@ -44,6 +44,7 @@ import { suggestTourName } from '@/features/tours/data/services/swisstopo-name-s
 import { useHistory } from '@/features/tours/presentation/use-history';
 import { getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
 import { isSameGoal } from '@/features/tours/domain/distance';
+import { flownWhole, landsByAir, type TourLegs } from '@/features/tours/domain/legs';
 import { tourMinutes, type RouteMetrics } from '@/features/tours/domain/route-metrics';
 import { RouteNumbers } from '@/features/tours/presentation/web/route-numbers.web';
 
@@ -52,6 +53,8 @@ import { LocationSearchResults } from './location-search-results.web';
 import { useMapStore } from './map-store.web';
 import './route-planner.global.css';
 import styles from './route-planner.module.css';
+import { EditActions } from './edit-actions.web';
+import { FollowSwitch } from './follow-switch.web';
 import { createTrackDrawLayer } from './track-draw-layer.web';
 import {
   isGap,
@@ -106,6 +109,8 @@ export interface RoutePlannerProps {
   fixedLine?: LngLat[] | null;
   /** The stage's activities: what the legs follow, and how the time is reckoned. */
   tourTypes?: readonly TourType[];
+  /** Their ways: the glider alone on the way down flies it straight. */
+  legs?: TourLegs | null;
   /** The trip's days by label, this one at `day`: from two on, the panel switches between them. */
   days?: readonly string[];
   day?: number;
@@ -134,7 +139,9 @@ export interface RoutePlannerProps {
  * them dragged to move it. The legs between them follow the ways the map shows (or go straight, the
  * user's choice), and that line is the tour's track: a leg's middle handle pulls out a point between
  * the stops to shape it, as the track drawer's does, and a drawing it is handed keeps its own way and
- * its points. The numbers — distance, time, climb, descent — come from the terrain under the line. A
+ * its points. A tap selects a point between or a leg's handle, and the next map tap moves it there;
+ * undo, redo, reverse and delete work as on iOS and Android. The numbers — distance, time, climb,
+ * descent — come from the terrain under the line. A
  * trip's days switch right here, and "+ Next day" plans the one after. On a phone the trail layers
  * and the follow switch fold behind the options button, for more map (polish-web D10).
  *
@@ -173,6 +180,12 @@ export function RoutePlanner(props: RoutePlannerProps) {
     })(),
     /** A point held under the finger: its legs wait until it is let go. */
     dragging: false,
+    /** A point between selected by a tap (its index among the stops): the next map tap moves it there. */
+    pickedVia: null as number | null,
+    /** A leg's handle selected by a tap: the next map tap sends the leg through there. */
+    pickedLeg: null as number | null,
+    /** The legs as they ran before "Reverse direction", turned around: they win over the rest. */
+    turned: new Map<string, LngLat[]>(),
     /** Bumped on every leg routed (the Map itself is not reactive). */
     routedVersion: 0,
     /** The map's zoom, for the handles: a leg too short on screen has none. */
@@ -185,15 +198,20 @@ export function RoutePlanner(props: RoutePlannerProps) {
     (s.points = { ...s.points, [step]: point });
 
   // Undo and redo, as in the app's route step (polish-web D7): each change a user makes records the
-  // plan it replaces. A point restored while it was still being named is looked up again.
+  // plan it replaces, reversed legs included (a loop has legs both ways between the same points). A
+  // selection by index may point elsewhere after, so it goes. A point restored while it was still
+  // being named is looked up again.
   const history = useHistory(
-    () => ({ points: { ...s.points }, vias: s.vias, active: s.active }),
+    () => ({ points: { ...s.points }, vias: s.vias, active: s.active, turned: s.turned }),
     (snap) => {
       ROUTE_STEPS.forEach((step) => lookups.current[step]?.abort());
       lookups.current = {};
       s.points = snap.points;
       s.vias = snap.vias;
       s.active = snap.active;
+      s.turned = snap.turned;
+      s.pickedVia = null;
+      s.pickedLeg = null;
       ROUTE_STEPS.forEach((step) => {
         const p = snap.points[step];
         if (p?.loading) place(step, p.location, p.name ?? undefined);
@@ -202,8 +220,9 @@ export function RoutePlanner(props: RoutePlannerProps) {
   );
 
   const [fixed] = useState(() => !!props.fixedLine?.length);
+  /** "Save GPX track" off: the points alone, no line (an uploaded one goes too); on, the line. */
   const mode = (): 'follow' | 'straight' | 'fixed' =>
-    fixed ? 'fixed' : (live.current.props.follow ?? true) ? 'follow' : 'straight';
+    !(live.current.props.follow ?? true) ? 'straight' : fixed ? 'fixed' : 'follow';
 
   function close() {
     if (!live.current.props.back && ROUTE_STEPS.some((kind) => s.points[kind]))
@@ -367,11 +386,19 @@ export function RoutePlanner(props: RoutePlannerProps) {
     s.routedVersion++;
   };
   const routedKey = (a: LngLat, b: LngLat) => `${live.current.network ?? 'ways'}|${pairKey(a, b)}`;
-  function legOf(a: LngLat, b: LngLat): LngLat[] | null {
+  const flownDown = () =>
+    flownWhole({ tourTypes: live.current.props.tourTypes ?? [], legs: live.current.props.legs })
+      .down;
+  /** Leg `i`, a → b, as it runs: a flight from the goal on goes straight, never along a way (as on iOS). */
+  function legOf(a: LngLat, b: LngLat, i: number): LngLat[] | null {
     if (a[0] === b[0] && a[1] === b[1]) return [a, b];
+    if (flownDown() && i >= (route()?.goal ?? Infinity)) return [a, b];
     const back = given.get(pairKey(b, a)) ?? routed.get(routedKey(b, a));
     return (
-      given.get(pairKey(a, b)) ?? routed.get(routedKey(a, b)) ?? (back ? [...back].reverse() : null)
+      s.turned.get(pairKey(a, b)) ??
+      given.get(pairKey(a, b)) ??
+      routed.get(routedKey(a, b)) ??
+      (back ? [...back].reverse() : null)
     );
   }
 
@@ -392,7 +419,7 @@ export function RoutePlanner(props: RoutePlannerProps) {
     return r?.stops.slice(1).map((b, i) => [r.stops[i]!, b] as const) ?? [];
   };
   /** Legs still to route: none while the route goes straight or keeps its upload. */
-  const pending = () => (mode() === 'follow' ? pairs().filter(([a, b]) => !legOf(a, b)) : []);
+  const pending = () => (mode() === 'follow' ? pairs().filter(([a, b], i) => !legOf(a, b, i)) : []);
   const settled = () => pending().length === 0;
 
   const routing = useRef(false);
@@ -441,13 +468,13 @@ export function RoutePlanner(props: RoutePlannerProps) {
     const p = pairs();
     if (p.length === 0) return null;
     return p.flatMap(([a, b], i) => {
-      const leg = legOf(a, b) ?? [a, b];
+      const leg = legOf(a, b, i) ?? [a, b];
       return i === 0 ? leg : leg.slice(1);
     });
   }
   const shownLine = useMemo(
     () => (mode() === 'fixed' ? props.fixedLine! : mode() === 'follow' ? routeLine() : null),
-    [s.points, s.vias, s.routedVersion, network, follow],
+    [s.points, s.vias, s.turned, s.routedVersion, network, follow],
   );
   useEffect(() => void props.onLine?.(shownLine), [shownLine]);
   useEffect(() => void props.onChange?.({ ...s.points }), [s.points]);
@@ -472,8 +499,8 @@ export function RoutePlanner(props: RoutePlannerProps) {
   /** Each leg's handle to pull a point out of, once the leg follows its way; none while a point is held. */
   const handles = () =>
     mode() === 'follow' && !s.dragging
-      ? pairs().map(([a, b]) => {
-          const leg = legOf(a, b);
+      ? pairs().map(([a, b], i) => {
+          const leg = legOf(a, b, i);
           return leg && legHandle(leg, s.zoom);
         })
       : [];
@@ -482,15 +509,33 @@ export function RoutePlanner(props: RoutePlannerProps) {
   const editLayer = useRef<ReturnType<typeof createTrackDrawLayer> | null>(null);
   function drawEdits() {
     const r = route();
+    const shown = handles();
     editLayer.current?.update(
       { points: viaIndices().length ? r!.stops : [], legs: [], goal: r?.goal },
       [],
-      handles(),
+      shown,
+      [],
+      s.pickedVia !== null
+        ? (r?.stops[s.pickedVia] ?? null)
+        : s.pickedLeg !== null
+          ? (shown[s.pickedLeg] ?? null)
+          : null,
     );
   }
-  useEffect(drawEdits, [s.points, s.vias, s.routedVersion, s.zoom, s.dragging, network, follow]);
+  useEffect(drawEdits, [
+    s.points,
+    s.vias,
+    s.turned,
+    s.routedVersion,
+    s.zoom,
+    s.dragging,
+    s.pickedVia,
+    s.pickedLeg,
+    network,
+    follow,
+  ]);
 
-  // ── Gestures: a tap sets the active point, a press on a point (or a leg's handle) drags it ──
+  // ── Gestures: a tap selects (or sets the active point), a press on a point or a leg's handle drags it ──
 
   /** What lies under `spot` within fingertip reach: a stop first (the places), then a point between, then a handle. */
   function grabAt(spot: Point): Grab | null {
@@ -530,15 +575,93 @@ export function RoutePlanner(props: RoutePlannerProps) {
       return;
     }
     const hit = grabAt(e.point);
-    if (hit?.kind === 'stop') s.active = hit.step;
-    // A tap on a point between takes it out: the leg runs straight on along the ways.
-    else if (hit?.kind === 'via') {
-      history.record();
-      spliceVias(hit.index, 1);
+    // As on iOS and Android (owner, 2026-11-30): a tap never removes. A stop becomes the active
+    // point; a point between or a leg's handle is selected, and a tap on the selected one lets it go.
+    if (hit?.kind === 'stop') {
+      s.active = hit.step;
+      s.pickedVia = null;
+      s.pickedLeg = null;
+    } else if (hit?.kind === 'via') {
+      s.pickedLeg = null;
+      s.pickedVia = s.pickedVia === hit.index ? null : hit.index;
+    } else if (hit?.kind === 'handle') {
+      s.pickedVia = null;
+      s.pickedLeg = s.pickedLeg === hit.leg ? null : hit.leg;
+    } else if (
+      s.pickedVia !== null ||
+      s.pickedLeg !== null ||
+      !live.current.props.routeHit?.(e.point)
+    )
+      tapMap([e.lngLat.lng, e.lngLat.lat]);
+  }
+
+  /** A map tap: a selected leg goes through there, a selected point between moves there, else the active point is set. */
+  function tapMap(to: LngLat) {
+    const [leg, via] = [s.pickedLeg, s.pickedVia];
+    s.pickedLeg = null;
+    s.pickedVia = null;
+    if (leg === null && via === null) {
+      setAndAdvance(s.active, { lng: to[0], lat: to[1] });
+      return;
     }
-    // On a leg's handle it was a grab, not a new point.
-    else if (!hit && !live.current.props.routeHit?.(e.point))
-      setAndAdvance(s.active, { lng: e.lngLat.lng, lat: e.lngLat.lat });
+    history.record();
+    // Its legs wait until it has landed on its way, as after a drag.
+    s.dragging = true;
+    if (leg !== null) {
+      spliceVias(leg + 1, 0, to);
+      // The new point is selected: it moves on, or the bin takes it out again.
+      s.pickedVia = leg + 1;
+      void land(leg + 1, to);
+    } else {
+      spliceVias(via!, 1, to);
+      void land(via!, to);
+    }
+  }
+
+  /** The bin: the selected point between, else the active start or end (never the goal). */
+  function removable(): { via: number } | { step: RouteStep } | null {
+    if (s.pickedVia !== null) return { via: s.pickedVia };
+    if (s.pickedLeg === null && s.active !== 'goal' && s.points[s.active])
+      return { step: s.active };
+    return null;
+  }
+  function removeSelected() {
+    const target = removable();
+    if (!target) return;
+    s.pickedVia = null;
+    if ('step' in target) {
+      clear(target.step);
+      return;
+    }
+    history.record();
+    spliceVias(target.via, 1);
+  }
+
+  /**
+   * "Reverse direction" (track-drawing "Reverse the drawn line"): start and end trade places, the
+   * goal stays, and the points between and every leg run the other way along the same path, kept
+   * in `turned`: nothing is routed anew.
+   */
+  function reverse() {
+    const r = route();
+    if (!r) return;
+    history.record();
+    const stops = [...r.stops].reverse();
+    const legs = pairs();
+    s.turned = new Map(
+      legs.flatMap(([a, b], i) => {
+        // Leg i, turned around, is leg j now.
+        const j = legs.length - 1 - i;
+        const leg = legOf(a, b, i);
+        return leg ? [[pairKey(stops[j]!, stops[j + 1]!), [...leg].reverse()] as const] : [];
+      }),
+    );
+    s.points = { start: s.points.end, goal: s.points.goal, end: s.points.start };
+    s.vias = { up: [...s.vias.down].reverse(), down: [...s.vias.up].reverse() };
+    // The row stays on the same place: the start it was is the end now.
+    s.active = s.active === 'start' ? 'end' : s.active === 'end' ? 'start' : s.active;
+    s.pickedVia = null;
+    s.pickedLeg = null;
   }
 
   function onPress(e: MapMouseEvent | MapTouchEvent) {
@@ -559,8 +682,12 @@ export function RoutePlanner(props: RoutePlannerProps) {
     }
     // Under 4 px it is a tap on the point, not a drag.
     if (!drag.to && e.point.dist(drag.from) < 4) return;
-    // One step back undoes the whole drag.
-    if (!drag.to) history.record();
+    if (!drag.to) {
+      // One step back undoes the whole drag; a selection by index may point elsewhere after.
+      history.record();
+      s.pickedVia = null;
+      s.pickedLeg = null;
+    }
     const to: LngLat = [e.lngLat.lng, e.lngLat.lat];
     drag.to = to;
     s.dragging = true;
@@ -740,15 +867,19 @@ export function RoutePlanner(props: RoutePlannerProps) {
   const measuringLine = !numbers && !!shownLine;
 
   // ── Panel ──
-  const vias = viaIndices();
-  /** What to do next: set the point at hand, else shape the line along the ways. */
-  const instruction = !s.points[s.active]
-    ? tk(`map.plan.hint.${s.active}`)
-    : vias.length
-      ? t('map.plan.hint.via')
-      : currentMode === 'follow' && pairs().length
-        ? t('map.plan.hint.shape')
-        : t('map.plan.hint.move');
+  /** What to do next: move what is selected, set the point at hand, else select to shape the line. */
+  const instruction =
+    s.pickedLeg !== null
+      ? t('map.plan.hint.selectedLeg')
+      : s.pickedVia !== null
+        ? `${t('map.plan.hint.selected')} ${t('map.plan.hint.remove')}`
+        : !s.points[s.active]
+          ? tk(`map.plan.hint.${s.active}`)
+          : currentMode === 'follow' && pairs().length
+            ? t('map.plan.hint.select')
+            : t('map.plan.hint.move');
+  /** A point still being named: reversing waits, so its name lands on the right end. */
+  const naming = ROUTE_STEPS.some((step) => s.points[step]?.loading);
 
   /** A leg is on its way along the ways (not while a point is held: it waits to be let go). */
   const finding = !isSettled && !s.dragging;
@@ -758,7 +889,7 @@ export function RoutePlanner(props: RoutePlannerProps) {
     currentMode === 'fixed'
       ? t('map.plan.follow.fixed')
       : currentMode === 'straight'
-        ? t('map.plan.follow.straight')
+        ? t('map.plan.saveTrack.off')
         : router.issue === 'unavailable'
           ? t('map.plan.follow.unavailable')
           : finding
@@ -766,14 +897,16 @@ export function RoutePlanner(props: RoutePlannerProps) {
             : gap
               ? t('map.plan.follow.gap')
               : tk(`map.plan.follow.${network ?? 'ways'}`);
-  /** Folded, the summary says what the folded row would: a leg on its way, or a way not found. */
-  const followNews = currentMode === 'follow' && (router.issue === 'unavailable' || finding || gap);
 
   function currentPlan(): RoutePlan {
     const r = route();
     const track =
       mode() === 'follow' && r && r.stops.length > 1
-        ? { points: r.stops, legs: pairs().map(([a, b]) => legOf(a, b) ?? [a, b]), goal: r.goal }
+        ? {
+            points: r.stops,
+            legs: pairs().map(([a, b], i) => legOf(a, b, i) ?? [a, b]),
+            goal: r.goal,
+          }
         : null;
     return { points: { ...s.points }, track };
   }
@@ -885,19 +1018,17 @@ export function RoutePlanner(props: RoutePlannerProps) {
           ) : (
             <h2 className={c('title')}>{props.title}</h2>
           )}
-          <BaseIconButton
-            name="undo"
-            label={t('map.draw.undo')}
-            disabled={!history.canUndo || busy}
-            data-testid="planner-undo"
-            onClick={history.undo}
-          />
-          <BaseIconButton
-            name="redo"
-            label={t('map.draw.redo')}
-            disabled={!history.canRedo || busy}
-            data-testid="planner-redo"
-            onClick={history.redo}
+          <EditActions
+            id="planner"
+            undo={{ onPress: history.undo, disabled: !history.canUndo || busy }}
+            redo={{ onPress: history.redo, disabled: !history.canRedo || busy }}
+            // Not for an uploaded track kept as it is, nor a way down flown to a landing.
+            reverse={
+              currentMode === 'fixed' || landsByAir({ tourTypes: props.tourTypes ?? [] })
+                ? undefined
+                : { onPress: reverse, disabled: pairs().length === 0 || busy || naming }
+            }
+            remove={{ onPress: removeSelected, disabled: !removable() || busy }}
           />
         </header>
 
@@ -1005,16 +1136,7 @@ export function RoutePlanner(props: RoutePlannerProps) {
         {/* What to do next, and the one thing the point at hand offers beside it. */}
         <div className={c('next')}>
           <p className={c('status')} role="status">
-            {folded && followNews ? (
-              <span
-                className={c('instruction', { 'instruction--warn': !finding })}
-                data-testid="planner-note"
-              >
-                {followStatus}
-              </span>
-            ) : (
-              <span className={c('instruction')}>{instruction}</span>
-            )}
+            <span className={c('instruction')}>{instruction}</span>
           </p>
           {active !== 'goal' && points[active] ? (
             <BaseIconButton
@@ -1035,7 +1157,7 @@ export function RoutePlanner(props: RoutePlannerProps) {
               <BaseIcon name="u_turn_left" size="sm" />
               {t('map.plan.roundTrip')}
             </BaseButton>
-          ) : active === 'start' && !points.start ? (
+          ) : active === 'start' && !points.start && nextStep(points, 'start') !== 'start' ? (
             <BaseButton
               variant="text"
               size="sm"
@@ -1080,45 +1202,43 @@ export function RoutePlanner(props: RoutePlannerProps) {
                 </button>
               ))}
             </div>
-
-            <div
-              className={c('follow', {
-                'follow--off': currentMode !== 'follow',
-                'follow--gap': gap && !finding,
-              })}
-              data-testid="planner-follow"
-            >
-              {currentMode === 'follow' && finding ? (
-                <span className={c('follow-icon follow-spinner')} aria-hidden="true" />
-              ) : (
-                <BaseIcon
-                  name={currentMode === 'follow' ? 'route' : 'timeline'}
-                  size="sm"
-                  className={c('follow-icon')}
-                />
-              )}
-              <span className={c('follow-text')}>{followStatus}</span>
-              {currentMode !== 'fixed' && (
-                <button
-                  type="button"
-                  role="switch"
-                  className={c('switch')}
-                  aria-checked={follow}
-                  aria-label={t('map.plan.follow.label')}
-                  data-testid="planner-follow-switch"
-                  onClick={() => props.onFollowChange?.(!follow)}
-                >
-                  <span className={c('switch-thumb')} />
-                </button>
-              )}
-            </div>
           </div>
+        </div>
+
+        {/* "Save GPX track" (owner, 2026-11-30): out of the options, it decides whether there is a line. */}
+        <div
+          className={c('follow', {
+            'follow--off': currentMode !== 'follow',
+            'follow--gap': gap && !finding,
+          })}
+          data-testid="planner-follow"
+        >
+          {currentMode === 'follow' && finding ? (
+            <span className={c('follow-icon follow-spinner')} aria-hidden="true" />
+          ) : (
+            <BaseIcon
+              name={currentMode === 'follow' ? 'route' : 'timeline'}
+              size="sm"
+              className={c('follow-icon')}
+            />
+          )}
+          <span className={c('follow-text')}>
+            <span className={c('follow-label')}>{t('map.plan.saveTrack.label')}</span>
+            <span className={c('follow-status')}>{followStatus}</span>
+          </span>
+          <FollowSwitch
+            value={follow}
+            label={t('map.plan.saveTrack.label')}
+            onChange={(v) => props.onFollowChange?.(v)}
+            testId="planner-follow-switch"
+          />
         </div>
 
         <div className={c('actions')}>
           {foldable && (
             <BaseIconButton
               name="tune"
+              size="lg"
               variant="tonal"
               label={t('map.plan.options')}
               aria-expanded={!folded}

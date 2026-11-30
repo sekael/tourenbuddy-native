@@ -25,8 +25,9 @@ import { ContactsListSheet } from '@/features/contacts/presentation/web/contacts
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { FriendRequestsSheet } from '@/features/friendships/presentation/web/friend-requests-sheet.web';
 import {
-  routeStops,
+  drawnEnds,
   sameTrack,
+  trackFromLine,
   trackLine,
   withGoal,
   type DrawnTrack,
@@ -72,6 +73,7 @@ import {
 import type {
   CreationStage,
   StagePayload,
+  StageRoute,
 } from '@/features/tours/presentation/web/creation-stages.web';
 import { OutingOverviewSheet } from '@/features/tours/presentation/web/outing-overview-sheet.web';
 import {
@@ -85,10 +87,7 @@ import {
   showFriendTours,
   useListedTourIds,
 } from '@/features/tours/presentation/web/use-tour-filters.web';
-import type {
-  PointChange,
-  PointPick,
-} from '@/features/tours/presentation/web/use-swisstopo-fill.web';
+import type { PointChange } from '@/features/tours/presentation/web/use-swisstopo-fill.web';
 import { navTask } from '@/features/shell/presentation/web/nav-bar.web';
 import { useTourAttachmentsStore } from '@/features/tours/presentation/stores/tour-attachments-store';
 import { useTourSuggestionsStore } from '@/features/tours/presentation/stores/tour-suggestions-store';
@@ -98,7 +97,6 @@ import { useUserProfileStore } from '@/features/user/presentation/stores/user-pr
 
 import { computeBarState } from './compute-bar-state.web';
 import { frameBounds, frameTours, isBoundsVisible, ROUTE_ZOOM } from './frame-tour.web';
-import { LocationPicker } from './location-picker.web';
 import { MapActionOverlay } from './map-action-overlay.web';
 import styles from './map-page.module.css';
 import { MapLegendSheet, MapSheet } from './map-sheet.web';
@@ -113,6 +111,7 @@ import { RoutePlanner } from './route-planner.web';
 import { TourActionBar } from './tour-action-bar.web';
 import { TourenbuddyMap } from './tourenbuddy-map.web';
 import { TrackDrawer } from './track-drawer.web';
+import { useMyLocation } from './use-my-location.web';
 import { TrailCard } from './trail-card.web';
 import { TRAIL_LOOKUP_MIN_ZOOM } from './trail-layers.web';
 import { useInboxNavigation } from './use-inbox-navigation.web';
@@ -121,7 +120,6 @@ import { useTrailLookup } from './use-trail-lookup.web';
 
 const c = classes(styles);
 
-type PickPointType = PointPick['type'];
 type OverlayName =
   | 'feedback'
   | 'profile'
@@ -174,6 +172,8 @@ type PlannerState = {
   fixedLine: LngLat[] | null;
   /** The first stage this round of planning made (or edits): "Continue" opens its details. */
   first: number;
+  /** An open tour's route, edited (its form waits behind): no stages, no days. */
+  edit?: boolean;
 };
 
 const NO_ROUTE: RoutePoints = { start: null, goal: null, end: null };
@@ -229,14 +229,10 @@ export function MapPage() {
   const coveredBySheet = useStore(sheetInset, (s) => s.px);
 
   const s = useReactive(() => ({
-    /** The picker reports a touch-screen search; read only while picking. */
-    pickerSearching: false,
     map: null as MapLibreMap | null,
     mapBearing: 0,
     activeOverlay: null as OverlayName | null,
     offlineBbox: null as [number, number, number, number] | null,
-    /** The crosshair pick of a saved tour's edit: which point. */
-    pendingPickType: 'goal' as 'goal' | 'start' | 'end',
     stages: [] as CreationStage[],
     activeStage: 0,
     stageLive: {} as Record<string, StageLive>,
@@ -252,6 +248,11 @@ export function MapPage() {
     followWays: true,
     plannerCompact: true,
     drawingLive: null as DrawnTrack | null,
+    /** A tour's start and end drafts as they were before its track was drawn: cancel puts them back. */
+    endsBeforeDrawing: null as {
+      start: { lng: number; lat: number } | null;
+      end: { lng: number; lat: number } | null;
+    } | null,
     /** The route step left for a ski route's card, to come back to when the card closes. */
     pausedPlanner: null as PlannerState | null,
     sheetTransition: 'sheet' as 'sheet' | 'sheet-swap',
@@ -263,7 +264,15 @@ export function MapPage() {
     tourDetailOrigin: null as 'list' | 'outing' | 'cal-seasons' | 'cal-planned' | null,
     tourDetailOriginDay: null as string | null,
     editContactId: null as string | null,
-    editPickedPoint: null as PointPick | null,
+    /** What an open tour's route step changed, for its form. */
+    editPicks: null as PointChange[] | null,
+    /** An open tour's previews before its route step: cancel puts them back. */
+    previewsBefore: null as {
+      goal: { lng: number; lat: number } | null;
+      start: { lng: number; lat: number } | null;
+      end: { lng: number; lat: number } | null;
+      track: LngLat[] | null;
+    } | null,
     profileSection: undefined as 'notifications' | undefined,
     showCalendarFeatureNotice: false,
     noticeInfo: false,
@@ -275,16 +284,6 @@ export function MapPage() {
   }));
   const creationRef = useRef<TourCreationHandle | null>(null);
   const tourOrigin = useRef<OverlayName | null>(null);
-
-  // The collapsed overlay then only takes room from the keyboard and results; on phones it is
-  // portaled to <body>, so the switch lives on <html>.
-  useEffect(() => {
-    document.documentElement.classList.toggle(
-      'picker-searching',
-      isPickingLocation && s.pickerSearching,
-    );
-  }, [isPickingLocation, s.pickerSearching]);
-  useEffect(() => () => document.documentElement.classList.remove('picker-searching'), []);
 
   const selectedTour =
     tours.find((x) => x.id === selectedTourId) ??
@@ -311,6 +310,8 @@ export function MapPage() {
   }
 
   function closePlanner() {
+    // An open tour's switch was its own: a new tour's first plan starts on.
+    if (s.planner?.edit) s.followWays = true;
     s.planner = null;
     s.plannerPoints = null;
     s.plannerLine = null;
@@ -727,29 +728,6 @@ export function MapPage() {
     openOverlay('tour');
   }
 
-  /** The crosshair pick of a saved tour's edit; the form names the point and looks up its height. */
-  function handleLocationConfirmed({
-    name,
-    ...location
-  }: {
-    lng: number;
-    lat: number;
-    name?: string;
-  }) {
-    mapStore().setPickingLocation(false);
-    const pickType = s.pendingPickType as PickPointType;
-    s.isPickingForEdit = false;
-    s.pendingPickType = 'goal';
-    if (pickType === 'goal') mapStore().setPreviewGoal(location);
-    s.editPickedPoint = { type: pickType, location, name };
-  }
-
-  function handleLocationCancelled() {
-    mapStore().setPickingLocation(false);
-    s.isPickingForEdit = false;
-    s.pendingPickType = 'goal';
-  }
-
   /** "+" (bar or list): a new tour starts on the map, with its start. */
   function startNewTour() {
     closeOverlay();
@@ -758,31 +736,67 @@ export function MapPage() {
     planStage(null);
   }
 
-  /** The form's Pick or Change: back to the route step on that point, with the stage's points. */
-  function handlePickPoint(type: RouteStep) {
-    planSavedStage(s.activeStage, type, s.activeStage);
-  }
-
   /** The route step for a stage there is: its points, and its track to go on from. */
   function planSavedStage(index: number, step: RouteStep, first: number) {
     const route = creationRef.current?.routeOf(index);
     const stage = s.stages[index];
     if (!route || !stage) return;
-    const track = route.drawing && withGoal(route.drawing, [stage.goal.lng, stage.goal.lat]);
-    openPlanner({
+    openPlanner({ ...plannerOf(route, stage.goal), step, stage: index, seed: null, first });
+  }
+
+  /**
+   * A route a form holds, as the route step opens it. Its track, uploaded too, is a line to edit:
+   * the stops stay on it, a moved one reroutes its legs (owner, 2026-11-30). "Save GPX track"
+   * starts as the route is: on with a track.
+   */
+  function plannerOf(route: StageRoute, goal: { lng: number; lat: number }) {
+    const drawing = route.drawing ?? (route.fixedLine && trackFromLine(route.fixedLine));
+    const track = drawing && withGoal(drawing, [goal.lng, goal.lat]);
+    s.followWays = !!drawing;
+    return {
       initial: {
-        goal: pointOf(stage.goal, route.goal.name, route.goal.elevation),
+        goal: pointOf(goal, route.goal.name, route.goal.elevation),
         start:
           route.start && pointOf(route.start.location, route.start.name, route.start.elevation),
         end: route.end && pointOf(route.end.location, route.end.name, route.end.elevation),
       },
-      step,
-      stage: index,
-      seed: null,
       track,
-      fixedLine: route.fixedLine ?? (route.drawing && !track ? trackLine(route.drawing) : null),
-      first,
+      // ponytail: a track passing over 200 m from its goal can't be cut there: it stays as it is,
+      // its stops free. Snap them onto it if such tracks turn up.
+      fixedLine: drawing && !track ? trackLine(drawing) : null,
+    };
+  }
+
+  /** An open tour's "Change route on the map": the route step, as a new tour's. */
+  function handleEditRoute(route: StageRoute) {
+    if (!selectedTour) return;
+    const m = mapStore();
+    s.previewsBefore = {
+      goal: m.previewGoal,
+      start: m.previewStart,
+      end: m.previewEnd,
+      track: m.previewTrack,
+    };
+    openPlanner({
+      ...plannerOf(route, m.previewGoal ?? selectedTour.goal),
+      step: 'goal',
+      stage: 0,
+      seed: null,
+      first: 0,
+      edit: true,
     });
+  }
+
+  /** An open tour's route step: its points and line ride on the map as drafts beside the saved. */
+  function showPlanned(points: RoutePoints) {
+    if (!selectedTour) return;
+    const m = mapStore();
+    const goal = points.goal?.location ?? null;
+    m.setPreviewGoal(draftIfChanged(goal, selectedTour.goal));
+    m.setPreviewStart(
+      draftIfChanged(points.start?.location ?? null, selectedTour.startPoint ?? null),
+    );
+    m.setPreviewEnd(draftIfChanged(points.end?.location ?? null, selectedTour.endPoint ?? null));
   }
 
   /** What moved in the route step, for the form: a found name and height go along. */
@@ -807,9 +821,7 @@ export function MapPage() {
     const goal = points.goal?.location;
     if (!goal) return false;
     const picks = changedPoints(state.initial, points);
-    let drawnTrack: DrawnTrack | null = null;
-    if (track && !(state.track && sameTrack(track, state.track))) drawnTrack = track;
-    else if (!track && state.track && !state.fixedLine) drawnTrack = { points: [], legs: [] };
+    const drawnTrack = trackChange(state, track);
     if (state.stage >= s.stages.length)
       s.stages = [
         ...s.stages,
@@ -823,8 +835,30 @@ export function MapPage() {
     return true;
   }
 
+  /**
+   * What the route step did to the track, for the form: a new one, one of no points ("Save GPX
+   * track" off: the tour's goes, uploaded too), or null (as it was).
+   */
+  function trackChange(state: PlannerState, track: DrawnTrack | null): DrawnTrack | null {
+    if (!s.followWays) return state.track || state.fixedLine ? { points: [], legs: [] } : null;
+    return track && !(state.track && sameTrack(track, state.track)) ? track : null;
+  }
+
+  /** An open tour's route step done: its form takes the points and the track. */
+  function finishEditPlan(state: PlannerState, { points, track }: RoutePlan) {
+    if (!points.goal) return;
+    s.editPicks = changedPoints(state.initial, points);
+    s.editDrawnTrack = trackChange(state, track);
+    s.previewsBefore = null;
+    closePlanner();
+  }
+
   function handlePlannerDone(plan: RoutePlan) {
     const state = s.planner;
+    if (state?.edit) {
+      finishEditPlan(state, plan);
+      return;
+    }
     if (!state || !commitPlan(state, plan)) return;
     // A split span goes on day by day: the next day's route step follows at once.
     if (
@@ -885,8 +919,16 @@ export function MapPage() {
 
   /** Leaving the route step: back to the form as it was, or with none yet, no tour at all. */
   function handlePlannerCancel() {
+    const before = s.planner?.edit ? s.previewsBefore : null;
     closePlanner();
-    if (s.stages.length === 0) resetTourCreationState();
+    if (before) {
+      const m = mapStore();
+      m.setPreviewGoal(before.goal);
+      m.setPreviewStart(before.start);
+      m.setPreviewEnd(before.end);
+      m.setPreviewTrack(before.track);
+      s.previewsBefore = null;
+    } else if (s.stages.length === 0) resetTourCreationState();
   }
 
   /** "+ Next day", or a span split into days: the route step of the day after the last stage. */
@@ -995,6 +1037,7 @@ export function MapPage() {
   const plannerKey = planner && s.stages[planner.stage]?.key;
   const plannerTourTypes =
     (plannerKey && s.stageLive[plannerKey]?.tourTypes) || planner?.seed?.tourTypes || [];
+  const plannerLegs = (plannerKey && s.stageLive[plannerKey]?.legs) || planner?.seed?.legs;
 
   /** The map's draft: every stage, the planned one as the route step has it. */
   function computeDraftStages(): DraftStage[] {
@@ -1009,7 +1052,7 @@ export function MapPage() {
         track: live?.track ?? null,
       };
     });
-    const state = s.planner;
+    const state = s.planner?.edit ? null : s.planner;
     const points = s.plannerPoints;
     if (state && points) {
       const base = out[state.stage] ?? {
@@ -1030,24 +1073,24 @@ export function MapPage() {
       if (next?.startPoint && was && now && isSameGoal(next.startPoint, was.location, 1))
         out[state.stage + 1] = { ...next, startPoint: now.location };
     }
-    // A drawing moves its stage's start, goal and end as it goes; the drawer draws the line itself.
+    // A drawing moves its stage's start, goal and end as it goes, as Done will set them (`drawnEnds`);
+    // the drawer draws the line itself.
     const live = s.drawingLive;
     const drawn = out[s.activeStage];
     if (live && drawn) {
       const ll = (p: LngLat | null) => p && { lng: p[0], lat: p[1] };
-      const stops =
-        live.goal != null && live.points.length > live.goal
-          ? routeStops({ ...live, goal: live.goal })
-          : null;
-      out[s.activeStage] = stops
-        ? {
-            ...drawn,
-            goal: ll(stops.goal),
-            startPoint: ll(stops.start),
-            endPoint: ll(stops.end),
-            track: null,
-          }
-        : { ...drawn, track: null };
+      const marked = live.goal != null ? live.points[live.goal] : undefined;
+      const { start, end } = drawnEnds(live, drawn.goal);
+      out[s.activeStage] =
+        marked || live.points.length > 1
+          ? {
+              ...drawn,
+              goal: marked ? ll(marked) : drawn.goal,
+              startPoint: ll(start),
+              endPoint: ll(end),
+              track: null,
+            }
+          : { ...drawn, track: null };
     }
     if (out.length < 2) return out;
     const current = state?.stage ?? s.activeStage;
@@ -1083,20 +1126,16 @@ export function MapPage() {
     frameBounds(s.map, bounds, latest.current.mapCovered, { maxZoom: DRAFT_ZOOM });
   }
 
-  function handleInfoSheetPickPoint(type: 'start' | 'end' | 'goal') {
-    s.isPickingForEdit = true;
-    s.pendingPickType = type;
-    mapStore().setPickingLocation(true);
-  }
-
   function handlePointConsumed() {
-    s.editPickedPoint = null;
+    s.editPicks = null;
     s.editDrawnTrack = null;
   }
 
   /** The form asks to draw its track, going on from its current one. */
   function handleDrawTrack(seed: DrawnTrack | null, forEdit = false) {
     s.isPickingForEdit = forEdit;
+    const { previewStart, previewEnd } = mapStore();
+    s.endsBeforeDrawing = forEdit ? { start: previewStart, end: previewEnd } : null;
     s.trackSeed = seed;
     mapStore().setDrawingTrack(true);
   }
@@ -1105,6 +1144,8 @@ export function MapPage() {
     mapStore().setDrawingTrack(false);
     s.trackSeed = null;
     s.drawingLive = null;
+    // The form takes the ends from here (they stay where the drawing showed them).
+    s.endsBeforeDrawing = null;
     if (s.isPickingForEdit) s.editDrawnTrack = track;
     else {
       // The route's goal dragged elsewhere in the drawing moves the stage's goal: named there anew.
@@ -1121,10 +1162,35 @@ export function MapPage() {
     s.isPickingForEdit = false;
   }
 
+  /**
+   * An open tour's track being drawn: its start and end ride on the line's ends as Done will set
+   * them (drafts beside the saved ones, as a picked point shows). A line of less than two points
+   * leaves them as they were.
+   */
+  function showDrawnEnds(track: DrawnTrack) {
+    const before = s.endsBeforeDrawing;
+    if (!selectedTour || !before) return;
+    if (track.points.length < 2) {
+      mapStore().setPreviewStart(before.start);
+      mapStore().setPreviewEnd(before.end);
+      return;
+    }
+    const { start, end } = drawnEnds(track, mapStore().previewGoal ?? selectedTour.goal);
+    const spot = (p: LngLat | null) => p && { lng: p[0], lat: p[1] };
+    mapStore().setPreviewStart(draftIfChanged(spot(start), selectedTour.startPoint ?? null));
+    mapStore().setPreviewEnd(draftIfChanged(spot(end), selectedTour.endPoint ?? null));
+  }
+
   function handleTrackCancelled() {
     mapStore().setDrawingTrack(false);
     s.trackSeed = null;
     s.drawingLive = null;
+    const before = s.endsBeforeDrawing;
+    if (before) {
+      mapStore().setPreviewStart(before.start);
+      mapStore().setPreviewEnd(before.end);
+    }
+    s.endsBeforeDrawing = null;
     s.isPickingForEdit = false;
   }
 
@@ -1153,6 +1219,9 @@ export function MapPage() {
     notice.show(message);
   }
 
+  // My location (user-location): its messages at the map's bottom, as the other notices.
+  const myLocation = useMyLocation(s.map, (message) => showNotice(message, false));
+
   // --- Ski route lookup --------------------------------------------------------------------------
   const trailLookup = useTrailLookup({
     map: () => s.map,
@@ -1173,6 +1242,7 @@ export function MapPage() {
   /** A new tour's route step: a tap on a marked ski route opens its card, to plan it as the tour. */
   const routesTappableInPick =
     !!s.planner &&
+    !s.planner.edit &&
     s.stages.length === 0 &&
     !s.segmentAnchorId &&
     activeOverlays.includes('ski') &&
@@ -1523,14 +1593,13 @@ export function MapPage() {
       <div key="tour" ref={sheetRef} className="sheet-host">
         <TourInfoSheet
           tour={selectedTour}
-          editPickedPoint={s.editPickedPoint}
+          editPicks={s.editPicks}
           showBack={s.tourDetailOrigin !== null}
           backText={s.tourDetailOrigin === 'outing' ? t('tours.outing.backToOuting') : undefined}
-          activePickType={s.isPickingForEdit ? s.pendingPickType : null}
           editDrawnTrack={s.editDrawnTrack}
           onClose={closeOverlay}
           onBack={handleTourInfoBack}
-          onPickPoint={handleInfoSheetPickPoint}
+          onEditRoute={handleEditRoute}
           onDrawTrack={(seed) => handleDrawTrack(seed, true)}
           onTrackChange={(line) => mapStore().setPreviewTrack(line)}
           onPointConsumed={handlePointConsumed}
@@ -1703,7 +1772,7 @@ export function MapPage() {
           onClose={closeOverlay}
           onSelect={(i) => (s.activeStage = i)}
           onRemove={handleRemoveStage}
-          onPickPoint={handlePickPoint}
+          onEditRoute={() => planSavedStage(s.activeStage, 'goal', s.activeStage)}
           onDrawTrack={(seed) => handleDrawTrack(seed)}
           onNextDay={handleNextDay}
           onStageChange={handleStageChange}
@@ -1786,6 +1855,7 @@ export function MapPage() {
         onOpenSearch={() => openOverlay('place-search')}
         onOpenMapSheet={() => openOverlay('map-sheet')}
         onResetBearing={handleResetBearing}
+        locate={{ ...myLocation, onPress: myLocation.press }}
       >
         <TourActionBar
           // A phone's place covers the map: no capsule under it, nor toasts lifted over it.
@@ -1801,17 +1871,6 @@ export function MapPage() {
         />
       </MapActionOverlay>
 
-      {isPickingLocation && !isDrawingTrack && !s.planner && (
-        <LocationPicker
-          map={s.map}
-          role={s.pendingPickType}
-          actionsBottom={!isDesktop && s.isPickingForEdit ? 80 : undefined}
-          onConfirm={handleLocationConfirmed}
-          onCancel={handleLocationCancelled}
-          onSearching={(searching) => (s.pickerSearching = searching)}
-        />
-      )}
-
       {s.planner && s.map && (
         <RoutePlanner
           key={s.plannerRun}
@@ -1822,22 +1881,33 @@ export function MapPage() {
           map={s.map}
           initial={s.planner.initial}
           step={s.planner.step}
-          title={plannerTitle}
+          title={s.planner.edit ? t('map.plan.editTitle') : plannerTitle}
           doneLabel={
-            s.planner.stage < s.stages.length ? t('map.plan.done') : t('map.plan.continue')
+            s.planner.edit || s.planner.stage < s.stages.length
+              ? t('map.plan.done')
+              : t('map.plan.continue')
           }
           routeHit={plannerRouteHit}
           hint={routesTappableInPick ? t('tours.picker.routeHint') : undefined}
           covered={mapCovered}
           track={s.planner.track}
           fixedLine={s.planner.fixedLine}
-          tourTypes={plannerTourTypes}
-          days={plannerDays}
+          tourTypes={
+            s.planner.edit ? (previewTourTypes ?? selectedTour?.tourTypes ?? []) : plannerTourTypes
+          }
+          legs={
+            s.planner.edit ? (previewTourTypes ? previewLegs : selectedTour?.legs) : plannerLegs
+          }
+          days={s.planner.edit ? [] : plannerDays}
           day={s.planner.stage}
-          canAddDay={s.planner.stage >= s.stages.length - 1}
-          back={s.stages.length > 0}
-          onChange={(points) => (s.plannerPoints = points)}
-          onLine={(line) => (s.plannerLine = line)}
+          canAddDay={!s.planner.edit && s.planner.stage >= s.stages.length - 1}
+          back={s.planner.edit || s.stages.length > 0}
+          onChange={(points) =>
+            s.planner?.edit ? showPlanned(points) : (s.plannerPoints = points)
+          }
+          onLine={(line) =>
+            s.planner?.edit ? mapStore().setPreviewTrack(line ?? []) : (s.plannerLine = line)
+          }
           onDone={handlePlannerDone}
           onNextDay={handlePlannerNextDay}
           onSelectDay={(i, plan) => void handlePlannerSelectDay(i, plan)}
@@ -1858,7 +1928,7 @@ export function MapPage() {
           }
           onDone={handleTrackDrawn}
           onCancel={handleTrackCancelled}
-          onLive={(live) => (s.drawingLive = s.isPickingForEdit ? null : live)}
+          onLive={(live) => (s.isPickingForEdit ? showDrawnEnds(live) : (s.drawingLive = live))}
         />
       )}
 

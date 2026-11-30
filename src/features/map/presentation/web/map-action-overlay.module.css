@@ -62,16 +62,20 @@
   }
 }
 
-/* The compass above the map button, where a rotated map is set straight in reach. */
+/* My location right above the map button, and the compass above it, where a rotated map is set
+   straight in reach. */
 .compass-anchor {
   position: fixed;
   z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
   animation: control-in var(--motion-duration-medium) var(--motion-ease-emphasized) backwards;
   right: calc(var(--map-row-edge) + var(--safe-right));
   bottom: calc(var(--map-floor) + var(--spacing-sm) + var(--map-control-size) + var(--spacing-sm));
 }
 
-/* Wider: the map button sits in the middle group; the compass keeps to the corner, out of it. */
+/* Wider: the map button sits in the middle group; the two keep to the corner, out of it. */
 @media (min-width: 600px) {
   .compass-anchor {
     bottom: calc(var(--map-floor) + var(--spacing-sm));
@@ -106,6 +110,34 @@
 
 .round:focus-visible {
   box-shadow: var(--focus-ring), var(--shadow-md);
+}
+
+/* My location: glass while off or away from the dot, the app's blue ring on white while the map
+   is on it (the next press hides it). */
+.round.locate-fab--on,
+.round.locate-fab--on:hover {
+  background-color: var(--color-on-primary);
+  border: 1px solid var(--color-fab-border);
+  box-shadow: var(--shadow-md);
+  color: var(--color-primary);
+}
+
+/* Finding the position: the crosshair breathes until the first fix (still under reduced motion). */
+.locate-fab--locating :global(svg) {
+  animation: locate-breathe 1.2s var(--motion-ease-standard) infinite alternate;
+}
+
+@keyframes locate-breathe {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locate-fab--locating :global(svg) {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 
 .compass-icon {

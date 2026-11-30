@@ -76,6 +76,8 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
   return (
     <AuthHero title={t('auth.signUp.title')} subtitle={t('auth.signUp.subtitle')}>
       <TextField
+        // The system keyboard in its dark look, as the screen over the photo.
+        keyboardAppearance="dark"
         label={t('auth.emailEntry.emailLabel')}
         placeholder={t('auth.emailEntry.emailPlaceholder')}
         value={email}
@@ -90,6 +92,7 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         onSubmitEditing={() => passwordField.current?.focus()}
       />
       <TextField
+        keyboardAppearance="dark"
         ref={passwordField}
         label={t('auth.password.newLabel')}
         value={password}
@@ -113,6 +116,7 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         </Text>
       )}
       <Button
+        overPhoto
         label={sending ? t('auth.shared.sendingBtn') : t('auth.signUp.createBtn')}
         onPress={create}
         disabled={sending}
@@ -121,6 +125,7 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
       <LinkedText
         variant="caption"
         style={styles.note}
+        linkStyle={styles.link}
         text={t('terms.signUpNote', { terms: linkMark('terms'), privacy: linkMark('privacy') })}
         links={{
           terms: { label: t('terms.termsLink'), onPress: () => openLegal('terms') },
@@ -135,6 +140,8 @@ const openLegal = (name: 'terms' | 'privacy') =>
   router.push({ pathname: '/auth/legal', params: { name } });
 
 const styles = StyleSheet.create({
-  error: { color: color.error },
-  note: { color: color.onSurfaceVariant },
+  error: { color: color.errorOnContrast },
+  note: { color: color.onContrastVariant },
+  // White and underlined: the app's blue doesn't read on the photo's slate.
+  link: { color: color.onContrast, textDecorationLine: 'underline' },
 });

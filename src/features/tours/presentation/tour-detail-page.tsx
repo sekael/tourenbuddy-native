@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/core/adaptive/icon';
 import type { IconName } from '@/core/adaptive/icons';
@@ -122,7 +122,7 @@ export function TourDetailPage({
     };
   }, [id, onTop]);
 
-  const { metrics, numbers, track } = useRouteNumbers(tour, (m) =>
+  const { metrics, numbers, track, loading } = useRouteNumbers(tour, (m) =>
     tour ? tourMinutes(m, tour, pace) : null,
   );
   // The track's profile, in its ways' colours as on the map; only when it has heights.
@@ -359,6 +359,15 @@ export function TourDetailPage({
               ) : null}
             </View>
           ))}
+        </View>
+      ) : null}
+      {loading ? (
+        // Where the numbers and the profile will be: a long recorded track takes a moment.
+        <View style={styles.line} accessible role="progressbar" aria-busy>
+          <ActivityIndicator color={color.onSurfaceVariant} />
+          <Text variant="caption" style={styles.loading}>
+            {t('tours.infoSheet.trackLoading')}
+          </Text>
         </View>
       ) : null}
       {profile ? (
@@ -685,6 +694,7 @@ const styles = StyleSheet.create({
   elevation: { ...strong, color: color.onSurface },
   headline: { color: color.onSurface },
   numbers: { color: color.onSurfaceVariant, fontVariant: ['tabular-nums'] },
+  loading: { color: color.onSurfaceVariant },
   meta: { color: color.primary },
   body: { color: color.onSurface, paddingVertical: space.xs },
   link: { color: color.primary, textDecorationLine: 'underline' },

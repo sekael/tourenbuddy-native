@@ -8,7 +8,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { showAlert } from '@/core/adaptive/alert';
 import type { IconName } from '@/core/adaptive/icons';
-import { GlassCapsule, GlassCircleButton, GlassToggle } from '@/core/adaptive/map-controls';
+import {
+  GlassCapsule,
+  GlassCircleButton,
+  GlassRoundToggle,
+  GlassToggle,
+} from '@/core/adaptive/map-controls';
 import { Text } from '@/core/adaptive/text';
 import { color, radius, size, space } from '@/core/theme/tokens';
 import { haversineMeters } from '@/core/utils/haversine';
@@ -42,6 +47,8 @@ import {
   type PointProps,
   type TourMapHandle,
 } from './tour-map';
+import { clearMyLocation, isCentred, pressMyLocation } from './my-location';
+import { MyLocationDot } from './my-location-dot';
 import { framePadding } from './tour-map-layers';
 import { tourScene } from './tour-scene';
 import { legHandle, metersPerPixel } from './leg-router';
@@ -84,6 +91,8 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
   const trailHighlight = useMapStore((s) => s.trailHighlight);
   const regionsShown = useMapStore((s) => s.regionsShown > 0);
   const regionFrame = useMapStore((s) => s.regionFrame);
+  const myLocation = useMapStore((s) => s.myLocation);
+  const centred = useMapStore(isCentred);
   const offlineRegions = useOfflineMapsStore((s) => s.regions);
   const areas = useMemo(
     () => (regionsShown ? regionAreas(offlineRegions.map((r) => r.bounds)) : undefined),
@@ -140,6 +149,8 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
 
   useEffect(() => {
     void useMapStore.getState().restoreOverlays();
+    // Signed out (the signed-in screens go): the next account starts without the last one's dot.
+    return clearMyLocation;
   }, []);
 
   // Camera requests from sheets (frame a tour, fly to a search result) run once.
@@ -359,6 +370,8 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
         }
       >
         <TrackHandles />
+        {/* The system's own dot with its accuracy, moving natively; it shows in every step. */}
+        <MyLocationDot />
       </TourMap>
       {regionFrame ? (
         // The region being framed for offline use: fixed over the map, the map moves under it.
@@ -394,20 +407,46 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
             style={styles.chrome}
             pointerEvents="box-none"
           >
-            {Platform.OS === 'web' ? null : (
-              // The credit sits where Apple Maps puts "Legal": small, at the left edge, right above
-              // the controls; a tap says what it covers (the web map has its own control).
-              <Pressable
-                accessibilityRole="button"
-                accessibilityHint={t('map.a11y.creditHint')}
-                onPress={() => showAlert(t('map.credit.title'), t('map.credit.body'))}
-                style={styles.credit}
-              >
-                <Text variant="caption" style={styles.creditText} maxFontSizeMultiplier={1.3}>
-                  {MAP_CREDIT}
-                </Text>
-              </Pressable>
-            )}
+            <View style={styles.above} pointerEvents="box-none">
+              {Platform.OS === 'web' ? null : (
+                // The credit sits where Apple Maps puts "Legal": small, at the left edge, right
+                // above the controls; a tap says what it covers (the web map has its own control).
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityHint={t('map.a11y.creditHint')}
+                  onPress={() => showAlert(t('map.credit.title'), t('map.credit.body'))}
+                  style={styles.credit}
+                >
+                  <Text variant="caption" style={styles.creditText} maxFontSizeMultiplier={1.3}>
+                    {MAP_CREDIT}
+                  </Text>
+                </Pressable>
+              )}
+              {/* Where Apple Maps keeps it: at the right edge, above the map button. */}
+              <View style={styles.locate}>
+                <GlassRoundToggle
+                  label={t('map.location.label')}
+                  // Said with the look: the map on the dot means the next press hides it.
+                  value={t(`map.location.state.${centred ? 'centred' : myLocation}`)}
+                  hint={t(
+                    myLocation === 'off'
+                      ? 'map.location.hint.show'
+                      : myLocation === 'locating'
+                        ? 'map.location.hint.cancel'
+                        : centred
+                          ? 'map.location.hint.hide'
+                          : 'map.location.hint.centre',
+                  )}
+                  icon={myLocation === 'on' ? 'my_location' : 'location_searching'}
+                  on={centred}
+                  busy={myLocation === 'locating'}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    void pressMyLocation();
+                  }}
+                />
+              </View>
+            </View>
             <View style={styles.row} pointerEvents="box-none">
               <GlassCircleButton
                 label={t('map.search.title')}
@@ -463,14 +502,22 @@ function onHandle(lngLat: LngLat): boolean {
   return spots.some((spot) => haversineMeters(spot, lngLat) < reach);
 }
 
-/** The box around these points; null without any. */
+/**
+ * The box around these points; null without any. A loop, not `Math.min(...lngs)`: a recorded
+ * track's tens of thousands of points are too many arguments for Hermes.
+ */
 function boxOf(points: LngLat[]): [LngLat, LngLat] | null {
   if (!points.length) return null;
-  const lngs = points.map((p) => p[0]);
-  const lats = points.map((p) => p[1]);
+  let [west, south, east, north] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [lng, lat] of points) {
+    west = Math.min(west, lng);
+    east = Math.max(east, lng);
+    south = Math.min(south, lat);
+    north = Math.max(north, lat);
+  }
   return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
+    [west, south],
+    [east, north],
   ];
 }
 
@@ -572,13 +619,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingTop: space.xs,
   },
-  // A finger-sized target around a small line of text, flush with the search button's edge.
-  credit: {
-    alignSelf: 'flex-start',
-    minHeight: size.mapControl,
-    justifyContent: 'flex-end',
+  // Right above the controls: the credit at the left edge, my location at the right.
+  above: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
     marginBottom: space.md,
   },
+  // A finger-sized target around a small line of text, flush with the search button's edge.
+  credit: {
+    minHeight: size.mapControl,
+    justifyContent: 'flex-end',
+  },
+  locate: { marginLeft: 'auto' },
   creditText: {
     color: color.onSurface,
     textShadowColor: color.background,

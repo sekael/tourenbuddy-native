@@ -120,3 +120,38 @@ describe('useTrackDrawing: shaping the line', () => {
     expect(hook.result.current.canUndo).toBe(false);
   });
 });
+
+describe('useTrackDrawing: reverse direction', () => {
+  it('should run the line the other way in one step, which undo takes back and redo repeats', async () => {
+    const { hook, step } = await draw();
+    const back = { points: [C, B, A], legs: [[C, B], [B, A]], goal: 1 };
+
+    await step(() => hook.result.current.reverse());
+    expect(hook.result.current.track).toEqual(back);
+
+    await act(async () => hook.result.current.undo());
+    expect(hook.result.current.track).toEqual(seed);
+
+    await act(async () => hook.result.current.redo());
+    expect(hook.result.current.track).toEqual(back);
+  });
+
+  it('should drop the redo once a new change follows an undone reversal', async () => {
+    const { hook, step } = await draw();
+
+    await step(() => hook.result.current.reverse());
+    await act(async () => hook.result.current.undo());
+    await step(() => hook.result.current.drop(2));
+
+    expect(hook.result.current.canRedo).toBe(false);
+  });
+
+  it('should do nothing before there is a leg to run the other way', async () => {
+    const { hook } = await draw({ points: [A], legs: [] });
+
+    await act(async () => hook.result.current.reverse());
+
+    expect(hook.result.current.track).toEqual({ points: [A], legs: [] });
+    expect(hook.result.current.canUndo).toBe(false);
+  });
+});

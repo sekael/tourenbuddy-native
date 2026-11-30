@@ -1,0 +1,193 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Slot } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+
+import type { LngLat } from '@/features/map/domain/entities/trail';
+import type { PlannedPoint, RoutePoints } from '@/features/map/domain/route-plan';
+import { useMapStore } from '@/features/map/presentation/stores/map-store';
+import {
+  emptyDraft,
+  useTourDraftStore,
+} from '@/features/tours/presentation/stores/tour-draft-store';
+
+import { signIn } from '../../../support/auth';
+import { routes as appRoutes } from '../../../app/routes';
+
+// The terrain profile is a network call: none here, the numbers stay unknown.
+jest.mock('@/features/tours/data/services/swisstopo-profile-service', () => ({
+  getTrackProfile: jest.fn().mockResolvedValue(null),
+}));
+
+const routes = { ...appRoutes, '(tabs)/_layout': Slot };
+
+// Valley A up past X to the summit B, down past Y to C.
+const A: LngLat = [7.8, 46.5];
+const X: LngLat = [7.805, 46.51];
+const B: LngLat = [7.81, 46.52];
+const Y: LngLat = [7.815, 46.51];
+const C: LngLat = [7.82, 46.5];
+
+const point = ([lng, lat]: LngLat, name: string): PlannedPoint => ({
+  location: { lng, lat },
+  name,
+  elevation: null,
+  loading: false,
+});
+
+/** A planned route back on the map from the form, its track along the trails waiting there. */
+function planned(points: RoutePoints, backSame = false) {
+  useTourDraftStore.setState({
+    mode: 'edit',
+    // Done returns to the form, which keys its errors by the draft.
+    draftId: 'draft-1',
+    draft: { ...emptyDraft(), tourTypes: ['hiking'] } as never,
+    goal: points.goal?.location ?? null,
+    route: { points, track: null, backSame },
+    track: { text: '', label: '', line: [A, X, B, Y, C], drawing: null },
+  });
+}
+
+type Node = ReturnType<typeof screen.container.queryAll>[number];
+
+/** The SwiftUI list row titled `title` (a button around its texts), or null. */
+function row(title: string): Node | null {
+  let node: Node | null =
+    screen.container.queryAll((n) => (n.props as { text?: string }).text === title)[0] ?? null;
+  while (node && !(node.props as { onButtonPress?: unknown }).onButtonPress) node = node.parent;
+  return node;
+}
+
+/** Some text in the sheet, the SwiftUI rows' and the section footers' too, contains `part`. */
+const shows = (part: string) =>
+  screen.container.queryAll((n) => {
+    const text = (n.props as { text?: unknown }).text;
+    return typeof text === 'string' && text.includes(part);
+  }).length > 0;
+
+/** The route as the map shows it: its points and the legs between them. */
+const shown = () => {
+  const handles = useMapStore.getState().editHandles;
+  return { points: handles?.points.map(({ at, kind }) => ({ at, kind })), legs: handles?.legs };
+};
+
+beforeEach(() => signIn());
+
+describe('plan sheet: reverse direction', () => {
+  it('should run the route the other way along the same path, and undo it', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    await waitFor(() =>
+      expect(shown().legs).toEqual([
+        [A, X, B],
+        [B, Y, C],
+      ]),
+    );
+
+    // Beside undo, redo and delete in the sheet's header.
+    await fireEvent.press(screen.getByRole('button', { name: 'Reverse direction' }));
+
+    await waitFor(() =>
+      expect(shown()).toEqual({
+        points: [
+          { at: C, kind: 'start' },
+          { at: B, kind: 'goal' },
+          { at: A, kind: 'end' },
+        ],
+        // The same path, turned around: nothing routed anew.
+        legs: [
+          [C, Y, B],
+          [B, X, A],
+        ],
+      }),
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+
+    await waitFor(() =>
+      expect(shown()).toEqual({
+        points: [
+          { at: A, kind: 'start' },
+          { at: B, kind: 'goal' },
+          { at: C, kind: 'end' },
+        ],
+        legs: [
+          [A, X, B],
+          [B, Y, C],
+        ],
+      }),
+    );
+  });
+
+  it('should not offer it for a round trip: there and back the same way reads the same reversed', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: null }, true);
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    await waitFor(() => expect(shown().points).toHaveLength(3));
+
+    expect(screen.queryByRole('button', { name: 'Reverse direction' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+  });
+});
+
+describe('plan sheet: skip', () => {
+  it('should not offer Skip once goal and end are set: there is no step to go on to', async () => {
+    planned({ start: null, goal: point(B, 'Summit'), end: point(C, 'Village') });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+
+    await fireEvent(row('Start')!, 'buttonPress');
+
+    // The start is the row the next tap sets, yet nothing comes after it to skip to.
+    await waitFor(() => expect(shows('Where do you set off?')).toBe(true));
+    expect(row('Skip')).toBeNull();
+  });
+
+  it('should skip an unset start to the goal', async () => {
+    planned({ start: null, goal: null, end: null });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+
+    await fireEvent(row('Skip')!, 'buttonPress');
+
+    await waitFor(() => expect(row('Skip')).toBeNull());
+  });
+});
+
+describe('plan sheet: save GPX track', () => {
+  /** The "Save GPX track" switch (a SwiftUI Toggle, inert under Jest). */
+  const toggle = () =>
+    screen.container.queryAll(
+      (n) => typeof (n.props as { onIsOnChange?: unknown }).onIsOnChange === 'function',
+    )[0]!;
+  async function done() {
+    let node: Node | null =
+      screen.container.queryAll((n) => (n.props as { label?: string }).label === 'Done')[0] ?? null;
+    while (node && !(node.props as { onButtonPress?: unknown }).onButtonPress) node = node.parent;
+    await fireEvent(node!, 'buttonPress');
+  }
+
+  it('should take an uploaded track away when switched off', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    useTourDraftStore.setState((s) => ({ draft: { ...s.draft, gpxFilepath: 'u/track.gpx' } }));
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    expect((toggle().props as { isOn: boolean }).isOn).toBe(true);
+
+    await fireEvent(toggle(), 'isOnChange', { nativeEvent: { isOn: false } });
+    await waitFor(() => expect(shows('Only start, goal and end are saved.')).toBe(true));
+    await done();
+
+    await waitFor(() => expect(useTourDraftStore.getState().gpxRemoved).toBe(true));
+    expect(useTourDraftStore.getState().track).toBeNull();
+    // The points stay where they were.
+    expect(useTourDraftStore.getState().draft.endPoint).toEqual({ lng: C[0], lat: C[1] });
+  });
+
+  it('should start off for an edited tour without a track, and add none', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    useTourDraftStore.setState({ track: null });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+
+    expect((toggle().props as { isOn: boolean }).isOn).toBe(false);
+    await done();
+
+    await waitFor(() => expect(useTourDraftStore.getState().route?.track).toBeNull());
+    expect(useTourDraftStore.getState().track).toBeNull();
+  });
+});

@@ -14,8 +14,8 @@ export const TRACK_PEN = '#1F2937';
 /**
  * A drawn track on the map, the way the swisstopo app draws one: a line on a white casing,
  * end dots ringed in white, white dots ringed in the pen for the points between, a small handle
- * halfway along each leg to pull a new point out of it, and a faint dot where a tap waits for its
- * leg. `withPoints: false` draws the line alone (an unsaved track
+ * halfway along each leg to pull a new point out of it, a ring round the selected point or handle,
+ * and a faint dot where a tap waits for its leg. `withPoints: false` draws the line alone (an unsaved track
  * behind the form). The line runs with the tracks, under the markers and their labels; the dots
  * sit on top, so every point stays in reach of a finger.
  */
@@ -67,22 +67,26 @@ export function createTrackDrawLayer(map: MapLibreMap, id: string, { withPoints 
       source: id,
       filter: ['==', '$type', 'Point'],
       paint: {
-        'circle-radius': ['match', ['get', 'role'], 'end', 8, 'mid', 4, 5],
+        'circle-radius': ['match', ['get', 'role'], 'end', 8, 'mid', 4, 'picked', 14, 5],
         'circle-color': ['match', ['get', 'role'], 'end', TRACK_PEN, '#ffffff'],
         'circle-stroke-color': ['match', ['get', 'role'], 'end', '#ffffff', TRACK_PEN],
         'circle-stroke-width': ['match', ['get', 'role'], 'mid', 2, 3],
-        'circle-opacity': ['match', ['get', 'role'], 'queued', 0.6, 'mid', 0.9, 1],
+        'circle-opacity': ['match', ['get', 'role'], 'queued', 0.6, 'mid', 0.9, 'picked', 0.85, 1],
         'circle-stroke-opacity': ['match', ['get', 'role'], 'queued', 0.6, 'mid', 0.75, 1],
       },
     });
   }
 
-  /** `dimmed`: lines drawn fainter, under the rest (a trip's other days beside the one at hand). */
+  /**
+   * `dimmed`: lines drawn fainter, under the rest (a trip's other days beside the one at hand).
+   * `picked`: where the selected point or handle sits, ringed under its dot.
+   */
   function update(
     { points, legs, goal }: DrawnTrack,
     queued: readonly LngLat[] = [],
     handles: readonly (LngLat | null)[] = [],
     dimmed: readonly LngLat[][] = [],
+    picked: LngLat | null = null,
   ) {
     const point = (coordinates: LngLat, role: string): GeoJSON.Feature => ({
       type: 'Feature',
@@ -104,6 +108,7 @@ export function createTrackDrawLayer(map: MapLibreMap, id: string, { withPoints 
       const ends = goal == null ? [points[0], points.length > 1 ? points.at(-1) : undefined] : [];
       // Ends last, so they sit on top of a loop's closing point.
       features.push(
+        ...(picked ? [point(picked, 'picked')] : []),
         ...handles.filter((p) => !!p).map((p) => point(p, 'mid')),
         ...vias.map((p) => point(p, 'via')),
         ...queued.map((p) => point(p, 'queued')),

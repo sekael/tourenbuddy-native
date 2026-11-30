@@ -86,6 +86,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ],
     },
     infoPlist: {
+      // My location (user-location): asked on the first press of the map's button, while in use
+      // only; localized through `locales` below.
+      NSLocationWhenInUseUsageDescription:
+        'TourenBuddy shows where you are on the map when you tap My location. Your position stays on your device.',
       // WhatsApp from a contact (contact-phone): `canOpenURL` needs the scheme declared.
       LSApplicationQueriesSchemes: ['whatsapp'],
       // The file picker offers `.gpx` (Files): GPX is not a system type, so it is declared here.
@@ -120,12 +124,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
-      // The system contact picker needs no Contacts permission; the app uses no location or
-      // microphone (#346 section 1, "Out of scope").
+      // The system contact picker needs no Contacts permission; the app uses no microphone (#346
+      // section 1, "Out of scope"). Location only while in use, for the map's My location (MapLibre
+      // declares fine and coarse): never in the background.
       'android.permission.READ_CONTACTS',
       'android.permission.WRITE_CONTACTS',
-      'android.permission.ACCESS_FINE_LOCATION',
-      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.RECORD_AUDIO',
       ...(prod ? ['android.permission.SYSTEM_ALERT_WINDOW'] : []),
     ],

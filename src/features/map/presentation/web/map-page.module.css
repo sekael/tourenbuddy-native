@@ -19,19 +19,6 @@
    outside this subtree, so they stay live and tap-to-advance keeps working.
    `pointer-events:none` blocks taps reaching the map+sheets; `touch-action:none`
    kills any residual touch-pan/scroll gesture. */
-/* Hidden, not unmounted: the collapsed form keeps what was typed. */
-:global(
-  html.picker-searching
-    :is(
-      .full-screen-page--collapsed,
-      .bottom-sheet--collapsed,
-      .dialog-card--collapsed,
-      .side-drawer--collapsed
-    )
-) {
-  visibility: hidden;
-}
-
 .map-page--tour-locked {
   pointer-events: none;
   touch-action: none;

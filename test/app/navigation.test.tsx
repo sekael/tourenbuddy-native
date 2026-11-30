@@ -8,6 +8,8 @@ import { openInboxEntry } from '@/features/notifications/presentation/inbox-navi
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
 
 import i18n from '@/core/i18n';
+import { LocationManager } from '@maplibre/maplibre-react-native';
+import { clearMyLocation } from '@/features/map/presentation/my-location';
 
 import { signIn } from '../support/auth';
 import { routes as appRoutes } from './routes';
@@ -200,3 +202,50 @@ describe('app navigation (iOS map controls)', () => {
     expect(labelled('Back to the seasons')).toEqual([]);
   });
 });
+
+describe('my location on the map (iOS)', () => {
+  const device = LocationManager as unknown as {
+    emit: (fix: { coords: { longitude: number; latitude: number }; timestamp: number }) => void;
+  };
+  const here = { coords: { longitude: 7.909, latitude: 46.5935 }, timestamp: Date.now() / 1000 };
+  const puck = () => screen.queryByTestId('maplibre-GeoJSONSource-my-location');
+  /** The button's state, as VoiceOver reads it after its name. */
+  const value = () =>
+    (labelled('My location')[0]!.props as Props).modifiers!.find(
+      (m) => m.$type === 'accessibilityValue',
+    ) as { value?: string } | undefined;
+
+  afterEach(() => clearMyLocation());
+
+  it('should show the position from its button, fly there, and hide it on the next press', async () => {
+    await renderRouter(routes);
+    expect(puck()).toBeNull();
+    expect(value()?.value).toBe('Off');
+
+    await press(labelled('My location')[0]!);
+    await act(async () => device.emit(here));
+
+    expect(puck()).not.toBeNull();
+    expect(value()?.value).toBe("Shown, away from the map's middle");
+    // The map flew there; it reports where it settled, and the button says the map is on it.
+    await act(async () => useMapStore.getState().setView([7.909, 46.5935], 14));
+    expect(value()?.value).toBe("Shown in the map's middle");
+
+    await press(labelled('My location')[0]!);
+    expect(puck()).toBeNull();
+    expect(value()?.value).toBe('Off');
+  });
+
+  it('should hide the button while a track is drawn, the dot staying on the map', async () => {
+    await renderRouter(routes);
+    await press(labelled('My location')[0]!);
+    await act(async () => device.emit(here));
+
+    await act(async () => useMapStore.setState({ mode: 'draw' }));
+
+    expect(labelled('My location')).toEqual([]);
+    expect(puck()).not.toBeNull();
+    await act(async () => useMapStore.setState({ mode: 'browse' }));
+  });
+});
+

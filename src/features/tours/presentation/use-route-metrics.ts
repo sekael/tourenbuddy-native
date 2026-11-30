@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { isOnline } from '@/core/offline/online';
 import type { LngLat } from '@/features/map/domain/entities/trail';
+import { gpxCache } from '@/features/tours/data/services/gpx-cache';
 import { getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
 import { loadGpxTrack } from '@/features/tours/data/services/gpx-track-service';
 import type { Tour } from '@/features/tours/domain/entities/tour';
@@ -63,12 +64,13 @@ export async function profiledMetrics(
 
 /**
  * A tour's route numbers (gpx-tracks): its track's when it has one, with the terrain's heights
- * when the file has none; unknown while the track loads (never the point estimate first), the
- * point heights only when the track can't be had.
+ * when the file has none; unknown while the track loads (never the point estimate first, and
+ * `loading` says so), the point heights only when the track can't be had.
  */
 export function useRouteMetrics(tour: Tour | null): {
   metrics: RouteMetrics;
   track: GeoJSON.FeatureCollection | null;
+  loading: boolean;
 } {
   const [loaded, setLoaded] = useState<{
     path: string;
@@ -92,8 +94,16 @@ export function useRouteMetrics(tour: Tour | null): {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
 
-  if (!tour) return { metrics: UNKNOWN, track: null };
-  if (!path) return { metrics: routeMetrics(tour), track: null };
-  if (loaded?.path !== path) return { metrics: UNKNOWN, track: null };
-  return { metrics: routeMetrics(tour, loaded.track), track: loaded.track };
+  if (!tour) return { metrics: UNKNOWN, track: null, loading: false };
+  if (!path) return { metrics: routeMetrics(tour), track: null, loading: false };
+  if (loaded?.path !== path) {
+    // Parsed before (the map, an earlier visit) and with its heights: there at once, as the load
+    // will give it, never a spinner first.
+    const parsed = gpxCache.get(path);
+    if (parsed && trackMetrics(parsed).ascent !== null) {
+      return { metrics: routeMetrics(tour, parsed), track: parsed, loading: false };
+    }
+    return { metrics: UNKNOWN, track: null, loading: true };
+  }
+  return { metrics: routeMetrics(tour, loaded.track), track: loaded.track, loading: false };
 }

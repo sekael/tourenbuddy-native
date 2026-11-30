@@ -129,8 +129,15 @@ export function PlanSheet({ back }: { back: boolean }) {
   const [active, setActive] = useState<RouteStep>(() =>
     points.goal ? 'goal' : points.start ? 'goal' : 'start',
   );
-  /** The legs follow the ways (the PWA's switch); off, straight lines between the points. */
-  const [following, setFollowing] = useState(true);
+  /**
+   * "Save GPX track" (owner, 2026-11-30): on, the legs follow the ways and the line is the tour's
+   * track; off, the tour keeps its points alone and Done takes a track it had away. It starts as
+   * the tour is: on with a track, off without; a new tour's first plan starts on.
+   */
+  const [following, setFollowing] = useState(() => {
+    const { track, draft, gpxRemoved, mode, route } = useTourDraftStore.getState();
+    return !!track || (!!draft.gpxFilepath && !gpxRemoved) || (mode === 'create' && !route);
+  });
   /** The end is back at the start: its row says so, and the map marks the place once. */
   const roundTripSet =
     !!points.start && !!points.end && isSameGoal(points.start.location, points.end.location, 1);
@@ -146,6 +153,8 @@ export function PlanSheet({ back }: { back: boolean }) {
   const [legs, setLegs] = useState<Map<string, LngLat[]>>(new Map());
   /** The saved track's legs, by key: they win over routing until a point moves. */
   const [savedLegs, setSavedLegs] = useState<Map<string, LngLat[]>>(new Map());
+  /** The legs as they ran before "Reverse direction", turned around: they win over both. */
+  const [turned, setTurned] = useState<Map<string, LngLat[]>>(new Map());
   /** The saved track is known: until then no leg routes or shows straight in its place. */
   const [opened, setOpened] = useState(false);
   const [issue, setIssue] = useState<'unavailable' | null>(null);
@@ -161,6 +170,7 @@ export function PlanSheet({ back }: { back: boolean }) {
   const placedRef = useLatest(placed);
   const drawnViasRef = useLatest(drawnVias);
   const backSameRef = useLatest(backSame);
+  const turnedRef = useLatest(turned);
   const activeRef = useLatest(active);
   const [lookups] = useState(() => new PointLookups());
   const search = useLocationSearch(active);
@@ -170,12 +180,14 @@ export function PlanSheet({ back }: { back: boolean }) {
       placed: placedRef.current,
       vias: drawnViasRef.current,
       backSame: backSameRef.current,
+      turned: turnedRef.current,
     }),
     (state) => {
       lookups.abortAll();
       setPoints(state.placed);
       setVias(state.vias);
       setBackSame(state.backSame);
+      setTurned(state.turned);
       setPickedLeg(null);
       setPickedVia(null);
       // A point brought back while it was still being named is named again.
@@ -410,7 +422,7 @@ export function PlanSheet({ back }: { back: boolean }) {
     const follow = followOf(i);
     if (follow === 'straight') return [a, b];
     const key = keyOf(follow, a, b);
-    return savedLegs.get(key) ?? legs.get(key);
+    return turned.get(key) ?? savedLegs.get(key) ?? legs.get(key);
   };
   // A leg back waits for the leg up it retraces.
   const missing = opened
@@ -542,7 +554,19 @@ export function PlanSheet({ back }: { back: boolean }) {
     });
     // Drawn from what the step holds; the line follows from points and legs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [points, vias, legs, savedLegs, opened, following, active, pickedLeg, pickedVia, backSame]);
+  }, [
+    points,
+    vias,
+    legs,
+    savedLegs,
+    turned,
+    opened,
+    following,
+    active,
+    pickedLeg,
+    pickedVia,
+    backSame,
+  ]);
 
   // Climb and time measured along the line, as the saved tour will show them (route-planner in the
   // PWA). They appear once measured, never first as the points' estimate; that only when the line
@@ -587,6 +611,38 @@ export function PlanSheet({ back }: { back: boolean }) {
     .join('  ');
 
   const waiting = ROUTE_STEPS.some((s) => points[s]?.loading);
+
+  /**
+   * "Reverse direction" (track-drawing "Reverse the drawn line"): start and end trade places, the
+   * goal stays, and the points between and every leg run the other way along the same path, kept
+   * in `turned`: nothing is routed anew. Undo takes it back like any change.
+   */
+  function reverse() {
+    if (!route) return;
+    history.record();
+    void Haptics.selectionAsync();
+    const stops = [...route.stops].reverse();
+    const goal = stops.length - 1 - route.goal;
+    const follow = (j: number): Follow => ways[j < goal ? 'up' : 'down'];
+    setTurned(
+      new Map(
+        pairs.flatMap((_, i) => {
+          // Leg i, turned around, is leg j now.
+          const j = pairs.length - 1 - i;
+          const leg = legOf(i);
+          return follow(j) === 'straight' || !leg
+            ? []
+            : [[keyOf(follow(j), stops[j]!, stops[j + 1]!), leg.slice().reverse()] as const];
+        }),
+      ),
+    );
+    setPoints((p) => ({ start: p.end, goal: p.goal, end: p.start }));
+    setVias((v) => ({ start: [...v.goal].reverse(), goal: [...v.start].reverse() }));
+    // The row stays on the same place: the start it was is the end now.
+    setActive((a) => (a === 'start' ? 'end' : a === 'end' ? 'start' : a));
+    setPickedLeg(null);
+    setPickedVia(null);
+  }
 
   function cancel() {
     if (back || days > 1) {
@@ -663,9 +719,9 @@ export function PlanSheet({ back }: { back: boolean }) {
           // The form routes a way anew when its activities change what it follows.
           follows: following ? ways : null,
         });
-      } else if (store.track?.drawing) {
-        // A route gone straight takes a planned track away; an uploaded file stays.
-        store.setTrack(null);
+      } else if (!following && (store.track || (store.draft.gpxFilepath && !store.gpxRemoved))) {
+        // No GPX track saved: the one the tour had goes, drawn or uploaded.
+        store.removeTrack();
       }
       return true;
     } finally {
@@ -677,14 +733,16 @@ export function PlanSheet({ back }: { back: boolean }) {
   const [first, second] = [points.start ? ways.up : null, points.end ? ways.down : null].filter(
     (way): way is Follow => way !== null,
   );
-  const status = followStatus(t, {
-    following,
-    up: first ?? ways.up,
-    down: second ?? null,
-    finding,
-    unavailable: issue === 'unavailable',
-    gap,
-  });
+  const status = following
+    ? followStatus(t, {
+        following,
+        up: first ?? ways.up,
+        down: second ?? null,
+        finding,
+        unavailable: issue === 'unavailable',
+        gap,
+      })
+    : t('map.plan.saveTrack.off');
   /** What the bin takes out: the selected point between, else a set start or end (never the goal). */
   const removable: { via: number } | { step: RouteStep } | null =
     pickedVia !== null
@@ -726,6 +784,15 @@ export function PlanSheet({ back }: { back: boolean }) {
           <EditActions
             undo={{ onPress: history.undo, disabled: !history.canUndo || busy }}
             redo={{ onPress: history.redo, disabled: !history.canRedo || busy }}
+            // Not for a round trip, the same way there and back, nor a way down flown to a landing.
+            reverse={
+              backSame || landing
+                ? undefined
+                : {
+                    onPress: reverse,
+                    disabled: !route || route.stops.length < 2 || !opened || busy || waiting,
+                  }
+            }
             remove={{
               onPress: () => {
                 if (removable && 'via' in removable) dropPoint(removable.via);
@@ -856,7 +923,8 @@ export function PlanSheet({ back }: { back: boolean }) {
               }}
             />
           ) : null}
-          {active === 'start' && !points.start ? (
+          {/* Skip only while there is a step to go on to. */}
+          {active === 'start' && !points.start && nextStep(points, 'start') !== 'start' ? (
             <ListRow
               title={t('map.plan.skip')}
               icon="arrow_forward"
@@ -875,7 +943,12 @@ export function PlanSheet({ back }: { back: boolean }) {
           ) : null}
         </ListSection>
 
-        <FollowSection value={following} onChange={setFollowing} status={status} />
+        <FollowSection
+          title={t('map.plan.saveTrack.label')}
+          value={following}
+          onChange={setFollowing}
+          status={status}
+        />
       </Page>
     </Screen>
   );

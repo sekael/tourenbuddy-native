@@ -1,4 +1,11 @@
-import { createContext, useCallback, useEffect, useRef } from 'react';
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useRef,
+  type ComponentRef,
+  type RefObject,
+} from 'react';
 import {
   Dimensions,
   Keyboard,
@@ -7,6 +14,7 @@ import {
   TextInput,
   type ScrollViewInstance,
   type ScrollViewProps,
+  type View,
 } from 'react-native';
 
 import { space } from '@/core/theme/tokens';
@@ -27,7 +35,18 @@ const ROOM = space.lg;
  * and scrolls the focused field into view itself. Full-screen forms only: iOS lifts a form sheet
  * above the keyboard itself, and scrolling on top of that cut the field off under the title.
  */
-export function FormScrollView({ children, onScroll, ...props }: ScrollViewProps) {
+export function FormScrollView({
+  children,
+  onScroll,
+  endRef,
+  ...props
+}: ScrollViewProps & {
+  /**
+   * Where the form ends (its buttons): shown above the keyboard with the focused field, as far as
+   * the field's top stays in view. A number pad has no return key: its form's button must show.
+   */
+  endRef?: RefObject<ComponentRef<typeof View> | null>;
+}) {
   const scroll = useRef<ScrollViewInstance>(null);
   const offset = useRef(0);
   /** Where the keyboard begins on screen, while it's up. */
@@ -43,11 +62,21 @@ export function FormScrollView({ children, onScroll, ...props }: ScrollViewProps
     // form (the screen below in the stack).
     field.measureLayout(content, (_x, y, _width, height) => {
       view.getNativeScrollRef()?.measureInWindow((_left, scrollTop) => {
-        const hidden = scrollTop + y + height - offset.current + ROOM - top;
-        if (hidden > 0) view.scrollTo({ y: offset.current + hidden, animated: true });
+        /** How far content ending at `bottom` (content coordinates) is under the keyboard. */
+        const hidden = (bottom: number) => scrollTop + bottom - offset.current + ROOM - top;
+        const scrollBy = (by: number) => {
+          if (by > 0) view.scrollTo({ y: offset.current + by, animated: true });
+        };
+        const end = endRef?.current;
+        if (!end) return scrollBy(hidden(y + height));
+        end.measureLayout(content, (_ex, endY, _ew, endHeight) => {
+          // Up to the form's end, but never so far that the field's top leaves the view.
+          const fieldInView = y - offset.current - ROOM;
+          scrollBy(Math.max(hidden(y + height), Math.min(hidden(endY + endHeight), fieldInView)));
+        });
       });
     });
-  }, []);
+  }, [endRef]);
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;

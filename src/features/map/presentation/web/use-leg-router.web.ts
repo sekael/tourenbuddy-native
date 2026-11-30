@@ -88,6 +88,8 @@ interface Options {
   skiTemplate: () => Promise<string | null>;
   /** Tiles a leg may span before it goes straight (the route step's legs run farther than taps). */
   maxTiles?: number;
+  /** Following switched off: every leg straight, no way looked up. */
+  straight?: () => boolean;
 }
 
 /**
@@ -95,7 +97,7 @@ interface Options {
  * around a leg's two points, the way the drawing joins its taps and the route step its points.
  */
 function createLegRouter(
-  { network, skiTemplate, maxTiles }: Options,
+  { network, skiTemplate, maxTiles, straight: offWays }: Options,
   setIssue: (issue: NetworkIssue) => void,
 ) {
   let built: { key: string; net: Network } | null = null;
@@ -141,6 +143,7 @@ function createLegRouter(
     fromM = radiusM,
   ): Promise<{ to: LngLat; line: LngLat[] | null; off: number | null }> {
     const straight = { to, line: from && [from, to], off: null };
+    if (offWays?.()) return straight;
     const found = await networkAround(network(), from ?? to, to);
     if (!found) return straight;
     const { net, mpu } = found;
@@ -205,6 +208,7 @@ export function useLegRouter(options: Options) {
         network: () => latest.current.network(),
         skiTemplate: () => latest.current.skiTemplate(),
         maxTiles: options.maxTiles,
+        straight: () => latest.current.straight?.() ?? false,
       },
       setIssue,
     ),

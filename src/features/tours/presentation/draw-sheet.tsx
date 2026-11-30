@@ -11,9 +11,9 @@ import { useFormatter } from '@/core/i18n/format';
 import { space } from '@/core/theme/tokens';
 import { isOnline } from '@/core/offline/online';
 import {
+  drawnEnds,
   goalShare,
   lineLength,
-  routeStops,
   trackFromLine,
   trackLine,
   withGoal,
@@ -28,9 +28,9 @@ import { EditActions } from '@/features/map/presentation/edit-actions';
 import { ElevationProfile } from '@/features/map/presentation/elevation-profile';
 import { FollowSection, followStatus } from '@/features/map/presentation/follow-section';
 import { profileMetrics, useTrackDrawing } from '@/features/map/presentation/use-track-drawing';
-import { lineEnds } from '@/features/tours/domain/distance';
 import { landsByAir } from '@/features/tours/domain/legs';
-import { tourMinutes } from '@/features/tours/domain/route-metrics';
+import { tourMinutes, trackLines } from '@/features/tours/domain/route-metrics';
+import { gpxCache } from '@/features/tours/data/services/gpx-cache';
 import { usePace } from '@/features/user/presentation/stores/user-profile-store';
 
 import { FLOWN_NOTE_M, gpxOf } from './replan-track';
@@ -38,11 +38,15 @@ import { useTourDraftStore } from './stores/tour-draft-store';
 
 /** Where the drawing starts: the draft's drawing or track, else its start, goal and end. */
 function seedTrack(): DrawnTrack | null {
-  const { track, draft, goal } = useTourDraftStore.getState();
+  const { track, draft, goal, gpxRemoved } = useTourDraftStore.getState();
   if (track?.drawing) return track.drawing;
-  // A track from a file: its turning points, the goal among them when the line passes it.
-  if (track?.line.length) {
-    const line = trackFromLine(track.line);
+  // A track from a file, or the saved one (the form loaded it before it opened the map): its
+  // turning points, the goal among them when the line passes it.
+  const saved =
+    !track && !gpxRemoved && draft.gpxFilepath ? gpxCache.get(draft.gpxFilepath) : undefined;
+  const lines = track?.line ?? (saved ? trackLines(saved).flat() : []);
+  if (lines.length > 1) {
+    const line = trackFromLine(lines.map(([lng, lat]) => [lng!, lat!] as LngLat));
     return (goal && withGoal(line, [goal.lng, goal.lat])) || line;
   }
   if (!goal) return null;
@@ -195,13 +199,8 @@ export function DrawSheet() {
         follows: following ? ways : null,
       });
       // One start and one end, where the line begins and ends (a goal at either end is the goal).
-      if (track.goal == null) {
-        const { start, end } = lineEnds(line[0]!, line.at(-1)!, store.goal);
-        store.setEnds(start, end);
-      } else {
-        const { start, end } = routeStops({ ...track, goal: track.goal });
-        store.setEnds(start, end);
-      }
+      const { start, end } = drawnEnds(track, store.goal);
+      store.setEnds(start, end);
       router.replace('/tour/edit');
     } finally {
       setSaving(false);
@@ -224,6 +223,15 @@ export function DrawSheet() {
             <EditActions
               undo={{ onPress: step(drawing.undo), disabled: !drawing.canUndo }}
               redo={{ onPress: step(drawing.redo), disabled: !drawing.canRedo }}
+              // As "To start": run the other way, a flown way down would take off at its landing.
+              reverse={
+                landsByAir(draft)
+                  ? undefined
+                  : {
+                      onPress: step(drawing.reverse),
+                      disabled: drawing.busy || track.legs.length === 0,
+                    }
+              }
               remove={{
                 onPress: () => removable !== null && remove(removable),
                 disabled: removable === null || drawing.busy,
@@ -263,7 +271,8 @@ export function DrawSheet() {
               numbers || (track.points.length ? t('map.draw.hint.add') : t('map.draw.hint.start'))
             }
             subtitle={
-              track.points.length > 1 && !metrics.ascent
+              // Heights unknown yet; a line only down climbs 0 m and is known.
+              track.points.length > 1 && metrics.ascent == null
                 ? isOnline()
                   ? t('map.draw.hint.profileLoading')
                   : t('map.draw.hint.profileOffline')

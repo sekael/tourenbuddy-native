@@ -24,11 +24,10 @@ import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { ContactChip } from '@/features/contacts/presentation/web/contact-chip.web';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import {
+  drawnEnds,
   lineLength,
-  routeStops,
   trackFromLine,
   trackLine,
-  withWayBack,
   type DrawnTrack,
 } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
@@ -64,7 +63,7 @@ import { gpxFromLine } from '@/features/tours/data/services/gpx-writer';
 import { getElevation } from '@/features/tours/data/services/swisstopo-elevation-service';
 import { suggestTourName } from '@/features/tours/data/services/swisstopo-name-service';
 import { densify, getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
-import { isSameGoal } from '@/features/tours/domain/distance';
+import { isSameGoal, lineEnds } from '@/features/tours/domain/distance';
 import type { TourDraft } from '@/features/tours/domain/entities/tour';
 import type { TourAttachment } from '@/features/tours/domain/entities/tour-attachment';
 import {
@@ -78,7 +77,6 @@ import {
 } from '@/features/tours/domain/legs';
 import {
   tourMinutes,
-  trackEnds,
   trackLines,
   trackMetrics,
   type RouteMetrics,
@@ -89,7 +87,6 @@ import { ActivityLegs } from './activity-legs.web';
 import type { StageRoute } from './creation-stages.web';
 import { GradeChips } from './grade-chips.web';
 import { PointDistance } from './point-distance.web';
-import { PointSuggestions } from './point-suggestions.web';
 import { RouteNumbers } from './route-numbers.web';
 import { TourAttachmentsPicker } from './tour-attachments-picker.web';
 import styles from './tour-form.module.css';
@@ -157,7 +154,6 @@ const formatPoint = (point: Point) => `${point.lat.toFixed(4)}°N, ${point.lng.t
  */
 export function TourForm({
   submitLabel,
-  allowGoalEdit,
   currentGoal,
   initialDraft,
   pick,
@@ -173,7 +169,7 @@ export function TourForm({
   end,
   onSubmit,
   onCancel,
-  onPickPoint,
+  onEditRoute,
   onDrawTrack,
   onTrackChange,
   onTourTypesChange,
@@ -185,17 +181,18 @@ export function TourForm({
 }: {
   /** Label for the submit button. */
   submitLabel: string;
-  /** The goal row shows a "Change" button that asks for a goal pick. */
-  allowGoalEdit?: boolean;
   /** Current goal coordinates, controlled by the parent. */
   currentGoal?: Point | null;
   /** Seeds all editable fields (edit mode, or a new outing segment's create). */
   initialDraft?: TourDraft | null;
-  /** The latest confirmed location pick (a new object per pick), or a list from the route planner. */
-  pick?: PointChange | PointChange[] | null;
-  /** The latest finished drawing (a new object per drawing), or a planned ski route's line. */
+  /** What the route step changed (a new list each time). */
+  pick?: PointChange[] | null;
+  /**
+   * The latest finished drawing or planned line (a new object each time); one of no points: the
+   * route step saves no GPX track, the tour's goes.
+   */
   drawnTrack?: DrawnTrack | null;
-  /** Disables all inputs and buttons, while the location picker is active. */
+  /** Disables all inputs and buttons, while the route step or the drawing is open. */
   disabled?: boolean;
   /** Tour id: edit (and suggest) mode only. */
   tourId?: string;
@@ -215,7 +212,11 @@ export function TourForm({
   end?: ReactNode;
   onSubmit?: (out: TourFormOutput) => void;
   onCancel?: () => void;
-  onPickPoint?: (type: 'start' | 'end' | 'goal') => void;
+  /**
+   * "Change route on the map": the route step, the one way to move start, goal and end, so they stay
+   * on the track (owner, 2026-11-30). The route comes with its track to edit, a saved one loaded.
+   */
+  onEditRoute?: (route: StageRoute) => void;
   /** Draw the track on the map, going on from the current one (null: none yet). */
   onDrawTrack?: (seed: DrawnTrack | null) => void;
   /** The unsaved track for the map: null = the saved one stands, [] = removed. */
@@ -282,8 +283,6 @@ export function TourForm({
         init?.startPointElevation != null ? String(init.startPointElevation) : '',
       endPointName: init?.endPointName ?? '',
       endPointElevation: init?.endPointElevation != null ? String(init.endPointElevation) : '',
-      /** "Set by hand" opened start and end while both are empty. */
-      pointsByHand: false,
       equipment: init?.equipment ?? '',
       notes: init?.notes ?? '',
       gpxFile: null as File | null,
@@ -316,8 +315,6 @@ export function TourForm({
         seasons.size === 0 || (dated.length === seasons.size && dated.every((x) => seasons.has(x))),
     };
   });
-  /** The start / end a track set (design D9): a new track moves them; one set by hand stays. */
-  const fromTrack = useReactive(() => ({ start: false, end: false }));
   /** Each picked or drawn file's line, drawing and numbers: the map and a redraw read the file. */
   const files = useRef({
     lines: new WeakMap<File, LngLat[]>(),
@@ -329,7 +326,6 @@ export function TourForm({
 
   /** More than one day: the moment to say what a stage is (design D8). */
   const spansDays = !!s.plannedDate && !!s.endDate && s.endDate > s.plannedDate;
-  const pointsOpen = s.pointsByHand || !!s.startPoint || !!s.endPoint;
   const fileNumbers = (s.gpxFile && files.metrics.get(s.gpxFile)) ?? null;
   /** A drawn route is the track (D9): its points move through the route step. */
   const drawingOfFile = !s.gpxRemoved && s.gpxFile ? files.drawings.get(s.gpxFile) : undefined;
@@ -510,11 +506,10 @@ export function TourForm({
   const settling = (point: keyof typeof fills) =>
     fills[point].some((fill) => fill.status === 'loading');
 
-  /** A map pick, a suggestion chip or a GPX end: set the point, then name it and look up its height. */
+  /** A point the route step or a track set: set it, then name it and look up its height. */
   function applyPick(p: PointPick) {
     if (p.type === 'start') s.startPoint = p.location;
     else if (p.type === 'end') s.endPoint = p.location;
-    if (p.type !== 'goal') fromTrack[p.type] = false;
     else s.goalPlace = p.name ?? '';
     const [nameFill, elevationFill] = fills[p.type];
     // A place chosen in the picker's search names the point; otherwise look one up nearby.
@@ -538,49 +533,23 @@ export function TourForm({
   }
 
   useEffect(() => {
-    if (pick) [pick].flat().forEach(applyChange);
+    pick?.forEach(applyChange);
   }, [pick]);
 
   /**
-   * A GPX names the empty ends (design D6): its first point, its last, or the start again for a
-   * loop. A track end at the goal names nothing. Ends an earlier track set give way when this
-   * track's lie elsewhere (design D9); where they stay, so do their names.
+   * A track carries the start and end itself (`drawnEnds`, `lineEnds`, as on iOS and Android): they
+   * follow its ends, as the map showed them while drawing; none there (it begins or ends at the goal)
+   * takes the point away. A stop moved a little keeps its name; farther, it is named anew.
    */
-  function fillPointsFromTrack(ends: { first: Point; last: Point } | null) {
-    if (!ends) return;
-    const goal = live.current.currentGoal;
-    const loop = isSameGoal(ends.first, ends.last, NEAR_M);
-    if (fromTrack.start && !isSameGoal(s.startPoint!, ends.first)) handleRemoveStart();
-    if (fromTrack.end && !isSameGoal(s.endPoint!, loop && s.startPoint ? s.startPoint : ends.last))
-      handleRemoveEnd();
-    const atGoal = (p: Point) => !!goal && isSameGoal(p, goal, NEAR_M);
-    if (!s.startPoint && !atGoal(ends.first)) {
-      applyPick({ type: 'start', location: ends.first });
-      fromTrack.start = true;
-    }
-    if (!s.endPoint && !atGoal(ends.last)) {
-      const round = loop && !!s.startPoint;
-      const at = round ? s.startPoint! : ends.last;
-      applyPick({
-        type: 'end',
-        location: { ...at },
-        name: round ? s.startPointName.trim() || undefined : undefined,
-      });
-      fromTrack.end = true;
-    }
-  }
-
-  /**
-   * A route's track (a drawing with its goal marked, D9) carries the start and end themselves: they
-   * follow it. A stop moved a little keeps its name; farther, it is named anew.
-   */
-  function followStops(track: DrawnTrack & { goal: number }) {
-    const stops = routeStops(track);
+  function followStops(stops: { start: LngLat | null; end: LngLat | null }) {
     for (const type of ['start', 'end'] as const) {
       const stop = stops[type];
-      if (!stop) continue;
-      const at = { lng: stop[0], lat: stop[1] };
       const key = type === 'start' ? 'startPoint' : 'endPoint';
+      if (!stop) {
+        if (s[key]) (type === 'start' ? handleRemoveStart : handleRemoveEnd)();
+        continue;
+      }
+      const at = { lng: stop[0], lat: stop[1] };
       const point = s[key];
       if (point && isSameGoal(point, at, NEAR_M)) {
         s[key] = at;
@@ -685,7 +654,7 @@ export function TourForm({
     await acceptGpxFile(file);
   }
 
-  /** A picked or drawn GPX file: it names the empty ends, then uploads (or stages offline) at once. */
+  /** A picked or drawn GPX file: start and end move to its ends, then it uploads (or stages offline). */
   async function acceptGpxFile(file: File) {
     s.gpxError = null;
     try {
@@ -697,7 +666,10 @@ export function TourForm({
           .map(([lng, lat]) => [lng!, lat!] as LngLat),
       );
       files.metrics.set(file, trackMetrics(track));
-      fillPointsFromTrack(trackEnds(track));
+      // A drawing set its ends already (`acceptDrawnTrack`); an upload's are where its line runs.
+      const line = files.lines.get(file)!;
+      if (!files.drawings.has(file) && line.length > 1)
+        followStops(lineEnds(line[0]!, line.at(-1)!, live.current.currentGoal ?? null));
     } catch (err) {
       s.gpxError =
         err instanceof GpxFileTooLargeError
@@ -808,27 +780,36 @@ export function TourForm({
   }
 
   /**
-   * Draw the track on the map, going on from the current one: a drawing exactly as drawn, any
-   * other track (picked, or saved: loaded first) with its turning points to drag.
+   * The track to go on from: a drawing exactly as drawn, any other track (picked, or saved: loaded
+   * first) with its turning points to drag.
    */
+  async function currentTrack(): Promise<DrawnTrack | null> {
+    const file = s.gpxRemoved ? null : s.gpxFile;
+    const seed = file && (files.drawings.get(file) ?? files.lines.get(file));
+    if (seed) return Array.isArray(seed) ? trackFromLine(seed) : seed;
+    if (file || s.gpxRemoved || !s.gpxFilepath || !tourId) return null;
+    s.loadingSeed = true;
+    const saved = await loadGpxTrack({ id: tourId, gpxFilepath: s.gpxFilepath }).catch(() => null);
+    s.loadingSeed = false;
+    return (
+      saved &&
+      trackFromLine(
+        trackLines(saved)
+          .flat()
+          .map(([lng, lat]) => [lng!, lat!] as LngLat),
+      )
+    );
+  }
+
+  /** Draw the track on the map, going on from the current one. */
   async function startDrawing() {
-    const file = s.gpxFile;
-    let seed = file ? (files.drawings.get(file) ?? null) : null;
-    const line = file && files.lines.get(file);
-    if (!seed && line) seed = trackFromLine(line);
-    if (!file && !s.gpxRemoved && s.gpxFilepath && tourId) {
-      s.loadingSeed = true;
-      const saved = await loadGpxTrack({ id: tourId, gpxFilepath: s.gpxFilepath });
-      s.loadingSeed = false;
-      seed =
-        saved &&
-        trackFromLine(
-          trackLines(saved)
-            .flat()
-            .map(([lng, lat]) => [lng!, lat!] as LngLat),
-        );
-    }
-    onDrawTrack?.(seed ?? routeSeed());
+    onDrawTrack?.((await currentTrack()) ?? routeSeed());
+  }
+
+  /** The route step on the form's points and track (`onEditRoute`). */
+  async function editRoute() {
+    const drawing = files.pendingDrawing ?? (await currentTrack());
+    onEditRoute?.({ ...route(), drawing, fixedLine: null });
   }
 
   /** No track yet: the drawing starts as the route's start, goal and end, joined along the ways (D9). */
@@ -850,13 +831,7 @@ export function TourForm({
     try {
       const line = trackLine(track);
       // Its ends are known now: name them while the heights load, not after.
-      const [first, last] = [line[0], line.at(-1)];
-      if (track.goal != null) followStops({ ...track, goal: track.goal });
-      else if (first && last)
-        fillPointsFromTrack({
-          first: { lng: first[0], lat: first[1] },
-          last: { lng: last[0], lat: last[1] },
-        });
+      followStops(drawnEnds(track, live.current.currentGoal ?? null));
       const profiled = isOnline() ? await getTrackProfile(line) : null;
       const gpx = gpxFromLine(
         profiled?.line ?? densify(line),
@@ -877,10 +852,10 @@ export function TourForm({
       }
     }
   }
-  // A drawing of no points (a route gone straight) takes the drawn track away; an upload stays.
+  // A drawing of no points ("Save GPX track" off) takes the track away, drawn, uploaded or saved.
   useEffect(() => {
     if (drawnTrack && drawnTrack.points.length > 1) void acceptDrawnTrack(drawnTrack);
-    else if (drawnTrack && s.gpxFile && files.drawings.has(s.gpxFile)) handleRemoveGpx();
+    else if (drawnTrack && !s.gpxRemoved && (s.gpxFile || s.gpxFilepath)) handleRemoveGpx();
   }, [drawnTrack]);
 
   const trackShown = useRef(false);
@@ -903,8 +878,6 @@ export function TourForm({
     s.startPoint = null;
     s.startPointName = '';
     s.startPointElevation = '';
-    fromTrack.start = false;
-    s.pointsByHand &&= !!s.endPoint;
   }
 
   function handleRemoveEnd() {
@@ -913,24 +886,6 @@ export function TourForm({
     s.endPoint = null;
     s.endPointName = '';
     s.endPointElevation = '';
-    fromTrack.end = false;
-    s.pointsByHand &&= !!s.startPoint;
-  }
-
-  /** Back to the start: a drawn route that ends at its goal goes back the way it came. */
-  function handleRoundTrip() {
-    if (!s.startPoint) return;
-    const drawing = !s.gpxRemoved && s.gpxFile ? files.drawings.get(s.gpxFile) : undefined;
-    // A drawing that ends at its goal (a ski route's has no goal marked: it ends on the summit).
-    const last = (drawing?.points.length ?? 0) - 1;
-    if (drawing && last > 0 && (drawing.goal ?? last) === last) {
-      void acceptDrawnTrack(withWayBack(drawing));
-      return;
-    }
-    fromTrack.end = false;
-    s.endPoint = { lng: s.startPoint.lng, lat: s.startPoint.lat };
-    s.endPointName = s.startPointName;
-    s.endPointElevation = s.startPointElevation;
   }
 
   // One source of truth for "saving is not permitted right now": the in-form button, the top-bar
@@ -1116,19 +1071,15 @@ export function TourForm({
   );
   const pointFields = (type: 'start' | 'end') => {
     const [nameFill, elevationFill] = fills[type];
-    const touched = () => {
-      fromTrack[type] = false;
-    };
     return (
       <>
         <div className={c('field')}>
           <label className={c('label')} htmlFor={id(`${type}-name`)}>
             {t('tours.form.pointNameLabel')}
           </label>
-          {lookupInput(`${type}-name`, `${type}PointName`, type, nameFill, {}, () => {
-            nameFill.input();
-            touched();
-          })}
+          {lookupInput(`${type}-name`, `${type}PointName`, type, nameFill, {}, () =>
+            nameFill.input(),
+          )}
         </div>
         <div className={c('field')}>
           <label className={c('label')} htmlFor={id(`${type}-elevation`)}>
@@ -1140,10 +1091,7 @@ export function TourForm({
             type,
             elevationFill,
             { number: true },
-            () => {
-              elevationFill.input();
-              touched();
-            },
+            () => elevationFill.input(),
           )}
         </div>
       </>
@@ -1189,17 +1137,6 @@ export function TourForm({
                     <span className={c('point-section-title')}>{t('tours.form.goalLabel')}</span>
                     <span className={c('point-coords')}>{formatPoint(currentGoal)}</span>
                   </span>
-                  {allowGoalEdit && (
-                    <BaseButton
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onPickPoint?.('goal')}
-                    >
-                      <BaseIcon name="my_location" />
-                      {t('tours.form.changeGoalBtn')}
-                    </BaseButton>
-                  )}
                 </div>
                 <div className={c('field field--inline')}>
                   <label className={c('label')} htmlFor={id('elevation')}>
@@ -1389,170 +1326,61 @@ export function TourForm({
             )}
             {s.gpxError && <p className={c('gpx-error')}>{s.gpxError}</p>}
 
-            {/* Start and end fold into one row while both are empty: a track sets them (D9). */}
-            {!pointsOpen ? (
-              <div className={c('points-fold')} data-testid="points-fold">
-                <span className={c('points-fold-icons')} aria-hidden="true">
-                  <BaseIcon name="trip_origin" size="sm" />
-                  <BaseIcon name="sports_score" size="sm" />
-                </span>
-                <span className={c('points-fold-text')}>{t('tours.form.pointsFromTrack')}</span>
-                <BaseButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  data-testid="points-by-hand-btn"
-                  onClick={() => (s.pointsByHand = true)}
-                >
-                  {t('tours.form.pointsByHandBtn')}
-                </BaseButton>
+            {/* Start and end as the route step or the track set them: moved only there, so they stay
+                on the track (owner, 2026-11-30). Their names and heights are typed here. */}
+            <div className={c('point-section point-section--start')}>
+              <div className={c('point-section-header')}>
+                <BaseIcon name="trip_origin" className={c('point-section-icon')} />
+                <span className={c('point-section-title')}>{t('tours.form.startPointLabel')}</span>
               </div>
-            ) : (
-              <>
-                {/* Start point */}
-                <div className={c('point-section point-section--start')}>
-                  <div className={c('point-section-header')}>
-                    <BaseIcon name="trip_origin" className={c('point-section-icon')} />
-                    <span className={c('point-section-title')}>
-                      {t('tours.form.startPointLabel')}
-                    </span>
-                    {s.startPoint && fromTrack.start && (
-                      <span className={c('point-source')} data-testid="start-from-track">
-                        {t('tours.form.fromTrack')}
-                      </span>
-                    )}
-                  </div>
-                  <div className={c('point-row')}>
-                    <span className={c('point-coords')}>
-                      {s.startPoint
-                        ? formatPoint(s.startPoint)
-                        : drawn?.fromGoal
-                          ? t('tours.form.trackFromGoal')
-                          : t('tours.form.pointNotSet')}
-                      {s.startPoint && currentGoal && (
-                        <>
-                          {' '}
-                          <PointDistance goal={currentGoal} point={s.startPoint} />
-                        </>
-                      )}
-                    </span>
-                    <BaseButton
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onPickPoint?.('start')}
-                    >
-                      <BaseIcon name="my_location" />
-                      {s.startPoint ? t('tours.form.changeGoalBtn') : t('tours.form.pickBtn')}
-                    </BaseButton>
-                    {s.startPoint && (
-                      <BaseIconButton
-                        name="delete"
-                        label={t('tours.form.removeStartBtn')}
-                        size="sm"
-                        tone="danger"
-                        data-testid="remove-start-btn"
-                        onClick={handleRemoveStart}
-                      />
-                    )}
-                  </div>
-                  {!s.startPoint && currentGoal && !drawn && (
-                    <PointSuggestions
-                      role="start"
-                      around={currentGoal}
-                      tourId={tourId}
-                      onPick={(p) => applyPick({ type: 'start', ...p })}
-                    />
-                  )}
-                  {s.startPoint && pointFields('start')}
-                </div>
+              <span className={c('point-coords')} data-testid="start-point">
+                {s.startPoint
+                  ? formatPoint(s.startPoint)
+                  : drawn?.fromGoal
+                    ? t('tours.form.trackFromGoal')
+                    : t('tours.form.pointNotSet')}
+                {s.startPoint && currentGoal && (
+                  <>
+                    {' '}
+                    <PointDistance goal={currentGoal} point={s.startPoint} />
+                  </>
+                )}
+              </span>
+              {s.startPoint && pointFields('start')}
+            </div>
 
-                {/* End point: always offered, start or not (a flight from the goal needs only the landing). */}
-                <div className={c('point-section point-section--end')}>
-                  <div className={c('point-section-header')}>
-                    <BaseIcon name="sports_score" className={c('point-section-icon')} />
-                    <span className={c('point-section-title')}>
-                      {endIsLanding ? t('tours.form.landingLabel') : t('tours.form.endPointLabel')}
-                    </span>
-                    {s.endPoint && fromTrack.end && (
-                      <span className={c('point-source')} data-testid="end-from-track">
-                        {t('tours.form.fromTrack')}
-                      </span>
-                    )}
-                  </div>
-                  {s.endPoint ? (
-                    <>
-                      <div className={c('point-row')}>
-                        <span className={c('point-coords')}>
-                          {formatPoint(s.endPoint)}
-                          {currentGoal && (
-                            <>
-                              {' '}
-                              <PointDistance goal={currentGoal} point={s.endPoint} />
-                            </>
-                          )}
-                        </span>
-                        <BaseButton
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => onPickPoint?.('end')}
-                        >
-                          <BaseIcon name="my_location" />
-                          {t('tours.form.changeGoalBtn')}
-                        </BaseButton>
-                        <BaseIconButton
-                          name="delete"
-                          label={t('tours.form.removeEndBtn')}
-                          size="sm"
-                          data-testid="remove-end-btn"
-                          tone="danger"
-                          onClick={handleRemoveEnd}
-                        />
-                      </div>
-                      {pointFields('end')}
-                    </>
-                  ) : (
-                    <>
-                      <div className={c('point-row')}>
-                        <BaseButton
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => onPickPoint?.('end')}
-                        >
-                          <BaseIcon name="add" />
-                          {endIsLanding
-                            ? t('tours.form.addLandingBtn')
-                            : t('tours.form.addEndPointBtn')}
-                        </BaseButton>
-                        {s.startPoint && !endIsLanding && (
-                          <BaseButton
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            onClick={handleRoundTrip}
-                          >
-                            <BaseIcon name="u_turn_left" />
-                            {t('tours.form.roundTripBtn')}
-                          </BaseButton>
-                        )}
-                      </div>
-                      {currentGoal && !drawn && (
-                        <PointSuggestions
-                          role="end"
-                          around={currentGoal}
-                          exclude={s.startPoint}
-                          tourId={tourId}
-                          landing={endIsLanding}
-                          onPick={(p) => applyPick({ type: 'end', ...p })}
-                        />
-                      )}
-                    </>
-                  )}
-                </div>
-              </>
-            )}
+            {/* End point: a flight from the goal needs only the landing. */}
+            <div className={c('point-section point-section--end')}>
+              <div className={c('point-section-header')}>
+                <BaseIcon name="sports_score" className={c('point-section-icon')} />
+                <span className={c('point-section-title')}>
+                  {endIsLanding ? t('tours.form.landingLabel') : t('tours.form.endPointLabel')}
+                </span>
+              </div>
+              <span className={c('point-coords')} data-testid="end-point">
+                {s.endPoint ? formatPoint(s.endPoint) : t('tours.form.pointNotSet')}
+                {s.endPoint && currentGoal && (
+                  <>
+                    {' '}
+                    <PointDistance goal={currentGoal} point={s.endPoint} />
+                  </>
+                )}
+              </span>
+              {s.endPoint && pointFields('end')}
+            </div>
+
+            <BaseButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              className={c('change-route')}
+              disabled={s.loadingSeed || s.preparingTrack}
+              data-testid="change-route-btn"
+              onClick={() => void editRoute()}
+            >
+              <BaseIcon name="route" />
+              {t('tours.form.changeRouteBtn')}
+            </BaseButton>
             {/* After the end: the next day's stage starts where this one finishes (D4). */}
             {stages && (
               <button

@@ -433,15 +433,7 @@
   padding-block: var(--spacing-sm);
 }
 
-/* Point pickers */
-.point-row {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  flex-wrap: wrap;
-  row-gap: var(--spacing-xs);
-}
-
+/* Start and end: read here, moved in the route step. */
 .point-coords {
   flex: 1;
   font-size: var(--font-size-sm);
@@ -462,41 +454,8 @@
   color: var(--color-on-surface-variant);
 }
 
-/* Start and end, folded: one quiet card in the point sections' tone. */
-.points-fold {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-xs) var(--spacing-sm);
-  padding: var(--spacing-sm) var(--spacing-md);
-  border-radius: var(--card-radius);
-  background-color: var(--color-surface-variant);
-}
-
-.points-fold-icons {
-  display: inline-flex;
-  gap: var(--spacing-xxs);
-}
-
-.points-fold-icons > :first-child {
-  color: var(--color-route-start);
-}
-
-.points-fold-icons > :last-child {
-  color: var(--color-route-end);
-}
-
-.points-fold-text {
-  flex: 1 1 12em;
-  font-size: var(--font-size-sm);
-  color: var(--color-on-surface-variant);
-}
-
-.point-source {
-  margin-left: auto;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-on-surface-variant);
+.change-route {
+  align-self: flex-start;
 }
 
 .hidden-input {

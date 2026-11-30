@@ -75,6 +75,20 @@ describe('tourDetailMarkers', () => {
     expect(ends[0]!.draft).toBe(false);
   });
 
+  it('should show a swapped start and end once each, the drafts in the saved ones\' places', () => {
+    const out = tourDetailMarkers(
+      input({
+        start: { saved: START, draft: FAR_END },
+        end: { saved: FAR_END, draft: START },
+      }),
+    );
+    // One marker per spot: two labels on one spot print over each other.
+    expect(out.map((m) => [m.pointKind, m.lngLat, m.draft])).toEqual([
+      ['start', FAR_END, true],
+      ['end', START, true],
+    ]);
+  });
+
   it('editing the end keeps the saved end and adds a draft end', () => {
     const out = tourDetailMarkers(
       input({

@@ -720,6 +720,7 @@
       "roundTrip": "Rundtour",
       "oneWayToGoalIndicator": "Einfache Tour zum Ziel",
       "gpxTrackAvailable": "Track verfügbar",
+      "trackLoading": "Track wird geladen …",
       "partnerSelf": "Ich",
       "morePartners": "und {{count}} weitere",
       "editBtn": "Bearbeiten",
@@ -1065,6 +1066,7 @@
       "done": "Fertig",
       "returnToStart": "Zum Start",
       "returnToStartHint": "Auf demselben Weg zurück zum Start",
+      "reverse": "Richtung umkehren",
       "clear": "Zeichnung löschen"
     },
     "plan": {
@@ -1100,6 +1102,10 @@
       "removeStep": "{{step}} entfernen",
       "measuring": "Route wird berechnet …",
       "nextDay": "Nächster Tag",
+      "saveTrack": {
+        "label": "GPX-Track speichern",
+        "off": "Nur Start, Ziel und Ende werden gespeichert."
+      },
       "follow": {
         "label": "Den Wegen folgen",
         "hiking": "Folgt den Wanderwegen",
@@ -1143,6 +1149,29 @@
     "credit": {
       "title": "Kartendaten",
       "body": "Karten und Wanderwege: © swisstopo, Bundesamt für Landestopografie. Skitouren: © swisstopo, mit dem SAC."
+    },
+    "location": {
+      "label": "Mein Standort",
+      "state": {
+        "off": "Aus",
+        "locating": "Standort wird gesucht",
+        "on": "Angezeigt, ausserhalb der Kartenmitte",
+        "centred": "Angezeigt in der Kartenmitte"
+      },
+      "hint": {
+        "show": "Zeigt, wo du auf der Karte bist",
+        "cancel": "Bricht die Suche nach deinem Standort ab",
+        "centre": "Zentriert die Karte auf deinen Standort",
+        "hide": "Blendet deinen Standort aus"
+      },
+      "noAccess": {
+        "title": "Kein Zugriff auf deinen Standort",
+        "body": "TourenBuddy darf deinen Standort nicht verwenden. Erlaube es in den Einstellungen, um zu sehen, wo du auf der Karte bist."
+      },
+      "notFound": {
+        "title": "Standort nicht gefunden",
+        "body": "Dein Standort wurde nicht gefunden. Prüfe, ob die Ortungsdienste eingeschaltet sind, und versuche es erneut."
+      }
     }
   },
   "i18n": {
@@ -1658,7 +1687,7 @@
         {
           "rows": [
             {
-              "text": "Mit TourenBuddy planst du Bergtouren mit deinen Freunden, auf dem iPhone, auf Android und im Web. TourenBuddy ist ein kostenloses, nicht kommerzielles Projekt und wird in der Schweiz angeboten. Hier steht, welche Personendaten wir bearbeiten, wozu, und was du tun kannst. Die Erklärung folgt dem Schweizer Datenschutzgesetz (DSG)."
+              "text": "Mit TourenBuddy planst du Bergtouren mit deinen Freunden, auf dem iPhone, auf Android und im Web. TourenBuddy ist ein kostenloses, nicht kommerzielles Projekt und wird in der Schweiz angeboten. Hier steht, welche Angaben über dich (Personendaten) wir verwenden, wozu, und was du tun kannst. Die Erklärung folgt dem Schweizer Datenschutzgesetz (DSG)."
             }
           ]
         },
@@ -1671,49 +1700,52 @@
           ]
         },
         {
-          "title": "Was wir bearbeiten und wozu",
+          "title": "Was wir verwenden und wozu",
           "rows": [
             {
-              "label": "Deine E-Mail-Adresse, dein Name und, falls du sie hinzufügst, deine bestätigte Telefonnummer",
-              "text": "Um dich anzumelden, dich deinen Freunden zu zeigen und damit Freunde dich über deine Nummer finden. Jede angemeldete Person kann prüfen, ob eine Telefonnummer ein Konto hat. Deine Nummer sehen nur Personen mit einer offenen Freundschaftsanfrage von oder an dich oder deine Freunde."
+              "label": "Deine E-Mail-Adresse, dein Name und, falls du sie hinzufügst, deine Telefonnummer (per SMS-Code bestätigt)",
+              "text": "Um dich anzumelden, dich deinen Freunden zu zeigen und damit Freunde dich über deine Nummer finden. Wer bei TourenBuddy angemeldet ist, kann prüfen, ob eine Telefonnummer zu einem Konto gehört. Die Nummer selbst sehen nur deine Freunde und Personen mit einer offenen Freundschaftsanfrage von dir oder an dich."
             },
             {
               "label": "Kontakte, die du hinzufügst oder importierst (Namen, Telefonnummern, E-Mail-Adressen)",
-              "text": "Dein Adressbuch in der App, Tourenpartner und das Verbinden mit Freunden, die TourenBuddy nutzen. Nur du siehst deine Kontakte; wir kontaktieren die Personen darin nie. Nummern gleichen wir nur mit TourenBuddy-Konten ab. Wenn dich jemand als Kontakt gespeichert hat und du willst, dass wir diesen Eintrag über dich entfernen, schreib an feedback@tourenbuddy.ch."
+              "text": "Für dein Adressbuch in der App, um Tourenpartner auszuwählen und um dich mit Freunden zu verbinden, die TourenBuddy nutzen. Nur du siehst deine Kontakte, und wir kontaktieren die Personen darin nie. Wir prüfen nur, ob ihre Telefonnummern zu einem TourenBuddy-Konto gehören. Wenn dich jemand als Kontakt gespeichert hat und du willst, dass wir diesen Eintrag über dich entfernen, schreib an feedback@tourenbuddy.ch."
             },
             {
-              "label": "Touren: Namen, Orte, Termine, Routen und Tracks (GPX), Aktivitäten, Notizen; deine freien Tage",
-              "text": "Der Zweck der App. Du wählst, mit wem du sie teilst: mit deinen Freunden und den Tourenpartnern, oder hältst eine Tour privat."
+              "label": "Deine Touren: Namen, Orte, Termine, Routen und Tracks (GPX-Dateien), Aktivitäten und Notizen; deine freien Tage",
+              "text": "Dafür ist die App da. Du wählst, mit wem du sie teilst: mit deinen Freunden und Tourenpartnern, oder mit niemandem, wenn du eine Tour privat hältst."
             },
             {
               "label": "Fotos und PDFs, die du an Touren anhängst",
-              "text": "Bei der Tour gespeichert und allen gezeigt, die sie sehen dürfen. Fotos behalten ihre EXIF-Daten; die können Ort und Zeit der Aufnahme enthalten und sind für alle sichtbar, die die Tour sehen."
+              "text": "Bei der Tour gespeichert und allen gezeigt, die die Tour sehen dürfen. Fotos behalten die Angaben, die deine Kamera darin gespeichert hat (EXIF-Daten), etwa wo und wann sie aufgenommen wurden. Alle, die die Tour sehen, können diese Angaben lesen."
             },
             {
-              "label": "Adressen von Kalendern, die du verbindest",
-              "text": "Um deine belegten Tage zu markieren. Wir lesen den Kalender und behalten nur, welche Tage belegt sind, nie die Termine. Wir speichern die Adresse selbst. Sie wirkt wie ein Passwort: Wer sie hat, kann diesen Kalender lesen."
+              "label": "Links zu Kalendern, die du verbindest",
+              "text": "Um deine belegten Tage zu markieren. Wir lesen den Kalender, behalten aber nur, welche Tage belegt sind, nie deine Termine. Den Link selbst speichern wir. Er wirkt wie ein Passwort: Wer ihn hat, kann diesen Kalender lesen."
             },
             {
-              "label": "Einträge im Eingang, Benachrichtigungseinstellungen, Push-Token deiner Geräte, App-Version und Plattform",
-              "text": "Um dich in der App, per Push und per E-Mail zu benachrichtigen, wie du es wählst"
+              "label": "Dein Eingang, deine Benachrichtigungseinstellungen und für jedes deiner Geräte der Code, über den wir ihm Benachrichtigungen senden, die App-Version und die Art des Geräts (iPhone, Android oder Web)",
+              "text": "Um dich in der App, per Push-Mitteilung und per E-Mail zu benachrichtigen, wie du es wählst."
             },
             {
-              "label": "Meldungen und Blockierungen",
-              "text": "Damit TourenBuddy sicher bleibt"
+              "label": "Meldungen und blockierte Personen",
+              "text": "Damit TourenBuddy sicher bleibt."
             },
             {
-              "label": "Deine Zustimmung zu den Nutzungsbedingungen: Version, Zeitpunkt und die E-Mail-Adresse deines Kontos",
-              "text": "Damit wir belegen können, dass du sie akzeptiert hast. Wir bewahren sie auf, solange dein Konto besteht, und 10 Jahre nach dessen Löschung, um uns gegen Ansprüche zu verteidigen."
+              "label": "Dass du die Nutzungsbedingungen akzeptiert hast: welche Version, wann, und die E-Mail-Adresse deines Kontos",
+              "text": "Damit wir belegen können, dass du sie akzeptiert hast. Wir bewahren das auf, solange dein Konto besteht, und 10 Jahre nach dessen Löschung, falls wir uns gegen rechtliche Ansprüche wehren müssen."
             },
             {
-              "label": "Im Web: deine Anmeldung und deine Sprachwahl",
-              "text": "Im Local Storage deines Browsers gespeichert, damit du angemeldet bleibst und die App in deiner Sprache zeigt. Das ist für den Dienst unbedingt nötig, deshalb fragen wir nicht um Einwilligung. Wir setzen keine Tracking-Cookies."
+              "label": "Im Web: dass du angemeldet bist, und deine Sprache",
+              "text": "In deinem Browser gespeichert, damit du angemeldet bleibst und die App in deiner Sprache siehst. Ohne das funktioniert der Dienst nicht, deshalb fragen wir nicht um deine Einwilligung. Wir setzen keine Tracking-Cookies."
             },
             {
-              "text": "Die Karte kommt direkt von swisstopo: Dein Gerät lädt Kartenkacheln und Ortsnamen bei swisstopo, das dabei deine IP-Adresse und den angezeigten Ausschnitt sieht. Das ist nicht mit deinem Konto verknüpft. Die App verwendet deinen Standort nicht."
+              "text": "Die Karte kommt direkt von swisstopo, dem Bundesamt für Landestopografie: Dein Gerät lädt die Kartenbilder und Ortsnamen bei swisstopo, das dabei deine IP-Adresse (die Adresse deines Geräts im Internet) und den angezeigten Ausschnitt sieht. Das ist nicht mit deinem Konto verknüpft."
             },
             {
-              "text": "Wir verwenden keine Werbung, keine Analyse und kein Tracking, und wir verkaufen keine Daten."
+              "text": "Deinen Standort verwendet die App nur, wenn du auf «Mein Standort» tippst: um dich auf der Karte zu zeigen und die Karte dorthin zu bewegen. Dein Handy oder Browser bestimmt, wo du bist. Dein Standort bleibt auf deinem Gerät: Wir erhalten ihn nie, und die App speichert ihn nicht. Bewegt sich die Karte dorthin, sieht swisstopo diesen Ausschnitt, wie jeden, den du anschaust."
+            },
+            {
+              "text": "Wir zeigen keine Werbung, werten nicht aus, wie du die App nutzt, verfolgen dich nicht und verkaufen keine Daten."
             }
           ]
         },
@@ -1722,30 +1754,30 @@
           "rows": [
             {
               "label": "Supabase",
-              "text": "Datenbank, Anmeldung und Dateiablage"
+              "text": "speichert die Daten und Dateien der App und wickelt die Anmeldung ab"
             },
             {
               "label": "Cloudflare",
-              "text": "diese Website und der Dienst, der Benachrichtigungen versendet und Kalender abgleicht"
+              "text": "betreibt diese Website und den Dienst, der Benachrichtigungen versendet und deine verbundenen Kalender liest"
             },
             {
               "label": "Brevo",
-              "text": "Versand von E-Mails"
+              "text": "versendet E-Mails"
             },
             {
               "label": "Twilio",
-              "text": "Versand der SMS-Codes zur Bestätigung einer Telefonnummer"
+              "text": "versendet die SMS-Codes, mit denen du eine Telefonnummer bestätigst"
             },
             {
               "label": "Apple und Google",
-              "text": "Zustellung von Push-Benachrichtigungen auf iPhone und Android"
+              "text": "stellen Push-Mitteilungen auf iPhones und Android-Geräte zu. Im Web übernimmt das der Push-Dienst deines Browsers (zum Beispiel Google bei Chrome, Apple bei Safari, Mozilla bei Firefox)."
             },
             {
               "label": "swisstopo (Bundesamt für Landestopografie)",
-              "text": "Kartenkacheln, Ortsnamen, Höhen und Routenprofile, von deinem Gerät abgerufen. Höhen- und Profilabfragen enthalten die Koordinaten deiner geplanten Route."
+              "text": "Kartenbilder, Ortsnamen, Höhen und Höhenprofile, die dein Gerät direkt abruft. Um die Höhen entlang einer geplanten Route zu ermitteln, schickt dein Gerät swisstopo den Verlauf der Route."
             },
             {
-              "text": "Supabase speichert die Daten der App in der Schweiz (Zürich). Supabase, Cloudflare, Twilio, Apple und Google sind US-Unternehmen; von den USA aus kann auf Daten zugegriffen werden. Cloudflare kann Daten zudem auf Servern in weiteren Ländern verarbeiten. In die EU gehen Daten nur zu Brevo, mit Sitz in Frankreich. Für die USA stützt sich jede Übermittlung auf das Swiss-U.S. Data Privacy Framework, wo der Empfänger nach diesem Framework zertifiziert ist, sonst auf Standardvertragsklauseln mit dem Schweizer Zusatz. Die EU-Staaten haben nach Schweizer Recht einen angemessenen Datenschutz."
+              "text": "Die Daten der App liegen in der Schweiz (Zürich, bei Supabase). Supabase, Cloudflare, Twilio, Apple und Google sind aber US-Unternehmen; deshalb kann von den USA aus auf Daten zugegriffen werden, und Cloudflare bearbeitet Daten auch auf seinen Servern in weiteren Ländern. In die EU gehen Daten nur an Brevo (in Frankreich); nach Schweizer Recht ist der Datenschutz in den EU-Staaten angemessen. Für die USA stützen wir uns auf das Swiss-U.S. Data Privacy Framework, wo das Unternehmen danach zertifiziert ist, und sonst auf Standardvertragsklauseln mit dem Schweizer Zusatz: anerkannte Verträge, die das Unternehmen verpflichten, deine Daten zu schützen."
             }
           ]
         },
@@ -1753,7 +1785,7 @@
           "title": "Wie lange wir Daten aufbewahren",
           "rows": [
             {
-              "text": "So lange dein Konto besteht. Einträge im Eingang werden nach 90 Tagen gelöscht. Löschst du dein Konto, löschen wir deine Daten, ausser: Meldungen, die ohne Bezug zu dir bleiben; Einträgen, die andere Personen selbst über dich gemacht haben, etwa dich als Kontakt in ihrem Adressbuch; und dem Nachweis deiner Zustimmung zu den Nutzungsbedingungen, den wir 10 Jahre nach dem Löschen aufbewahren, um uns gegen Ansprüche zu verteidigen (siehe Konto löschen)."
+              "text": "So lange dein Konto besteht. Benachrichtigungen in deinem Eingang werden nach 90 Tagen gelöscht. Löschst du dein Konto, löschen wir deine Daten, ausser: Meldungen, die wir ohne jeden Bezug zu dir behalten; was andere Personen selbst über dich gespeichert haben, etwa dich als Kontakt in ihrem Adressbuch; und den Nachweis, dass du die Nutzungsbedingungen akzeptiert hast, den wir 10 Jahre nach der Löschung aufbewahren, falls wir uns gegen rechtliche Ansprüche wehren müssen (siehe Konto löschen)."
             }
           ]
         },
@@ -1761,7 +1793,7 @@
           "title": "Deine Rechte",
           "rows": [
             {
-              "text": "Du kannst Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen, eine Kopie in einem gängigen elektronischen Format erhalten (zum Beispiel JSON; Touren kannst du in der App auch als GPX herunterladen), der Bearbeitung widersprechen und eine Einwilligung jederzeit widerrufen. Schreib an feedback@tourenbuddy.ch; wir antworten innert 30 Tagen. Du kannst dich auch beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) beschweren."
+              "text": "Du kannst erfahren, welche Daten wir über dich haben, und sie berichtigen oder löschen lassen. Du kannst eine Kopie davon in einem gängigen Dateiformat verlangen, das andere Programme lesen können (jede Tour kannst du in der App auch als GPX-Datei herunterladen). Du kannst der Verwendung deiner Daten widersprechen und eine Einwilligung jederzeit widerrufen. Schreib dafür an feedback@tourenbuddy.ch; wir antworten innert 30 Tagen. Du kannst dich auch beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) beschweren, der Schweizer Aufsichtsbehörde für Datenschutz."
             }
           ]
         },
@@ -1769,7 +1801,7 @@
           "title": "Minderjährige",
           "rows": [
             {
-              "text": "Bist du unter 18, brauchst du die Zustimmung deiner Eltern oder einer erziehungsberechtigten Person. Wir prüfen das Alter nicht. Erfahren wir, dass jemand unter 18 ohne diese Zustimmung ein Konto hat, löschen wir es."
+              "text": "Bist du unter 18, brauchst du für TourenBuddy die Zustimmung deiner Eltern oder einer erziehungsberechtigten Person. Wir prüfen das Alter nicht. Erfahren wir, dass jemand unter 18 ohne diese Zustimmung ein Konto hat, löschen wir es."
             }
           ]
         },
@@ -1783,7 +1815,7 @@
         }
       ],
       "title": "Datenschutzerklärung",
-      "updated": "Stand: 22. November 2026"
+      "updated": "Stand: 30. November 2026"
     },
     "terms": {
       "sections": [
@@ -1801,13 +1833,13 @@
           "title": "Was TourenBuddy ist",
           "rows": [
             {
-              "text": "TourenBuddy ist eine kostenlose, nicht kommerzielle App, die in der Schweiz angeboten wird. Darin hältst du deine Pläne für Outdoor-Aktivitäten fest, speicherst und teilst sie: Orte, Termine, Routen, Notizen, Kontakte und freie Tage. Als Hilfe dabei zeigt sie Karten sowie Wander- und Skitourendaten von swisstopo und dem SAC und berechnet Schätzungen wie Gehzeiten, Distanzen, Höhenprofile und Routen entlang von Wegen."
+              "text": "TourenBuddy ist eine kostenlose, nicht kommerzielle App, die in der Schweiz angeboten wird. Darin hältst du deine Pläne für Outdoor-Aktivitäten fest, speicherst und teilst sie: Orte, Termine, Routen, Notizen, Kontakte und freie Tage. Als Hilfe dabei zeigt sie Karten sowie Wander- und Skitourendaten von swisstopo und dem Schweizer Alpen-Club (SAC) und berechnet Schätzungen wie Gehzeiten, Distanzen, Höhenprofile und Routen entlang von Wegen."
             },
             {
               "text": "TourenBuddy berät nicht und empfiehlt nichts. Die App prüft keine Verhältnisse, beurteilt nicht, ob eine Aktivität für dich geeignet, machbar oder sicher ist, und begleitet dich nicht unterwegs. Sie ist kein Bergführer, kein Navigations- oder Sicherheitsgerät und kein Rettungs- oder Notrufdienst: Im Notfall rufst du die Rega (1414) oder die Notrufnummer 112 an."
             },
             {
-              "text": "Wir können Funktionen ändern, erweitern oder einstellen und informieren dich rechtzeitig über Änderungen, die dich betreffen. Stellen wir TourenBuddy ein, sagen wir es dir mindestens 30 Tage vorher, damit du deine Touren als GPX herunterladen und eine Kopie deiner Daten verlangen kannst."
+              "text": "Wir können Funktionen ändern, erweitern oder einstellen und informieren dich rechtzeitig über Änderungen, die dich betreffen. Stellen wir TourenBuddy ein, sagen wir es dir mindestens 30 Tage vorher, damit du deine Touren als GPX-Dateien herunterladen und eine Kopie deiner Daten verlangen kannst."
             }
           ]
         },
@@ -1824,7 +1856,7 @@
               "text": "Karten, Routen, Wander- und Skitourendaten, Schwierigkeitsgrade, Zeiten, Profile und alle anderen Inhalte der App können unvollständig, falsch oder veraltet sein. Verlass dich nicht darauf. Prüfe vor und während jeder Aktivität die aktuellen Verhältnisse in offiziellen Quellen, etwa im Lawinenbulletin des SLF und in der Prognose von MeteoSchweiz, und stütze dich auf deine eigene Ausbildung, Erfahrung und Urteilskraft. Fehlen sie dir, geh mit einer ausgebildeten Bergführerin oder einem ausgebildeten Bergführer."
             },
             {
-              "text": "Eine Tour in TourenBuddy zu planen oder zu teilen, begründet keine Pflichten zwischen dir und uns, und wir sind nicht Partei von Abmachungen zwischen dir und deinen Tourenpartnern."
+              "text": "Eine Tour in TourenBuddy zu planen oder zu teilen, begründet keine Pflichten zwischen dir und uns. Was du mit deinen Tourenpartnern abmachst, betrifft nur euch; wir sind daran nicht beteiligt."
             }
           ]
         },
@@ -1835,10 +1867,10 @@
               "text": "Wir stellen TourenBuddy kostenlos und so bereit, wie es ist. Wir gewährleisten weder, dass die App verfügbar ist und fehlerfrei funktioniert, noch dass ihre Inhalte richtig, vollständig oder aktuell sind, noch dass deine Daten erhalten bleiben: Bewahre selbst eine Kopie von allem auf, was dir wichtig ist."
             },
             {
-              "text": "Soweit das Schweizer Recht es zulässt, schliessen wir jede Haftung für Schäden jeder Art aus, die aus dem Planen, Vorbereiten oder Durchführen von Aktivitäten, aus dem Vertrauen auf Inhalte der App oder aus Unterbrüchen, Fehlern oder Datenverlust entstehen. Das umfasst Personen-, Sach- und Vermögensschäden aus leichter und mittlerer Fahrlässigkeit sowie Schäden, die Personen und Unternehmen verursachen, die wir für den Betrieb von TourenBuddy beiziehen."
+              "text": "Soweit das Schweizer Recht es zulässt, schliessen wir jede Haftung für Schäden jeder Art aus, die aus dem Planen, Vorbereiten oder Durchführen von Aktivitäten, aus dem Vertrauen auf Inhalte der App oder aus Unterbrüchen, Fehlern oder Datenverlust entstehen. Das umfasst Personen-, Sach- und Vermögensschäden aus leichter und mittlerer Fahrlässigkeit (gewöhnliche Unachtsamkeit) sowie Schäden, die Personen und Unternehmen verursachen, die wir für den Betrieb von TourenBuddy beiziehen."
             },
             {
-              "text": "Machen Dritte wegen Inhalten, die du eingestellt hast, oder wegen eines Verstosses gegen diese Bedingungen Ansprüche gegen uns geltend, stellst du uns davon frei, soweit du den Anspruch verursacht hast. Das gilt nicht für Ansprüche, die auf unsere Absicht oder grobe Fahrlässigkeit zurückgehen."
+              "text": "Machen andere wegen Inhalten, die du eingestellt hast, oder wegen eines Verstosses gegen diese Bedingungen Ansprüche gegen uns geltend, musst du uns davon freistellen, also für diese Ansprüche aufkommen, soweit du sie verursacht hast. Das gilt nicht für Ansprüche, die auf unsere Absicht oder grobe Fahrlässigkeit (sehr schwere Unachtsamkeit) zurückgehen."
             }
           ]
         },
@@ -1846,7 +1878,7 @@
           "title": "Dein Konto",
           "rows": [
             {
-              "text": "Mach korrekte Angaben und schütze deine Anmeldung (Passwort, Passkey oder E-Mail-Code) und deine Geräte. Bist du unter 18, brauchst du die Zustimmung deiner Eltern oder einer erziehungsberechtigten Person. Du kannst dein Konto jederzeit löschen (siehe Konto löschen)."
+              "text": "Mach korrekte Angaben und schütze deine Anmeldung (Passwort, Passkey – Anmeldung mit Gesicht oder Fingerabdruck – oder E-Mail-Code) und deine Geräte. Bist du unter 18, brauchst du die Zustimmung deiner Eltern oder einer erziehungsberechtigten Person. Du kannst dein Konto jederzeit löschen (siehe Konto löschen)."
             }
           ]
         },
@@ -1870,7 +1902,7 @@
           "title": "Recht und Gerichtsstand",
           "rows": [
             {
-              "text": "Es gilt Schweizer Recht. Zuständig sind die Gerichte am Wohnsitz der im Impressum genannten Person, vorbehaltlich zwingender Gerichtsstände. Ist eine Bestimmung dieser Bedingungen unwirksam, bleiben die übrigen gültig. Die Kurzfassung oben ist nicht verbindlich; massgeblich ist der ausführliche Text. Weichen die deutsche und die englische Fassung voneinander ab, gilt die deutsche."
+              "text": "Es gilt Schweizer Recht. Bei Streitigkeiten sind die Gerichte am Wohnsitz der im Impressum genannten Person zuständig, ausser das Gesetz schreibt zwingend ein anderes Gericht vor. Ist eine Bestimmung dieser Bedingungen unwirksam, gelten die übrigen weiter. Die Kurzfassung oben ist nicht verbindlich; massgeblich ist der ausführliche Text. Weichen die deutsche und die englische Fassung voneinander ab, gilt die deutsche."
             }
           ]
         },
@@ -1878,7 +1910,7 @@
           "title": "Änderungen",
           "rows": [
             {
-              "text": "Wir können diese Bedingungen anpassen. Bevor eine Änderung, die dich betrifft, gilt, zeigen wir sie dir in der App und bitten dich, sie zu akzeptieren. Akzeptierst du sie nicht, kannst du TourenBuddy nicht mehr nutzen, und du kannst dein Konto jederzeit löschen."
+              "text": "Wir können diese Bedingungen anpassen. Bevor eine Änderung, die dich betrifft, gilt, zeigen wir sie dir in der App und bitten dich, sie zu akzeptieren. Akzeptierst du sie nicht, kannst du TourenBuddy nicht mehr nutzen; dein Konto kannst du jederzeit löschen."
             }
           ]
         },
@@ -1922,8 +1954,8 @@
     "points": {
       "plans": "TourenBuddy speichert und teilt nur deine Pläne.",
       "risk": "Jede Aktivität entscheidest und unternimmst du auf eigene Gefahr und in eigener Verantwortung.",
-      "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit.",
-      "indemnity": "Du stellst uns von Ansprüchen Dritter frei, die du verursachst."
+      "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit (gewöhnliche Unachtsamkeit).",
+      "indemnity": "Verursachst du Ansprüche anderer gegen uns, musst du dafür aufkommen (uns davon freistellen)."
     },
     "read": "Die vollständigen Texte: {{terms}} und {{privacy}}.",
     "update": "Eine ältere Version der App kann die Nutzungsbedingungen nicht akzeptieren. Bitte aktualisiere die App.",

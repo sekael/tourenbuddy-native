@@ -7,12 +7,14 @@ import { classes } from '@/core/web/classes';
 
 import styles from './map-action-overlay.module.css';
 import { useMapStore } from './map-store.web';
+import type { MyLocationState } from './use-my-location.web';
 
 const c = classes(styles);
 
 /**
  * The map's control row, as in the app (polish-web D5): search, the tours capsule (`children`) and
- * the map button, frosted glass in the app's blue, and the compass while the map is rotated. A
+ * the map button, frosted glass in the app's blue; "My location" above the map button, and the
+ * compass above it while the map is rotated. A
  * phone spreads the row to the screen's edges for the thumbs; a wider window keeps the three
  * together in one group, in reach of each other (owner, 2026-11-30).
  */
@@ -23,6 +25,7 @@ export function MapActionOverlay({
   onOpenSearch,
   onOpenMapSheet,
   onResetBearing,
+  locate,
 }: {
   bearing?: number;
   /** The round buttons show (no sheet or task covers the map). */
@@ -32,6 +35,8 @@ export function MapActionOverlay({
   onOpenSearch: () => void;
   onOpenMapSheet: () => void;
   onResetBearing: () => void;
+  /** My location (user-location): its state, whether the map is on the dot, and the press. */
+  locate?: { state: MyLocationState; centred: boolean; onPress: () => void };
 }) {
   const { t } = useTranslation('web');
   const isPickingLocation = useMapStore((s) => s.isPickingLocation);
@@ -41,22 +46,42 @@ export function MapActionOverlay({
   const showCompass = !isPickingLocation && !isDrawingRegion && Math.abs(bearing) > 0.5;
   return (
     <>
-      {showCompass && (
+      {(showCompass || (locate && showRound)) && (
         <div className={c('compass-anchor')}>
-          <BaseTooltip text={t('map.overlay.compassTooltip')}>
-            <button
-              type="button"
-              className={c('round fab-glass')}
-              aria-label={t('map.overlay.compassTooltip')}
-              onClick={onResetBearing}
-            >
-              <BaseIcon
-                name="explore"
-                className={c('compass-icon')}
-                style={{ transform: `rotate(${-bearing}deg)` }}
-              />
-            </button>
-          </BaseTooltip>
+          {showCompass && (
+            <BaseTooltip text={t('map.overlay.compassTooltip')}>
+              <button
+                type="button"
+                className={c('round fab-glass')}
+                aria-label={t('map.overlay.compassTooltip')}
+                onClick={onResetBearing}
+              >
+                <BaseIcon
+                  name="explore"
+                  className={c('compass-icon')}
+                  style={{ transform: `rotate(${-bearing}deg)` }}
+                />
+              </button>
+            </BaseTooltip>
+          )}
+          {/* My location right above the map button, as the apps keep it. */}
+          {locate && showRound && (
+            <BaseTooltip text={t('map.location.label')}>
+              <button
+                type="button"
+                className={c('round', locate.centred ? 'locate-fab--on' : 'fab-glass', {
+                  'locate-fab--locating': locate.state === 'locating',
+                })}
+                aria-label={t('map.location.label')}
+                aria-pressed={locate.state !== 'off'}
+                aria-busy={locate.state === 'locating'}
+                data-testid="locate-fab"
+                onClick={locate.onPress}
+              >
+                <BaseIcon name={locate.state === 'on' ? 'my_location' : 'location_searching'} />
+              </button>
+            </BaseTooltip>
+          )}
         </div>
       )}
       <div className={c('row')}>

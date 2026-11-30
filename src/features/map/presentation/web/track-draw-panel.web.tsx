@@ -26,16 +26,19 @@ import type { Share } from '@/features/map/domain/track-bands';
 import type { ProfiledLine } from '@/features/tours/data/services/swisstopo-profile-service';
 import type { RouteMetrics } from '@/features/tours/domain/route-metrics';
 
+import { EditActions } from './edit-actions.web';
 import { ElevationProfile } from './elevation-profile.web';
+import { FollowSwitch } from './follow-switch.web';
 import styles from './track-draw-panel.module.css';
 import type { NetworkIssue } from './use-track-drawing.web';
 
 const c = classes(styles);
 
 /**
- * The drawing's panel, laid out as the route step's (polish-web D10): close, the title, undo and
- * redo on top; what the line follows, the numbers — distance, time, climb, descent — and the
- * elevation profile; back to start beside Done. The map's trail layers, which decide what the line
+ * The drawing's panel, laid out as the route step's (polish-web D10): close, the title, undo, redo,
+ * reverse and delete on top, as on iOS and Android; what the line follows with "Follow the trails",
+ * the numbers — distance, time, climb, descent — and the elevation profile; back to start and clear
+ * beside Done. The map's trail layers, which decide what the line
  * follows, sit behind the options button on a phone and always show on a desktop. Every row keeps
  * its height from the first tap on, so the panel never jumps as the numbers arrive. The time opens
  * the pace, tortoise to hare, in the status line's place.
@@ -57,12 +60,23 @@ export function TrackDrawPanel(props: {
   busy: boolean;
   canUndo: boolean;
   canRedo: boolean;
+  /** A selected point the bin may take out (not a route's goal), nothing routing. */
+  canDelete: boolean;
+  /** What is selected: a point, a route's goal (it stays), a leg's handle; the status says what next. */
+  picked: 'point' | 'goal' | 'leg' | null;
   /** The line already ends at its start: nothing to return. */
   closed: boolean;
+  /** The legs follow the ways; off, new legs go straight. */
+  following: boolean;
+  onFollowChange: (following: boolean) => void;
   onToggleOverlay: (id: TrailOverlayId) => void;
   onUndo: () => void;
   onRedo: () => void;
+  onDelete: () => void;
+  onClear: () => void;
   onReturnToStart: () => void;
+  /** Absent when the way down is flown: run the other way, it would take off at its landing. */
+  onReverse?: () => void;
   onCancel: () => void;
   onDone: () => void;
 }) {
@@ -73,15 +87,23 @@ export function TrackDrawPanel(props: {
   const { issue, gap, network, points, metrics } = props;
 
   const status =
-    issue === 'unavailable'
-      ? t('map.draw.status.unavailable')
-      : gap
-        ? t('map.plan.follow.gap')
-        : !network
-          ? t('map.draw.status.ways')
-          : props.byActivity
-            ? `${t(`map.draw.status.${network}`)} ${t('map.draw.status.byActivity')}`
-            : t(`map.draw.status.${network}`);
+    props.picked === 'leg'
+      ? t('map.plan.hint.selectedLeg')
+      : props.picked === 'point'
+        ? `${t('map.plan.hint.selected')} ${t('map.plan.hint.remove')}`
+        : props.picked === 'goal'
+          ? t('map.plan.hint.selected')
+          : !props.following
+            ? t('map.plan.follow.straight')
+            : issue === 'unavailable'
+              ? t('map.draw.status.unavailable')
+              : gap
+                ? t('map.plan.follow.gap')
+                : !network
+                  ? t('map.draw.status.ways')
+                  : props.byActivity
+                    ? `${t(`map.draw.status.${network}`)} ${t('map.draw.status.byActivity')}`
+                    : t(`map.draw.status.${network}`);
 
   const hint =
     points === 0
@@ -121,26 +143,33 @@ export function TrackDrawPanel(props: {
           onClick={props.onCancel}
         />
         <h2 className={c('title')}>{t('map.draw.title')}</h2>
-        <BaseIconButton
-          name="undo"
-          label={t('map.draw.undo')}
-          disabled={!props.canUndo}
-          data-testid="draw-undo"
-          onClick={props.onUndo}
-        />
-        <BaseIconButton
-          name="redo"
-          label={t('map.draw.redo')}
-          disabled={!props.canRedo}
-          data-testid="draw-redo"
-          onClick={props.onRedo}
+        <EditActions
+          id="draw"
+          undo={{ onPress: props.onUndo, disabled: !props.canUndo }}
+          redo={{ onPress: props.onRedo, disabled: !props.canRedo }}
+          reverse={
+            props.onReverse && { onPress: props.onReverse, disabled: points < 2 || props.busy }
+          }
+          remove={{ onPress: props.onDelete, disabled: !props.canDelete }}
         />
       </header>
       {/* The pace takes the status line's place while open: the panel keeps its height, the map its track. */}
       {!paceOpen ? (
-        <p className={c('status', { 'status--warn': !!issue || !!gap })} role="status">
-          {status}
-        </p>
+        <div className={c('status-row')}>
+          <p
+            className={c('status', {
+              'status--warn': !props.picked && props.following && (!!issue || !!gap),
+            })}
+            role="status"
+          >
+            {status}
+          </p>
+          <FollowSwitch
+            value={props.following}
+            onChange={props.onFollowChange}
+            testId="draw-follow-switch"
+          />
+        </div>
       ) : (
         <div id="draw-pace" className={c('pace')} data-testid="draw-pace">
           <label htmlFor="draw-pace-input" className={c('pace-label')}>
@@ -249,6 +278,7 @@ export function TrackDrawPanel(props: {
         {!isDesktop && (
           <BaseIconButton
             name="tune"
+            size="lg"
             variant="tonal"
             label={t('map.plan.options')}
             aria-expanded={optionsOpen}
@@ -267,8 +297,19 @@ export function TrackDrawPanel(props: {
           onClick={props.onReturnToStart}
         >
           <BaseIcon name="u_turn_left" />
-          {t('map.draw.returnToStart')}
+          <span className={c('return-label')}>{t('map.draw.returnToStart')}</span>
         </BaseButton>
+        {points > 0 ? (
+          <BaseIconButton
+            name="delete"
+            size="lg"
+            variant="tonal"
+            tone="danger"
+            label={t('map.draw.clear')}
+            data-testid="draw-clear"
+            onClick={props.onClear}
+          />
+        ) : null}
         <span className={c('spacer')} />
         <BaseButton
           variant="primary"

@@ -19,8 +19,10 @@ const palette = {
   blue600: '#2563eb',
   blue700: '#1d4ed8',
   blue900: '#1e3a8a',
+  red300: '#fca5a5',
   red600: '#dc2626',
   gray800: '#1f2937',
+  green300: '#86efac',
   green800: '#166534',
   amber700: '#b45309',
 } as const;
@@ -57,6 +59,8 @@ export const color = {
   onFabDivider: 'rgba(255, 255, 255, 0.45)',
   /** An area marked on the map (an offline region): the app's blue, faint enough to read through. */
   areaFill: 'rgba(37, 99, 235, 0.12)',
+  /** Under the user's own dot on the map, so its white ring stands off snow and paper-white. */
+  dotShadow: 'rgba(15, 23, 42, 0.35)',
   /** Clear glass over the map, breathed with the app's blue (iOS round map controls). */
   glassTint: 'rgba(37, 99, 235, 0.12)',
   background: palette.white,
@@ -79,9 +83,29 @@ export const color = {
   warning: palette.amber700,
   /** Text over photos, under `scrim`. */
   onContrast: palette.white,
+  /** Secondary text over a photo (a tagline under its heading). */
+  onContrastVariant: 'rgba(255, 255, 255, 0.85)',
+  /** An error and a confirmation over a photo, under its scrim: light enough for 4.5:1 there. */
+  errorOnContrast: palette.red300,
+  successOnContrast: palette.green300,
+  /** A tonal button over a photo (Android): frosted white, the photo still showing through. */
+  contrastContainer: 'rgba(255, 255, 255, 0.2)',
+  contrastContainerPressed: 'rgba(255, 255, 255, 0.32)',
   backdrop: 'rgba(15, 23, 42, 0.35)',
   /** Darkens a photo from top to bottom so text over it stays legible. */
   scrim: 'linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.6))',
+  /**
+   * The welcome screen's photo: a touch darker under the clock, clear through the summit, then deep
+   * slate under the words and buttons at the bottom, so white text holds over snow.
+   */
+  scrimBottom:
+    'linear-gradient(rgba(15, 23, 42, 0.35) 0%, rgba(15, 23, 42, 0) 18%, rgba(15, 23, 42, 0) 32%, rgba(15, 23, 42, 0.6) 56%, rgba(15, 23, 42, 0.88) 100%)',
+  /**
+   * The sign-in forms' photo: the summit still showing at the top, then deep slate from a third
+   * down, where the form sits and where it scrolls to above the keyboard, so white words hold.
+   */
+  scrimForm:
+    'linear-gradient(rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.15) 14%, rgba(15, 23, 42, 0.6) 34%, rgba(15, 23, 42, 0.82) 58%, rgba(15, 23, 42, 0.9) 100%)',
 } as const;
 
 /** 4-point scale. */

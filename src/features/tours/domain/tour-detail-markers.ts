@@ -50,7 +50,8 @@ export interface TourDetailMarkersInput {
  * it (lighter tone, new position) — not in place of it. Cancel drops the draft
  * (its `previewStart`/`previewEnd` clears); save promotes it (the tour's saved
  * coordinate updates and the draft clears). So a point with both a saved and a
- * draft coordinate yields TWO markers.
+ * draft coordinate yields TWO markers — unless the draft stands on a saved
+ * marker's spot (start and end swapped): then it takes that marker's place.
  *
  * Round-trip dedup, per tone: an end marker is omitted when it coincides
  * (`isSameGoal`) with the start of the same tone — a saved round trip shows one
@@ -76,10 +77,13 @@ export function tourDetailMarkers(input: TourDetailMarkersInput): DetailMarker[]
     return out;
   }
 
-  return [
-    ...tone(input.start.saved, input.end.saved, input.start.saved, false),
-    ...tone(input.start.draft, input.end.draft, effectiveStart, true),
-  ];
+  // A draft on a saved marker's spot stands in for it: start and end swapped would print both
+  // labels over each other.
+  const drafts = tone(input.start.draft, input.end.draft, effectiveStart, true);
+  const saved = tone(input.start.saved, input.end.saved, input.start.saved, false).filter(
+    (m) => !drafts.some((d) => isSameGoal(d.lngLat, m.lngLat)),
+  );
+  return [...saved, ...drafts];
 }
 
 interface SegmentPoints {
