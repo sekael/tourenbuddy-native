@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.4.0...tourenbuddy-native-v0.5.0) (2026-11-30)
+
+
+### Features
+
+* **ui:** Align design of desktop with native app ([#52](https://github.com/sekael/tourenbuddy-native/issues/52)) ([4d5c1de](https://github.com/sekael/tourenbuddy-native/commit/4d5c1de808e6ad749c07abeeac64b2be62f94aa1))
+* **ui:** Improve welcome screen, login and signup screens ([#53](https://github.com/sekael/tourenbuddy-native/issues/53)) ([ddec89e](https://github.com/sekael/tourenbuddy-native/commit/ddec89e4992098e49b8c59e931dd8da4dd84fb86))
+
 ## [0.4.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.3.0...tourenbuddy-native-v0.4.0) (2026-11-29)
 
 
