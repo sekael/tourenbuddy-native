@@ -164,6 +164,8 @@ Then, on his review of it:
   offline sync chip start past `--nav-inset-left`, not at the window's edge.
 - **On the phone, "Verfügbarkeit angeben" gets its own row below the day list**, apart from the
   list's card instead of floating over its last day.
+- **My Tours loses its calendar button:** the bar and the rail reach the calendar. The guided
+  tour's last step points at Calendar in the navigation instead.
 - **The map group stays put** when Contacts or Profile opens: it is centred on the map beside the
   rail, and moves only when the panel would cover it, then to 12 px beside the panel (two growing
   spacers, the left one at least the panel's width). Map labels under the group are accepted.

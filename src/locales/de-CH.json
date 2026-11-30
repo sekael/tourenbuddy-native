@@ -3,10 +3,9 @@
     "title": "Geplante Touren",
     "subtitle": "Tourenplanung",
     "back": "Zurück zur Karte",
-    "openAriaLabel": "Kalender öffnen",
     "featureNotice": {
       "title": "Neu: Planung im Kalender",
-      "body": "Du kannst Touren jetzt nach Datum planen, deine Verfügbarkeit teilen und die Saisonübersicht nutzen. Öffne Meine Touren und tippe dann auf den Kalender-Button.",
+      "body": "Du kannst Touren jetzt nach Datum planen, deine Verfügbarkeit teilen und die Saisonübersicht nutzen. Öffne dazu den Kalender in der Navigation.",
       "cta": "Verstanden"
     },
     "nav": {

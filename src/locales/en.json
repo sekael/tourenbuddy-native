@@ -3,10 +3,9 @@
     "title": "Planned Tours",
     "subtitle": "Adventure Planner",
     "back": "Back to map",
-    "openAriaLabel": "Open calendar",
     "featureNotice": {
       "title": "New: Calendar planning",
-      "body": "You can now plan tours by date, share availability, and see a seasonal overview. Open My Tours, then tap the calendar button to try it.",
+      "body": "You can now plan tours by date, share availability, and see a seasonal overview. Open Calendar in the navigation to try it.",
       "cta": "Got it"
     },
     "nav": {

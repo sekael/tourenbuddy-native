@@ -157,12 +157,11 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     labelKey: 'onboarding.tour.labels.tours',
   },
   {
-    // Final step: point at the calendar-open button in the My Tours sheet header
-    // (teaching where the calendar lives). Same surface as the previous step, so
-    // the spotlight just glides up. No navigation here — the hand-off to
-    // /calendar happens on tour completion.
-    surface: 'tours',
-    target: '[data-tour="open-calendar"]',
+    // Final step: point at Calendar in the navigation (teaching where the calendar lives; the My
+    // Tours sheet lost its own calendar button, polish-web D10). The sheet closes so the phone's bar
+    // shows. No navigation here — the hand-off to /calendar happens on tour completion.
+    surface: 'tour-bar',
+    target: '[data-tour="nav-calendar"]',
     titleKey: 'onboarding.tour.openCalendar.title',
     bodyKey: 'onboarding.tour.openCalendar.body',
     labelKey: 'onboarding.tour.labels.openCalendar',
