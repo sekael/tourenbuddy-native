@@ -167,10 +167,13 @@ Before the first store submission:
    imprint leaves its "operated by" lines out.
 3. **Store listings.** Use these URLs:
 
-   | Field                    | URL                              |
-   | ------------------------ | -------------------------------- |
-   | App Store privacy policy | `https://tourenbuddy.ch/privacy` |
-   | Support / contact        | `mailto:feedback@tourenbuddy.ch` |
+   | Field                    | URL                                                      |
+   | ------------------------ | -------------------------------------------------------- |
+   | App Store privacy policy | `https://tourenbuddy.ch/privacy`                         |
+   | Support URL              | `https://tourenbuddy.ch/imprint` (German: `/de/imprint`) |
+
+   App Store Connect takes only an https Support URL, no `mailto:`. The imprint has the
+   contact email (`feedback@tourenbuddy.ch`).
 
 **Universal Links.** `/.well-known/apple-app-site-association` lists both iOS apps for every path
 except the public pages, so a notification link (`https://tourenbuddy.ch/?notification=…`) opens
