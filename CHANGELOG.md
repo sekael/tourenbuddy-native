@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.5.0...tourenbuddy-native-v0.5.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **tours:** Parse large GPX tracks in linear time ([#55](https://github.com/sekael/tourenbuddy-native/issues/55)) ([b1603d1](https://github.com/sekael/tourenbuddy-native/commit/b1603d1fdf8f23082a7fdb7d137b977c57c8a883))
+
 ## [0.5.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.4.0...tourenbuddy-native-v0.5.0) (2026-11-30)
 
 
