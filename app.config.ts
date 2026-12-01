@@ -35,7 +35,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: id,
     // The team the association file names; without it a Simulator build has none and never matches.
     appleTeamId: 'R26MV7TAH3',
-    supportsTablet: true,
+    // iPhone only (UIDeviceFamily 1): iPad runs it in iPhone mode and the store needs no iPad
+    // screenshots. Adding iPad later is allowed; removing it after a release is not.
+    supportsTablet: false,
     config: { usesNonExemptEncryption: false },
     // Passkeys for tourenbuddy.ch, which lists both apps in /.well-known/apple-app-site-association
     // (public/). Dev builds read that file from the domain instead of Apple's day-long CDN cache.

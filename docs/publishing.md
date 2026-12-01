@@ -175,6 +175,11 @@ Before the first store submission:
    App Store Connect takes only an https Support URL, no `mailto:`. The imprint has the
    contact email (`feedback@tourenbuddy.ch`).
 
+   Screenshots: iPhone 6.9" only (1320×2868; 6.3" is optional). The app is iPhone only
+   (`supportsTablet: false` in `app.config.ts`), so App Store Connect asks for no iPad
+   screenshots. Turning iPad on later needs 13" iPad screenshots (2064×2752); Apple does not let a
+   released app drop iPad again.
+
 4. **App Privacy** (App Store Connect → App Privacy). Privacy Choices URL (optional):
    `https://tourenbuddy.ch/account-deletion`. "Do you or your third-party partners collect data
    from this app?" Yes. Select exactly the types in `ios.privacyManifests` (`app.config.ts`), so

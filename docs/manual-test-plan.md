@@ -250,7 +250,7 @@ Remove the variable afterwards.
 | A11Y-3 | S     | Bold Text on (Settings → Accessibility → Display & Text Size), then the calendar, seasons chart, welcome sheet | App-drawn text (calendar grid, chart) turns bolder like the system lists                    |
 | A11Y-4 | S     | VoiceOver on the map: the map, legend circle, My Tours, Add tour                         | The map is one element ("Map", hint to explore); each control reads its label, then a hint saying what it does |
 | A11Y-5 | W     | Web, keyboard only: Tab through sign-in, the map controls, My Tours; Escape             | Visible focus on every control; focus moves into the panel; Escape closes it; lists announce as lists |
-| DEV-1  | S     | Rotate to landscape on the map, a sheet and the tour form; iPad simulator: same walk     | No orientation lock; nothing clipped; sheets and controls stay reachable; state kept         |
+| DEV-1  | S     | Rotate to landscape on the map, a sheet and the tour form; iPad simulator: iPhone mode   | No orientation lock; nothing clipped; sheets and controls stay reachable; state kept         |
 | DEV-2  | S     | Tour form, contact form, phone code, feed URL: type with the software keyboard            | The focused field stays visible above the keyboard; Return moves on or submits; no jump      |
 | DEV-3  | S     | = DES-3                                                                                  |                                                                                              |
 | DEV-4  | S+S   | Patrick backgrounds the app for 5 minutes while Jakob edits a shared tour and sends a request; Patrick returns | Both changes show at once on return; in Xcode's Debug Navigator no network activity while in the background |
