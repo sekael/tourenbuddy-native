@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.0.1...tourenbuddy-native-v1.1.0) (2026-12-01)
+
+
+### Features
+
+* **ios:** Ship iPhone only ([#61](https://github.com/sekael/tourenbuddy-native/issues/61)) ([a9494a6](https://github.com/sekael/tourenbuddy-native/commit/a9494a6c22ba3339e17ab5e290f404620ea71b49))
+
 ## [1.0.1](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.0.0...tourenbuddy-native-v1.0.1) (2026-12-01)
 
 
