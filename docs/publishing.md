@@ -217,6 +217,31 @@ with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
    `content-type: application/json`, without a redirect. The app ids need the Associated Domains
    capability: EAS turns it on for store builds, Xcode's automatic signing for development builds
    on a device.
+5. **Accounts with a password from the dashboard** (App Review, testers): Authentication → Users →
+   Create user with **Auto Confirm User** on still leaves the account without a password. GoTrue
+   writes the row unconfirmed first, and the migration's trigger empties the password before the
+   confirmation lands. Sign-in then fails with "wrong email or password". Once the account is
+   confirmed, set the password again in the SQL editor; the trigger lets it through now:
+
+   ```sql
+   -- Sets a new random password for one confirmed account and prints it once.
+   begin;
+   create temp table _pw on commit drop as
+   select 'Tb!' || encode(extensions.gen_random_bytes(10), 'hex') || 'Xq9' as pw;
+
+   update auth.users u
+   set encrypted_password = extensions.crypt(p.pw, extensions.gen_salt('bf')), updated_at = now()
+   from _pw p
+   where u.email = '<email>' and u.email_confirmed_at is not null;
+
+   select u.email, u.encrypted_password <> '' as has_password, p.pw as password
+   from auth.users u, _pw p where u.email = '<email>';
+   commit;
+   ```
+
+   `has_password` false: the email is not confirmed (Auto Confirm was off). Delete the user and
+   create it again with Auto Confirm on. The script creates no profile: the tester enters a name
+   in the app.
 
 Builds with the password screens reach testers only after step 1.
 
