@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.0.0...tourenbuddy-native-v1.0.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **web:** Open notification links on the current origin ([#59](https://github.com/sekael/tourenbuddy-native/issues/59)) ([b802336](https://github.com/sekael/tourenbuddy-native/commit/b802336c85c8261af48245d356e600f982d290dc))
+
 ## [1.0.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.5.1...tourenbuddy-native-v1.0.0) (2026-12-01)
 
 
