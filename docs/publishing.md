@@ -167,10 +167,45 @@ Before the first store submission:
    imprint leaves its "operated by" lines out.
 3. **Store listings.** Use these URLs:
 
-   | Field                    | URL                              |
-   | ------------------------ | -------------------------------- |
-   | App Store privacy policy | `https://tourenbuddy.ch/privacy` |
-   | Support / contact        | `mailto:feedback@tourenbuddy.ch` |
+   | Field                    | URL                                                      |
+   | ------------------------ | -------------------------------------------------------- |
+   | App Store privacy policy | `https://tourenbuddy.ch/privacy`                         |
+   | Support URL              | `https://tourenbuddy.ch/imprint` (German: `/de/imprint`) |
+
+   App Store Connect takes only an https Support URL, no `mailto:`. The imprint has the
+   contact email (`feedback@tourenbuddy.ch`).
+
+   Screenshots: iPhone 6.9" only (1320×2868; 6.3" is optional). The app is iPhone only
+   (`supportsTablet: false` in `app.config.ts`), so App Store Connect asks for no iPad
+   screenshots. Turning iPad on later needs 13" iPad screenshots (2064×2752); Apple does not let a
+   released app drop iPad again.
+
+4. **App Privacy** (App Store Connect → App Privacy). Privacy Choices URL (optional):
+   `https://tourenbuddy.ch/account-deletion`. "Do you or your third-party partners collect data
+   from this app?" Yes. Select exactly the types in `ios.privacyManifests` (`app.config.ts`), so
+   the label matches the manifest in the build:
+
+   | Category     | Type               | In the app                                                  |
+   | ------------ | ------------------ | ---------------------------------------------------------------- |
+   | Contact Info | Name               | profile name                                                |
+   | Contact Info | Email Address      | account                                                     |
+   | Contact Info | Phone Number       | optional, confirmed by SMS                                  |
+   | Contacts     | Contacts           | contacts added or imported                                  |
+   | User Content | Photos or Videos   | photos attached to tours                                    |
+   | User Content | Other User Content | tours, GPX, notes, PDFs, free days, calendar links, reports |
+   | Identifiers  | Device ID          | push token per device                                       |
+
+   For each: purpose **App Functionality** only, **linked** to the user, **not** used for
+   tracking. Left out on purpose: Location (stays on the device, never stored; tour places are
+   user content), Diagnostics and Usage Data (no crash reporting or analytics; app version and
+   device kind on the push token serve delivery only), Search History (map search goes straight
+   to swisstopo, answered in real time), Customer Support (feedback is a `mailto:`). Supabase,
+   Cloudflare, Brevo and Twilio process data for us, so they count as us, not as third-party
+   partners. The listing then shows "Data Linked to You" and "Data Not Used to Track You".
+
+   When the app starts collecting or sending anything new (a data type, a permission, an SDK, a
+   third-party service), update in the same pull request: this table, the manifest, the privacy
+   policy (`public/privacy`, `public/de/privacy`, `about.*` in the locales), and App Store Connect.
 
 **Universal Links.** `/.well-known/apple-app-site-association` lists both iOS apps for every path
 except the public pages, so a notification link (`https://tourenbuddy.ch/?notification=…`) opens
@@ -217,6 +252,31 @@ with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
    `content-type: application/json`, without a redirect. The app ids need the Associated Domains
    capability: EAS turns it on for store builds, Xcode's automatic signing for development builds
    on a device.
+5. **Accounts with a password from the dashboard** (App Review, testers): Authentication → Users →
+   Create user with **Auto Confirm User** on still leaves the account without a password. GoTrue
+   writes the row unconfirmed first, and the migration's trigger empties the password before the
+   confirmation lands. Sign-in then fails with "wrong email or password". Once the account is
+   confirmed, set the password again in the SQL editor; the trigger lets it through now:
+
+   ```sql
+   -- Sets a new random password for one confirmed account and prints it once.
+   begin;
+   create temp table _pw on commit drop as
+   select 'Tb!' || encode(extensions.gen_random_bytes(10), 'hex') || 'Xq9' as pw;
+
+   update auth.users u
+   set encrypted_password = extensions.crypt(p.pw, extensions.gen_salt('bf')), updated_at = now()
+   from _pw p
+   where u.email = '<email>' and u.email_confirmed_at is not null;
+
+   select u.email, u.encrypted_password <> '' as has_password, p.pw as password
+   from auth.users u, _pw p where u.email = '<email>';
+   commit;
+   ```
+
+   `has_password` false: the email is not confirmed (Auto Confirm was off). Delete the user and
+   create it again with Auto Confirm on. The script creates no profile: the tester enters a name
+   in the app.
 
 Builds with the password screens reach testers only after step 1.
 

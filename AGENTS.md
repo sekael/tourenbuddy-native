@@ -160,6 +160,10 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   `test/support/auth.ts` set the session.
 - Local backend and env variables: README, "Backend". Releases (release-please, EAS, Pages) and
   their one-time setup: `docs/publishing.md`.
+- `docs/publishing.md` is what the owner fills the stores from. A change that alters anything it
+  states (data collected or sent, permissions, SDKs, third-party services, public pages or URLs,
+  auth settings, release or store steps) updates it in the same pull request, App Privacy table
+  included, and tells the owner what to change in App Store Connect or Play Console.
 
 ## Database and Worker
 
