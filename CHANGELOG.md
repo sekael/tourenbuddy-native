@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.5.1...tourenbuddy-native-v1.0.0) (2026-12-01)
+
+
+### Miscellaneous Chores
+
+* Release 1.0.0 ([#57](https://github.com/sekael/tourenbuddy-native/issues/57)) ([0ecc18d](https://github.com/sekael/tourenbuddy-native/commit/0ecc18db5cfc4f29d32674958d9d8bc4b09c6f6c))
+
 ## [0.5.1](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v0.5.0...tourenbuddy-native-v0.5.1) (2026-12-01)
 
 
