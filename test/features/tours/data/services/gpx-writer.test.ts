@@ -12,8 +12,16 @@ describe('gpxFromLine', () => {
       null,
       'Piz <Bernina> & "Biancograt"',
     );
+    expect(gpx).toContain('<name>Piz &#60;Bernina&#62; &#38; &#34;Biancograt&#34;</name>');
+    // Still a track: the name's markup opens no tag.
     const track = await parseGpxFile(new File([gpx], 't.gpx'));
-    expect(track.features[0]!.properties!.name).toBe('Piz <Bernina> & "Biancograt"');
+    expect(track.features[0]!.geometry).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [8, 46],
+        [8.01, 46],
+      ],
+    });
   });
 
   it('should leave the climb unknown when a point has no height, keeping the distance', async () => {

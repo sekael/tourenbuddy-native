@@ -97,7 +97,6 @@ describe('parseGpxText with a recorded track', () => {
   it('should read every point of a recording, heights and pieces as they are', () => {
     const [track, ...rest] = parseGpxText(recordedGpx(3)).features;
     expect(rest).toEqual([]);
-    expect(track!.properties?.name).toBe('Gross Bigerhorn');
     expect(track!.geometry).toEqual({
       type: 'MultiLineString',
       coordinates: [
@@ -123,12 +122,113 @@ describe('parseGpxText with a recorded track', () => {
     ]);
   });
 
-  it('should leave the recording’s times and heart rates behind, which nothing shows', () => {
+  it('should leave the recording’s name, times and heart rates behind, which nothing shows', () => {
     const [track] = parseGpxText(recordedGpx(2)).features;
-    expect(JSON.stringify(track!.properties)).not.toMatch(/heart|times|hr|2026/);
+    expect(JSON.stringify(track!.properties)).not.toMatch(/Bigerhorn|heart|times|hr|2026/);
   });
 
   it('should still refuse a broken recording', () => {
     expect(() => parseGpxText(recordedGpx(2).replace('</trkseg>', ''))).toThrow(GpxParseError);
+  });
+});
+
+const gpxOf = (body: string) =>
+  `<?xml version="1.0"?>\n<gpx version="1.1" creator="test">${body}</gpx>`;
+
+describe('parseGpxText edge cases', () => {
+  it('should give tracks before routes, a route as one line', () => {
+    const { features } = parseGpxText(
+      gpxOf(`<rte><rtept lat="1" lon="2"/><rtept lat="3" lon="4"/></rte>
+        <trk><trkseg><trkpt lat="5" lon="6"/><trkpt lat="7" lon="8"/></trkseg></trk>`),
+    );
+    expect(features.map((f) => f.geometry)).toEqual([
+      {
+        type: 'LineString',
+        coordinates: [
+          [6, 5],
+          [8, 7],
+        ],
+      },
+      {
+        type: 'LineString',
+        coordinates: [
+          [2, 1],
+          [4, 3],
+        ],
+      },
+    ]);
+  });
+
+  it('should drop a single-point segment and keep the track a LineString', () => {
+    const [track] = parseGpxText(
+      gpxOf(`<trk><trkseg><trkpt lat="1" lon="2"/></trkseg>
+        <trkseg><trkpt lat="1" lon="2"/><trkpt lat="3" lon="4"/></trkseg></trk>`),
+    ).features;
+    expect(track!.geometry).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [2, 1],
+        [4, 3],
+      ],
+    });
+  });
+
+  it('should read single quotes, attributes on other lines and in any order, and skip a bad point', () => {
+    const [track] = parseGpxText(
+      gpxOf(`<trk><trkseg>
+        <trkpt
+          lon='7.5' lat='46.5'><ele>1200.5</ele></trkpt>
+        <trkpt lat="x" lon="7.6"><ele>1300</ele></trkpt>
+        <trkpt dlat="9" lat="46.6" lon="7.7"><ele>n/a</ele></trkpt>
+      </trkseg></trk>`),
+    ).features;
+    expect(track!.geometry).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [7.5, 46.5, 1200.5],
+        [7.7, 46.6],
+      ],
+    });
+  });
+
+  it('should skip comments and CDATA, even with tags inside', () => {
+    const [track] = parseGpxText(
+      gpxOf(`<!-- <trkpt lat="0" lon="0"/> --><trk><name><![CDATA[a <b> </trk>]]></name>
+        <trkseg><trkpt lat="1" lon="2"/><trkpt lat="3" lon="4"/></trkseg></trk>`),
+    ).features;
+    expect(track!.geometry).toEqual({
+      type: 'LineString',
+      coordinates: [
+        [2, 1],
+        [4, 3],
+      ],
+    });
+  });
+
+  it.each([
+    ['cut off mid-way', gpxOf('<trk><trkseg><trkpt lat="1" lon="2"/>').slice(0, -6)],
+    ['cut off inside a point', '<gpx><trk><trkseg><trkpt lat="1" lon="2"><ele>4'],
+    ['a segment left open', gpxOf('<trk><trkseg><trkpt lat="1" lon="2"/><trkseg></trkseg></trk>')],
+    ['a track closed twice', gpxOf('<trk><trkseg></trkseg></trk></trk>')],
+    ['a stray closing point', gpxOf('<trk><trkseg></trkpt></trkseg></trk>')],
+    ['an unclosed comment', gpxOf('<!-- <trk>')],
+  ])('should refuse a file %s', (_, text) => {
+    expect(() => parseGpxText(text)).toThrow(GpxParseError);
+  });
+
+  it('should refuse a file with waypoints only as without track data', () => {
+    expect(() => parseGpxText(gpxOf('<wpt lat="1" lon="2"><name>Hut</name></wpt>'))).toThrow(
+      'GPX file contains no track data',
+    );
+  });
+
+  it.each([true, false])('should read a large recording quickly (heights: %s)', (ele) => {
+    // ~5 MB: a lazy regex, a DOM, or a search past the point's end made this take seconds
+    // (minutes on Hermes).
+    const text = recordedGpx(15_000, ele);
+    const started = Date.now();
+    const [track] = parseGpxText(text).features;
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect((track!.geometry as GeoJSON.MultiLineString).coordinates[0]).toHaveLength(15_000);
   });
 });
