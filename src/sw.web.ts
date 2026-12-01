@@ -11,6 +11,7 @@ import {
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { CacheFirst, NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
 
+import { onOwnOrigin } from '@/core/links/own-origin';
 import { OFFLINE_MAP_CACHE } from '@/features/map/data/services/offline-map-cache.web';
 import { pickTileResponse } from '@/features/map/data/services/pick-tile-response.web';
 import { SKI_ROUTES_TILEJSON, TRAIL_OVERLAYS } from '@/features/map/data/trail-overlays';
@@ -157,7 +158,8 @@ self.addEventListener('push', (event) => {
 // Notification click: ONLY focus/navigate/openWindow.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data as { url?: string } | null)?.url ?? '/';
+  const link = (event.notification.data as { url?: string } | null)?.url ?? '/';
+  const targetUrl = onOwnOrigin(link, self.location.origin);
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
       const existing = clients.find((c) => new URL(c.url).origin === self.location.origin);
