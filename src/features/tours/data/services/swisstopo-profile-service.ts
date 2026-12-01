@@ -9,6 +9,8 @@ const PROFILE_URL = 'https://api3.geo.admin.ch/rest/services/profile.json?sr=205
 const TIMEOUT_MS = 10_000;
 /** Points every this many metres at most, so a straight leg over a ridge still climbs it. */
 const STEP_M = 25;
+/** The service refuses a longer line (HTTP 413, "Maximum number of points allowed: 5000"). */
+const MAX_POINTS = 5000;
 
 const profileSchema = z.array(
   z.object({
@@ -34,6 +36,15 @@ export function densify(line: readonly LngLat[], step = STEP_M): LngLat[] {
       return t === 1 ? p : ([a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t] as LngLat);
     });
   });
+}
+
+/** At most `max` of the line's points, evenly by index, both ends kept. */
+export function capped(line: readonly LngLat[], max = MAX_POINTS): LngLat[] {
+  if (line.length <= max) return [...line];
+  return Array.from(
+    { length: max },
+    (_, i) => line[Math.round((i * (line.length - 1)) / (max - 1))]!,
+  );
 }
 
 /** Heights at `distances` (metres along the line), read off the profile's own stations. */
@@ -65,7 +76,9 @@ export function getTrackProfile(line: readonly LngLat[]): Promise<ProfiledLine |
   const key = line.map(([lng, lat]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(';');
   const known = recent.get(key);
   if (known) return known;
-  const pending = fetchProfile(densify(line));
+  // A long recording has more points than the service takes: its profile thins it, the map's
+  // line stays whole.
+  const pending = fetchProfile(capped(densify(line)));
   recent.set(key, pending);
   // Only answers are worth keeping; a failure asks again next time.
   void pending.then((result) => result ?? recent.delete(key));
