@@ -175,6 +175,33 @@ Before the first store submission:
    App Store Connect takes only an https Support URL, no `mailto:`. The imprint has the
    contact email (`feedback@tourenbuddy.ch`).
 
+4. **App Privacy** (App Store Connect → App Privacy). Privacy Choices URL (optional):
+   `https://tourenbuddy.ch/account-deletion`. "Do you or your third-party partners collect data
+   from this app?" Yes. Select exactly the types in `ios.privacyManifests` (`app.config.ts`), so
+   the label matches the manifest in the build:
+
+   | Category     | Type               | In the app                                                  |
+   | ------------ | ------------------ | ---------------------------------------------------------------- |
+   | Contact Info | Name               | profile name                                                |
+   | Contact Info | Email Address      | account                                                     |
+   | Contact Info | Phone Number       | optional, confirmed by SMS                                  |
+   | Contacts     | Contacts           | contacts added or imported                                  |
+   | User Content | Photos or Videos   | photos attached to tours                                    |
+   | User Content | Other User Content | tours, GPX, notes, PDFs, free days, calendar links, reports |
+   | Identifiers  | Device ID          | push token per device                                       |
+
+   For each: purpose **App Functionality** only, **linked** to the user, **not** used for
+   tracking. Left out on purpose: Location (stays on the device, never stored; tour places are
+   user content), Diagnostics and Usage Data (no crash reporting or analytics; app version and
+   device kind on the push token serve delivery only), Search History (map search goes straight
+   to swisstopo, answered in real time), Customer Support (feedback is a `mailto:`). Supabase,
+   Cloudflare, Brevo and Twilio process data for us, so they count as us, not as third-party
+   partners. The listing then shows "Data Linked to You" and "Data Not Used to Track You".
+
+   When the app starts collecting or sending anything new (a data type, a permission, an SDK, a
+   third-party service), update in the same pull request: this table, the manifest, the privacy
+   policy (`public/privacy`, `public/de/privacy`, `about.*` in the locales), and App Store Connect.
+
 **Universal Links.** `/.well-known/apple-app-site-association` lists both iOS apps for every path
 except the public pages, so a notification link (`https://tourenbuddy.ch/?notification=…`) opens
 the app and the legal pages open in Safari. Development builds read the file from the domain
