@@ -6,12 +6,6 @@ Pin tour objectives on the Swiss topo map, remember the friends you want to do t
 This repository holds the iOS, Android and web clients, built with React Native and Expo.
 They replace the Vue PWA in [`sekael/tourenbuddy_frontend_vue`](https://github.com/sekael/tourenbuddy_frontend_vue).
 
-## Status
-
-Phase 1 (repo, CI and app foundation, [#368](https://github.com/sekael/tourenbuddy_frontend_vue/issues/368)) is in progress: `main` signs in with an email code and shows the empty shell.
-`main` grows one reviewed change at a time: each pull request implements an approved OpenSpec change.
-The migration plan, its decisions and phases are in [#346](https://github.com/sekael/tourenbuddy_frontend_vue/issues/346).
-
 ## Development
 
 You need Node 24 (see `.nvmrc`), Xcode for iOS and Android Studio for Android.
