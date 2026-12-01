@@ -19,5 +19,5 @@
 ## 2. Integration
 
 - [x] 2.1 `npm run check` passes
-- [ ] 2.2 Review in the Simulator: a ~5 MB recording on a tour, opened from the map after a fresh
+- [x] 2.2 Review in the Simulator: a ~5 MB recording on a tour, opened from the map after a fresh
   launch: the track and numbers show within about a second, the sheet and tabs respond throughout
