@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.2.0...tourenbuddy-native-v1.3.0) (2026-12-03)
+
+
+### Features
+
+* Improve list sorting ([#74](https://github.com/sekael/tourenbuddy-native/issues/74)) ([cbee1fd](https://github.com/sekael/tourenbuddy-native/commit/cbee1fdefdd6f2216d38214d74c9d02ae7b020cd))
+
 ## [1.2.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.1.0...tourenbuddy-native-v1.2.0) (2026-12-03)
 
 
