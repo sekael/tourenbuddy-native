@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.1.0...tourenbuddy-native-v1.2.0) (2026-12-03)
+
+
+### Features
+
+* **ios:** Improve passkey deletion, inline calendar, clearing dates, support group messages ([#70](https://github.com/sekael/tourenbuddy-native/issues/70)) ([2e5aff5](https://github.com/sekael/tourenbuddy-native/commit/2e5aff5a3132368f29bce9f6b6a71b96e04c9c01))
+
+
+### Bug Fixes
+
+* **web:** Keep calendar tour steps clear of the tour banner ([#72](https://github.com/sekael/tourenbuddy-native/issues/72)) ([966cc62](https://github.com/sekael/tourenbuddy-native/commit/966cc622326ceeb151447f52e183fe44dc69d970))
+
 ## [1.1.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.0.1...tourenbuddy-native-v1.1.0) (2026-12-01)
 
 
