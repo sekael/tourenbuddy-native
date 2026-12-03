@@ -709,7 +709,7 @@ export function ContentRow({ children, accessibilityLabel }: ContentRowProps) {
     // content cut off below (the season chips at the largest sizes). Made anew at each text size,
     // it is measured as on first show. Nothing in these rows keeps state of its own.
     // ponytail: remount, not a fix of `RNHostView`'s sizing in `@expo/ui`; drop it once that
-    // follows a text size change on its own.
+    // follows a text size change on its own (#71).
     <RNHostView key={fontScale} matchContents={{ vertical: true }}>
       <View accessibilityLabel={accessibilityLabel}>{children as ReactNode}</View>
     </RNHostView>
