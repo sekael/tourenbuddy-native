@@ -62,7 +62,8 @@ export const CALENDAR_TOUR_STEPS: OnboardingStep[] = [
     side: 'top',
   },
   {
-    // `bottom` clears the banner on the desktop sidebar; on phones driver.js flips it up.
+    // The Planned · Seasons control under the title: the page moves below the banner while the
+    // tour runs, so the popover below it stays clear of the banner.
     surface: 'today-nav',
     target: '[data-tour="nav-planned"]',
     titleKey: 'calendar.tour.todayNav.title',
