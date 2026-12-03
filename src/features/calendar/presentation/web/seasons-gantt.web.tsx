@@ -1,8 +1,14 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
-import { SEASON_AXIS, seasonRuns } from '@/features/calendar/domain/season-runs';
+import {
+  SEASON_AXIS,
+  seasonOrder,
+  seasonRuns,
+  seasonSlot,
+} from '@/features/calendar/domain/season-runs';
 import type { Season } from '@/features/tours/data/models/season';
 import {
   TOUR_TYPE_COLORS,
@@ -29,8 +35,9 @@ export function SeasonsGantt({
 }) {
   const { t } = useTranslation('web');
   const tk = t as unknown as (key: string) => string;
-  // Own tours only: friend tours never appear here.
-  const tours = useToursStore((s) => s.tours);
+  // Own tours only: friend tours never appear here. Today's season's first (#67).
+  const owned = useToursStore((s) => s.tours);
+  const tours = useMemo(() => seasonOrder(owned, seasonSlot(new Date().getMonth())), [owned]);
   // The axis runs Dec → Nov (winter first): month 11 is index 0; the line sits mid-month.
   const fraction = (((new Date().getMonth() + 1) % 12) + 0.5) / 12;
   const nowLineLeft = `calc(var(--label-w) + (100% - var(--label-w)) * ${fraction})`;

@@ -136,6 +136,49 @@
   color: var(--color-on-surface-variant);
 }
 
+/* The list's order (#67): a native select, so keyboard and screen readers come for free. */
+.sort-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding-block: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.select-wrap {
+  position: relative;
+  display: flex;
+  margin-inline-start: auto;
+}
+
+.sort-select {
+  appearance: none;
+  padding: var(--spacing-xs) calc(var(--spacing-xs) + var(--icon-size-sm) + var(--spacing-xs))
+    var(--spacing-xs) var(--spacing-sm);
+  border: 1.5px solid var(--color-outline-variant);
+  border-radius: var(--input-radius);
+  font: inherit;
+  /* Fields stay >= 16px: iOS Safari zooms into a smaller one on focus. */
+  font-size: max(1rem, 1em);
+  color: var(--color-on-surface);
+  background-color: var(--input-bg);
+}
+
+.sort-select:focus-visible {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: var(--input-focus-ring);
+}
+
+.select-chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-xs);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
 .tours-list {
   list-style: none;
   display: flex;
