@@ -88,8 +88,8 @@ export function PasskeysSheet() {
       minute: '2-digit',
     });
 
-  const remove = (item: PasskeyItem) => ({
-    label: t('auth.passkey.deleteNamed', { name: name(item), date: added(item) }),
+  const remove = (item: PasskeyItem, label: string) => ({
+    label,
     icon: 'delete' as const,
     destructive: true,
     onPress: () => confirmDelete(item),
@@ -110,8 +110,18 @@ export function PasskeysSheet() {
                 title={name(item)}
                 subtitle={t('auth.passkey.added', { date: added(item) })}
                 icon="lock"
-                accessory={busy ? undefined : remove(item)}
-                swipeActions={busy ? undefined : [remove(item)]}
+                // The icon-only button is named with its passkey for VoiceOver. The swipe says
+                // "Delete": a two-line row shows the swipe's title under its icon, and a long one
+                // stretched the button across the whole row.
+                accessory={
+                  busy
+                    ? undefined
+                    : remove(
+                        item,
+                        t('auth.passkey.deleteNamed', { name: name(item), date: added(item) }),
+                      )
+                }
+                swipeActions={busy ? undefined : [remove(item, t('auth.passkey.deleteBtn'))]}
               />
             ))
           )}

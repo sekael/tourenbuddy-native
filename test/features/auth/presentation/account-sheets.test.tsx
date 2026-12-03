@@ -1,4 +1,8 @@
-import { AuthApiError, AuthRetryableFetchError, AuthWeakPasswordError } from '@supabase/supabase-js';
+import {
+  AuthApiError,
+  AuthRetryableFetchError,
+  AuthWeakPasswordError,
+} from '@supabase/supabase-js';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert, Keyboard, type AlertButton } from 'react-native';
@@ -346,5 +350,23 @@ describe('passkeys sheet', () => {
 
     expect(passkey.delete).toHaveBeenCalledWith({ passkeyId: 'p1' });
     expect(hasSwiftText('No passkeys yet.')).toBe(true);
+  });
+
+  it('should title the swipe a short "Delete", so iOS keeps its button narrow', async () => {
+    passkey.list.mockResolvedValueOnce({
+      data: [{ id: 'p1', friendly_name: 'iCloud Keychain', created_at: '2026-11-08T10:00:00Z' }],
+      error: null,
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await open();
+
+    // iOS draws a swipe's title under its icon; the long name stretched the button across the row.
+    const [swipe] = screen.container.queryAll(
+      (node) => node.props.label === 'Delete' && !!node.props.onButtonPress,
+    );
+    await act(() => fireEvent(swipe!, 'buttonPress'));
+
+    expect(alert).toHaveBeenCalledWith('Delete passkey?', expect.any(String), expect.any(Array));
+    expect(passkey.delete).not.toHaveBeenCalled();
   });
 });

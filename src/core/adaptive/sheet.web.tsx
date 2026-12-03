@@ -41,9 +41,10 @@ export const mapSheetOptions: NativeStackNavigationOptions = {
   ...panelOptions,
   sheetAllowedDetents: [0.5],
 };
+export const stepSheetHeights = [0.45];
 export const stepSheetOptions: NativeStackNavigationOptions = {
   ...panelOptions,
-  sheetAllowedDetents: [0.45],
+  sheetAllowedDetents: stepSheetHeights,
 };
 export const fitSheetOptions = mapSheetOptions;
 export const formModalOptions = panelOptions;

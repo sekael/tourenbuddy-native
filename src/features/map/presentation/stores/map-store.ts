@@ -86,6 +86,11 @@ export type MapState = {
    */
   drag: { handles: EditHandles; target: HandleTarget; at: LngLat } | null;
   camera: CameraRequest | null;
+  /**
+   * A step's map flew to a searched place: the step's own framing waits, so the place stays in
+   * the middle, until the next tap on the map (tour-creation-flow "A searched place centres the map").
+   */
+  cameraHeld: boolean;
   /** The map's visible centre, kept for picks that start "here" and for offline regions. */
   center: LngLat | null;
   zoom: number | null;
@@ -182,6 +187,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   listedTourIds: null,
   segmentRequest: null,
   camera: null,
+  cameraHeld: false,
   center: null,
   zoom: null,
   bounds: null,
@@ -247,11 +253,12 @@ export const useMapStore = create<MapState>()((set, get) => ({
   },
   setView: (center, zoom, bounds) => set({ center, zoom, bounds: bounds ?? null }),
   setBottomInset: (bottomInset) => set({ bottomInset }),
-  beginStep: (mode, tapHandler) => set({ mode, tapHandler }),
+  beginStep: (mode, tapHandler) => set({ mode, tapHandler, cameraHeld: false }),
   endStep: () =>
     set({
       mode: 'browse',
       tapHandler: null,
+      cameraHeld: false,
       previewLines: null,
       previewPoints: null,
       editHandles: null,

@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import { useLatest } from '@/core/use-latest';
-import { ListRow, ListSection } from '@/core/adaptive/list';
+import { ContentRow, ListRow, ListSection } from '@/core/adaptive/list';
 import { Page, Screen } from '@/core/adaptive/screen';
 import { useFormatter } from '@/core/i18n/format';
-import { space } from '@/core/theme/tokens';
+import { Text } from '@/core/adaptive/text';
+import { color } from '@/core/theme/tokens';
 import { isOnline } from '@/core/offline/online';
 import {
   drawnEnds,
@@ -23,6 +24,7 @@ import type { LngLat } from '@/features/map/domain/entities/trail';
 import { wayFollow, type Follow, type Way } from '@/features/map/domain/snap-network';
 import { routeBands, routeShares } from '@/features/map/domain/track-bands';
 import { tapSnapM } from '@/features/map/presentation/leg-router';
+import { useLocationSearch } from '@/features/map/presentation/use-location-search';
 import { useMapStore, type HandleTarget } from '@/features/map/presentation/stores/map-store';
 import { EditActions } from '@/features/map/presentation/edit-actions';
 import { ElevationProfile } from '@/features/map/presentation/elevation-profile';
@@ -34,6 +36,7 @@ import { gpxCache } from '@/features/tours/data/services/gpx-cache';
 import { usePace } from '@/features/user/presentation/stores/user-profile-store';
 
 import { FLOWN_NOTE_M, gpxOf } from './replan-track';
+import { StepCard, StepSearchResults, searching, useStepSheetInset } from './step-sheet';
 import { useTourDraftStore } from './stores/tour-draft-store';
 
 /** Where the drawing starts: the draft's drawing or track, else its start, goal and end. */
@@ -56,10 +59,12 @@ function seedTrack(): DrawnTrack | null {
 }
 
 /**
- * Drawing a track (track-drawing, D4) on the live map, in a small sheet: each tap adds a point,
- * joined to the one before along the shown trails; a tap on a point selects it to move or delete;
- * undo, redo and delete at the sheet's top, back to the start, live distance, climb, descent and
- * time at the user's pace. Done hands the line to the form as its GPX.
+ * Drawing a track (track-drawing, D4) on the live map, in the route step's sheet ("Drawing shares
+ * the route step's sheet"): each tap adds a point, joined to the one before along the shown
+ * trails; a tap on a point selects it to move or delete. The card holds the live distance, climb,
+ * descent and time at the user's pace, what the next tap does, and undo, redo and delete; the
+ * profile, back to the start and clear are one drag up. A searched place only moves the map.
+ * Done hands the line to the form as its GPX.
  */
 export function DrawSheet() {
   const { t } = useTranslation();
@@ -81,6 +86,9 @@ export function DrawSheet() {
   /** A point or leg's dot selected by a tap: dragged, or the next map tap moves it there. */
   const [picked, setPicked] = useState<HandleTarget | null>(null);
   const pickedRef = useLatest(picked);
+  // Summits and places first, as for a tour's goal.
+  const search = useLocationSearch('goal');
+  useStepSheetInset();
 
   useEffect(() => {
     useMapStore.getState().beginStep('draw', (point) => {
@@ -207,6 +215,29 @@ export function DrawSheet() {
     }
   }
 
+  /** Under the numbers: the heights still coming, or the flight the distance leaves out. */
+  const note =
+    // Heights unknown yet; a line only down climbs 0 m and is known.
+    track.points.length > 1 && metrics.ascent == null
+      ? isOnline()
+        ? t('map.draw.hint.profileLoading')
+        : t('map.draw.hint.profileOffline')
+      : flown > FLOWN_NOTE_M
+        ? t('map.plan.flightApart', { distance: formatDistance(flown) })
+        : null;
+  /** What the next tap does, one line in the card. */
+  const instruction = picked
+    ? 'point' in picked
+      ? [t('map.plan.hint.selected'), removable !== null ? t('map.plan.hint.remove') : '']
+          .join(' ')
+          .trim()
+      : t('map.plan.hint.selectedLeg')
+    : track.legs.length
+      ? t('map.draw.hint.shape')
+      : track.points.length
+        ? t('map.draw.hint.add')
+        : t('map.draw.hint.start');
+
   const status = followStatus(t, {
     following,
     up: ways.up,
@@ -218,33 +249,51 @@ export function DrawSheet() {
     <Screen>
       <Page
         title={t('map.draw.title')}
+        search={{
+          value: search.query,
+          onChange: search.setQuery,
+          prompt: t('tours.picker.search.placeholder'),
+        }}
         header={
-          <View style={styles.header}>
-            <EditActions
-              undo={{ onPress: step(drawing.undo), disabled: !drawing.canUndo }}
-              redo={{ onPress: step(drawing.redo), disabled: !drawing.canRedo }}
-              // As "To start": run the other way, a flown way down would take off at its landing.
-              reverse={
-                landsByAir(draft)
-                  ? undefined
-                  : {
-                      onPress: step(drawing.reverse),
-                      disabled: drawing.busy || track.legs.length === 0,
-                    }
+          // Results take the card's place: at the small height the keyboard leaves no other room.
+          searching(search) ? undefined : (
+            <StepCard
+              summary={
+                numbers ? (
+                  <View>
+                    <Text variant="label" accessibilityLabel={numbers}>
+                      {numbers}
+                    </Text>
+                    {note ? (
+                      <Text variant="caption" style={styles.note}>
+                        {note}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null
               }
-              remove={{
-                onPress: () => removable !== null && remove(removable),
-                disabled: removable === null || drawing.busy,
-              }}
+              next={instruction}
+              actions={
+                <EditActions
+                  undo={{ onPress: step(drawing.undo), disabled: !drawing.canUndo }}
+                  redo={{ onPress: step(drawing.redo), disabled: !drawing.canRedo }}
+                  // As "To start": run the other way, a flown way down would take off at its landing.
+                  reverse={
+                    landsByAir(draft)
+                      ? undefined
+                      : {
+                          onPress: step(drawing.reverse),
+                          disabled: drawing.busy || track.legs.length === 0,
+                        }
+                  }
+                  remove={{
+                    onPress: () => removable !== null && remove(removable),
+                    disabled: removable === null || drawing.busy,
+                  }}
+                />
+              }
             />
-            {drawing.profile && track.points.length > 1 ? (
-              <ElevationProfile
-                line={drawing.profile.line}
-                heights={drawing.profile.heights}
-                bands={routeShares(draft, goalShare(track, tourGoal))}
-              />
-            ) : null}
-          </View>
+          )
         }
         cancel={{ label: t('common.back'), onPress: () => router.replace('/tour/edit') }}
         confirm={{
@@ -253,35 +302,20 @@ export function DrawSheet() {
           disabled: drawing.busy || saving,
         }}
       >
-        <ListSection
-          footer={
-            picked
-              ? 'point' in picked
-                ? [t('map.plan.hint.selected'), removable !== null ? t('map.plan.hint.remove') : '']
-                    .join(' ')
-                    .trim()
-                : t('map.plan.hint.selectedLeg')
-              : track.legs.length
-                ? t('map.draw.hint.shape')
-                : undefined
-          }
-        >
-          <ListRow
-            title={
-              numbers || (track.points.length ? t('map.draw.hint.add') : t('map.draw.hint.start'))
-            }
-            subtitle={
-              // Heights unknown yet; a line only down climbs 0 m and is known.
-              track.points.length > 1 && metrics.ascent == null
-                ? isOnline()
-                  ? t('map.draw.hint.profileLoading')
-                  : t('map.draw.hint.profileOffline')
-                : flown > FLOWN_NOTE_M
-                  ? t('map.plan.flightApart', { distance: formatDistance(flown) })
-                  : undefined
-            }
-            icon="route"
-          />
+        {/* A searched place only moves the map: the next tap draws there. */}
+        <StepSearchResults search={search} />
+        {drawing.profile && track.points.length > 1 ? (
+          <ListSection>
+            <ContentRow>
+              <ElevationProfile
+                line={drawing.profile.line}
+                heights={drawing.profile.heights}
+                bands={routeShares(draft, goalShare(track, tourGoal))}
+              />
+            </ContentRow>
+          </ListSection>
+        ) : null}
+        <ListSection>
           {/* The same way back can't be flown: a flight down ends at its landing (as the form). */}
           {!drawing.closed && track.legs.length > 0 && !landsByAir(draft) ? (
             <ListRow
@@ -307,17 +341,20 @@ export function DrawSheet() {
   );
 }
 
-const styles = StyleSheet.create({ header: { gap: space.xs } });
+const styles = StyleSheet.create({ note: { color: color.onSurfaceVariant } });
 
-/** A leg sent through `at`: its dot is gone, and the new point there is the selected one. */
+/**
+ * A leg sent through `at`: its dot is gone, and the new point there is the selected one. The
+ * selection changes once the leg has gone through: a new one publishes the handles, and the map
+ * would drop a dragged line for the old one while the leg still routes.
+ */
 function pullThrough(
   draw: ReturnType<typeof useTrackDrawing>,
   leg: number,
   at: LngLat,
   select: (target: HandleTarget | null) => void,
 ) {
-  select(null);
-  void draw.pull(leg, at, snapRadius(at)).then((done) => done && select({ point: leg + 1 }));
+  void draw.pull(leg, at, snapRadius(at)).then((done) => select(done ? { point: leg + 1 } : null));
 }
 
 /** How far a dragged point jumps to a way: a finger's width at the current zoom. */

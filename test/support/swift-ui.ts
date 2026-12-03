@@ -20,10 +20,21 @@ export async function pressSwift(label: string) {
   await act(() => fireEvent(swiftButton(label), 'buttonPress'));
 }
 
-/** A SwiftUI button known by its label alone (an icon-only one: a row's delete). */
+/**
+ * A SwiftUI button known by its label alone (an icon-only one: a row's delete), given as its label
+ * or, when it draws its own symbol, as its accessibility label.
+ */
 export function swiftButtonLabelled(prefix: string): Node {
+  const labelOf = (n: Node): unknown =>
+    n.props.label ??
+    (n.props.modifiers as { $type: string; label?: string }[] | undefined)?.find(
+      (m) => m.$type === 'accessibilityLabel',
+    )?.label;
   const node = screen.container
-    .queryAll((n) => typeof n.props.label === 'string' && n.props.label.startsWith(prefix))
+    .queryAll((n) => {
+      const label = labelOf(n);
+      return typeof label === 'string' && label.startsWith(prefix);
+    })
     .find((n) => n.props.onButtonPress);
   if (!node) throw new Error(`No SwiftUI button labelled "${prefix}…"`);
   return node;

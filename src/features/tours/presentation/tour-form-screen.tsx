@@ -569,7 +569,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
           }
           subtitle={t('tours.form.goalLabel')}
           value={draft.elevation != null ? formatElevation(draft.elevation) : undefined}
-          icon="flag"
+          icon="landscape"
           chevron={false}
         />
         <ListRow
