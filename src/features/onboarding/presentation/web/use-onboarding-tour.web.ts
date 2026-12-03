@@ -20,6 +20,12 @@ export type StageContext = {
    * tour has ended, so `stage` stops before opening anything else.
    */
   spotlight: (selector: string, hintKey?: string) => Promise<void>;
+  /**
+   * Shrink the spotlight resting on a waypoint to a point, and wait until it has, before opening
+   * a surface over that control: the cutout would show the surface undimmed meanwhile (the
+   * calendar's day details over today's cell). Rejects once the tour has ended.
+   */
+  collapse: () => Promise<void>;
 };
 
 export type UseOnboardingTourOptions = {
@@ -513,6 +519,13 @@ function createTour(state: TourState, opts: () => UseOnboardingTourOptions) {
     const ctx: StageContext = {
       spotlight: async (selector, hintKey) => {
         if (alive()) await spotlight(selector, hintKey);
+        if (!alive()) throw new TourEnded();
+      },
+      collapse: async () => {
+        if (alive()) {
+          park(true);
+          await sleep(pace.glideMs);
+        }
         if (!alive()) throw new TourEnded();
       },
     };
