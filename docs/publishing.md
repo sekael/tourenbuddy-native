@@ -295,23 +295,31 @@ secret `EXPO_TOKEN`. The next release builds and submits the iOS app.
 
 ## Android (later)
 
-Not released yet. Before the first Android release:
+Not released yet. Day-to-day testing on the emulator and a phone: README, "Android". Before the
+first Android release, in this order:
 
-1. **Push:** a Firebase project; its `google-services.json` as `android.googleServicesFile` in
+1. **Developer account:** register on the Play Console (one-time USD 25, identity check). A
+   **personal** account created after 2023-11-13 gets production access only after a closed test:
+   at least 12 testers opted in for the 14 days before you apply (Dashboard → Apply for
+   production). An **organization** account (needs a D-U-N-S number) skips the test. With a
+   personal account, plan those two weeks into the first release.
+2. **Push:** a Firebase project; its `google-services.json` as `android.googleServicesFile` in
    `app.config.ts` (without it Android gets no push token), and the Worker secret
    `FCM_SERVICE_ACCOUNT` (`services/email-hook`, `npx wrangler secret put`).
-2. **Google Play:**
+3. **Google Play:**
    1. Create the app in the Play Console (package `ch.tourenbuddy.app`), free, available in
       Switzerland only (as on the App Store).
    2. Google Cloud: a service account with a JSON key; in the Play Console (Users and permissions)
       invite it with release rights for the app.
    3. `npx eas-cli credentials --platform android`, profile `production`: let EAS generate the
-      upload keystore, and upload the service account key for submissions.
+      upload keystore (unless a preview build already did), and upload the service account key for
+      submissions.
    4. Google Play accepts API uploads only after a first manual one:
       `npx eas-cli build --platform android --profile production`, download the `.aab` and upload
       it to Internal testing in the Play Console.
-3. **App Links:** copy the app signing key's SHA-256 from Play Console → Test and release → App
-   integrity → App signing (not the upload key) into `public/.well-known/assetlinks.json`:
+4. **App Links:** copy the app signing key's SHA-256 from Play Console → Test and release → App
+   integrity → App signing into `public/.well-known/assetlinks.json`. Add the upload key's SHA-256
+   from the same page too, so preview APKs (below) open links as well:
 
    ```json
    [
@@ -320,7 +328,7 @@ Not released yet. Before the first Android release:
        "target": {
          "namespace": "android_app",
          "package_name": "ch.tourenbuddy.app",
-         "sha256_cert_fingerprints": ["<SHA-256>"]
+         "sha256_cert_fingerprints": ["<app signing SHA-256>", "<upload SHA-256>"]
        }
      }
    ]
@@ -328,12 +336,92 @@ Not released yet. Before the first Android release:
 
    and give it `Content-Type: application/json` in `public/_headers`.
 
-4. **Store listing:** Play privacy policy `https://tourenbuddy.ch/privacy`, Data safety account
-   deletion URL `https://tourenbuddy.ch/account-deletion`, support as for iOS. Once it exists, set
+5. **App content** (Play Console → Policy and programs → App content):
+
+   - Privacy policy: `https://tourenbuddy.ch/privacy`.
+   - App access: sign-in required. Give a review account with a password ("Supabase auth",
+     step 5) and the steps to sign in.
+   - Ads: none. Government app, financial features, health: none.
+   - Content rating: the IARC questionnaire; users share tours and contact details with friends.
+   - Target audience: age groups 13 and over only; a younger group brings in the Families policy.
+
+   **Data safety**, the counterpart of App Privacy. "Does your app collect or share any of the
+   required user data types?" Yes. "Is all of the user data collected by your app encrypted in
+   transit?" Yes (HTTPS only). Account creation: email and password or code; account deletion URL
+   `https://tourenbuddy.ch/account-deletion`, and deletion in the app (Profile). The types:
+
+   | Category            | Type                         | In the app                                       | Optional |
+   | ------------------- | ---------------------------- | ------------------------------------------------ | -------- |
+   | Personal info       | Name                         | profile name                                     | no       |
+   | Personal info       | Email address                | account                                          | no       |
+   | Personal info       | Phone number                 | confirmed by SMS                                 | yes      |
+   | Contacts            | Contacts                     | contacts added or imported                       | yes      |
+   | Photos and videos   | Photos                       | photos attached to tours                         | yes      |
+   | Files and docs      | Files and docs               | GPX tracks and PDFs attached to tours            | yes      |
+   | App activity        | Other user-generated content | tours, notes, free days, calendar links, reports | no       |
+   | Device or other IDs | Device or other IDs          | push token per device                            | yes      |
+
+   For each: collected, **not shared** (Supabase, Cloudflare, Brevo, Twilio and Google's push
+   service process data for us, which Google does not count as sharing), not processed
+   ephemerally, purpose **App functionality** (name and email also **Account management**). Left
+   out, as on iOS: Location (stays on the device), App info and performance (no crash reporting or
+   analytics). Decide before submitting: Google counts all data that leaves the device as
+   collected, so map search sent to swisstopo may need App activity → In-app search history
+   (processed ephemerally, not shared), where Apple's real-time exemption left it out.
+
+   Keep this table in step with the App Privacy table and the privacy policy: a change to one
+   changes all three.
+
+6. **Store listing** (Play Console → Main store listing): name TourenBuddy, a short
+   description (80 characters) and a full one, German as the default language and English as a
+   translation; the app icon (512×512 PNG), a feature graphic (1024×500) and 2 to 8 phone
+   screenshots (portrait, at least 1080 px wide). Store settings: contact email
+   `feedback@tourenbuddy.ch`, website `https://tourenbuddy.ch`. Once the listing is live, set
    `android_store_url` (and `min_supported_android` when needed) in `public/app-config.json`.
-5. **Build check:** restore the Android job of `native-build.yml` (release APK, the permission
+7. **Build check:** restore the Android job of `native-build.yml` (release APK, the permission
    review, and the 16 KB page alignment Google Play requires for updates from 2027-02-01) from
    commit d066a19 (this repository's PR #3).
-6. **Releases:** `--platform all` in `release.yml`, `ios` and `android` in its comment. Each
-   release then also submits to the Play internal track as a draft: roll it out in the Play
-   Console (internal testing), then promote it.
+8. **Releases:** `--platform all` in `release.yml`, `ios` and `android` in its comment. Each
+   release then also submits to the Play internal track as a draft (`eas.json`: `track: internal`,
+   `releaseStatus: draft`; Google takes only drafts until the app is published).
+
+### Test on a phone before the Play Store
+
+Two builds of the store identity, both against the hosted backend (release builds refuse plain
+`http://`, so never the local stack). They are signed with different keys (upload key, app signing
+key): uninstall one before installing the other. The development build is a separate app and
+stays.
+
+1. **Preview APK**, for a change before it ships:
+   `npx eas-cli build --platform android --profile preview`. The `preview` profile builds the store
+   app (`APP_VARIANT=prod`, the `production` environment) as an APK instead of the store's `.aab`.
+   Open the finished build's page on expo.dev on the phone (or scan its QR code), install it, and
+   allow installs from the browser when Android asks. `--local` builds it on the Mac instead
+   (Android Studio's SDK and JDK) without using EAS build credits. The first build creates the
+   upload keystore on EAS; store builds use the same one.
+2. **Play internal testing**, the build users get: the release's `.aab`, signed again by Google.
+   Play Console → Test and release → Internal testing → Testers: add a list with your Google
+   account, open the opt-in link on the phone, then install TourenBuddy from the Play Store.
+
+On either, what only a phone shows:
+
+- Sign in with a code from the real inbox; restart the phone and open the app: still signed in
+  (Keystore).
+- Map tiles, My location outdoors, an offline map downloaded at home and shown in flight mode.
+- A photo from the camera and one from the photo picker attached to a tour.
+- A push notification (step 2) arrives, and tapping it opens what it is about.
+- A `https://tourenbuddy.ch/?notification=…` link from Mail opens the app; a legal page opens in
+  the browser (step 4).
+- The back gesture shows the predictive back preview and closes a sheet before leaving the screen.
+
+### From internal testing to production
+
+1. **Internal testing:** open the draft release a release submitted → Edit → Review release →
+   Start rollout. Testers get it from the Play Store within minutes; check it as above.
+2. **Closed testing** (personal account, before the first production release only): create a
+   closed track, add at least 12 testers, promote the release to it from Internal testing, and keep
+   them opted in for 14 days. Then Dashboard → Apply for production.
+3. **Production:** Internal testing → Promote release → Production, countries Switzerland, a staged
+   rollout percentage, then Send for review. Google reviews every release; the first one takes
+   longest. Raise the rollout to 100 % in the Play Console once no crash reports or feedback come
+   in.
