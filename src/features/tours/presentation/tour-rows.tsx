@@ -11,6 +11,8 @@ import { TOUR_TYPE_COLORS, TOUR_TYPE_ICONS } from '@/features/tours/data/models/
 import type { Tour } from '@/features/tours/domain/entities/tour';
 import { outingDisplayName, outingSpan } from '@/features/tours/domain/outing';
 
+import { tourDateLabel } from './tour-date-label';
+
 /** A tour type's glyph as a registry icon; a typeless tour shows the generic tour glyph. */
 export function tourIcon(tour: Pick<Tour, 'tourTypes'>): { icon: IconName; tint: string } {
   const type = tour.tourTypes[0];
@@ -43,20 +45,12 @@ export function TourRow({
   contextActions?: RowAction[];
 }) {
   const { t } = useTranslation();
-  const { formatDate } = useFormatter();
+  const { formatDate, formatDateRange } = useFormatter();
   const contacts = useContactsStore((s) => s.contacts);
   const owner = useFriendDisplayName(tour.isFriendTour ? tour.userId : null);
   const { icon, tint } = tourIcon(tour);
 
-  const date = tour.plannedDate;
-  const dateLabel = date
-    ? formatDate(date, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
-      })
-    : null;
+  const dateLabel = tourDateLabel(tour, formatDate, formatDateRange);
 
   const spanLabel = span
     ? t('calendar.planned.dayCounterLabel', { day: span.day, total: span.total })

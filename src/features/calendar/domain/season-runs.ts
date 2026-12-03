@@ -54,3 +54,34 @@ export function seasonRuns(seasons: Season[] | null): SeasonRun[] {
   }
   return runs;
 }
+
+/** The axis slot of `month` (0 = January): December opens winter, slot 0. */
+export function seasonSlot(month: number): number {
+  return Math.floor(((month + 1) % 12) / 3);
+}
+
+const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+/**
+ * Tours by how soon their seasons come round (calendar-view, #67): the current season's first,
+ * then the next one's, wrapping from autumn to winter; a tour on several seasons sorts by the
+ * nearest. Tours without seasons last; ties by name, unnamed last.
+ */
+export function seasonOrder<T extends { name: string | null; seasons?: Season[] | null }>(
+  tours: readonly T[],
+  current: number,
+): T[] {
+  const distance = (tour: T) =>
+    Math.min(
+      ...SEASON_AXIS.flatMap((season, i) =>
+        tour.seasons?.includes(season) ? [(i - current + 4) % 4] : [],
+      ),
+      4,
+    );
+  return [...tours].sort(
+    (a, b) =>
+      distance(a) - distance(b) ||
+      (a.name === null ? 1 : 0) - (b.name === null ? 1 : 0) ||
+      byName.compare(a.name ?? '', b.name ?? ''),
+  );
+}

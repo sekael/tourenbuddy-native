@@ -12,6 +12,7 @@ import { TOUR_TYPE_COLORS, TOUR_TYPE_ICONS } from '@/features/tours/data/models/
 import type { Tour } from '@/features/tours/domain/entities/tour';
 import { routeOrder } from '@/features/tours/domain/legs';
 import { useTourSuggestionsStore } from '@/features/tours/presentation/stores/tour-suggestions-store';
+import { tourDateLabel } from '@/features/tours/presentation/tour-date-label';
 
 import { GradeBadge } from './grade-badge.web';
 import styles from './tour-list-row.module.css';
@@ -22,7 +23,7 @@ const c = classes(styles);
 export function TourListRow({ tour, onClick }: { tour: Tour; onClick: () => void }) {
   const { t } = useTranslation('web');
   const isDesktop = useIsDesktop();
-  const { formatDate } = useFormatter();
+  const { formatDate, formatDateRange } = useFormatter();
   const contacts = useContactsStore((s) => s.contacts);
   // Fed by the one feature-wide query (design D15) — no per-row fetch. Offline it reads the
   // cached snapshot (D14): a stale-but-truthful count beats a silent zero.
@@ -58,17 +59,8 @@ export function TourListRow({ tour, onClick }: { tour: Tour; onClick: () => void
     partnerSubtitle = names.filter(Boolean).join(', ') || null;
   }
 
-  // When the tour happens is what a planner scans the list for; the year only shows when it
-  // isn't this one.
-  const date = tour.plannedDate;
-  const dateLabel = date
-    ? formatDate(date, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
-      })
-    : null;
+  // When the tour happens is what a planner scans the list for: a multi-day tour shows its span.
+  const dateLabel = tourDateLabel(tour, formatDate, formatDateRange);
   const subtitle = [dateLabel, partnerSubtitle].filter(Boolean).join(' · ') || null;
 
   return (

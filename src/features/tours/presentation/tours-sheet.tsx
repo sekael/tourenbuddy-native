@@ -44,9 +44,11 @@ import {
   filterTours,
   listedTourIds,
   listEntries,
+  sortEntries,
   useTourFiltersStore,
   type CompletionFilter,
   type TourFilters,
+  type TourSort,
   type TourTab,
 } from './stores/tour-filters-store';
 import { useTourSuggestionsStore } from './stores/tour-suggestions-store';
@@ -63,11 +65,16 @@ import type { IconName } from '@/core/adaptive/icons';
  */
 export function ToursSheet() {
   const [path, setPath] = useState<string[]>([]);
-  // Opened from "Meine Touren", it shows mine; a friend's tours open on Friends (each tab keeps
-  // its filters).
+  // Each opening starts clean (tour-list-view "Search and filters reset when the list is left"),
+  // on mine; the order stays. A friend's Touren set their own clean state before opening it, on
+  // Friends. Reset here, not when the sheet closes: closing it to show a friend's tours would
+  // wipe the friend they had just picked.
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   useState(() => {
-    if (tab !== 'friends') useTourFiltersStore.getState().setTab('owned');
+    if (tab === 'friends') return;
+    const store = useTourFiltersStore.getState();
+    store.reset();
+    store.setTab('owned');
   });
   const push = (value: string) => setPath((p) => opened(p, value));
   useListedOnMap();
@@ -136,6 +143,7 @@ function ToursListPage({ onPush }: { onPush: (value: string) => void }) {
   const { t } = useTranslation();
   const tab = useTourFiltersStore((s) => s.tab);
   const tabState = useTourFiltersStore((s) => s[s.tab]);
+  const sort = useTourFiltersStore((s) => s.sort);
   const tours = useToursStore((s) => s.tours);
   const friendTours = useToursStore((s) => s.friendTours);
   const isLoading = useToursStore((s) => s.isLoading);
@@ -145,7 +153,10 @@ function ToursListPage({ onPush }: { onPush: (value: string) => void }) {
 
   const source = tab === 'friends' ? friendTours : tours;
   const filtered = useMemo(() => filterTours(source, tabState, names), [source, tabState, names]);
-  const entries = useMemo(() => listEntries(filtered, source), [filtered, source]);
+  const entries = useMemo(
+    () => sortEntries(listEntries(filtered, source), sort),
+    [filtered, source, sort],
+  );
   const filterCount = activeFilterCount(tabState.filters);
   // The map marks only friends' tours you're a partner on (map-integration): a narrowed Friends
   // list says how many of its tours the map shows, else "Tim's tours" reads as broken on the map.
@@ -278,6 +289,23 @@ function ToursListPage({ onPush }: { onPush: (value: string) => void }) {
           : useToursStore.getState().loadTours()
       }
     >
+      {empty ? null : (
+        <ListSection>
+          <PickerRow<TourSort>
+            title={t('tours.list.sortLabel')}
+            icon="swap_vert"
+            value={sort}
+            onChange={(next) => {
+              store.setSort(next);
+              void Haptics.selectionAsync();
+            }}
+            options={[
+              { value: 'upcoming', label: t('tours.list.sortUpcoming') },
+              { value: 'name', label: t('tours.list.sortName') },
+            ]}
+          />
+        </ListSection>
+      )}
       {empty ?? (
         <ListSection
           footer={
