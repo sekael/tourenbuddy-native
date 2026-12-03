@@ -57,7 +57,7 @@ remembered on the device (web: in the browser) across launches.
 
 A `TourListSheet` component SHALL render inside `AdaptiveOverlay` with the title "Tours" and display every tour returned by `useToursStore.tours` for the authenticated user. The component SHALL emit a `close` event when the user dismisses the overlay.
 
-Tour rows SHALL show the tour's planned (start) date when it has one, with the year only when it is not the current year, so the list's date order can be read; the activity-type avatar stays the row's identity at a glance.
+Tour rows SHALL show the tour's planned date when it has one, so the list's date order can be read: a single-day tour its day with the weekday, a multi-day tour its span from planned date to end date (owner, 2026-12-03); the year only when the date or span leaves the current year. The activity-type avatar stays the row's identity at a glance.
 
 The tour list SHALL own its own scroll container rather than scrolling within the shell's. The header block (tabs, search, filters trigger) SHALL sit outside that scroll container, and SHALL therefore remain visible without `position: sticky`.
 
@@ -83,8 +83,13 @@ The tour list SHALL own its own scroll container rather than scrolling within th
 - **WHEN** a row renders for a tour planned for 14 March of the current year
 - **THEN** its subtitle shows that date without the year
 
+#### Scenario: A multi-day tour shows its span
+
+- **WHEN** a row renders for a tour planned from 2 to 4 December of the current year
+- **THEN** its subtitle shows the span from 2 to 4 December rather than its first day alone
+
 ### Requirement: Tours list sheet on native
-The tours list SHALL open as a sheet over the map with a segmented control (Mine, Friends), a system search field by tour name and partner, a Filters button with a badge counting active categories, and Add in its navigation bar; focusing the search SHALL raise the sheet to its large height. Rows SHALL show the PWA row's content: activity avatar, name, grade and subtitle, the owner and date line on friends' tours, a pending-suggestion count, and the planned date on own tours.
+The tours list SHALL open as a sheet over the map with a segmented control (Mine, Friends), a system search field by tour name and partner, a Filters button with a badge counting active categories, and Add in its navigation bar; focusing the search SHALL raise the sheet to its large height. Rows SHALL show the PWA row's content: activity avatar, name, grade and subtitle, the owner and date line on friends' tours, a pending-suggestion count, and the planned date (a multi-day tour: its span) on own tours.
 
 #### Scenario: Search a partner
 - **WHEN** the user types a partner's first name into the search field

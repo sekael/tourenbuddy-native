@@ -22,7 +22,8 @@ lists, and put the current season's tours at the top of the Seasons view.
   against "Search and filters reset when the list is left"; each opening now starts clean, the
   order kept.
 - Rows show the planned date on both platforms (they already do in code; the specs still said
-  they don't, from the PWA), so the date order is visible.
+  they don't, from the PWA), so the date order is visible; a multi-day tour shows its span
+  (2 to 4 December), so a tour running today reads as running (owner, in review).
 - The choice applies to both tabs, stays when the list closes (unlike search and filters, which
   still reset) and is remembered on the device across launches.
 - **Seasons view (all platforms).** Tours that suit the current season come first, then those of
