@@ -302,16 +302,16 @@ export function PlanSheet({ back }: { back: boolean }) {
     if (!r) return;
     history.record();
     void Haptics.selectionAsync();
-    // The leg is two now: its dot, and any point selected after it, sit elsewhere.
-    setPickedLeg(null);
-    setPickedVia(null);
     const first = pointsRef.current.start ? 1 : 0;
     const [part, i] =
       leg < r.goal ? (['start', leg + 1 - first] as const) : (['goal', leg - r.goal] as const);
     settle(
       onWay(to, part === 'start' ? 'up' : 'down').then((at) => {
         setVias((v) => ({ ...v, [part]: [...v[part].slice(0, i), at, ...v[part].slice(i)] }));
-        // The new point is selected: it drags on, or the bin takes it out again.
+        // The leg is two now, its dot gone: the new point is selected, it drags on or the bin
+        // takes it out again. Not before it lands: a new selection publishes the handles, and the
+        // map would drop the dragged line for the old one until then.
+        setPickedLeg(null);
         setPickedVia(leg + 1);
       }),
     );

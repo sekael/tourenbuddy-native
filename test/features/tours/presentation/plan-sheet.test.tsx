@@ -146,6 +146,29 @@ describe('plan sheet: reverse direction', () => {
   });
 });
 
+describe('plan sheet: pulling a leg', () => {
+  it('should keep the handles the drag started from until the new point lands', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    await waitFor(() => expect(shown().legs).toHaveLength(2));
+    await act(async () => useMapStore.getState().editHandles!.pick({ leg: 0 }));
+    await waitFor(() => expect(useMapStore.getState().editHandles?.picked).toEqual({ leg: 0 }));
+    // The map runs the dragged line through the finger while these are the handles it started
+    // from: any other published before the point lands shows the old line for a moment.
+    const published: { points: unknown[] }[] = [];
+    const stop = useMapStore.subscribe(
+      (s, prev) => s.editHandles !== prev.editHandles && published.push(s.editHandles!),
+    );
+
+    await act(async () => useMapStore.getState().editHandles!.pull(0, [7.79, 46.51]));
+
+    await waitFor(() => expect(shown().points).toHaveLength(4));
+    expect(published.every((handles) => handles.points.length === 4)).toBe(true);
+    expect(useMapStore.getState().editHandles?.picked).toEqual({ point: 1 });
+    stop();
+  });
+});
+
 describe('plan sheet: skip', () => {
   it('should not offer Skip once goal and end are set: there is no step to go on to', async () => {
     planned({ start: null, goal: point(B, 'Summit'), end: point(C, 'Village') });

@@ -343,15 +343,18 @@ export function DrawSheet() {
 
 const styles = StyleSheet.create({ note: { color: color.onSurfaceVariant } });
 
-/** A leg sent through `at`: its dot is gone, and the new point there is the selected one. */
+/**
+ * A leg sent through `at`: its dot is gone, and the new point there is the selected one. The
+ * selection changes once the leg has gone through: a new one publishes the handles, and the map
+ * would drop a dragged line for the old one while the leg still routes.
+ */
 function pullThrough(
   draw: ReturnType<typeof useTrackDrawing>,
   leg: number,
   at: LngLat,
   select: (target: HandleTarget | null) => void,
 ) {
-  select(null);
-  void draw.pull(leg, at, snapRadius(at)).then((done) => done && select({ point: leg + 1 }));
+  void draw.pull(leg, at, snapRadius(at)).then((done) => select(done ? { point: leg + 1 } : null));
 }
 
 /** How far a dragged point jumps to a way: a finger's width at the current zoom. */

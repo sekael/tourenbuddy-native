@@ -248,6 +248,30 @@ describe('draw sheet: start and end follow the line', () => {
   });
 });
 
+describe('draw sheet: pulling a leg', () => {
+  it('should keep the handles the drag started from until the leg has gone through', async () => {
+    editing(['hiking']);
+    await renderRouter(routes, { initialUrl: '/draw' });
+    await waitFor(() => expect(handles()).toHaveLength(3));
+    await act(async () => useMapStore.getState().editHandles!.pick({ leg: 0 }));
+    await waitFor(() => expect(useMapStore.getState().editHandles?.picked).toEqual({ leg: 0 }));
+    // The map runs the dragged line through the finger while these are the handles it started
+    // from: any other published before the leg goes through shows the old line for a moment.
+    const published: { points: unknown[] }[] = [];
+    const stop = useMapStore.subscribe(
+      (s, prev) => s.editHandles !== prev.editHandles && published.push(s.editHandles!),
+    );
+    const P: LngLat = [7.79, 46.51];
+
+    await act(async () => useMapStore.getState().editHandles!.pull(0, P));
+
+    await waitFor(() => expect(handles()).toHaveLength(4));
+    expect(published.every((h) => h.points.length === 4)).toBe(true);
+    expect(useMapStore.getState().editHandles?.picked).toEqual({ point: 1 });
+    stop();
+  });
+});
+
 describe('draw sheet: search', () => {
   it('should fly the map to a chosen place and leave the line as it is', async () => {
     mockResults.current = [
