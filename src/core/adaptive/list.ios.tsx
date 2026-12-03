@@ -29,6 +29,7 @@ import {
   accessibilityValue,
   autocorrectionDisabled,
   buttonStyle,
+  contentShape,
   datePickerStyle,
   disabled as disabledModifier,
   fixedSize,
@@ -36,7 +37,6 @@ import {
   foregroundStyle,
   frame,
   keyboardType as keyboardTypeModifier,
-  labelStyle,
   listRowBackground,
   listSectionMargins,
   listSectionSpacing,
@@ -46,6 +46,7 @@ import {
   onSubmit as onSubmitModifier,
   pickerStyle,
   refreshable,
+  shapes,
   tag,
   textContentType as textContentTypeModifier,
   textInputAutocapitalization,
@@ -55,13 +56,16 @@ import {
   Children,
   isValidElement,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { create } from 'zustand';
 
+import { useFormatter } from '@/core/i18n/format';
 import { color, space } from '@/core/theme/tokens';
 
 import { Avatar } from './avatar';
@@ -99,6 +103,14 @@ const iconFrame = frame({ width: 28 });
 // A second line wraps in full: beside a switch, SwiftUI would rather cut it with "…".
 const wraps = fixedSize({ horizontal: false, vertical: true });
 const ROW_ICON = 22;
+/**
+ * A thumb's target (44 pt) around an icon-only button's symbol, which stays at the row's trailing
+ * edge: the symbol alone was too small to hit.
+ */
+const thumbTarget = [
+  frame({ minWidth: 44, minHeight: 44, alignment: 'trailing' }),
+  contentShape(shapes.rectangle()),
+];
 /** iOS's first accessibility text size (AX1) as React Native's font scale; the larger ones beyond. */
 const ACCESSIBILITY_SCALE = 1.7;
 
@@ -132,9 +144,7 @@ export function GroupedList({ children, form, onRefresh, header, testID }: Group
       <Container modifiers={modifiers}>
         {header ? (
           <Section>
-            <RNHostView matchContents={{ vertical: true }}>
-              <View>{header}</View>
-            </RNHostView>
+            <ContentRow>{header}</ContentRow>
           </Section>
         ) : null}
         <InSwiftUIList.Provider value>{children}</InSwiftUIList.Provider>
@@ -256,21 +266,24 @@ export function ListRow({
         />
       ) : null}
       {accessory?.icon ? (
-        // Borderless, so only the symbol takes the tap, as an App Store download's stop.
+        // Borderless, so only this button takes its tap, as an App Store download's stop.
         <Button
-          label={accessory.label}
-          systemImage={icons[accessory.icon].sf}
           onPress={accessory.onPress}
           role={accessory.destructive ? 'destructive' : undefined}
-          modifiers={[
-            buttonStyle('borderless'),
-            labelStyle('iconOnly'),
-            font({ size: accessory.destructive ? 20 : 26 }),
-            // In the brand colour, as the App Store's stop (red when it deletes): the row's label
-            // colour would win a tint.
-            foregroundStyle(accessory.destructive ? color.error : color.primary),
-          ]}
-        />
+          modifiers={[buttonStyle('borderless'), a11yLabel(accessory.label)]}
+        >
+          <Image
+            systemName={icons[accessory.icon].sf}
+            modifiers={[
+              // Grows with the text size, unlike a fixed point size.
+              font({ textStyle: accessory.destructive ? 'title3' : 'title' }),
+              // In the brand colour, as the App Store's stop (red when it deletes): the row's
+              // label colour would win a tint.
+              foregroundStyle(accessory.destructive ? color.error : color.primary),
+              ...thumbTarget,
+            ]}
+          />
+        </Button>
       ) : null}
     </HStack>
   );
@@ -458,6 +471,31 @@ export function PickerRow<T extends string | number>({
   );
 }
 
+/**
+ * The one date row whose calendar is open, by its title: opening another closes it, as in
+ * Reminders. Not by `useId`: a section rebuilt around its rows (a footer came with the end date)
+ * mounts them anew under new ids, and the calendar just opened closed again.
+ * ponytail: two date rows with one title on screen at once would open together; key by an explicit
+ * id if that ever happens.
+ */
+const useOpenDateRow = create<{ title: string | null }>(() => ({ title: null }));
+/** Date rows mounted per title, so a row rebuilt in place keeps its calendar. */
+const mountedDateRows = new Map<string, number>();
+
+const DATE_FORMAT: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+};
+const TIME_FORMAT: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+
+/**
+ * A date or time as Reminders shows one: the row reads the value, a tap opens the calendar (a time:
+ * the wheel) in the list under it. Not the compact picker's popover: a tap meant to close it also
+ * reached the row below (a partner chip got selected). An unset row sets today, or the earliest
+ * allowed day, and opens; a set one that may be empty has a clear button in sight.
+ */
 export function DateRow({
   title,
   value,
@@ -468,37 +506,109 @@ export function DateRow({
   onClear,
   clearLabel,
 }: DateRowProps) {
-  if (!value) {
-    return (
-      <Button onPress={() => onChange(minimumDate ?? new Date())}>
+  const { formatDate } = useFormatter();
+  const { fontScale } = useWindowDimensions();
+  // At the accessibility text sizes the value goes under the title, as in ListRow and Settings.
+  const stacked = fontScale >= ACCESSIBILITY_SCALE;
+  const open = useOpenDateRow((state) => state.title === title) && !!value;
+  const close = () => useOpenDateRow.setState({ title: null });
+  // A row that leaves (the form closed) takes its calendar along, or the next form opens with it;
+  // one rebuilt in place (unmounted and mounted in one commit) keeps it.
+  useEffect(() => {
+    mountedDateRows.set(title, (mountedDateRows.get(title) ?? 0) + 1);
+    return () => {
+      mountedDateRows.set(title, (mountedDateRows.get(title) ?? 1) - 1);
+      queueMicrotask(() => {
+        if (!mountedDateRows.get(title) && useOpenDateRow.getState().title === title) {
+          useOpenDateRow.setState({ title: null });
+        }
+      });
+    };
+  }, [title]);
+
+  const titleText = (
+    <SwiftText
+      // Unset, the row reads as the action that sets it; set, as a value, as in Settings.
+      modifiers={[
+        foregroundStyle(value ? 'primary' : { type: 'hierarchical', style: 'primary' }),
+        ...(stacked ? [wraps] : []),
+      ]}
+    >
+      {title}
+    </SwiftText>
+  );
+  const valueText = (
+    <SwiftText
+      // A value in grey, as Settings shows one, in the tint while its calendar is open, as
+      // Calendar marks the date being changed. A relative grey would take the button's tint.
+      modifiers={[
+        value ? foregroundStyle(open ? color.primary : color.onSurfaceVariant) : secondary,
+        stacked ? wraps : lineLimit(1),
+      ]}
+    >
+      {value ? formatDate(value, mode === 'date' ? DATE_FORMAT : TIME_FORMAT) : (placeholder ?? '')}
+    </SwiftText>
+  );
+  const row = (
+    <HStack spacing={12}>
+      <Button
+        onPress={() => {
+          if (!value) onChange(minimumDate ?? new Date());
+          useOpenDateRow.setState({ title: open ? null : title });
+        }}
+      >
         <HStack>
-          <SwiftText modifiers={[foregroundStyle({ type: 'hierarchical', style: 'primary' })]}>
-            {title}
-          </SwiftText>
+          {stacked ? (
+            <VStack alignment="leading" spacing={2}>
+              {titleText}
+              {valueText}
+            </VStack>
+          ) : (
+            titleText
+          )}
           <Spacer />
-          <SwiftText modifiers={[secondary]}>{placeholder ?? ''}</SwiftText>
+          {stacked ? null : valueText}
         </HStack>
       </Button>
-    );
-  }
-  const picker = (
-    <DatePicker
-      title={title}
-      selection={value}
-      range={minimumDate ? { start: minimumDate } : undefined}
-      displayedComponents={[mode === 'date' ? 'date' : 'hourAndMinute']}
-      onDateChange={onChange}
-      modifiers={[datePickerStyle('compact'), tint(color.primary)]}
-    />
+      {value && onClear ? (
+        // Borderless, so only this button takes its tap and the row keeps the rest.
+        <Button
+          onPress={() => {
+            close();
+            onClear();
+          }}
+          modifiers={[buttonStyle('borderless'), ...(clearLabel ? [a11yLabel(clearLabel)] : [])]}
+        >
+          <Image
+            systemName="xmark.circle.fill"
+            modifiers={[
+              // Grows with the text size, unlike a fixed point size.
+              font({ textStyle: 'title3' }),
+              // Grey as a search field's clear: a relative style would take the button's tint.
+              foregroundStyle(color.onSurfaceVariant),
+              ...thumbTarget,
+            ]}
+          />
+        </Button>
+      ) : null}
+    </HStack>
   );
-  if (!onClear) return picker;
+  if (!open) return row;
   return (
-    <SwipeActions>
-      {picker}
-      <SwipeActions.Actions edge="trailing">
-        <Button label={clearLabel} systemImage="xmark" role="destructive" onPress={onClear} />
-      </SwipeActions.Actions>
-    </SwipeActions>
+    <>
+      {row}
+      <DatePicker
+        selection={value}
+        range={minimumDate ? { start: minimumDate } : undefined}
+        displayedComponents={[mode === 'date' ? 'date' : 'hourAndMinute']}
+        onDateChange={onChange}
+        modifiers={[
+          datePickerStyle(mode === 'date' ? 'graphical' : 'wheel'),
+          tint(color.primary),
+          a11yLabel(title),
+        ]}
+      />
+    </>
   );
 }
 
@@ -593,8 +703,14 @@ export function SliderRow({
 
 /** App-drawn content inside a section: React Native inside the SwiftUI row. */
 export function ContentRow({ children, accessibilityLabel }: ContentRowProps) {
+  const { fontScale } = useWindowDimensions();
   return (
-    <RNHostView matchContents={{ vertical: true }}>
+    // A text size changed while the row is just off screen could leave it at its old height, the
+    // content cut off below (the season chips at the largest sizes). Made anew at each text size,
+    // it is measured as on first show. Nothing in these rows keeps state of its own.
+    // ponytail: remount, not a fix of `RNHostView`'s sizing in `@expo/ui`; drop it once that
+    // follows a text size change on its own.
+    <RNHostView key={fontScale} matchContents={{ vertical: true }}>
       <View accessibilityLabel={accessibilityLabel}>{children as ReactNode}</View>
     </RNHostView>
   );

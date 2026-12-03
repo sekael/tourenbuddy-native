@@ -1,4 +1,7 @@
-import { buildContactActions } from '@/features/contacts/domain/utils/contact-actions';
+import {
+  buildContactActions,
+  messagePhone,
+} from '@/features/contacts/domain/utils/contact-actions';
 
 function makeContact(
   id: string,
@@ -92,5 +95,33 @@ describe('buildContactActions', () => {
       { id: 'm1', value: '+41791234567', isPrimary: true, label: 'Mobile' },
     ]);
     expect(buildContactActions(contact)[0]!.label).toBe('Mobile');
+  });
+});
+
+describe('messagePhone', () => {
+  it('should take the primary phone', () => {
+    const contact = makeContact('c1', [
+      { id: 'm1', value: '+41791111111', isPrimary: false },
+      { id: 'm2', value: '+41792222222', isPrimary: true },
+    ]);
+    expect(messagePhone(contact)).toBe('+41792222222');
+  });
+
+  it.each([
+    ['invalid', { value: '+41792222222', isValid: false }],
+    ['not E.164', { value: '079 222 22 22', isValid: true }],
+  ])('should skip an %s primary for the next valid phone', (_, primary) => {
+    const contact = makeContact('c1', [
+      { id: 'm1', isPrimary: true, ...primary },
+      { id: 'm2', value: '+41791111111', isPrimary: false },
+    ]);
+    expect(messagePhone(contact)).toBe('+41791111111');
+  });
+
+  it('should give no number when no phone is valid', () => {
+    const contact = makeContact('c1', [
+      { id: 'm1', value: '079 123 45 67', isPrimary: true, isValid: true },
+    ]);
+    expect(messagePhone(contact)).toBeNull();
   });
 });

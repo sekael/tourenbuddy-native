@@ -1,7 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useEffect } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import { Dimensions } from 'react-native';
 
-import { ListRow, ListSection, PickerRow, SliderRow, StepperRow } from '@/core/adaptive/list';
+import '@/core/i18n';
+
+import {
+  ContentRow,
+  DateRow,
+  ListRow,
+  ListSection,
+  PickerRow,
+  SliderRow,
+  StepperRow,
+} from '@/core/adaptive/list';
+
+import { swiftButton } from '../../support/swift-ui';
 
 describe('ListSection on iOS', () => {
   it('should remount its rows when the footer comes or goes, so their drawn icons show again', async () => {
@@ -23,6 +36,38 @@ describe('ListSection on iOS', () => {
 
     // Mounted at first, again with the footer, not for a new footer text, again without it.
     expect(mounts).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('ContentRow on iOS', () => {
+  const initial = { window: Dimensions.get('window'), screen: Dimensions.get('screen') };
+  const textSize = (fontScale: number) =>
+    act(() => Dimensions.set({ ...initial, window: { ...initial.window, fontScale } }));
+
+  afterEach(() => textSize(initial.window.fontScale));
+
+  it('should mount its content anew at each new text size, so the row is measured again', async () => {
+    const mounts = jest.fn();
+    function Content() {
+      useEffect(() => mounts(), []);
+      return null;
+    }
+    const view = await render(
+      <ContentRow>
+        <Content />
+      </ContentRow>,
+    );
+
+    await view.rerender(
+      <ContentRow>
+        <Content />
+      </ContentRow>,
+    );
+    await textSize(2.35);
+    await textSize(2.35);
+
+    // At first, then once for the new text size: not for a render or an unchanged size.
+    expect(mounts).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -96,6 +141,149 @@ describe('ListRow on iOS', () => {
 
     const [item] = screen.container.queryAll((node) => node.props.label === 'Delete region');
     expect(item!.props.role).toBe('destructive');
+  });
+});
+
+describe('DateRow on iOS', () => {
+  type Modifier = { $type: string; label?: string; style?: string };
+  const modifiers = (node: { props: { modifiers?: Modifier[] } }) => node.props.modifiers ?? [];
+  // Icon-only: named by its accessibility label.
+  const clearButton = (label = 'Remove') =>
+    screen.container.queryAll(
+      (node) =>
+        !!node.props.onButtonPress &&
+        modifiers(node).some((m) => m.$type === 'accessibilityLabel' && m.label === label),
+    );
+  /** The open calendars, by the row they belong to, with their style. */
+  const calendars = () =>
+    new Map(
+      screen.container
+        .queryAll((node) => modifiers(node).some((m) => m.$type === 'datePickerStyle'))
+        .map((node) => [
+          modifiers(node).find((m) => m.$type === 'accessibilityLabel')!.label,
+          modifiers(node).find((m) => m.$type === 'datePickerStyle')!.style,
+        ]),
+    );
+  const pressRow = (title: string) => act(() => fireEvent(swiftButton(title), 'buttonPress'));
+
+  function Dates({
+    start = null,
+    end = null,
+    endFrom,
+    onEnd,
+  }: {
+    start?: Date | null;
+    end?: Date | null;
+    endFrom?: Date;
+    onEnd?: (date: Date) => void;
+  }) {
+    const [a, setA] = useState(start);
+    const [b, setB] = useState(end);
+    return (
+      // Rebuilt when the end date comes or goes, as a section is when its footer does.
+      <Fragment key={b ? 'with end' : 'without end'}>
+        <DateRow
+          title="Start date"
+          value={a}
+          onChange={setA}
+          onClear={() => setA(null)}
+          clearLabel="Remove"
+        />
+        <DateRow
+          title="End date"
+          value={b}
+          minimumDate={endFrom}
+          placeholder="Not set"
+          onChange={(date) => {
+            onEnd?.(date);
+            setB(date);
+          }}
+          onClear={() => setB(null)}
+          clearLabel="Remove end"
+        />
+      </Fragment>
+    );
+  }
+
+  it('should open the calendar in the list under its row, never as a popover over the rows below', async () => {
+    await render(<Dates start={new Date(2027, 0, 16)} />);
+    expect(calendars().size).toBe(0);
+
+    await pressRow('Start date');
+    expect(calendars()).toEqual(new Map([['Start date', 'graphical']]));
+
+    await pressRow('Start date');
+    expect(calendars().size).toBe(0);
+  });
+
+  it('should set the earliest allowed day on an unset row and open its calendar in one tap', async () => {
+    const onEnd = jest.fn();
+    const from = new Date(2027, 0, 16);
+    await render(<Dates start={from} endFrom={from} onEnd={onEnd} />);
+
+    await pressRow('End date');
+
+    expect(onEnd).toHaveBeenCalledWith(from);
+    expect(calendars()).toEqual(new Map([['End date', 'graphical']]));
+  });
+
+  it('should keep one calendar open at a time', async () => {
+    await render(<Dates start={new Date(2027, 0, 16)} end={new Date(2027, 0, 17)} />);
+
+    await pressRow('Start date');
+    await pressRow('End date');
+
+    expect([...calendars().keys()]).toEqual(['End date']);
+  });
+
+  it('should clear a set date with a button in sight, closing its calendar', async () => {
+    await render(<Dates start={new Date(2027, 0, 16)} end={new Date(2027, 0, 17)} />);
+    await pressRow('End date');
+
+    const [clear] = clearButton('Remove end');
+    await act(() => fireEvent(clear!, 'buttonPress'));
+
+    expect(calendars().size).toBe(0);
+    expect(clearButton('Remove end')).toHaveLength(0);
+    // A destructive role would take the row out before the form drops the rows after it.
+    expect(clear!.props.role).toBeUndefined();
+  });
+
+  it('should not come back with a calendar left open when its form closed', async () => {
+    const view = await render(<Dates start={new Date(2027, 0, 16)} />);
+    await pressRow('Start date');
+
+    await view.unmount();
+    await render(<Dates start={new Date(2027, 0, 16)} />);
+
+    expect(calendars().size).toBe(0);
+  });
+
+  it('should turn a wheel for a time', async () => {
+    await render(
+      <DateRow mode="time" title="Start time" value={new Date()} onChange={jest.fn()} />,
+    );
+
+    await pressRow('Start time');
+
+    expect(calendars()).toEqual(new Map([['Start time', 'wheel']]));
+  });
+
+  it.each([
+    ['no date set', null, jest.fn()],
+    ['a date that cannot be cleared', new Date(2027, 0, 16), undefined],
+  ])('should offer no clear button with %s', async (_, value, onClear) => {
+    await render(
+      <DateRow
+        title="Start date"
+        value={value}
+        onChange={jest.fn()}
+        onClear={onClear}
+        clearLabel="Remove"
+      />,
+    );
+
+    expect(clearButton()).toHaveLength(0);
   });
 });
 
