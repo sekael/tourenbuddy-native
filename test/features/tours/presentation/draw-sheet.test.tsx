@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
+import type { LocationResult } from '@/features/map/data/services/swisstopo-search-service';
 import type { DrawnTrack } from '@/features/map/domain/drawn-track';
 import { gpxCache } from '@/features/tours/data/services/gpx-cache';
 import { getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
@@ -20,6 +21,19 @@ jest.mock('@/features/tours/data/services/swisstopo-profile-service', () => ({
   ...jest.requireActual('@/features/tours/data/services/swisstopo-profile-service'),
   getTrackProfile: jest.fn().mockResolvedValue(null),
 }));
+
+// The search's results as a test sets them; taking one empties them, as the real search does.
+const mockResults: { current: LocationResult[] } = { current: [] };
+jest.mock('@/features/map/presentation/use-location-search', () => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  return {
+    ...jest.requireActual('@/features/map/presentation/use-location-search'),
+    useLocationSearch: () => {
+      const [results, setResults] = useState(() => mockResults.current);
+      return { query: '', setQuery: () => {}, results, failed: false, take: () => setResults([]) };
+    },
+  };
+});
 
 const routes = { ...appRoutes, '(tabs)/_layout': Slot };
 
@@ -56,16 +70,22 @@ function row(title: string): Node | null {
 }
 
 /** Every text the sheet shows, the SwiftUI rows' titles and subtitles too. */
-const texts = () =>
-  screen.container
+const texts = () => [
+  ...screen.container
     .queryAll((n) => typeof (n.props as { text?: unknown }).text === 'string')
-    .map((n) => (n.props as { text: string }).text);
+    .map((n) => (n.props as { text: string }).text),
+  // The card's numbers are the app's own text.
+  ...screen.queryAllByText(/./).map((n) => [n.props.children].flat().join('')),
+];
 
 /** The line's handles as the map shows them: where each point is and what it is. */
 const handles = () =>
   useMapStore.getState().editHandles?.points.map(({ at, kind }) => ({ at, kind }));
 
-beforeEach(() => signIn());
+beforeEach(() => {
+  signIn();
+  mockResults.current = [];
+});
 
 describe('draw sheet: reverse direction', () => {
   it('should run the line the other way in one step, start and end swapped, and undo it', async () => {
@@ -225,5 +245,33 @@ describe('draw sheet: start and end follow the line', () => {
         endPoint: { lng: D[0], lat: D[1] },
       }),
     );
+  });
+});
+
+describe('draw sheet: search', () => {
+  it('should fly the map to a chosen place and leave the line as it is', async () => {
+    mockResults.current = [
+      { name: 'Kleine Scheidegg', lng: 7.96, lat: 46.585, origin: 'gazetteer', zoom: 14 },
+    ] as LocationResult[];
+    editing(['hiking']);
+    await renderRouter(routes, { initialUrl: '/draw' });
+    await waitFor(() => expect(handles()).toHaveLength(3));
+    // The map under the sheet takes each camera request at once: kept as they come.
+    const flights: unknown[] = [];
+    const stop = useMapStore.subscribe((s) => s.camera && flights.push(s.camera));
+
+    await fireEvent(row('Kleine Scheidegg')!, 'buttonPress');
+
+    expect(flights).toEqual([{ kind: 'fly', center: [7.96, 46.585], zoom: 14 }]);
+    expect(useMapStore.getState().cameraHeld).toBe(true);
+    // No point there: the next tap draws.
+    expect(handles()).toEqual([
+      { at: A, kind: 'start' },
+      { at: B, kind: 'goal' },
+      { at: C, kind: 'end' },
+    ]);
+    // The card is back, with the edit buttons.
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+    stop();
   });
 });

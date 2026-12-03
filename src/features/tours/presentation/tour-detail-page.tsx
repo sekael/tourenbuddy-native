@@ -474,7 +474,8 @@ export function TourDetailPage({
               title={name}
               subtitle={t('tours.form.goalLabel')}
               value={tour.elevation != null ? formatElevation(tour.elevation) : undefined}
-              icon="flag"
+              // A peak, not a flag: the end's chequered flag read the same (owner, 2026-12-03).
+              icon="landscape"
             />
           ) : null}
           {tour.endPoint || (oneWay && landing) ? (

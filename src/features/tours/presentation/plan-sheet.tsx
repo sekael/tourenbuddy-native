@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
 import { useLatest } from '@/core/use-latest';
-import { ListRow, ListSection, type RowAction } from '@/core/adaptive/list';
+import { ListRow, ListSection } from '@/core/adaptive/list';
 import { Page, Screen } from '@/core/adaptive/screen';
 import { useFormatter } from '@/core/i18n/format';
 import { isOnline } from '@/core/offline/online';
@@ -27,11 +27,7 @@ import { FollowSection, followStatus } from '@/features/map/presentation/follow-
 import { openTour } from '@/features/map/presentation/open-tour';
 import { isGap, legEnd, legRouters, tapSnapM } from '@/features/map/presentation/leg-router';
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
-import {
-  resultKey,
-  resultSubtitle,
-  useLocationSearch,
-} from '@/features/map/presentation/use-location-search';
+import { useLocationSearch } from '@/features/map/presentation/use-location-search';
 import { getElevation } from '@/features/tours/data/services/swisstopo-elevation-service';
 import { suggestTourName } from '@/features/tours/data/services/swisstopo-name-service';
 import { isSameGoal } from '@/features/tours/domain/distance';
@@ -41,12 +37,14 @@ import { usePace } from '@/features/user/presentation/stores/user-profile-store'
 import { TOUR_TYPE_TRACK_COLORS } from '@/features/tours/data/models/tour-type';
 
 import { DayPills, useDayLabel } from './day-pills';
+import { RouteStops } from './route-stops';
+import { StepCard, StepSearchResults, searching, useStepSheetInset } from './step-sheet';
 import { useTourDraftStore } from './stores/tour-draft-store';
 import { FLOWN_NOTE_M, gpxOf, savedLine } from './replan-track';
 import { useHistory } from './use-history';
 import { profiledMetrics } from './use-route-metrics';
 
-const STEP_ICONS = { start: 'trip_origin', goal: 'flag', end: 'sports_score' } as const;
+const STEP_ICONS = { start: 'trip_origin', goal: 'landscape', end: 'sports_score' } as const;
 const at = (p: PlannedPoint): LngLat => [p.location.lng, p.location.lat];
 /** A leg's key: what it follows and both its ends. */
 const keyOf = (follow: Follow, a: LngLat, b: LngLat) => `${follow}|${a.join()}|${b.join()}`;
@@ -102,9 +100,10 @@ class PointLookups {
 }
 
 /**
- * The route step (tour-creation-flow, D4): over the live map, in a small sheet that leaves the map
- * free above it. Start → goal → end are set in order by a tap on the map or a search result, each
- * named and measured at once; a row makes its point the one the next tap moves. The legs follow the
+ * The route step (tour-creation-flow, D4): over the live map, in a sheet that opens small and
+ * leaves most of the screen to the map. Start → goal → end are set in order by a tap on the map or
+ * a search result, each named and measured at once; a tap on one in the card makes its point the
+ * one the next tap moves. A chosen result flies the map to the place. The legs follow the
  * shown trails (or go straight), and that line becomes the tour's track. Continue opens the form
  * (or, coming from it, Done returns to it) with every point and the track.
  */
@@ -174,6 +173,7 @@ export function PlanSheet({ back }: { back: boolean }) {
   const activeRef = useLatest(active);
   const [lookups] = useState(() => new PointLookups());
   const search = useLocationSearch(active);
+  useStepSheetInset();
   // Every change to the route's points can be undone (owner, 2026-11-26); its legs follow.
   const history = useHistory(
     () => ({
@@ -756,6 +756,20 @@ export function PlanSheet({ back }: { back: boolean }) {
   const stepName = (step: RouteStep) =>
     step === 'end' && landing ? t('map.plan.step.landing') : t(`map.plan.step.${step}`);
 
+  /** What the next tap does, one line in the card (the web planner's instruction). */
+  const instruction =
+    pickedLeg !== null
+      ? t('map.plan.hint.selectedLeg')
+      : pickedVia !== null
+        ? `${t('map.plan.hint.selected')} ${t('map.plan.hint.remove')}`
+        : !points[active]
+          ? active === 'end' && landing
+            ? t('map.plan.hint.landing')
+            : t(`map.plan.hint.${active}`)
+          : following && pairs.length
+            ? t('map.plan.hint.select')
+            : t('map.plan.hint.move');
+
   return (
     <Screen>
       <Page
@@ -781,49 +795,69 @@ export function PlanSheet({ back }: { back: boolean }) {
               : t('tours.picker.search.placeholderAccess'),
         }}
         header={
-          <EditActions
-            undo={{ onPress: history.undo, disabled: !history.canUndo || busy }}
-            redo={{ onPress: history.redo, disabled: !history.canRedo || busy }}
-            // Not for a round trip, the same way there and back, nor a way down flown to a landing.
-            reverse={
-              backSame || landing
-                ? undefined
-                : {
-                    onPress: reverse,
-                    disabled: !route || route.stops.length < 2 || !opened || busy || waiting,
+          // Results take the card's place: at the small height the keyboard leaves no other room.
+          searching(search) ? undefined : (
+            <StepCard
+              summary={
+                <RouteStops
+                  label={t('map.plan.stepsLabel')}
+                  active={active}
+                  onSelect={(step) => {
+                    setPickedLeg(null);
+                    setPickedVia(null);
+                    setActive(step);
+                  }}
+                  stops={ROUTE_STEPS.map((step) => {
+                    const p = points[step];
+                    return {
+                      step,
+                      icon: step === 'end' && roundTripSet ? 'u_turn_left' : STEP_ICONS[step],
+                      name: stepName(step),
+                      value: p
+                        ? p.loading
+                          ? t('common.loading')
+                          : (p.name ?? t('map.plan.unnamed'))
+                        : step === 'goal'
+                          ? t('map.plan.required')
+                          : t('map.plan.optional'),
+                    };
+                  })}
+                />
+              }
+              next={instruction}
+              actions={
+                <EditActions
+                  undo={{ onPress: history.undo, disabled: !history.canUndo || busy }}
+                  redo={{ onPress: history.redo, disabled: !history.canRedo || busy }}
+                  // Not for a round trip, the same way there and back, nor a way down flown to a landing.
+                  reverse={
+                    backSame || landing
+                      ? undefined
+                      : {
+                          onPress: reverse,
+                          disabled: !route || route.stops.length < 2 || !opened || busy || waiting,
+                        }
                   }
-            }
-            remove={{
-              onPress: () => {
-                if (removable && 'via' in removable) dropPoint(removable.via);
-                else if (removable) clear(removable.step);
-              },
-              disabled: !removable || busy,
-            }}
-          />
-        }
-      >
-        {search.results.length > 0 || search.failed ? (
-          <ListSection title={t('tours.picker.search.label')}>
-            {search.failed ? (
-              <ListRow title={t('tours.picker.search.error')} icon="warning" />
-            ) : (
-              search.results.slice(0, 8).map((result) => (
-                <ListRow
-                  key={resultKey(result)}
-                  title={result.name}
-                  subtitle={resultSubtitle(t, result)}
-                  icon={result.origin === 'stop' ? 'directions_bus' : 'location_on'}
-                  onPress={() => {
-                    search.take(result);
-                    // The map then frames the route with it (map-screen).
-                    setAndAdvance(active, { lng: result.lng, lat: result.lat }, result.name);
+                  remove={{
+                    onPress: () => {
+                      if (removable && 'via' in removable) dropPoint(removable.via);
+                      else if (removable) clear(removable.step);
+                    },
+                    disabled: !removable || busy,
                   }}
                 />
-              ))
-            )}
-          </ListSection>
-        ) : null}
+              }
+            />
+          )
+        }
+      >
+        <StepSearchResults
+          search={search}
+          // The point is set there; the map flies to it (`StepSearchResults`).
+          onChoose={(result) =>
+            setAndAdvance(active, { lng: result.lng, lat: result.lat }, result.name)
+          }
+        />
 
         <DayPills onSelect={(i) => void showDay(i)} />
 
@@ -843,75 +877,8 @@ export function PlanSheet({ back }: { back: boolean }) {
           </ListSection>
         ) : null}
 
-        <ListSection
-          title={t('map.plan.stepsLabel')}
-          footer={[
-            pickedLeg !== null
-              ? t('map.plan.hint.selectedLeg')
-              : pickedVia !== null
-                ? t('map.plan.hint.selected')
-                : active === 'end' && landing
-                  ? t('map.plan.hint.landing')
-                  : t(`map.plan.hint.${active}`),
-            removable ? t('map.plan.hint.remove') : null,
-            route && route.stops.length > 1 && pickedLeg === null && pickedVia === null
-              ? t('map.plan.hint.select')
-              : null,
-          ]
-            .filter(Boolean)
-            .join(' ')}
-        >
-          {ROUTE_STEPS.map((step) => {
-            const p = points[step];
-            const actions: RowAction[] =
-              step !== 'goal' && p
-                ? [
-                    {
-                      label: t('map.plan.removeStep', { step: stepName(step) }),
-                      icon: 'close',
-                      destructive: true,
-                      onPress: () => clear(step),
-                    },
-                  ]
-                : [];
-            return (
-              <ListRow
-                key={step}
-                // Unset, the row is its step ("Ziel", required); set, the place, its step below.
-                title={
-                  p
-                    ? p.loading
-                      ? t('common.loading')
-                      : (p.name ?? t('map.plan.unnamed'))
-                    : stepName(step)
-                }
-                subtitle={
-                  p
-                    ? [
-                        stepName(step),
-                        !p.loading && p.elevation != null ? formatElevation(p.elevation) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')
-                    : step === 'goal'
-                      ? t('map.plan.required')
-                      : t('map.plan.optional')
-                }
-                icon={step === 'end' && roundTripSet ? 'u_turn_left' : STEP_ICONS[step]}
-                iconColor={active === step ? undefined : '#94a3b8'}
-                checked={active === step}
-                chevron={false}
-                onPress={() => {
-                  setPickedLeg(null);
-                  setPickedVia(null);
-                  setActive(step);
-                }}
-                swipeActions={actions.length ? actions : undefined}
-                contextActions={actions.length ? actions : undefined}
-                accessibilityLabel={`${stepName(step)}: ${p?.name ?? (step === 'goal' ? t('map.plan.required') : t('map.plan.optional'))}`}
-              />
-            );
-          })}
+        {/* The options, one drag up: the card above holds the points. */}
+        <ListSection>
           {points.start && !points.end && !landing ? (
             <ListRow
               title={t('map.plan.roundTrip')}

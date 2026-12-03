@@ -10,7 +10,8 @@ import type { LngLat } from '@/features/map/domain/entities/trail';
 import { legHandle } from './leg-router';
 import { useMapStore, type HandleTarget } from './stores/map-store';
 
-const STOP_ICONS = { start: 'trip_origin', goal: 'flag', end: 'sports_score' } as const;
+// The goal a peak, the end the chequered flag: two flags read the same on the map (owner, 2026-12-03).
+const STOP_ICONS = { start: 'trip_origin', goal: 'landscape', end: 'sports_score' } as const;
 /** How far a finger may wander on the selected handle and still tap it (points). */
 const TAP_SLOP = 8;
 

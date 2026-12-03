@@ -1132,7 +1132,7 @@ export function TourForm({
             {currentGoal && (
               <div className={c('point-section point-section--goal')}>
                 <div className={c('goal-head')}>
-                  <BaseIcon name="flag" className={c('point-section-icon')} />
+                  <BaseIcon name="landscape" className={c('point-section-icon')} />
                   <span className={c('goal-text')}>
                     <span className={c('point-section-title')}>{t('tours.form.goalLabel')}</span>
                     <span className={c('point-coords')}>{formatPoint(currentGoal)}</span>

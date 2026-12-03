@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
+import type { LocationResult } from '@/features/map/data/services/swisstopo-search-service';
 import type { LngLat } from '@/features/map/domain/entities/trail';
 import type { PlannedPoint, RoutePoints } from '@/features/map/domain/route-plan';
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
@@ -17,6 +18,19 @@ import { routes as appRoutes } from '../../../app/routes';
 jest.mock('@/features/tours/data/services/swisstopo-profile-service', () => ({
   getTrackProfile: jest.fn().mockResolvedValue(null),
 }));
+
+// The search's results as a test sets them; taking one empties them, as the real search does.
+const mockResults: { current: LocationResult[] } = { current: [] };
+jest.mock('@/features/map/presentation/use-location-search', () => {
+  const { useState } = jest.requireActual<typeof import('react')>('react');
+  return {
+    ...jest.requireActual('@/features/map/presentation/use-location-search'),
+    useLocationSearch: () => {
+      const [results, setResults] = useState(() => mockResults.current);
+      return { query: '', setQuery: () => {}, results, failed: false, take: () => setResults([]) };
+    },
+  };
+});
 
 const routes = { ...appRoutes, '(tabs)/_layout': Slot };
 
@@ -57,12 +71,12 @@ function row(title: string): Node | null {
   return node;
 }
 
-/** Some text in the sheet, the SwiftUI rows' and the section footers' too, contains `part`. */
+/** Some text in the sheet, the SwiftUI rows' and the card's too, contains `part`. */
 const shows = (part: string) =>
   screen.container.queryAll((n) => {
     const text = (n.props as { text?: unknown }).text;
     return typeof text === 'string' && text.includes(part);
-  }).length > 0;
+  }).length > 0 || screen.queryAllByText(part, { exact: false }).length > 0;
 
 /** The route as the map shows it: its points and the legs between them. */
 const shown = () => {
@@ -70,7 +84,11 @@ const shown = () => {
   return { points: handles?.points.map(({ at, kind }) => ({ at, kind })), legs: handles?.legs };
 };
 
-beforeEach(() => signIn());
+beforeEach(() => {
+  signIn();
+  mockResults.current = [];
+  useMapStore.setState({ camera: null, cameraHeld: false });
+});
 
 describe('plan sheet: reverse direction', () => {
   it('should run the route the other way along the same path, and undo it', async () => {
@@ -133,7 +151,7 @@ describe('plan sheet: skip', () => {
     planned({ start: null, goal: point(B, 'Summit'), end: point(C, 'Village') });
     await renderRouter(routes, { initialUrl: '/plan?back=1' });
 
-    await fireEvent(row('Start')!, 'buttonPress');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start: Optional' }));
 
     // The start is the row the next tap sets, yet nothing comes after it to skip to.
     await waitFor(() => expect(shows('Where do you set off?')).toBe(true));
@@ -189,5 +207,46 @@ describe('plan sheet: save GPX track', () => {
 
     await waitFor(() => expect(useTourDraftStore.getState().route?.track).toBeNull());
     expect(useTourDraftStore.getState().track).toBeNull();
+  });
+});
+
+describe('plan sheet: the card', () => {
+  const MUERREN: LocationResult = {
+    name: 'Mürren',
+    lng: 7.892,
+    lat: 46.559,
+    origin: 'gazetteer',
+    zoom: 14,
+  } as LocationResult;
+
+  it('should make the end the point the next map tap sets', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: null });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'End: Optional' }));
+    await act(() => useMapStore.getState().tapHandler!(C));
+
+    await waitFor(() => expect(shown().points?.at(-1)).toEqual({ at: C, kind: 'end' }));
+  });
+
+  it('should give the results its room, then set the point and fly the map to the place', async () => {
+    mockResults.current = [MUERREN];
+    planned({ start: null, goal: null, end: null });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    // The map under the sheet takes each camera request at once: kept as they come.
+    const flights: unknown[] = [];
+    const stop = useMapStore.subscribe((s) => s.camera && flights.push(s.camera));
+    // The results take the card's place: the keyboard leaves no room for both.
+    expect(screen.queryByRole('button', { name: 'Start: Optional' })).toBeNull();
+
+    await fireEvent(row('Mürren')!, 'buttonPress');
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Start: (Mürren|Loading)/ })).toBeTruthy(),
+    );
+    // Centred at the place's own zoom, and held there while the route's line forms.
+    expect(flights).toEqual([{ kind: 'fly', center: [7.892, 46.559], zoom: 14 }]);
+    expect(useMapStore.getState().cameraHeld).toBe(true);
+    stop();
   });
 });
