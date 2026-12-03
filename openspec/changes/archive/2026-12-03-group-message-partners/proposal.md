@@ -31,6 +31,9 @@ title can be the tour's name (and date). Findings:
 - iOS and Android only (the web app is unchanged). A friend's tour shows no such row: the user
   does not hold the other partners' numbers.
 - No WhatsApp action, no group naming (see Why).
+- Shipped alongside (issue #64, owner decisions in review): on iOS, date rows open their
+  calendar in the list under the row instead of a floating popover, one at a time; every date
+  that may stay empty has a clear button; a tap on an empty date fills in today and opens it.
 
 ## Capabilities
 
@@ -38,11 +41,12 @@ title can be the tour's name (and date). Findings:
 - `tour-partner-message`: messaging all of a tour's partners at once from the tour.
 
 ### Modified Capabilities
-None.
+- `adaptive-lists-forms`: date rows open their calendar in the list and can be cleared.
 
 ## Impact
 
-- Presentation: the native tour detail's partners section (`tour-detail-page.tsx`).
+- Presentation: the native tour detail's partners section (`tour-detail-page.tsx`); the iOS
+  date row (`core/adaptive/list.ios.tsx`), used by the tour form and the tour filter.
 - Domain: a partner's number to message, next to the contact's call and WhatsApp links
   (`contacts/domain/utils/contact-actions.ts`), with tests.
 - i18n: five keys in `en.json` and `de-CH.json`.
