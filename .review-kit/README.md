@@ -1,0 +1,164 @@
+# Persona review kit (iOS and Android)
+
+The persona reviewer (a Claude subagent in the container) drives a **dedicated device on your Mac**
+through a small bridge: the "TB Reviewer" iOS Simulator, the "TB_Reviewer" Android emulator, or both.
+The bridge is the reviewer's only way into the app: a fixed set of verbs (tap, drag, pinch, rotate, tilt,
+screenshot, record, …) for one device and one app. It has no shell, no other paths and no other devices.
+
+```
+container                                     Mac
+dev agent ──spawns──▶ persona-reviewer        Metro (npm start, one for both) ──JS──▶ simulator and/or emulator
+                       │ .review-kit/sim   ─HTTP+token─▶ bridge.mjs + bridge.env          :4780 ─▶ Appium XCUITest, xcrun simctl
+                       │ .review-kit/droid ─HTTP+token─▶ bridge.mjs + bridge-android.env  :4790 ─▶ Appium UiAutomator2, adb
+                       └ reads/writes .review/ only ◀── screenshots, mp4, frames (shared folder)
+```
+
+|                         | iOS                                  | Android                                      |
+| ----------------------- | ------------------------------------ | -------------------------------------------- |
+| Device                  | Simulator "TB Reviewer"              | Emulator "TB_Reviewer" (`emulator-5580`)     |
+| One-time setup          | `setup-mac.sh`                       | `setup-android.sh`                           |
+| Every session           | `review-up.sh` (`--build`)           | `review-up.sh --android` (`--build`)         |
+| Reviewer's client       | `.review-kit/sim <verb>`             | `.review-kit/droid <verb>` (same verbs)      |
+| Bridge config, port     | `bridge.env`, 4780                   | `bridge-android.env`, 4790                   |
+| Review                  | `/implement-reviewed … --platform ios` (default) | `/implement-reviewed … --platform android` |
+| Reviewer's environment  | `brief-ios.md`                       | `brief-android.md`                           |
+| Units                   | points                               | dp                                           |
+
+Both share the token, `.review/`, the QA accounts, the Worker, Metro and Appium (one server on :4723
+runs both drivers). Neither replaces the other, so there is nothing to switch: start the one you want
+to review on, or both.
+
+What keeps the dev and review agents apart:
+- The reviewer's tools are Read, Write, Edit, Bash and Glob only. No subagents and no web access.
+- A hook (`~/.claude/hooks/review-guard.sh`) blocks the reviewer from writing outside `.review/`, from git changes and from in-place edits.
+- The skill hashes the working tree before and after every round and voids a round that changed anything outside `.review/`.
+- The reviewer gets the issue and the persona, never the diff. Only you can change the goals.
+
+## One-time setup: iOS (Mac)
+
+1. Optional, recommended for frame-by-frame flicker checks (both platforms):
+   ```bash
+   brew install ffmpeg
+   ```
+2. Run the setup script:
+   ```bash
+   cd <repo>/.review-kit
+   xcrun simctl list devicetypes | grep iPhone   # pick a type close to your iPhone 15
+   SIM_TYPE="iPhone 17" ./setup-mac.sh
+   ```
+   The script installs Appium and the XCUITest driver, prebuilds WebDriverAgent, creates the "TB Reviewer" simulator and writes `token` and `bridge.env`. It ends with `selftest ok`.
+3. Start everything once; the first run builds and installs the dev build into "TB Reviewer":
+   ```bash
+   .review-kit/review-up.sh
+   ```
+4. Hide Expo's floating "Tools" gear in the reviewer simulator (it covers the app's top-right buttons): dev menu (gear) → scroll → **Tools button** off. It stays off for this build.
+   The reviewer's QA accounts are provisioned with `.review-kit/qa-accounts.sh` (local Supabase only); re-run it after `supabase db reset`.
+5. Install the skill and the agent (see "Skill and agent" below).
+
+## One-time setup: Android (Mac)
+
+1. **Android Studio** (SDK, emulator): `brew install --cask android-studio` if you don't have it; open it once and finish the Standard setup. Then Settings → Languages & Frameworks → Android SDK → **SDK Tools**: tick **Android SDK Command-line Tools (latest)**, Android SDK Platform-Tools and Android Emulator, Apply.
+2. **JDK 17.** Expo's and React Native's Android setup pages both build with JDK 17 (Azul Zulu). `$(/usr/libexec/java_home)` returns the **newest** JDK you have installed, which may be newer than 17. Check:
+   ```bash
+   /usr/libexec/java_home -V          # every installed JDK; is a 17 listed?
+   brew install --cask zulu@17        # only if none is
+   ```
+   Zulu installs into `/Library/Java/JavaVirtualMachines`, where `java_home` finds it. Then pin the version in `~/.zshrc` by changing your existing line to:
+   ```bash
+   export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+   ```
+   If other work needs a newer JDK by default, keep your line and run that `export` in the terminal you start Android from instead.
+3. **SDK on PATH**, in `~/.zshrc` below the `JAVA_HOME` line (Appium's Android driver needs both variables too):
+   ```bash
+   export ANDROID_HOME="$HOME/Library/Android/sdk"
+   export PATH="$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
+   ```
+   Open a new terminal and check: `java -version` says 17; `adb version`, `emulator -version`, `android sdk list` and `avdmanager list device -c` all answer. `android` is the Android CLI that replaces the deprecated `sdkmanager` (Command-line Tools 23 and later); the setup script uses `sdkmanager` only where `android` is missing. Its `android emulator create` can't name an emulator or pick its system image, so `avdmanager` (also in Command-line Tools) still creates it.
+4. Run the setup script:
+   ```bash
+   cd <repo>/.review-kit
+   ./setup-android.sh
+   ```
+   It installs Appium's UiAutomator2 driver, downloads the newest Google Play arm64 system image (`android sdk install`), creates the "TB_Reviewer" emulator (Pixel 8 profile), writes `bridge-android.env` (same token as iOS), runs `appium driver doctor uiautomator2` and ends with `selftest ok`. Another image or profile: `IMAGE='system-images;android-36;google_apis_playstore;arm64-v8a' DEVICE=pixel_7 ./setup-android.sh` (profiles: `avdmanager list device -c | grep pixel`). The doctor's "optional" fixes can wait; its "required" ones can't.
+5. Start everything once; the first run boots the emulator in its own window and builds the dev build (several minutes, it generates `android/`):
+   ```bash
+   .review-kit/review-up.sh --android
+   ```
+6. If Expo's floating Tools button shows in the emulator, hide it the same way as on iOS. The dev menu opens with ⌘M in the emulator window.
+7. Install the updated skill and agent (next section).
+8. Optional, for reviews of the contact import: copy the demo contact onto the emulator, then import it with the Contacts app's Import (from a .vcf file):
+   ```bash
+   adb -s emulator-5580 push .review-kit/demo-friends.vcf /sdcard/Download/
+   ```
+
+## Skill and agent
+
+`~/.claude/skills` is read-only inside the container, so install them on the Mac. Both copies here know iOS and Android:
+```bash
+cp ~/.claude/skills/implement-reviewed/SKILL.md ~/.claude/skills/implement-reviewed/SKILL.md.bak
+cp <repo>/.review-kit/skill/SKILL.md ~/.claude/skills/implement-reviewed/SKILL.md
+cp ~/.claude/agents/persona-reviewer.md ~/.claude/agents/persona-reviewer.md.bak
+cp <repo>/.review-kit/agent/persona-reviewer.md ~/.claude/agents/persona-reviewer.md
+```
+If the container has its own `~/.claude/agents/persona-reviewer.md` (not the Mac's), copy the agent there too. The guard hook is unchanged (`hooks/review-guard.sh`).
+
+## New worktree
+
+The kit is checked in, so every checkout has it. Only the per-Mac files are git-ignored (`.gitignore` here): `token`, `bridge.env`, `bridge-android.env`. Copy them from a checkout that has them, or rerun the setup scripts (they keep the existing simulator and emulator):
+```bash
+cp <other-checkout>/.review-kit/{token,bridge.env,bridge-android.env} .review-kit/
+```
+They hold nothing checkout-specific: the bridge writes evidence to the `.review/` next to the `.review-kit/` it runs from. Before you start a second checkout's bridge, stop the first one: both use the same ports and devices.
+
+## Every session (Mac)
+
+```bash
+.review-kit/review-up.sh                     # iOS
+.review-kit/review-up.sh --build             # iOS, after native changes (app config, native deps, modules/, patches/)
+.review-kit/review-up.sh --android           # Android
+.review-kit/review-up.sh --android --build   # Android, after native changes
+```
+
+Each starts its device, the Worker, Metro, Appium and its bridge, reuses whatever of these is already running, and logs every command. Leave it open. Ctrl-C stops only what that terminal started; an emulator it booted shuts down with it (the simulator stays booted). Logs: `.review-kit/metro.log`, `appium.log`, `worker.log`, `emulator.log`.
+
+**Both at once:** run iOS in one terminal and `--android` in a second. The second reuses Metro, the Worker and Appium from the first, so stop the second first, or the first last. Both platforms load the same JS from the one Metro. The emulator needs 2–4 GB of RAM on top of the simulator and Docker: close the one you aren't reviewing on if the Mac struggles.
+
+From the Claude prompt in the container, check the connection:
+```
+! .review-kit/sim status
+! .review-kit/droid status
+```
+
+## Running a review
+
+```
+/implement-reviewed openspec/changes/<name> --platform ios --profile amateur-athlete
+/implement-reviewed openspec/changes/<name> --platform android --profile amateur-athlete
+```
+
+Without `--platform` the skill picks iOS. For both platforms, run it once per platform. The skill derives goals, implements, and loops reviewer rounds until the reviewer passes, for at most 5 rounds. Then it writes **`.review/handoff.md`** and waits for you.
+
+Open the handoff in a Markdown preview: screenshots are inline and videos open in QuickTime. Your checks are listed there. Either approve, or describe what's wrong. Your findings become `O-…` IDs and the loop runs again. Only you may change the goals.
+
+The reviewer uses its own accounts (`qa.reviewer@` and `qa.buddy@tourenbuddy.test`) on your local Supabase. It may create, edit, delete and block only that data, and it logs what it creates in `.review/created.md`.
+
+## Troubleshooting
+
+Both platforms:
+- **`sim status` or `droid status` fails to connect.** That bridge isn't running, or Docker can't reach `127.0.0.1` on the Mac. Set `BIND=0.0.0.0` in its env file and restart it; the token still guards it.
+- **Screenshots go to the wrong checkout.** The bridge writes to the `.review/` beside the `.review-kit/` it runs from: start `review-up.sh` from the checkout you are reviewing. A Metro already running from another checkout gets reused and serves that checkout's JS: stop it first.
+- **The app shows the Expo launcher.** `DEV_URL` in the env file must point at `localhost:8081` (copy it from Metro's "Metro waiting on" line and swap the IP for `localhost`).
+- **To check the bridge without a device:** `node .review-kit/bridge.mjs --selftest` (iOS) and `PLATFORM=android node .review-kit/bridge.mjs --selftest`.
+
+iOS:
+- **The first `session` is slow or times out.** WebDriverAgent is still building. Check `.review-kit/appium.log`, then retry.
+- **Gestures don't register on the map.** Watch the simulator while the reviewer runs `sim pinch scale=2`. If taps work but pinch and rotate don't, report it: the XCUITest support for Xcode 27 is still unverified.
+
+Android:
+- **`droid session` fails with "Neither ANDROID_HOME nor ANDROID_SDK_ROOT" or a JAVA_HOME error.** The Appium it reuses was started from a shell without those variables (an iOS run before the Android setup, say). Stop the terminal that started Appium and start again from a new one.
+- **Sign-in fails with a network error, or the app can't reach Metro.** The emulator was restarted outside `review-up.sh` and lost its port forwards. Restart `review-up.sh --android`, or run `for p in 8081 54321 8787; do adb -s emulator-5580 reverse tcp:$p tcp:$p; done`, then `droid relaunch`.
+- **The build fails with "Unsupported class file major version" or a Gradle/JDK error.** `JAVA_HOME` isn't JDK 17 in that terminal: `java -version`.
+- **The map stays black in screenshots.** Restart the emulator with the host GPU: `emulator -avd TB_Reviewer -port 5580 -gpu host`.
+- **Map gestures or `quickzoom` don't register.** Watch the emulator window while running `droid pinch scale=2`, then report what you see. The Android gestures are untested on a real emulator so far.
+- **Your own emulator too.** The reviewer's runs on port 5580 and the bridge only talks to `emulator-5580`. With both running, `npm run android` asks which one to use.
+- **Stop the reviewer's emulator** without stopping the bridge terminal: `adb -s emulator-5580 emu kill`.

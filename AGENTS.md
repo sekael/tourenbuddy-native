@@ -77,6 +77,8 @@ scripts/        build helpers; ski-routes/ builds the ski-route dataset (weekly 
 supabase/       config.toml, migrations/ (immutable), seed.sql, tests/ (pgTAP)
 services/
   email-hook/   Cloudflare Worker, own package.json and Vitest suite
+.review-kit/    persona review tooling: bridges to the owner's iOS Simulator and Android emulator,
+                QA accounts, demo data (its README); not linted or bundled with the app
 ```
 
 ## Variants

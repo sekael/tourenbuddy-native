@@ -1,0 +1,8 @@
+# Per Mac, written by setup-mac.sh and setup-android.sh: the bridge token and device settings.
+# Copy them into a new worktree's .review-kit/ (README, "New worktree").
+token
+bridge.env
+bridge-android.env
+# Written by review-up.sh
+*.log
+worker.env

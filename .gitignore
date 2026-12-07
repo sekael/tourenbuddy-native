@@ -42,5 +42,8 @@ npm-debug.*
 # local agent settings
 .claude/settings.local.json
 
+# persona review output (.review-kit)
+/.review/
+
 # screenshots for distribution
 appstore-screenshots/
