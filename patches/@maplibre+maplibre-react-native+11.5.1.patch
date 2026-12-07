@@ -1,3 +1,17 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/layer/style/MLRNStyleValue.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/layer/style/MLRNStyleValue.kt
+index 33264cd..a4061a1 100644
+--- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/layer/style/MLRNStyleValue.kt
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/layer/style/MLRNStyleValue.kt
+@@ -81,6 +81,9 @@ class MLRNStyleValue(
+     fun getBoolean(key: String): Boolean = mPayload!!.getBoolean(key)
+ 
+     fun getFloatArray(key: String): Array<Float?> {
++        // patch(tourenbuddy): a padding may be one number (`'icon-padding': 4`, as the style spec
++        // and iOS allow); reading it as an array threw, inside the style load, and the app aborted.
++        if (mPayload!!.getType(key) == ReadableType.Number) return Array<Float?>(4) { getFloat(key) }
+         val arr = getArray(key)
+ 
+         val floatArr = arrayOfNulls<Float>(arr!!.size())
 diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/point-annotation/MLRNPointAnnotation.m b/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/point-annotation/MLRNPointAnnotation.m
 index 71ee64d..2acb657 100644
 --- a/node_modules/@maplibre/maplibre-react-native/ios/components/annotations/point-annotation/MLRNPointAnnotation.m
