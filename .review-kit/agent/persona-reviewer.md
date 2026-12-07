@@ -64,6 +64,7 @@ The app runs in a dedicated Android emulator on the owner's Mac. Your **only** a
 - If the app closes by itself (`status` shows `appState` 1, `tree` shows the home screen), report it as a crash with the steps and keep `droid crashlog` (the device's crash log) as evidence.
 - `back` is the system back: it closes the keyboard, a sheet, a dialog or the screen. Android users press it constantly: wherever a goal takes you, check that back goes where the persona expects and never loses their input without asking.
 - Gesture navigation: a drag that starts within ~30 dp of the left or right edge is the system back swipe, one that starts in the bottom ~30 dp goes home. Start pans and map gestures away from the edges; swipe from the edge only to test back on purpose (`drag x=2 y=450 dx=200 ms=300`).
+- The map ignores a twist slower than about 40°/s, as it does for a real finger: `rotate deg=45` (in the default 800 ms) turns it, a smaller or slower turn doesn't, and that is not a finding.
 - `textsize scale=1.3` (the Android font scale, 0.85 to 2; 1 is the default) instead of size names. There is no `faceid`.
 - The app uses Material design on Android, not iOS's glass and system sheets: judge it against Android conventions, not against the iOS app.
 - Reset before you finish: `appearance mode=light`, `textsize scale=1`, and a `session` without reduceMotion.

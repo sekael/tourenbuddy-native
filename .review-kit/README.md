@@ -157,6 +157,6 @@ Android:
 - **Sign-in fails with a network error, or the app can't reach Metro.** The emulator was restarted outside `review-up.sh` and lost its port forwards. Restart `review-up.sh --android`, or run `for p in 8081 54321 8787; do adb -s emulator-5580 reverse tcp:$p tcp:$p; done`, then `droid relaunch`.
 - **The build fails with "Unsupported class file major version" or a Gradle/JDK error.** `JAVA_HOME` isn't JDK 17 or 21 in that terminal: `java -version`.
 - **The map stays black in screenshots.** Restart the emulator with the host GPU: `emulator -avd TB_Reviewer -port 5580 -gpu host`.
-- **Map gestures or `quickzoom` don't register.** Watch the emulator window while running `droid pinch scale=2`, then report what you see. The Android gestures are untested on a real emulator so far.
+- **Map gestures don't register.** Watch the emulator window while running `droid pinch scale=2`, `droid rotate deg=45` and `droid tilt`. The bridge sends every finger move as one 20 ms UiAutomator2 tick: longer moves get in-between events at zero pressure, which MapLibre's rotate and tilt detectors skip. MapLibre also ignores a twist slower than about 40°/s, as it does for a real finger.
 - **Your own emulator too.** The reviewer's runs on port 5580 and the bridge only talks to `emulator-5580`. With both running, `npm run android` asks which one to use.
 - **Stop the reviewer's emulator** without stopping the bridge terminal: `adb -s emulator-5580 emu kill`.

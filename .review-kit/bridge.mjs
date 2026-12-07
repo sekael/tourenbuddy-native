@@ -224,27 +224,54 @@ async function androidSession({ language, locale, reduceMotion }) {
 // ---------- touch ----------
 // A finger is a list of strokes; a stroke is the points it passes through over ms.
 // All fingers of one gesture run in parallel, which is what makes pinch and rotate real multi-touch.
-function finger(id, strokes) {
+// tick: see TICK; 0 sends the strokes as given (iOS).
+function finger(id, strokes, tick = ANDROID ? TICK : 0) {
   const actions = [];
-  for (const { pts, ms, pause = 0, hold = 0 } of strokes) {
+  for (const stroke of strokes) {
+    const {
+      pts,
+      ms,
+      pause = 0,
+      hold = 0,
+    } = tick && stroke.pts.length > 1 ? ticked(stroke, tick) : stroke;
     if (pause) actions.push({ type: 'pause', duration: pause });
     actions.push({
       type: 'pointerMove',
       duration: 0,
-      x: r(pts[0][0]),
-      y: r(pts[0][1]),
+      x: pts[0][0],
+      y: pts[0][1],
     });
     actions.push({ type: 'pointerDown', button: 0 });
     if (hold) actions.push({ type: 'pause', duration: hold });
     if (pts.length === 1) actions.push({ type: 'pause', duration: ms });
     const step = Math.max(1, r(ms / Math.max(1, pts.length - 1)));
     for (const [x, y] of pts.slice(1))
-      actions.push({ type: 'pointerMove', duration: step, x: r(x), y: r(y) });
+      actions.push({ type: 'pointerMove', duration: step, x, y });
     actions.push({ type: 'pointerUp', button: 0 });
   }
   return { type: 'pointer', id, parameters: { pointerType: 'touch' }, actions };
 }
-// Logical units → device pixels (a no-op on iOS, where k = 1).
+// UiAutomator2 (Android) injects touch in 20 ms ticks. A move that spans more ticks gets its
+// in-between events at pressure 0, and MapLibre's rotate and tilt detectors skip every event whose
+// pressure drops (slow turns and every tilt did nothing), so each move lasts exactly one tick. The
+// first waits a tick after the press: a move in the press's own tick lists the finger twice in one
+// event, which Android rejects ("Unable to perform W3C actions").
+const TICK = 20;
+// The stroke at one point per tick (each segment keeps its share of the time), pressed a tick early.
+function ticked({ pts, ms, pause, hold = 0 }, tick) {
+  const n = Math.max(1, r(ms / tick));
+  const at = (t) => {
+    const j = Math.min(Math.floor(t), pts.length - 2);
+    return pts[j].map((v, k) => v + (pts[j + 1][k] - v) * (t - j));
+  };
+  return {
+    pts: Array.from({ length: n + 1 }, (_, i) => at((i / n) * (pts.length - 1))),
+    ms: n * tick,
+    pause,
+    hold: Math.max(hold, tick),
+  };
+}
+// Logical units → whole device pixels (k = 1 on iOS), rounded only here: slow turns stay even.
 const toPx = (fingers, k) =>
   fingers.map((f) => ({
     ...f,
@@ -749,15 +776,50 @@ if (process.argv.includes('--selftest')) {
       [100, 180],
     ],
   );
-  const f = finger('f1', [
-    { pts: [[1, 2]], ms: 50 },
-    { pts: line(0, 0, 10, 0, 2), ms: 100, pause: 90 },
-  ]);
+  const f = finger(
+    'f1',
+    [
+      { pts: [[1, 2]], ms: 50 },
+      { pts: line(0, 0, 10, 0, 2), ms: 100, pause: 90 },
+    ],
+    0,
+  );
   assert.equal(
     f.actions.map((x) => x.type).join(' '),
     'pointerMove pointerDown pause pointerUp pause pointerMove pointerDown pointerMove pointerMove pointerUp',
   );
   assert.deepEqual(toPx([f], 1), [f]);
+  // Android: one move per 20 ms tick along the whole polyline, the press held a tick first; a tap stays.
+  const t = finger(
+    'f1',
+    [
+      { pts: [[5, 5]], ms: 50 },
+      {
+        pts: [
+          [0, 0],
+          [10, 0],
+          [10, 30],
+        ],
+        ms: 70,
+      },
+    ],
+    20,
+  ).actions;
+  assert.equal(
+    t.map((x) => x.type + (x.duration ?? '')).join(' '),
+    'pointerMove0 pointerDown pause50 pointerUp pointerMove0 pointerDown pause20 pointerMove20 pointerMove20 pointerMove20 pointerMove20 pointerUp',
+  );
+  assert.deepEqual(
+    t.filter((x) => x.type === 'pointerMove').map(({ x, y }) => [x, y]),
+    [
+      [5, 5],
+      [0, 0],
+      [5, 0],
+      [10, 0],
+      [10, 15],
+      [10, 30],
+    ],
+  );
   const px = toPx([f], 2.625)[0].actions.filter((x) => x.type === 'pointerMove');
   assert.deepEqual(
     px.map(({ x, y }) => [x, y]),
