@@ -118,6 +118,8 @@ Each starts its device, the Worker, Metro, Appium and its bridge, reuses whateve
 
 **Both at once:** run iOS in one terminal and `--android` in a second. The second reuses Metro, the Worker and Appium from the first, so stop the second first, or the first last. Both platforms load the same JS from the one Metro. The emulator needs 2–4 GB of RAM on top of the simulator and Docker: close the one you aren't reviewing on if the Mac struggles.
 
+**Push (Android):** put the Firebase service account key (Firebase console → Project settings → Service accounts → Generate new private key) at `.review-kit/fcm-service-account.json` (gitignored) and `google-services.json` at the project root, then start the terminal that starts the Worker anew (a reused Worker keeps its old settings) and build once with `--android --build`. The script then gives the local Worker the key and points the local database's Vault at it (`✓ Android push on`): every new inbox row of a QA account with push on reaches the emulator. Email and iOS push stay off locally.
+
 From the Claude prompt in the container, check the connection:
 ```
 ! .review-kit/sim status
@@ -158,5 +160,6 @@ Android:
 - **The build fails with "Unsupported class file major version" or a Gradle/JDK error.** `JAVA_HOME` isn't JDK 17 or 21 in that terminal: `java -version`.
 - **The map stays black in screenshots.** Restart the emulator with the host GPU: `emulator -avd TB_Reviewer -port 5580 -gpu host`.
 - **Map gestures don't register.** Watch the emulator window while running `droid pinch scale=2`, `droid rotate deg=45` and `droid tilt`. The bridge sends every finger move as one 20 ms UiAutomator2 tick: longer moves get in-between events at zero pressure, which MapLibre's rotate and tilt detectors skip. MapLibre also ignores a twist slower than about 40°/s, as it does for a real finger.
+- **"Mein Standort" never finds a position.** `droid logcat` must show `GoogleLocationEngine will be used.`: MapLibre's default engine gets no fix from the emulator, so `app.config.ts` selects the Google one, which needs a build made after that change (`--android --build`). `droid location lat=… lon=…` returns the emulator console's answer (a `KO` fails the call).
 - **Your own emulator too.** The reviewer's runs on port 5580 and the bridge only talks to `emulator-5580`. With both running, `npm run android` asks which one to use.
 - **Stop the reviewer's emulator** without stopping the bridge terminal: `adb -s emulator-5580 emu kill`.

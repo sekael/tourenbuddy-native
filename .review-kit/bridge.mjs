@@ -69,8 +69,13 @@ const mobile = async (script, args = {}) => {
 const elementId = (el) => Object.values(el)[0];
 const appArg = () => (ANDROID ? { appId: PACKAGE } : { bundleId: BUNDLE_ID });
 
+// The emulator's ports to the Mac (Metro, Supabase, the Worker), as review-up.sh sets them: lost
+// whenever the emulator restarts, and the app then shows "There was a problem loading the project".
+const REVERSED = [8081, 54321, 8787];
+
 async function openDev() {
   if (ANDROID) {
+    for (const port of REVERSED) await adb('reverse', `tcp:${port}`, `tcp:${port}`);
     if (!DEV_URL)
       return adb('shell', 'monkey', '-p', PACKAGE, '-c', 'android.intent.category.LAUNCHER', '1');
     // `adb shell` hands one command line to the device's shell: quote the URL.
@@ -203,6 +208,9 @@ async function androidSession({ language, locale, reduceMotion }) {
     },
   });
   sid = v.sessionId;
+  // The tree TalkBack reads: screens a full-screen form covers (marked hidden from accessibility,
+  // still on screen below it) stay out of `tree` and of taps by label.
+  await wd('POST', S('/appium/settings'), { settings: { ignoreUnimportantViews: true } });
   await androidDims();
   // React Native reads Reduce Motion from the animation scales (Settings → Accessibility → Remove animations).
   for (const key of [
@@ -245,8 +253,7 @@ function finger(id, strokes, tick = ANDROID ? TICK : 0) {
     if (hold) actions.push({ type: 'pause', duration: hold });
     if (pts.length === 1) actions.push({ type: 'pause', duration: ms });
     const step = Math.max(1, r(ms / Math.max(1, pts.length - 1)));
-    for (const [x, y] of pts.slice(1))
-      actions.push({ type: 'pointerMove', duration: step, x, y });
+    for (const [x, y] of pts.slice(1)) actions.push({ type: 'pointerMove', duration: step, x, y });
     actions.push({ type: 'pointerUp', button: 0 });
   }
   return { type: 'pointer', id, parameters: { pointerType: 'touch' }, actions };
@@ -546,9 +553,32 @@ const android = {
       errors: pid ? last(await logcat('-b', 'main', `--pid=${pid}`, '*:E'), 150) : '',
     };
   },
-  // The emulator console takes longitude first.
-  location: ({ lat, lon }) =>
-    adb('emu', 'geo', 'fix', String(num(lon, 'lon')), String(num(lat, 'lat'))),
+  // The running app's own log, newest last (all levels; `level=E` for errors only): what a feature
+  // that silently does nothing (no location fix, no push token) reports.
+  logcat: async ({ lines = 200, level = 'V' }) => {
+    const pid = (await adb('shell', 'pidof', PACKAGE).catch(() => ({ stdout: '' }))).stdout.trim();
+    if (!pid) return fail('the app is not running');
+    const { stdout } = await sh(
+      'adb',
+      ['-s', SERIAL, 'logcat', '-d', `--pid=${pid.split(' ')[0]}`, `*:${level}`],
+      { maxBuffer: 64 << 20 },
+    );
+    return { log: stdout.trim().split('\n').slice(-num(lines, 'lines')).join('\n') };
+  },
+  // The emulator console takes longitude first, and answers "OK" or "KO: <why>" (an unauthenticated
+  // console, say) with adb's exit code 0 either way: a refused fix fails loudly instead of "ok".
+  location: async ({ lat, lon }) => {
+    const { stdout, stderr } = await adb(
+      'emu',
+      'geo',
+      'fix',
+      String(num(lon, 'lon')),
+      String(num(lat, 'lat')),
+    );
+    const answer = `${stdout}${stderr}`.trim();
+    if (/\bKO\b/.test(answer)) fail(`emulator console: ${answer}`);
+    return { ok: true, console: answer || 'no answer' };
+  },
 };
 
 // One-finger zoom: tap, then press again and drag (dy > 0 zooms in on maps).
