@@ -98,6 +98,13 @@ function dpSize(sizeOut, densityOut) {
   const k = Number([...densityOut.matchAll(/(\d+)/g)].at(-1)[1]) / 160;
   return { k, width: r(w / k), height: r(h / k) };
 }
+// Android: the pid of the package's last crash in the crash buffer (a native tombstone or an
+// uncaught Java exception), or ''.
+function crashedPid(log, pkg) {
+  const id = pkg.replaceAll('.', '\\.');
+  const re = new RegExp(`pid: (\\d+), .*>>> ${id} <<<|Process: ${id}, PID: (\\d+)`, 'g');
+  return [...log.matchAll(re)].map((m) => m[1] ?? m[2]).at(-1) ?? '';
+}
 async function androidDims() {
   const d = dpSize(
     (await adb('shell', 'wm', 'size')).stdout,
@@ -175,6 +182,9 @@ async function session({ language = 'de', locale = 'de_CH', reduceMotion = false
 }
 
 async function androidSession({ language, locale, reduceMotion }) {
+  // A fresh start, as on iOS: the dev launcher aborts when its link reaches an app it already loaded
+  // ("App react context shouldn't be created before"), e.g. the one `expo run:android` just opened.
+  await adb('shell', 'am', 'force-stop', PACKAGE);
   const v = await wd('POST', '/session', {
     capabilities: {
       alwaysMatch: {
@@ -410,13 +420,16 @@ function parseTreeAndroid(xml, k) {
     if (x2 <= x1 || y2 <= y1) continue;
     const type = (a.class || m[1]).split('.').at(-1);
     const text = a['content-desc'] || a.text || '';
-    const val = a['state-description'] || (a.text && a.text !== text ? a.text : '');
+    // An empty field reports its placeholder as text: show it as the hint, not as a value.
+    const hint = a['showing-hint'] === 'true';
+    const val = !hint && a.text && a.text !== text ? a.text : '';
     const touchable =
       a.clickable === 'true' ||
       a['long-clickable'] === 'true' ||
       /Button|EditText|Switch|CheckBox|SeekBar|Spinner|MapView/.test(type);
     if (!text && !val && !touchable) continue;
-    const value = val ? ` value="${val}"` : '';
+    const value =
+      (val ? ` value="${val}"` : '') + (hint && a.text !== text ? ` hint="${a.text}"` : '');
     const flags =
       (a.enabled === 'false' ? ' disabled' : '') +
       (a.selected === 'true' ? ' selected' : '') +
@@ -489,6 +502,23 @@ const android = {
     num(scale, 'scale') >= 0.85 && scale <= 2
       ? adb('shell', 'settings', 'put', 'system', 'font_scale', String(scale))
       : fail('scale: 0.85 to 2 (1 = default)'),
+  // Evidence when the app closes by itself: the crash buffer (native aborts, uncaught Java
+  // exceptions) and the errors its last crashed process logged. A Java exception thrown inside a
+  // native callback shows in the crash buffer only as `jni::PendingJavaException`; its stack trace
+  // is one of those errors. Only that process's: other apps (Appium's server) log many per second.
+  crashlog: async () => {
+    const logcat = async (...args) =>
+      (
+        await sh('adb', ['-s', SERIAL, 'logcat', '-d', ...args], { maxBuffer: 64 << 20 })
+      ).stdout.trim();
+    const last = (text, n) => text.split('\n').slice(-n).join('\n');
+    const crash = await logcat('-b', 'crash');
+    const pid = crashedPid(crash, PACKAGE);
+    return {
+      crash: last(crash, 200) || 'no crash logged since the emulator booted',
+      errors: pid ? last(await logcat('-b', 'main', `--pid=${pid}`, '*:E'), 150) : '',
+    };
+  },
   // The emulator console takes longitude first.
   location: ({ lat, lon }) =>
     adb('emu', 'geo', 'fix', String(num(lon, 'lon')), String(num(lat, 'lat'))),
@@ -660,6 +690,9 @@ const verbs = {
   quickzoom,
   type: async ({ text }) => {
     await need();
+    // Android: into the focused field like the keyboard, which may cover it (then the field has
+    // no element to find, and is gone from `tree`).
+    if (ANDROID) return mobile('mobile: type', { text: String(text ?? '') });
     const el = await wd('GET', S('/element/active')).catch(() =>
       fail('no focused text field: tap the field first (check `tree` for a Field)'),
     );
@@ -685,12 +718,15 @@ if (process.argv.includes('--selftest')) {
     <android.widget.FrameLayout index="0" package="ch.tourenbuddy.app.dev" class="android.widget.FrameLayout" text="" content-desc="" clickable="false" enabled="true" bounds="[0,0][1080,2400]" displayed="true">
       <android.widget.Button index="0" class="android.widget.Button" text="" content-desc="Add &amp; plan" clickable="true" enabled="false" selected="false" bounds="[21,42][136,157]" displayed="true"/>
       <android.widget.EditText index="1" class="android.widget.EditText" text="qa@x.ch" content-desc="E-Mail" clickable="true" enabled="true" focused="true" bounds="[0,210][1080,336]" displayed="true"/>
+      <android.widget.EditText index="5" class="android.widget.EditText" text="du@tourenbuddy.ch" content-desc="E-Mail-Adresse" clickable="true" showing-hint="true" hint="du@tourenbuddy.ch" bounds="[0,420][1080,546]" displayed="true"/>
+      <android.widget.EditText index="6" class="android.widget.EditText" text="Passwort" content-desc="Passwort" clickable="true" showing-hint="true" bounds="[0,546][1080,672]" displayed="true"/>
       <android.widget.TextView index="2" class="android.widget.TextView" text="hidden" content-desc="" bounds="[0,0][10,10]" displayed="false"/>
       <android.view.ViewGroup index="3" class="android.view.ViewGroup" text="" content-desc="" clickable="false" bounds="[0,0][1080,100]" displayed="true"/>
     </android.widget.FrameLayout></hierarchy>`;
   assert.equal(
     parseTreeAndroid(axml, 2.625),
-    'Button "Add & plan" @8,16 44x44 disabled\nEditText "E-Mail" value="qa@x.ch" @0,80 411x48 focused',
+    'Button "Add & plan" @8,16 44x44 disabled\nEditText "E-Mail" value="qa@x.ch" @0,80 411x48 focused\n' +
+      'EditText "E-Mail-Adresse" hint="du@tourenbuddy.ch" @0,160 411x48\nEditText "Passwort" @0,208 411x48',
   );
   assert.deepEqual(dpSize('Physical size: 1080x2400\n', 'Physical density: 420\n'), {
     k: 2.625,
@@ -732,6 +768,18 @@ if (process.argv.includes('--selftest')) {
       [26, 0],
     ],
   );
+  const tomb = (pid, app) =>
+    `F DEBUG   : pid: ${pid}, ppid: 437, tid: ${pid}, name: enbuddy.app.dev  >>> ${app} <<<\n`;
+  const java = (pid, app) => `E AndroidRuntime: Process: ${app}, PID: ${pid}\n`;
+  const app = 'ch.tourenbuddy.app.dev';
+  assert.equal(crashedPid(tomb(1225, 'com.google.android.bluetooth'), app), '');
+  assert.equal(
+    crashedPid(tomb(10032, app) + tomb(1225, 'com.google.android.bluetooth'), app),
+    '10032',
+  );
+  assert.equal(crashedPid(tomb(9527, app) + java(10222, app), app), '10222');
+  assert.equal(crashedPid(java(10222, app) + tomb(10301, app), app), '10301');
+  assert.equal(crashedPid(tomb(1, 'chxtourenbuddyxappxdev'), app), ''); // dots are literal
   assert.throws(() => file('../src/x', '.png'));
   assert.throws(() => file('a/b/c', '.png'));
   console.log('selftest ok');

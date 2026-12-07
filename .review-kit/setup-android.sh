@@ -16,9 +16,10 @@ readme='README, "One-time setup: Android"'
 [ -x "${JAVA_HOME:-}/bin/java" ] ||
   { echo "✖ JAVA_HOME (${JAVA_HOME:-unset}) has no bin/java: $readme." >&2; exit 1; }
 java_version=$("$JAVA_HOME/bin/java" -version 2>&1 | head -1)
+# Gradle 9 and the Android Gradle Plugin 9 (React Native 0.88) run on JDK 17 and 21.
 case $java_version in
-  *'"17'*) ;;
-  *) echo "! JAVA_HOME is $java_version; Expo and React Native build with JDK 17 ($readme)." ;;
+  *'"17'* | *'"21'*) ;;
+  *) echo "! JAVA_HOME is $java_version; the Android build runs on JDK 17 or 21 ($readme)." ;;
 esac
 for t in adb emulator; do
   command -v "$t" >/dev/null || { echo "✖ $t is not on PATH: $readme." >&2; exit 1; }

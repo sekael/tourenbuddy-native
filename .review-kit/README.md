@@ -58,22 +58,17 @@ What keeps the dev and review agents apart:
 ## One-time setup: Android (Mac)
 
 1. **Android Studio** (SDK, emulator): `brew install --cask android-studio` if you don't have it; open it once and finish the Standard setup. Then Settings → Languages & Frameworks → Android SDK → **SDK Tools**: tick **Android SDK Command-line Tools (latest)**, Android SDK Platform-Tools and Android Emulator, Apply.
-2. **JDK 17.** Expo's and React Native's Android setup pages both build with JDK 17 (Azul Zulu). `$(/usr/libexec/java_home)` returns the **newest** JDK you have installed, which may be newer than 17. Check:
+2. **JDK 17 or 21.** The Android build (Gradle 9.4, Android Gradle Plugin 9.2, with React Native 0.88) runs on either. Expo's and React Native's setup pages name 17 (`brew install --cask zulu@17`) as their minimum. `$(/usr/libexec/java_home)` returns the **newest** JDK you have installed, so pin the version in `~/.zshrc` and a later JDK install can't change it:
    ```bash
-   /usr/libexec/java_home -V          # every installed JDK; is a 17 listed?
-   brew install --cask zulu@17        # only if none is
+   /usr/libexec/java_home -V                        # installed JDKs
+   export JAVA_HOME=$(/usr/libexec/java_home -v 21) # or -v 17
    ```
-   Zulu installs into `/Library/Java/JavaVirtualMachines`, where `java_home` finds it. Then pin the version in `~/.zshrc` by changing your existing line to:
-   ```bash
-   export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-   ```
-   If other work needs a newer JDK by default, keep your line and run that `export` in the terminal you start Android from instead.
 3. **SDK on PATH**, in `~/.zshrc` below the `JAVA_HOME` line (Appium's Android driver needs both variables too):
    ```bash
    export ANDROID_HOME="$HOME/Library/Android/sdk"
    export PATH="$PATH:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin"
    ```
-   Open a new terminal and check: `java -version` says 17; `adb version`, `emulator -version`, `android sdk list` and `avdmanager list device -c` all answer. `android` is the Android CLI that replaces the deprecated `sdkmanager` (Command-line Tools 23 and later); the setup script uses `sdkmanager` only where `android` is missing. Its `android emulator create` can't name an emulator or pick its system image, so `avdmanager` (also in Command-line Tools) still creates it.
+   Open a new terminal and check: `java -version` says 17 or 21; `adb version`, `emulator -version`, `android sdk list` and `avdmanager list device -c` all answer. `android` is the Android CLI that replaces the deprecated `sdkmanager` (Command-line Tools 23 and later); the setup script uses `sdkmanager` only where `android` is missing. Its `android emulator create` can't name an emulator or pick its system image, so `avdmanager` (also in Command-line Tools) still creates it.
 4. Run the setup script:
    ```bash
    cd <repo>/.review-kit
@@ -119,7 +114,7 @@ They hold nothing checkout-specific: the bridge writes evidence to the `.review/
 .review-kit/review-up.sh --android --build   # Android, after native changes
 ```
 
-Each starts its device, the Worker, Metro, Appium and its bridge, reuses whatever of these is already running, and logs every command. Leave it open. Ctrl-C stops only what that terminal started; an emulator it booted shuts down with it (the simulator stays booted). Logs: `.review-kit/metro.log`, `appium.log`, `worker.log`, `emulator.log`.
+Each starts its device, the Worker, Metro, Appium and its bridge, reuses whatever of these is already running, and logs every command. It prints one status line per part: `✓` started or reused, `!` a warning (Supabase not running), `✖` failed. Every wait shows a live seconds counter (`⋯`) and has a time limit (boot 5 min, Metro 2 min, Worker 90 s, Appium 1 min); a step that fails, or a process that exits while starting, stops the script at once with a red `✖`, the reason and the end of its log. It is ready when it prints `✔ Ready for reviews`; leave it open. Ctrl-C stops only what that terminal started; an emulator it booted shuts down with it (the simulator stays booted). Logs: `.review-kit/metro.log`, `appium.log`, `worker.log`, `emulator.log`, `simulator.log`.
 
 **Both at once:** run iOS in one terminal and `--android` in a second. The second reuses Metro, the Worker and Appium from the first, so stop the second first, or the first last. Both platforms load the same JS from the one Metro. The emulator needs 2–4 GB of RAM on top of the simulator and Docker: close the one you aren't reviewing on if the Mac struggles.
 
@@ -146,7 +141,10 @@ The reviewer uses its own accounts (`qa.reviewer@` and `qa.buddy@tourenbuddy.tes
 
 Both platforms:
 - **`sim status` or `droid status` fails to connect.** That bridge isn't running, or Docker can't reach `127.0.0.1` on the Mac. Set `BIND=0.0.0.0` in its env file and restart it; the token still guards it.
-- **Screenshots go to the wrong checkout.** The bridge writes to the `.review/` beside the `.review-kit/` it runs from: start `review-up.sh` from the checkout you are reviewing. A Metro already running from another checkout gets reused and serves that checkout's JS: stop it first.
+- **Screenshots go to the wrong checkout.** The bridge writes to the `.review/` beside the `.review-kit/` it runs from: start `review-up.sh` from the checkout you are reviewing.
+- **"the Metro on :8081 serves …, not this checkout".** A Metro from another checkout would serve that checkout's JS to the reviewer. Stop it (Ctrl-C in the window that started it), then run `review-up.sh` again.
+- **"port 4780/4790 already answers".** A `review-up.sh` for that platform already runs, maybe in another checkout. Only one per platform at a time.
+- **"… already runs as emulator-5554".** The reviewer's emulator was started from Android Studio. Close it there; `review-up.sh` starts it itself as `emulator-5580`.
 - **The app shows the Expo launcher.** `DEV_URL` in the env file must point at `localhost:8081` (copy it from Metro's "Metro waiting on" line and swap the IP for `localhost`).
 - **To check the bridge without a device:** `node .review-kit/bridge.mjs --selftest` (iOS) and `PLATFORM=android node .review-kit/bridge.mjs --selftest`.
 
@@ -157,7 +155,7 @@ iOS:
 Android:
 - **`droid session` fails with "Neither ANDROID_HOME nor ANDROID_SDK_ROOT" or a JAVA_HOME error.** The Appium it reuses was started from a shell without those variables (an iOS run before the Android setup, say). Stop the terminal that started Appium and start again from a new one.
 - **Sign-in fails with a network error, or the app can't reach Metro.** The emulator was restarted outside `review-up.sh` and lost its port forwards. Restart `review-up.sh --android`, or run `for p in 8081 54321 8787; do adb -s emulator-5580 reverse tcp:$p tcp:$p; done`, then `droid relaunch`.
-- **The build fails with "Unsupported class file major version" or a Gradle/JDK error.** `JAVA_HOME` isn't JDK 17 in that terminal: `java -version`.
+- **The build fails with "Unsupported class file major version" or a Gradle/JDK error.** `JAVA_HOME` isn't JDK 17 or 21 in that terminal: `java -version`.
 - **The map stays black in screenshots.** Restart the emulator with the host GPU: `emulator -avd TB_Reviewer -port 5580 -gpu host`.
 - **Map gestures or `quickzoom` don't register.** Watch the emulator window while running `droid pinch scale=2`, then report what you see. The Android gestures are untested on a real emulator so far.
 - **Your own emulator too.** The reviewer's runs on port 5580 and the bridge only talks to `emulator-5580`. With both running, `npm run android` asks which one to use.
