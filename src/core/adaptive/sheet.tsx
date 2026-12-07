@@ -1,10 +1,12 @@
 import { router, type NativeStackNavigationOptions } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { color, space } from '@/core/theme/tokens';
+import { color, radius, space } from '@/core/theme/tokens';
+import { useReducedMotion } from '@/core/theme/use-reduced-motion';
 
+import { PageInSheet } from './page-in-sheet';
 import { SheetHeader } from './sheet-header';
 
 /**
@@ -67,12 +69,27 @@ const fitted: NativeStackNavigationOptions =
     : {};
 export const fitSheetOptions = { ...mapSheetOptions, ...fitted };
 
-/** Data entry: a full-height modal with its own navigation bar (Cancel, Save). */
+/**
+ * Data entry: a full-height modal with its own navigation bar (Cancel, Save). Android covers the
+ * screens below without taking them off the screen (`transparentModal`, its page is opaque): an
+ * opaque modal detaches them, and the map's GL surface with them, so closing the form showed a
+ * white map that loaded its tiles anew and the tour's sheet sliding in again. It slides up, as on
+ * iOS (Reduce Motion: `useFormModalOptions`).
+ */
 export const formModalOptions: NativeStackNavigationOptions = {
-  presentation: 'modal',
+  presentation: Platform.OS === 'android' ? 'transparentModal' : 'modal',
+  ...(Platform.OS === 'android' ? { animation: 'slide_from_bottom' as const } : {}),
   headerShown: false,
   contentStyle: { backgroundColor: color.surface },
 };
+
+/** `formModalOptions`, fading in instead of sliding on Android with Reduce Motion on. */
+export function useFormModalOptions(): NativeStackNavigationOptions {
+  const reduced = useReducedMotion();
+  return reduced && Platform.OS === 'android'
+    ? { ...formModalOptions, animation: 'fade' }
+    : formModalOptions;
+}
 
 /**
  * The welcome sheet (onboarding): iOS, as tall as its page and dimming the app behind it, so a new
@@ -83,8 +100,29 @@ export const welcomeSheetOptions: NativeStackNavigationOptions =
     ? { ...fitSheetOptions, sheetLargestUndimmedDetentIndex: 'none' }
     : formModalOptions;
 
-/** The stack's screen layout: native presents sheets itself (web: a panel beside the map). */
-export const sheetLayout = undefined;
+/**
+ * The stack's screen layout: native presents sheets itself (web: a panel beside the map). Android
+ * draws what its bottom sheet leaves out: Material's drag handle where iOS shows the grabber, and
+ * pages without the status bar's inset (`PageInSheet`), as the sheet stops under it.
+ */
+export const sheetLayout =
+  Platform.OS === 'android'
+    ? ({ options, children }: { options: NativeStackNavigationOptions; children: ReactElement }) =>
+        options.presentation === 'formSheet' ? (
+          <PageInSheet value>
+            {options.sheetGrabberVisible ? (
+              <View style={styles.fill}>
+                <View style={styles.handle} />
+                {children}
+              </View>
+            ) : (
+              children
+            )}
+          </PageInSheet>
+        ) : (
+          children
+        )
+    : undefined;
 
 export type SheetProps = { title: string; children: ReactNode };
 
@@ -100,4 +138,15 @@ export function Sheet({ title, children }: SheetProps) {
 
 const styles = StyleSheet.create({
   sheet: { padding: space.xl },
+  fill: { flex: 1, backgroundColor: color.surface },
+  // Material 3's drag handle, 32 × 4 dp and centred, a little closer to the bar under it.
+  handle: {
+    alignSelf: 'center',
+    width: 32,
+    height: 4,
+    marginTop: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: color.onSurfaceVariant,
+    opacity: 0.4,
+  },
 });

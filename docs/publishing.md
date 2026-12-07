@@ -303,9 +303,14 @@ first Android release, in this order:
    at least 12 testers opted in for the 14 days before you apply (Dashboard → Apply for
    production). An **organization** account (needs a D-U-N-S number) skips the test. With a
    personal account, plan those two weeks into the first release.
-2. **Push:** a Firebase project; its `google-services.json` as `android.googleServicesFile` in
-   `app.config.ts` (without it Android gets no push token), and the Worker secret
-   `FCM_SERVICE_ACCOUNT` (`services/email-hook`, `npx wrangler secret put`).
+2. **Push:** a Firebase project with both Android apps (`ch.tourenbuddy.app`,
+   `ch.tourenbuddy.app.dev`); its `google-services.json` (without it Android gets no push token).
+   The repository is public, so the file stays out of git (`.gitignore`): Mac builds read it from
+   the project root, EAS builds from the file variable `GOOGLE_SERVICES_JSON` (expo.dev → the
+   project → Environment variables → Add: type File, visibility Secret, the file uploaded, every
+   environment).
+   The Worker secret `FCM_SERVICE_ACCOUNT` (`services/email-hook`, `npx wrangler secret put`); the
+   review kit's local Worker takes the same key from `.review-kit/fcm-service-account.json`.
 3. **Google Play:**
    1. Create the app in the Play Console (package `ch.tourenbuddy.app`), free, available in
       Switzerland only (as on the App Store).
@@ -364,8 +369,9 @@ first Android release, in this order:
    For each: collected, **not shared** (Supabase, Cloudflare, Brevo, Twilio and Google's push
    service process data for us, which Google does not count as sharing), not processed
    ephemerally, purpose **App functionality** (name and email also **Account management**). Left
-   out, as on iOS: Location (stays on the device), App info and performance (no crash reporting or
-   analytics). Decide before submitting: Google counts all data that leaves the device as
+   out, as on iOS: Location (stays on the device: "My location" asks Google Play services' fused
+   location provider, the system location service, as Core Location does on iOS), App info and
+   performance (no crash reporting or analytics). Decide before submitting: Google counts all data that leaves the device as
    collected, so map search sent to swisstopo may need App activity → In-app search history
    (processed ephemerally, not shared), where Apple's real-time exemption left it out.
 

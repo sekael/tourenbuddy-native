@@ -289,6 +289,13 @@ describe('auth store: account creation', () => {
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
   });
 
+  it('should forget the email typed on Sign in on sign-out', async () => {
+    useAuthStore.setState({ typedEmail: 'anna@example.com' });
+    await store().signOut();
+
+    expect(store().typedEmail).toBeUndefined();
+  });
+
   it('should keep it when the code screen resends the code', async () => {
     await store().signUp('anna@example.com', 'chosen-123');
     await store().resendEmailOtp('anna@example.com');

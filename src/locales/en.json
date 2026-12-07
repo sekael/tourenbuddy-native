@@ -1280,6 +1280,7 @@
     "deniedHintApp": "Push notifications are off for TourenBuddy. Turn them on in Settings › Apps › TourenBuddy › Notifications.",
     "pushFailed": "Push notifications could not be turned on. Check your connection and try again.",
     "pushNoToken": "Your iPhone didn’t hand out a push registration. Try again in a moment; if it keeps happening, restart the iPhone.",
+    "pushNoTokenAndroid": "Your phone didn’t hand out a push registration. Try again in a moment; if it keeps happening, restart the phone and check that Google Play services are up to date.",
     "pushOffline": "You’re offline. Push can be turned on or off once you’re connected."
   },
   "common": {

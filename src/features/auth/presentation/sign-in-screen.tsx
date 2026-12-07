@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native';
 
@@ -30,7 +30,8 @@ export function SignInScreen() {
   const sendEmailOtp = useAuthStore((state) => state.sendEmailOtp);
   const signInWithPassword = useAuthStore((state) => state.signInWithPassword);
   const signInWithPasskey = useAuthStore((state) => state.signInWithPasskey);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => useAuthStore.getState().typedEmail ?? '');
+  useEffect(() => useAuthStore.setState({ typedEmail: email }), [email]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState<Way | null>(null);

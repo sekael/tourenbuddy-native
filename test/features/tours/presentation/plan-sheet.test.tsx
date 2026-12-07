@@ -220,6 +220,22 @@ describe('plan sheet: save GPX track', () => {
     expect(useTourDraftStore.getState().draft.endPoint).toEqual({ lng: C[0], lat: C[1] });
   });
 
+  it("should keep the tour's track as it is when Done changes nothing", async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    useTourDraftStore.setState((s) => ({
+      track: null,
+      gpxRemoved: false,
+      draft: { ...s.draft, gpxFilepath: 'u/track.gpx' },
+    }));
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+
+    await done();
+
+    await waitFor(() => expect(screen).toHavePathname('/tour/edit'));
+    expect(useTourDraftStore.getState().track).toBeNull();
+    expect(useTourDraftStore.getState().gpxRemoved).toBe(false);
+  });
+
   it('should start off for an edited tour without a track, and add none', async () => {
     planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
     useTourDraftStore.setState({ track: null });

@@ -47,3 +47,6 @@ npm-debug.*
 
 # screenshots for distribution
 appstore-screenshots/
+
+# Firebase app config for Android push (public repository): EAS gets it as GOOGLE_SERVICES_JSON
+google-services.json

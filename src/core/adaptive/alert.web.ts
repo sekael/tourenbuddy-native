@@ -29,3 +29,6 @@ Alert.alert = (title, message, buttons = []) => {
 export function showAlert(title: string, message: string) {
   Alert.alert(title, message);
 }
+
+/** Android draws its alerts from the root (`alert.android.tsx`); the browser draws these. */
+export const AlertHost = () => null;

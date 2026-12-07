@@ -4,7 +4,7 @@ import { router, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 import type { IconName } from '@/core/adaptive/icons';
 import {
@@ -143,6 +143,10 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
   // Unsaved, the form can't be swiped away: Cancel asks first.
   const navigation = useNavigation();
   useEffect(() => navigation.setOptions({ gestureEnabled: !unsaved }), [navigation, unsaved]);
+  // Back from the map, the form shows where it was (Material; a new draft starts at the top).
+  const [offsetOnOpen] = useState(() => useTourDraftStore.getState().formOffset);
+  // The form is gone: what its leaving asked for follows (`leaveForm`, `editOnMap`).
+  useEffect(() => () => useTourDraftStore.getState().settle(), []);
   const [saving, setSaving] = useState(false);
   /** The missing name's message, for the day it belongs to (a save may show another day). */
   const [nameError, setNameErrorOf] = useState<{ draftId: string; text: string } | null>(null);
@@ -180,6 +184,23 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
    */
   function editOnMap(pathname: '/plan' | '/draw') {
     const params = { back: '1' };
+    if (Platform.OS === 'android') {
+      // The form slides away first; the step opens over the map once it is gone (`settle`), as it
+      // would drop the form at once for an opening sheet.
+      useTourDraftStore.getState().leave({
+        clear: false,
+        next: () => {
+          if (mode !== 'create') {
+            useTourDraftStore.setState({ returnTo: tourId });
+            if (router.canDismiss()) router.dismissAll();
+            router.navigate('/');
+          }
+          router.push({ pathname, params });
+        },
+      });
+      router.back();
+      return;
+    }
     if (mode === 'create') {
       router.replace({ pathname, params });
       return;
@@ -199,13 +220,24 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
     editOnMap('/draw');
   }
 
-  /** Closes the form; `open` (a new tour), or the tour edited on the map, opens on the map. */
+  /**
+   * Closes the form; `open` (a new tour), or the tour edited on the map, opens on the map. The draft
+   * clears once the form is gone, so it slides away as it was, not as an empty new tour.
+   */
   function leaveForm(open?: string | null) {
     const reopen = open ?? useTourDraftStore.getState().returnTo;
-    useTourDraftStore.getState().reset();
-    // Opening the tour closes the form with the other sheets.
-    if (reopen) openTour(reopen);
-    else router.back();
+    // iOS: opening the tour closes the form with the other sheets, one after the other. Android
+    // would drop the form at once for the opening sheet: it slides away first, and the tour opens
+    // once it is gone (`settle` below).
+    if (reopen && Platform.OS !== 'android') {
+      useTourDraftStore.getState().leave({ clear: true });
+      openTour(reopen);
+      return;
+    }
+    useTourDraftStore
+      .getState()
+      .leave({ clear: true, next: reopen ? () => openTour(reopen) : undefined });
+    router.back();
   }
 
   function close() {
@@ -310,7 +342,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
       const userId = sessionUser.getState().id;
       const key = userId ? outingKey({ userId, outing }) : null;
       if (key && last) {
-        useTourDraftStore.getState().reset();
+        useTourDraftStore.getState().leave({ clear: true });
         openOuting(key, last);
       } else leaveForm(last);
     } catch (error) {
@@ -344,7 +376,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
         const duplicate = await tours.dropIfDuplicate(next, goal);
         if (duplicate) {
           Alert.alert(t('tours.creation.alreadyThere'));
-          useTourDraftStore.getState().reset();
+          useTourDraftStore.getState().leave({ clear: true });
           router.back();
           return;
         }
@@ -447,6 +479,10 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
     <Page
       form
       title={title}
+      offset={{
+        initial: offsetOnOpen,
+        onRest: (y) => useTourDraftStore.setState({ formOffset: y }),
+      }}
       cancel={{ label: t('common.cancel'), onPress: close }}
       confirm={{
         label:

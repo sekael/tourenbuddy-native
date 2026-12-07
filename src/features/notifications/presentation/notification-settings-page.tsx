@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useEffect } from 'react';
+import Constants from 'expo-constants';
 import { Alert, AppState, Linking, Platform } from 'react-native';
 import { useStore } from 'zustand';
 
@@ -23,7 +24,10 @@ export function NotificationSettingsPage() {
   const online = useStore(connectivity, (s) => s.online);
   const store = useNotificationsStore.getState();
   const denied = permission === 'denied';
-  const pushAvailable = Platform.OS !== 'web';
+  // Android pushes through Firebase: a build without its config (`googleServicesFile`) gets no token.
+  const pushAvailable =
+    Platform.OS === 'ios' ||
+    (Platform.OS === 'android' && !!Constants.expoConfig?.android?.googleServicesFile);
   const allOff = !pushEnabled && !prefs?.notifEmailEnabled;
 
   // Back from the Settings app (where a denied permission is fixed), the page reads it anew: at
@@ -50,7 +54,9 @@ export function NotificationSettingsPage() {
     Alert.alert(
       t(
         error instanceof PushTokenTimeout
-          ? 'notifications.pushNoToken'
+          ? Platform.OS === 'android'
+            ? 'notifications.pushNoTokenAndroid'
+            : 'notifications.pushNoToken'
           : 'notifications.pushFailed',
       ),
     );
@@ -87,7 +93,7 @@ export function NotificationSettingsPage() {
           disabled={!prefs}
           onValueChange={(on) => void store.setEmailEnabled(on).catch(fail)}
         />
-        {denied ? (
+        {pushAvailable && denied ? (
           <ListRow
             title={t('common.openSettings')}
             icon="open_in_new"

@@ -36,6 +36,8 @@ export default function TabsLayout() {
         tintColor={color.primary}
         // Android only: iOS draws its own selection and uses the system font.
         indicatorColor={color.secondaryContainer}
+        // Android: every tab named, as iOS does (Material's default names only the selected one).
+        labelVisibilityMode="labeled"
         labelStyle={{ fontFamily: type.label.fontFamily }}
       >
         {/* iOS 26: after a feature opened from the guided tour, the way back to it (Android: none yet). */}

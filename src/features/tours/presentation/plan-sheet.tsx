@@ -128,14 +128,19 @@ export function PlanSheet({ back }: { back: boolean }) {
   const [active, setActive] = useState<RouteStep>(() =>
     points.goal ? 'goal' : points.start ? 'goal' : 'start',
   );
+  /** It opened on a tour with a track: Done without a change keeps that one as it is. */
+  const [hadTrack] = useState(() => {
+    const { track, draft, gpxRemoved } = useTourDraftStore.getState();
+    return !!track || (!!draft.gpxFilepath && !gpxRemoved);
+  });
   /**
    * "Save GPX track" (owner, 2026-11-30): on, the legs follow the ways and the line is the tour's
    * track; off, the tour keeps its points alone and Done takes a track it had away. It starts as
    * the tour is: on with a track, off without; a new tour's first plan starts on.
    */
   const [following, setFollowing] = useState(() => {
-    const { track, draft, gpxRemoved, mode, route } = useTourDraftStore.getState();
-    return !!track || (!!draft.gpxFilepath && !gpxRemoved) || (mode === 'create' && !route);
+    const { mode, route } = useTourDraftStore.getState();
+    return hadTrack || (mode === 'create' && !route);
   });
   /** The end is back at the start: its row says so, and the map marks the place once. */
   const roundTripSet =
@@ -668,8 +673,12 @@ export function PlanSheet({ back }: { back: boolean }) {
     ]);
   }
 
-  /** Back to the form with the route. */
+  /** Back to the form with the route; nothing changed, the track it had stays as it is. */
   async function finish() {
+    if (back && hadTrack && following && !history.canUndo) {
+      router.replace('/tour/edit');
+      return;
+    }
     if (await commit()) router.replace('/tour/edit');
   }
 
@@ -780,7 +789,7 @@ export function PlanSheet({ back }: { back: boolean }) {
               ? dayLabel(day)
               : t('tours.creation.title')
         }
-        cancel={{ label: back ? t('common.back') : t('common.cancel'), onPress: cancel }}
+        cancel={{ label: back ? t('common.back') : t('common.cancel'), onPress: cancel, back }}
         confirm={{
           label: back ? t('map.plan.done') : t('map.plan.continue'),
           onPress: () => void finish(),

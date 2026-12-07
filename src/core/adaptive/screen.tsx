@@ -10,6 +10,7 @@ import { Icon } from './icon';
 import type { IconName } from './icons';
 import { GroupedList, ListRow, ListSection, type RowAction } from './list';
 import { PageBanner } from './page-banner';
+import { PageInSheet } from './page-in-sheet';
 import { PageReturn } from './page-return';
 import { Text } from './text';
 import { useEscape } from './use-escape';
@@ -30,7 +31,10 @@ export type ScreenAction = {
   disabled?: boolean;
   /** A tap opens these instead (iOS: the system menu from the bar button). */
   menu?: RowAction[];
-  /** Shows its label instead of the icon: a word where an icon would leave the user guessing. */
+  /**
+   * iOS: shows its label instead of the icon, a word where an icon would leave the user guessing
+   * (Material bars show icons, their label read out).
+   */
   titled?: boolean;
   /** iOS: at the bar's leading edge, so a title control sits centred with room on both sides. */
   leading?: boolean;
@@ -46,8 +50,13 @@ export type PageProps = {
   actions?: ScreenAction[];
   /** A sheet's close button (iOS: the system xmark). */
   onClose?: () => void;
-  /** Forms: Cancel leading, the confirm action trailing. */
-  cancel?: { label: string; onPress: () => void };
+  /**
+   * Forms: Cancel leading, the confirm action trailing. Material shows it as the close mark, or as
+   * the back arrow when it is a step `back` (its label read out).
+   */
+  cancel?: { label: string; onPress: () => void; back?: boolean };
+  /** Material: where the list starts (a form back from the map) and where it comes to rest. */
+  offset?: { initial: number; onRest: (y: number) => void };
   confirm?: { label: string; onPress: () => void; disabled?: boolean };
   search?: { value: string; onChange: (text: string) => void; prompt: string };
   /** A segmented choice in place of the title (iOS: in the bar, as Phone's "All | Missed"). */
@@ -105,18 +114,30 @@ export function Page(page: PageProps) {
   const { t } = useTranslation();
   const onBack = useContext(BackContext);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  // Material's top bar takes a tint while the list scrolls under it.
+  const [scrolled, setScrolled] = useState(false);
   const menu = page.actions?.find((a) => a.id === openMenu)?.menu;
   useEscape(onBack ?? page.onClose ?? page.cancel?.onPress);
   const banner = useContext(PageBanner);
   const wayBack = useContext(PageReturn);
+  // Android's sheets stop under the status bar: the root's inset would leave a band above the bar.
+  const inSheet = useContext(PageInSheet);
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen} testID={page.testID}>
-      <View style={styles.bar}>
+    <SafeAreaView
+      edges={inSheet ? ['left', 'right'] : ['top', 'left', 'right']}
+      style={styles.screen}
+      testID={page.testID}
+    >
+      <View style={[styles.bar, scrolled && styles.barScrolled]}>
         {onBack ? (
           <IconButton icon="arrow_back" label={t('common.back')} onPress={onBack} />
         ) : page.cancel ? (
-          <TextButton label={page.cancel.label} onPress={page.cancel.onPress} />
+          <IconButton
+            icon={page.cancel.back ? 'arrow_back' : 'close'}
+            label={page.cancel.label}
+            onPress={page.cancel.onPress}
+          />
         ) : null}
         {page.actions
           ?.filter((action) => action.leading && action.onPress)
@@ -143,14 +164,7 @@ export function Page(page: PageProps) {
             const onPress = action.menu?.length
               ? () => setOpenMenu((open) => (open === action.id ? null : action.id))
               : (action.onPress ?? (() => {}));
-            return action.titled ? (
-              <TextButton
-                key={action.id}
-                label={action.label}
-                onPress={onPress}
-                disabled={action.disabled}
-              />
-            ) : (
+            return (
               <IconButton
                 key={action.id}
                 icon={action.icon}
@@ -247,6 +261,8 @@ export function Page(page: PageProps) {
             </>
           }
           onRefresh={page.onRefresh}
+          onScrolled={setScrolled}
+          offset={page.offset}
           form={page.form}
         >
           {wayBack ? (
@@ -337,6 +353,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
     minHeight: size.touch + space.md,
   },
+  barScrolled: { backgroundColor: color.neutralContainer },
   title: { flex: 1 },
   menu: {
     marginHorizontal: space.md,

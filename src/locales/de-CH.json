@@ -1280,6 +1280,7 @@
     "deniedHintApp": "Push-Benachrichtigungen sind für TourenBuddy ausgeschaltet. Schalte sie in den Einstellungen unter Apps › TourenBuddy › Mitteilungen ein.",
     "pushFailed": "Push-Benachrichtigungen konnten nicht eingeschaltet werden. Prüfe deine Verbindung und versuche es nochmals.",
     "pushNoToken": "Dein iPhone hat keine Push-Anmeldung herausgegeben. Versuche es gleich nochmals; passiert es immer wieder, starte das iPhone neu.",
+    "pushNoTokenAndroid": "Dein Telefon hat keine Push-Anmeldung herausgegeben. Versuche es gleich nochmals; passiert es immer wieder, starte das Telefon neu und prüfe, ob die Google Play-Dienste aktuell sind.",
     "pushOffline": "Du bist offline. Push lässt sich mit Verbindung ein- oder ausschalten."
   },
   "common": {

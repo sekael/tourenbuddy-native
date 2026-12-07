@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { existsSync } from 'node:fs';
 
 import { version } from './package.json';
 
@@ -6,6 +7,12 @@ import { version } from './package.json';
 // identity by accident. Switching variants changes the bundle id: run `npx expo prebuild --clean`.
 const prod = process.env.APP_VARIANT === 'prod';
 const id = prod ? 'ch.tourenbuddy.app' : 'ch.tourenbuddy.app.dev';
+// Android push (FCM): the Firebase app file for both identities, kept out of this public repository.
+// EAS builds get it from the file variable GOOGLE_SERVICES_JSON, a Mac build from the project root;
+// without it Android gets no push token and the app shows push as unavailable.
+const googleServicesFile =
+  process.env.GOOGLE_SERVICES_JSON ??
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 const interFaces = (
   [
@@ -115,6 +122,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: id,
+    googleServicesFile,
     adaptiveIcon: {
       foregroundImage: './assets/images/icon.png',
       backgroundColor: '#ffffff',
@@ -169,12 +177,23 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // D11: Inter on Android, embedded at build time so the first frame already uses it. iOS uses
     // the system font; web loads Inter at startup (src/core/theme/load-fonts.web.ts).
     ['expo-font', { android: { fonts: [{ fontFamily: 'Inter', fontDefinitions: interFaces }] } }],
-    // The native map (D6) and the offline database (D9).
-    '@maplibre/maplibre-react-native',
+    // The native map (D6) and the offline database (D9). Android: "My location" through Google Play
+    // services' fused location (fast first fix, as on iOS, and the emulator's location); devices
+    // without Play services fall back to the library's GPS/network engine.
+    ['@maplibre/maplibre-react-native', { android: { locationEngine: 'google' } }],
     'expo-sqlite',
     'expo-sharing',
-    // Push (D11): the APNs entitlement; the environment follows the signing profile.
-    ['expo-notifications', { color: '#2563eb' }],
+    // Push (D11): the APNs entitlement; the environment follows the signing profile. Android: the
+    // status bar's icon (white mountains, Material's landscape: the system draws only its shape)
+    // and the channel pushes go to, created by the root layout.
+    [
+      'expo-notifications',
+      {
+        color: '#2563eb',
+        icon: './assets/images/notification-icon.png',
+        defaultChannel: 'default',
+      },
+    ],
     // The system contact picker runs out of process and never asks for the Contacts permission.
     // App Store Connect still rejects a binary without the usage string, as the library links the
     // Contacts APIs (ITMS-90683): localized through `locales` above. Android: blockedPermissions.

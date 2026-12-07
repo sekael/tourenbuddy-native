@@ -27,12 +27,16 @@ import { tapSnapM } from '@/features/map/presentation/leg-router';
 import { useLocationSearch } from '@/features/map/presentation/use-location-search';
 import { useMapStore, type HandleTarget } from '@/features/map/presentation/stores/map-store';
 import { EditActions } from '@/features/map/presentation/edit-actions';
-import { ElevationProfile } from '@/features/map/presentation/elevation-profile';
+import {
+  ELEVATION_PROFILE_HEIGHT,
+  ElevationProfile,
+} from '@/features/map/presentation/elevation-profile';
 import { FollowSection, followStatus } from '@/features/map/presentation/follow-section';
 import { profileMetrics, useTrackDrawing } from '@/features/map/presentation/use-track-drawing';
 import { landsByAir } from '@/features/tours/domain/legs';
 import { tourMinutes, trackLines } from '@/features/tours/domain/route-metrics';
 import { gpxCache } from '@/features/tours/data/services/gpx-cache';
+import type { ProfiledLine } from '@/features/tours/data/services/swisstopo-profile-service';
 import { usePace } from '@/features/user/presentation/stores/user-profile-store';
 
 import { FLOWN_NOTE_M, gpxOf } from './replan-track';
@@ -58,6 +62,16 @@ function seedTrack(): DrawnTrack | null {
   return { points, legs: [], goal: draft.startPoint ? 1 : 0 };
 }
 
+/** The saved track's own heights (its GPX has them, as its sheet shows): no wait for the numbers. */
+function seedProfile(): ProfiledLine | null {
+  const { track, draft, gpxRemoved } = useTourDraftStore.getState();
+  const saved =
+    !track && !gpxRemoved && draft.gpxFilepath ? gpxCache.get(draft.gpxFilepath) : undefined;
+  const line = saved ? trackLines(saved).flat() : [];
+  if (line.length < 2 || line.some((p) => p[2] == null)) return null;
+  return { line: line.map(([lng, lat]) => [lng!, lat!]), heights: line.map((p) => p[2]!) };
+}
+
 /**
  * Drawing a track (track-drawing, D4) on the live map, in the route step's sheet ("Drawing shares
  * the route step's sheet"): each tap adds a point, joined to the one before along the shown
@@ -80,7 +94,13 @@ export function DrawSheet() {
     down: following ? wayFollow(overlays, draft, 'down') : 'straight',
   };
   const [seed] = useState(seedTrack);
-  const drawing = useTrackDrawing(seed, ways);
+  /** It opened on a track the form already has: Done without a change keeps that one as it is. */
+  const [fromTrack] = useState(() => {
+    const { track, draft, gpxRemoved } = useTourDraftStore.getState();
+    return !!track || (!gpxRemoved && !!draft.gpxFilepath);
+  });
+  const [heights] = useState(seedProfile);
+  const drawing = useTrackDrawing(seed, ways, heights);
   const [saving, setSaving] = useState(false);
   const drawingRef = useLatest(drawing);
   /** A point or leg's dot selected by a tap: dragged, or the next map tap moves it there. */
@@ -175,7 +195,9 @@ export function DrawSheet() {
     ...draft,
     goal: goalAt && { lng: goalAt[0], lat: goalAt[1] },
   });
-  const minutes = tourMinutes(metrics, draft, pace);
+  /** The heights still coming: the time waits for them rather than showing one without the climb. */
+  const heightsComing = track.points.length > 1 && metrics.ascent == null && isOnline();
+  const minutes = heightsComing ? null : tourMinutes(metrics, draft, pace);
   /** The flight's share of the line (and its profile), which the walked distance leaves out. */
   const flown = metrics.distance !== null ? lineLength(trackLine(track)) - metrics.distance : 0;
   const numbers = [
@@ -190,6 +212,10 @@ export function DrawSheet() {
   async function done() {
     const line = trackLine(track);
     const store = useTourDraftStore.getState();
+    if (fromTrack && !drawing.edited) {
+      router.replace('/tour/edit');
+      return;
+    }
     if (line.length < 2) {
       if (store.track?.drawing) store.setTrack(null);
       router.replace('/tour/edit');
@@ -295,7 +321,11 @@ export function DrawSheet() {
             />
           )
         }
-        cancel={{ label: t('common.back'), onPress: () => router.replace('/tour/edit') }}
+        cancel={{
+          label: t('common.back'),
+          onPress: () => router.replace('/tour/edit'),
+          back: true,
+        }}
         confirm={{
           label: t('map.draw.done'),
           onPress: () => void done(),
@@ -312,6 +342,13 @@ export function DrawSheet() {
                 heights={drawing.profile.heights}
                 bands={routeShares(draft, goalShare(track, tourGoal))}
               />
+            </ContentRow>
+          </ListSection>
+        ) : heightsComing ? (
+          // Its room, kept while the heights load: the rows below don't jump when it arrives.
+          <ListSection>
+            <ContentRow>
+              <View style={{ height: ELEVATION_PROFILE_HEIGHT }} />
             </ContentRow>
           </ListSection>
         ) : null}

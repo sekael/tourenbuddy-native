@@ -186,6 +186,40 @@ describe('draw sheet: a saved track', () => {
 
     await waitFor(() => expect(handles()).toEqual([{ at: B, kind: 'goal' }]));
   });
+
+  it("should show the saved track's own climb at once, not wait for the terrain's", async () => {
+    gpxCache.set(PATH, {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [...A, 1500],
+              [...B, 2000],
+              [...C, 1700],
+            ],
+          },
+        },
+      ],
+    });
+    useTourDraftStore.setState({
+      tourId: 'tour-1',
+      draft: { ...emptyDraft(), tourTypes: ['hiking'], gpxFilepath: PATH } as never,
+      goal: { lng: B[0], lat: B[1] },
+      track: null,
+      gpxRemoved: false,
+    });
+    jest.mocked(getTrackProfile).mockClear();
+    await renderRouter(routes, { initialUrl: '/draw' });
+
+    expect(texts().some((t) => /↑\s500\sm/.test(t))).toBe(true);
+    expect(texts()).not.toContain('Loading the elevation profile…');
+    await act(() => jest.advanceTimersByTimeAsync(400));
+    expect(getTrackProfile).not.toHaveBeenCalled();
+  });
 });
 
 describe('draw sheet: the numbers', () => {

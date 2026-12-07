@@ -30,6 +30,8 @@ import {
 import { shareColor, type Share } from '@/features/map/domain/track-bands';
 
 const HEIGHT = 72;
+/** The chart's height at rest: a sheet keeps the room for it while the heights load. */
+export const ELEVATION_PROFILE_HEIGHT = HEIGHT;
 const LEFT = 44;
 const BOTTOM = 16;
 const TOP = 6;

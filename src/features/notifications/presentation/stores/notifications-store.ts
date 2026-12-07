@@ -165,15 +165,22 @@ export const useNotificationsStore = create<NotificationsState>()((set, get) => 
     });
   };
 
+  /**
+   * A refusal is `denied` only once the system won't ask again (iOS: at once; Android: after the
+   * user refused twice or blocked it): until then the switch asks, as it did the first time.
+   */
+  const permissionOf = ({ status, canAskAgain }: { status: string; canAskAgain?: boolean }) =>
+    (status === 'denied' && canAskAgain ? 'undetermined' : status) as PushPermission;
+
   const refreshPermission = async () => {
     if (Platform.OS === 'web') {
       const permission = webPush.permission();
       set({ permission });
       return permission;
     }
-    const { status } = await Notifications.getPermissionsAsync();
-    set({ permission: status as PushPermission });
-    return status as PushPermission;
+    const permission = permissionOf(await Notifications.getPermissionsAsync());
+    set({ permission });
+    return permission;
   };
 
   return {
@@ -245,8 +252,7 @@ export const useNotificationsStore = create<NotificationsState>()((set, get) => 
         set({ pushPending: true });
         let permission = await refreshPermission();
         if (permission === 'undetermined') {
-          const { status } = await Notifications.requestPermissionsAsync();
-          permission = status as PushPermission;
+          permission = permissionOf(await Notifications.requestPermissionsAsync());
           set({ permission });
         }
         if (permission !== 'granted') {
