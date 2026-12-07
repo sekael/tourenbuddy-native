@@ -133,7 +133,9 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
   );
   const focusLines = useFocusLines(scene.focus, scene.segmentIds.length > 0);
 
-  // A sheet over the map covers its lower half (medium detent): frame what is left above it.
+  // A sheet over the map covers its lower half (medium detent), or what a step's sheet reports it
+  // covers at the height it stands at: frame what is left above it.
+  const bottomInset = useMapStore((s) => s.bottomInset);
   const sheetOpen =
     selectedTourId !== null ||
     selectedOutingKey !== null ||
@@ -144,7 +146,7 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
     top: insets.top + space.lg,
     left: space.lg,
     right: space.lg,
-    bottom: sheetOpen ? height * 0.5 + space.lg : insets.bottom + 120,
+    bottom: sheetOpen ? (bottomInset || height * 0.5) + space.lg : insets.bottom + 120,
   };
 
   useEffect(() => {
@@ -208,6 +210,8 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
         mapRef.current?.fitBounds(extent[0], extent[1], maxZoom);
         return;
       }
+      // A searched place keeps the middle until the next tap on the map.
+      if (useMapStore.getState().cameraHeld) return;
       const lone = west === east && south === north;
       // A lone point and a drawing (the user's own taps) move the map only once out of view.
       if ((lone || mode === 'draw') && inView(extent, padding.bottom / height)) return;
@@ -224,6 +228,8 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
     if (tapHandler) {
       // A tap on a handle is the handle's (it picks it); the map gets it too, so leave it be.
       if (onHandle(lngLat)) return;
+      // The step frames its route again from here on.
+      useMapStore.setState({ cameraHeld: false });
       tapHandler(lngLat);
       return;
     }

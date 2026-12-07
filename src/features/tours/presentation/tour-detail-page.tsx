@@ -41,6 +41,7 @@ import { ActivityDisc } from './activity-disc';
 import { AttachmentsSection } from './attachments-section';
 import { LinkedToursSection } from './linked-tours-section';
 import { OutingNavigator } from './outing-navigator';
+import { PartnerMessageRow } from './partner-message-row';
 import { useRouteNumbers } from './route-numbers';
 import { shareTourGpx } from './share-gpx';
 import { useTourSuggestionsStore } from './stores/tour-suggestions-store';
@@ -473,7 +474,8 @@ export function TourDetailPage({
               title={name}
               subtitle={t('tours.form.goalLabel')}
               value={tour.elevation != null ? formatElevation(tour.elevation) : undefined}
-              icon="flag"
+              // A peak, not a flag: the end's chequered flag read the same (owner, 2026-12-03).
+              icon="landscape"
             />
           ) : null}
           {tour.endPoint || (oneWay && landing) ? (
@@ -522,6 +524,8 @@ export function TourDetailPage({
               icon="group"
             />
           ) : null}
+          {/* `partners` are the owner's contacts: a friend's tour lists names without numbers. */}
+          <PartnerMessageRow partners={partners} text={[name, date].filter(Boolean).join(' · ')} />
         </ListSection>
       ) : null}
 

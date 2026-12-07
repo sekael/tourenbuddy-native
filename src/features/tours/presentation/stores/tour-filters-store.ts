@@ -6,16 +6,31 @@ import { gradeSelected } from '@/features/tours/data/models/grade';
 import type { Season } from '@/features/tours/data/models/season';
 import type { TourType } from '@/features/tours/data/models/tour-type';
 import type { Tour } from '@/features/tours/domain/entities/tour';
-import { outingKey, outingSegments } from '@/features/tours/domain/outing';
+import {
+  outingDisplayName,
+  outingKey,
+  outingSegments,
+  outingSpan,
+} from '@/features/tours/domain/outing';
+
+import { readTourSort, writeTourSort } from './tour-sort-choice';
 
 /**
  * The tours list's search and filters (tour-list-view), ported from the PWA's `use-tour-filters`:
- * one state per tab, so My Tours and Friends never bleed into each other, kept while the sheet
- * closes and reopens. Which tab shows is the opener's choice: "Meine Touren" opens mine, a
- * friend's Touren opens Friends.
+ * one state per tab, so My Tours and Friends never bleed into each other, kept while a tour opens
+ * from the list and cleared when the list opens anew. Which tab shows is the opener's choice:
+ * "Meine Touren" opens mine, a friend's Touren opens Friends.
  */
 export type CompletionFilter = 'all' | 'done' | 'open';
 export type TourTab = 'owned' | 'friends';
+/** The list's order (#67): tours ahead from the soonest, then past ones back; or A to Z. */
+export type TourSort = 'upcoming' | 'name';
+export const TOUR_SORTS: readonly TourSort[] = ['upcoming', 'name'];
+
+function storedSort(): TourSort {
+  const stored = readTourSort();
+  return TOUR_SORTS.find((sort) => sort === stored) ?? 'upcoming';
+}
 
 export type TourFilters = {
   /** My Tours only: partner contact ids. Friends filter by who recorded the tour instead. */
@@ -46,9 +61,13 @@ const emptyFilters = (): TourFilters => ({
 
 type FiltersState = {
   tab: TourTab;
+  /** One order for both tabs, outside their state: clearing search and filters keeps it. */
+  sort: TourSort;
   owned: TabState;
   friends: TabState;
   setTab: (tab: TourTab) => void;
+  /** Also remembered on the device for the next launch. */
+  setSort: (sort: TourSort) => void;
   setQuery: (tab: TourTab, query: string) => void;
   setFilters: (tab: TourTab, patch: Partial<TourFilters>) => void;
   clearFilters: (tab: TourTab) => void;
@@ -61,9 +80,14 @@ type FiltersState = {
 
 export const useTourFiltersStore = create<FiltersState>()((set) => ({
   tab: 'owned',
+  sort: storedSort(),
   owned: { query: '', filters: emptyFilters() },
   friends: { query: '', filters: emptyFilters() },
   setTab: (tab) => set({ tab }),
+  setSort: (sort) => {
+    set({ sort });
+    writeTourSort(sort);
+  },
   setQuery: (tab, query) => set((s) => ({ [tab]: { ...s[tab], query } })),
   setFilters: (tab, patch) =>
     set((s) => ({ [tab]: { ...s[tab], filters: { ...s[tab].filters, ...patch } } })),
@@ -175,6 +199,55 @@ export function listEntries(filtered: Tour[], source: Tour[]): ListEntry[] {
     }
   }
   return entries;
+}
+
+const byName = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+/** A row's name and span: an outing's are its own name and its segments' first to last day. */
+function entryKeys(entry: ListEntry): {
+  name: string | null;
+  span: { start: Date; end: Date } | null;
+} {
+  if (entry.kind === 'outing')
+    return { name: outingDisplayName(entry.segments), span: outingSpan(entry.segments) };
+  const { name, plannedDate, endDate } = entry.tour;
+  return { name, span: plannedDate ? { start: plannedDate, end: endDate ?? plannedDate } : null };
+}
+
+/** A local calendar day as a number, as the calendar places tours on days (`dayKey`). */
+const localDay = (date: Date) =>
+  date.getFullYear() * 10000 + date.getMonth() * 100 + date.getDate();
+
+/**
+ * The rows in the chosen order (tour-list-view, #67), after search, filters and folding.
+ * "upcoming": rows not yet over (last day today or later) from the soonest, then past rows from
+ * the latest back, then undated ones. "name": A to Z, case and accents ignored, numbers as
+ * numbers. Unnamed rows last, and every tie falls back to the name, so the database's row order
+ * never shows.
+ */
+export function sortEntries(entries: ListEntry[], sort: TourSort, today = new Date()): ListEntry[] {
+  const now = localDay(today);
+  // Group (0 ahead, 1 past, 2 undated), then the first day signed so that a plain ascending
+  // sort reads soonest-first ahead and latest-first past. By name, everything is one group.
+  const when = ({ span }: ReturnType<typeof entryKeys>): [number, number] => {
+    if (sort === 'name') return [0, 0];
+    if (!span) return [2, 0];
+    const start = span.start.getTime();
+    return localDay(span.end) >= now ? [0, start] : [1, -start];
+  };
+  return entries
+    .map((entry) => {
+      const keys = entryKeys(entry);
+      return { entry, name: keys.name, when: when(keys) };
+    })
+    .sort(
+      (a, b) =>
+        a.when[0] - b.when[0] ||
+        a.when[1] - b.when[1] ||
+        (a.name === null ? 1 : 0) - (b.name === null ? 1 : 0) ||
+        byName.compare(a.name ?? '', b.name ?? ''),
+    )
+    .map(({ entry }) => entry);
 }
 
 /**

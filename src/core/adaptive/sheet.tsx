@@ -34,13 +34,20 @@ export const mapSheetOptions: NativeStackNavigationOptions = {
 };
 
 /**
+ * The route step's and track drawing's sheet heights (tour-creation-flow "The route step opens
+ * small"): small, ending under the step's card, and medium for its options. Shares of the sheet's
+ * full height.
+ */
+export const stepSheetHeights = [0.4, 0.6];
+
+/**
  * The route step's, a pick's and track drawing's sheet (tour-creation-flow): small and medium,
- * both undimmed, so the map above takes taps and drags.
+ * both undimmed, so the map above takes taps and drags. It opens small, most of the screen map.
  */
 export const stepSheetOptions: NativeStackNavigationOptions = {
   ...mapSheetOptions,
-  sheetAllowedDetents: [0.3, 0.55],
-  sheetInitialDetentIndex: 1,
+  sheetAllowedDetents: stepSheetHeights,
+  sheetInitialDetentIndex: 0,
   sheetLargestUndimmedDetentIndex: 1,
   // Swiping it away would leave the map in a step with no controls: Cancel and Done end it.
   gestureEnabled: false,

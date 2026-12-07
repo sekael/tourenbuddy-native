@@ -5,7 +5,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon } from '@/core/adaptive/icon';
 import { Text } from '@/core/adaptive/text';
 import { color, radius, space, strong } from '@/core/theme/tokens';
-import { SEASON_AXIS, seasonRuns } from '@/features/calendar/domain/season-runs';
+import {
+  SEASON_AXIS,
+  seasonOrder,
+  seasonRuns,
+  seasonSlot,
+} from '@/features/calendar/domain/season-runs';
 import { TOUR_TYPE_I18N_KEYS } from '@/features/tours/data/models/tour-type';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 import { tourIcon } from '@/features/tours/presentation/tour-rows';
@@ -14,30 +19,18 @@ const BAR = 22;
 /** The axis grows with Dynamic Type only so far, as a tab bar's labels: four seasons share a phone. */
 const AXIS_SCALE = 1.4;
 
-/** Tours in the axis' order: by their first season, then the longer run, then name; none last. */
-function bySeason(tours: Tour[]) {
-  const key = (tour: Tour) => seasonRuns(tour.seasons ?? null)[0];
-  return [...tours].sort((a, b) => {
-    const ka = key(a);
-    const kb = key(b);
-    if (!ka || !kb) return ka ? -1 : kb ? 1 : (a.name ?? '').localeCompare(b.name ?? '');
-    return ka.start - kb.start || kb.span - ka.span || (a.name ?? '').localeCompare(b.name ?? '');
-  });
-}
-
 /**
  * The Seasons view (calendar-view "Seasons view shows owned tours by season"), the PWA's chart
  * fitted to a phone: the four seasons Winter to Autumn with their months as columns, pinned above
  * the tours while they scroll; per own tour its activity, name and activities across the full
  * width, under them one bar for each run of adjacent seasons it suits, in its activity's colour,
  * on a rail of the same columns; a tour without seasons says so. Today's season is tinted on
- * every rail and named in the brand colour.
+ * every rail and named in the brand colour, and its tours come first (#67).
  */
 export function SeasonsChart({ tours, onOpen }: { tours: Tour[]; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
-  // The axis runs December to November, winter first: December is slot 0.
-  const season = Math.floor(((new Date().getMonth() + 1) % 12) / 3);
-  const sorted = useMemo(() => bySeason(tours), [tours]);
+  const season = seasonSlot(new Date().getMonth());
+  const sorted = useMemo(() => seasonOrder(tours, season), [tours, season]);
 
   return (
     <ScrollView

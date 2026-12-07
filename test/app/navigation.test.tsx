@@ -6,6 +6,7 @@ import { openTour } from '@/features/map/presentation/open-tour';
 import type { InboxNotification } from '@/features/notifications/domain/entities/inbox-notification';
 import { openInboxEntry } from '@/features/notifications/presentation/inbox-navigation';
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
+import { useTourFiltersStore } from '@/features/tours/presentation/stores/tour-filters-store';
 
 import i18n from '@/core/i18n';
 import { LocationManager } from '@maplibre/maplibre-react-native';
@@ -78,6 +79,34 @@ describe('app navigation (iOS map controls)', () => {
         .find(Boolean);
     expect(placement('Filters')).toBe('topBarLeading');
     expect(placement('Add tour')).toBe('topBarTrailing');
+  });
+
+  it('should open the tours list without the last search and filters, in the order picked', async () => {
+    const filters = useTourFiltersStore.getState();
+    filters.setSort('name');
+    filters.setTab('friends');
+    filters.setQuery('owned', 'Balm');
+    filters.setFilters('owned', { completion: 'done' });
+    filters.setFilters('friends', { completion: 'open' });
+
+    await renderRouter(routes, { initialUrl: '/tours' });
+
+    const opened = useTourFiltersStore.getState();
+    expect(opened.tab).toBe('owned');
+    expect(opened.owned.query).toBe('');
+    expect(opened.owned.filters.completion).toBe('all');
+    expect(opened.friends.filters.completion).toBe('all');
+    expect(opened.sort).toBe('name');
+  });
+
+  it('should keep the friend picked on a contact when their tours open', async () => {
+    useTourFiltersStore.getState().showFriendTours('friend-1');
+
+    await renderRouter(routes, { initialUrl: '/tours?tab=friends' });
+
+    const opened = useTourFiltersStore.getState();
+    expect(opened.tab).toBe('friends');
+    expect([...opened.friends.filters.ownerIds]).toEqual(['friend-1']);
   });
 
   it('should put the trail overlays on the map while a tour is planned, one tap each', async () => {

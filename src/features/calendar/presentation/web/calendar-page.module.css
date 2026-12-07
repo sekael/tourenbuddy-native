@@ -22,6 +22,22 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  transition: padding-top var(--motion-duration-medium) var(--motion-ease-emphasized);
+}
+
+/* While the guided tour runs, the page moves down out from under its banner, which is pinned at
+   the top over the header and the Planned · Seasons control the tour points at (#66). Down to the
+   banner's bottom: its top offset (spacing-md + safe-top, the latter already in `.top-bar`'s
+   padding) + its height, from the banner's ResizeObserver var (7rem until it publishes). The page
+   slides with the banner as it enters and leaves. */
+.calendar-main--tour {
+  padding-top: calc(var(--onboarding-tour-banner-h, 7rem) + var(--spacing-md));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-main {
+    transition: none;
+  }
 }
 
 /* Phone only (a desktop has it in the header): its own row below the day list, apart from it and
@@ -110,21 +126,10 @@
 }
 
 /* Seasons-tour only (`.tour-seasons` is bound solely while the seasons chart is
-   spotlit — the planned view is left untouched so its own day-chips clearance
-   isn't fought). Two jobs:
-   1. Reserve clearance so the spotlit track drops below the `position: fixed`
-      banner. Padding on the CONTAINER (not the track) keeps the cutout — which
-      hugs the track — snug: the reserved space sits above the cutout, not in it,
-      and the track's absolute `::after` divider isn't dragged up through it.
-      Down to the banner's bottom = its top offset (safe-top + spacing-md, see
-      onboarding-tour-banner.vue) + height. The height comes from the banner's
-      ResizeObserver var; the 7rem fallback covers the 2-line banner if the var
-      hasn't published yet, so clearance never collapses to ~0.
-   2. Fit all four season columns in the viewport (drop the mobile per-season
-      floor, shrink the label — both inherit down into SeasonsGantt) so the snug
-      track cutout can't overflow sideways. */
+   spotlit): fit all four season columns in the viewport (drop the mobile
+   per-season floor, shrink the label — both inherit down into SeasonsGantt) so
+   the snug track cutout can't overflow sideways. */
 .calendar-canvas.tour-seasons {
-  padding-top: calc(var(--onboarding-tour-banner-h, 7rem) + var(--safe-top) + var(--spacing-md));
   --season-min: 0px;
   --label-w: 128px;
 }

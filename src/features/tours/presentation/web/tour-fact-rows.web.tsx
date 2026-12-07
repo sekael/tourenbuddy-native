@@ -172,7 +172,7 @@ export function TourFactRows({
               )}
               <li className={c('fact-row')} data-fact="end">
                 <BaseIcon
-                  name={isOneWayToGoal ? 'flag' : 'sports_score'}
+                  name={isOneWayToGoal ? 'landscape' : 'sports_score'}
                   size="sm"
                   className={c('row-icon')}
                 />

@@ -14,8 +14,13 @@ import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { BackfillCollisionsPage } from '@/features/tour-links/presentation/web/backfill-collisions-page.web';
-import type { Tour } from '@/features/tours/domain/entities/tour';
-import { outingKey, outingSegments } from '@/features/tours/domain/outing';
+import {
+  listEntries as foldOutings,
+  sortEntries,
+  TOUR_SORTS,
+  useTourFiltersStore,
+  type TourSort,
+} from '@/features/tours/presentation/stores/tour-filters-store';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
 import { OutingListRow } from './outing-list-row.web';
@@ -26,7 +31,7 @@ import { useActiveTourTab, useListedTourIds, useTourFilters } from './use-tour-f
 
 const c = classes(styles);
 
-type ListEntry = { kind: 'tour'; tour: Tour } | { kind: 'outing'; key: string; segments: Tour[] };
+const SORT_LABELS = { upcoming: 'tours.list.sortUpcoming', name: 'tours.list.sortName' } as const;
 
 const FILTERS_PANEL_ID = 'tour-filters-panel';
 
@@ -55,21 +60,10 @@ export function TourListSheet({
   const { searchQuery, filters, filteredTours, activeFilterCount } = active;
   const source = activeTab === 'friends' ? friendTours : tours;
 
-  /**
-   * Rows after search + filters: an outing's segments fold into one row, placed where its first
-   * matching segment was, and listing all its segments (#338, design D18).
-   */
-  const listEntries: ListEntry[] = [];
-  const seen = new Set<string>();
-  for (const tour of filteredTours) {
-    const key = outingKey(tour);
-    const segments = outingSegments(source, key);
-    if (segments.length === 0) listEntries.push({ kind: 'tour', tour });
-    else if (!seen.has(key!)) {
-      seen.add(key!);
-      listEntries.push({ kind: 'outing', key: key!, segments });
-    }
-  }
+  // Rows after search + filters, an outing's segments folded into one row (#338, design D18), in
+  // the order picked above them (#67).
+  const sort = useTourFiltersStore((s) => s.sort);
+  const listEntries = sortEntries(foldOutings(filteredTours, source), sort);
 
   // The map marks only friend tours the viewer is a partner on (map-integration), so a narrowed
   // Friends list says how many of its tours the map shows — else "Lena's tours" reads as broken.
@@ -307,6 +301,27 @@ export function TourListSheet({
                       {t('tours.list.friendsOnMap', { count: friendsOnMap })}
                     </p>
                   )}
+                  <label className={c('sort-row')}>
+                    <BaseIcon name="swap_vert" size="sm" />
+                    {t('tours.list.sortLabel')}
+                    <span className={c('select-wrap')}>
+                      <select
+                        value={sort}
+                        className={c('sort-select')}
+                        data-testid="tour-sort"
+                        onChange={(e) =>
+                          useTourFiltersStore.getState().setSort(e.target.value as TourSort)
+                        }
+                      >
+                        {TOUR_SORTS.map((option) => (
+                          <option key={option} value={option}>
+                            {t(SORT_LABELS[option])}
+                          </option>
+                        ))}
+                      </select>
+                      <BaseIcon name="expand_more" size="sm" className={c('select-chevron')} />
+                    </span>
+                  </label>
                   <ul className={c('tours-list')}>
                     {listEntries.map((entry) =>
                       entry.kind === 'tour' ? (

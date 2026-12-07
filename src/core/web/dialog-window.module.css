@@ -15,6 +15,12 @@
   align-items: flex-start;
   justify-content: center;
   padding: var(--dialog-inset) var(--spacing-xl);
+  /* Below the guided tour's banner while it shows (the calendar tour's day details, #66): the
+     banner's top offset + height + a gap. Without the banner, the inset. */
+  padding-top: max(
+    var(--dialog-inset),
+    calc(var(--onboarding-tour-banner-h, 0px) + 2 * var(--spacing-md))
+  );
   z-index: 50;
   transition:
     background var(--motion-duration-medium) var(--motion-ease-emphasized),

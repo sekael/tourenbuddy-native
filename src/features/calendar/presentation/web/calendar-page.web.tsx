@@ -122,6 +122,8 @@ export function CalendarPage() {
         if (viewNow.current !== 'planned') setView('planned');
         await centerDemoToday();
         await ctx.spotlight('[data-tour="demo-chips"]', 'calendar.tour.nav.dayDetails');
+        // The details open over today's cell: shrink its spotlight first.
+        await ctx.collapse();
         planned.current?.openDetailForDay(new Date());
         break;
       case 'availability':
@@ -161,7 +163,7 @@ export function CalendarPage() {
   // Demo content exists only while the tour runs.
   const demoChips = tourRunning ? makeDemoChips(tk) : null;
   const demoSeason = tourRunning ? makeDemoSeason(tk) : null;
-  // Banner clearance only while the seasons chart is spotlit.
+  // The seasons chart fits its four columns while spotlit.
   const seasonsTourActive = tourRunning && activeView === 'seasons';
   const tourLockActive = tourRunning || tourWelcome;
   // Soft lock only: blocking this page's scroll on iOS shrinks the viewport.
@@ -238,7 +240,7 @@ export function CalendarPage() {
         document.body,
       )}
 
-      <main className={c('calendar-main')}>
+      <main className={c('calendar-main', { 'calendar-main--tour': tourRunning })}>
         <header className={c('top-bar')}>
           <div className={c('bar-left')} />
           <div className={c('bar-center')}>

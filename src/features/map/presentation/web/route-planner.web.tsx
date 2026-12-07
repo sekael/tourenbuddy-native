@@ -74,7 +74,7 @@ const OPEN_ZOOM = 14;
 const NO_MARGIN = { top: 0, right: 0, bottom: 0, left: 0 };
 const STEP_ICONS: Record<RouteStep, string> = {
   start: 'trip_origin',
-  goal: 'flag',
+  goal: 'landscape',
   end: 'sports_score',
 };
 
