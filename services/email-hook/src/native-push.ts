@@ -203,6 +203,9 @@ function fcmTokenGone(httpStatus: number, error: FcmError | undefined): boolean 
     && details.some(d => d.fieldViolations?.some(v => v.field === 'message.token'))
 }
 
+/** The Android notification channel the app creates at launch (`src/routes/_layout.tsx`). */
+const ANDROID_CHANNEL = 'default'
+
 export async function sendFcm(row: DeviceTokenRow, payload: PushPayload, env: Env): Promise<SendOutcome> {
   const account = serviceAccount(env)
   if (!account)
@@ -220,7 +223,9 @@ export async function sendFcm(row: DeviceTokenRow, payload: PushPayload, env: En
           token: row.token,
           notification: { title: payload.title, body: payload.body },
           data: { url: payload.url },
-          android: { priority: 'high', ttl: '86400s' },
+          // The app's own channel (high importance: a banner, as on iOS), created by the app.
+          // Without it Android files the push under a generic English "Miscellaneous" channel.
+          android: { priority: 'high', ttl: '86400s', notification: { channel_id: ANDROID_CHANNEL } },
         },
       }),
     })
