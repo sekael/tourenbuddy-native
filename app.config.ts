@@ -38,6 +38,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // iPhone only (UIDeviceFamily 1): iPad runs it in iPhone mode and the store needs no iPad
     // screenshots. Adding iPad later is allowed; removing it after a release is not.
     supportsTablet: false,
+    // iOS 26 Liquid Glass icon from Icon Composer (layers in Assets/; open it there to fine-tune).
+    // The system renders the dark, tinted and clear variants from it.
+    icon: './assets/images/AppIcon.icon',
     config: { usesNonExemptEncryption: false },
     // Passkeys for tourenbuddy.ch, which lists both apps in /.well-known/apple-app-site-association
     // (public/). Dev builds read that file from the domain instead of Apple's day-long CDN cache.
@@ -115,9 +118,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: id,
+    // The pins inside the 66 dp safe zone on the app's blue; the monochrome one for themed icons.
     adaptiveIcon: {
-      foregroundImage: './assets/images/icon.png',
-      backgroundColor: '#ffffff',
+      foregroundImage: './assets/images/adaptive-icon.png',
+      backgroundImage: './assets/images/adaptive-icon-background.png',
+      monochromeImage: './assets/images/adaptive-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: true,
     // expo-file-system's plugin asks for these; the app only uses its own files. The template's
