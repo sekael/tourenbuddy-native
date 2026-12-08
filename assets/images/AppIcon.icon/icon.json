@@ -11,8 +11,8 @@
       "layers" : [
         {
           "glass" : true,
-          "image-name" : "2-my-pin.svg",
-          "name" : "2-my-pin",
+          "image-name" : "3-my-pin.svg",
+          "name" : "3-my-pin",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [
@@ -38,8 +38,8 @@
       "layers" : [
         {
           "glass" : true,
-          "image-name" : "1-buddy-pin.svg",
-          "name" : "1-buddy-pin",
+          "image-name" : "2-buddy-pin.svg",
+          "name" : "2-buddy-pin",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [
@@ -58,6 +58,33 @@
       "translucency" : {
         "enabled" : true,
         "value" : 0.3
+      }
+    },
+    {
+      "blur-material" : null,
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "1-summit.svg",
+          "name" : "1-summit",
+          "position" : {
+            "scale" : 1,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "name" : "Summit",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.3
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
       }
     },
     {
