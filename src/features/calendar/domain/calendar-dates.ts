@@ -63,20 +63,8 @@ export function dayKey(date: Date): string {
  * place span day keys are minted — no call site derives them itself.
  */
 export function spanDayKeys(start: Date, end: Date | null): string[] {
-  const first = dayKey(start);
-  const last = end ? dayKey(end) : first;
-  // Lexical compare is safe: `YYYY-MM-DD` sorts chronologically.
-  if (last <= first) return [first];
-
-  const keys: string[] = [];
-  const y = start.getFullYear();
-  const m = start.getMonth();
-  const d = start.getDate();
-  for (let i = 0; ; i++) {
-    const key = dayKey(new Date(y, m, d + i));
-    keys.push(key);
-    if (key >= last) return keys;
-  }
+  // TODO(me): kata: list every local day key from start through end, one per calendar day. See the PR description.
+  throw new Error('TODO(me): kata');
 }
 
 /**

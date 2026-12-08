@@ -91,4 +91,65 @@ describe('spanDayKeys', () => {
       '2026-10-26',
     ]);
   });
+
+  it('includes the end day even when its time of day is earlier than the start time', () => {
+    // A loop of `while (cursor <= end)` from 12:00 would stop at Aug 26 12:00 and drop Aug 27.
+    expect(spanDayKeys(new Date(2026, 7, 25, 12, 0), new Date(2026, 7, 27, 8, 0))).toEqual([
+      '2026-08-25',
+      '2026-08-26',
+      '2026-08-27',
+    ]);
+  });
+
+  it('spans two days from a late start to an early end on the next day', () => {
+    // Only 31 minutes apart, yet two calendar days.
+    expect(spanDayKeys(new Date(2026, 7, 25, 23, 30), new Date(2026, 7, 26, 0, 1))).toEqual([
+      '2026-08-25',
+      '2026-08-26',
+    ]);
+  });
+
+  it('walks over a leap day', () => {
+    expect(spanDayKeys(new Date(2028, 1, 28), new Date(2028, 2, 1))).toEqual([
+      '2028-02-28',
+      '2028-02-29',
+      '2028-03-01',
+    ]);
+  });
+
+  it('emits one key per day over a long span, first and last included', () => {
+    const keys = spanDayKeys(new Date(2026, 0, 1), new Date(2026, 11, 31));
+    expect(keys).toHaveLength(365);
+    expect(keys[0]).toBe('2026-01-01');
+    expect(keys[364]).toBe('2026-12-31');
+    expect(new Set(keys).size).toBe(365);
+  });
+
+  it('leaves both input dates untouched', () => {
+    const start = new Date(2026, 7, 25, 9, 15);
+    const end = new Date(2026, 7, 28, 18, 45);
+    spanDayKeys(start, end);
+    expect(start).toEqual(new Date(2026, 7, 25, 9, 15));
+    expect(end).toEqual(new Date(2026, 7, 28, 18, 45));
+  });
+
+  // The DST cases only bite where the clock changes: Jest runs in the machine's time zone and CI
+  // in UTC, where every day has 24 hours. Run this file with `TZ=Europe/Zurich` to check them.
+  it('does not repeat the 25-hour fall-back day', () => {
+    expect(spanDayKeys(new Date(2026, 9, 24), new Date(2026, 9, 27))).toEqual([
+      '2026-10-24',
+      '2026-10-25',
+      '2026-10-26',
+      '2026-10-27',
+    ]);
+  });
+
+  it('does not skip a day after the 23-hour spring-forward day, late start', () => {
+    expect(spanDayKeys(new Date(2026, 2, 28, 23, 30), new Date(2026, 2, 31, 0, 30))).toEqual([
+      '2026-03-28',
+      '2026-03-29',
+      '2026-03-30',
+      '2026-03-31',
+    ]);
+  });
 });
