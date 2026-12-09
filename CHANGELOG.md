@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.3.0...tourenbuddy-native-v1.4.0) (2026-12-09)
+
+
+### Features
+
+* **app:** New Duo app icon with iOS Liquid Glass layers ([#77](https://github.com/sekael/tourenbuddy-native/issues/77)) ([7baba74](https://github.com/sekael/tourenbuddy-native/commit/7baba74559a69be7a8471a4b56018cb903d6221b))
+
 ## [1.3.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.2.0...tourenbuddy-native-v1.3.0) (2026-12-03)
 
 
