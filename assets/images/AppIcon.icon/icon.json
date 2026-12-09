@@ -1,8 +1,8 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "display-p3:0.30473,0.50347,0.93383,1.00000",
-      "display-p3:0.15075,0.24780,0.66086,1.00000"
+      "display-p3:0.21320,0.38297,0.88898,1.00000",
+      "display-p3:0.34755,0.08506,0.63711,1.00000"
     ]
   },
   "groups" : [
@@ -57,34 +57,7 @@
       "specular" : true,
       "translucency" : {
         "enabled" : true,
-        "value" : 0.3
-      }
-    },
-    {
-      "blur-material" : null,
-      "layers" : [
-        {
-          "glass" : true,
-          "image-name" : "1-summit.svg",
-          "name" : "1-summit",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
-        }
-      ],
-      "name" : "Summit",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.3
-      },
-      "specular" : true,
-      "translucency" : {
-        "enabled" : false,
-        "value" : 0.5
+        "value" : 0.2
       }
     },
     {
@@ -92,8 +65,20 @@
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "0-contours.svg",
-          "name" : "0-contours",
+          "image-name" : "1-contours.svg",
+          "name" : "1-contours",
+          "position" : {
+            "scale" : 1,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "glass" : false,
+          "image-name" : "0-alpenglow.png",
+          "name" : "0-alpenglow",
           "position" : {
             "scale" : 1,
             "translation-in-points" : [

@@ -118,7 +118,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: id,
-    // The pins inside the 66 dp safe zone on the app's blue; the monochrome one for themed icons.
+    // The heart of pins inside the 66 dp safe zone, over the Dom's contour lines (swissALTI3D,
+    // © swisstopo) in alpenglow; the monochrome one for themed icons.
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
       backgroundImage: './assets/images/adaptive-icon-background.png',
