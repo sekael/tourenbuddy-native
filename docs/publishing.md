@@ -23,11 +23,13 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
      served on `tourenbuddy.ch`). With `WEB_DEPLOY` = `true`, the web build instead
      (`npm run build:web`: the export, which copies `public/`, plus the service worker); it fails
      rather than deploy without `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-   - **native:** `eas build --platform ios --profile production --auto-submit`. EAS raises the
-     build number (`appVersionSource: remote`), signs the app and submits it to TestFlight once
-     built.
+   - **native:** `eas build --platform all --profile production --auto-submit`. EAS raises the
+     build numbers (`appVersionSource: remote`), signs both apps and submits each once built: iOS
+     to TestFlight, Android to the Play internal track as a draft (`eas.json`). The Android
+     submission needs the Google service account key on EAS ("Android (later)", step 3).
 4. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
-   from there.
+   from there. In the Play Console, start the internal testing draft's rollout ("From internal
+   testing to production", step 1).
 
 The marketing version comes from `package.json`, which only release-please changes.
 
@@ -387,9 +389,6 @@ first Android release, in this order:
 7. **Build check:** restore the Android job of `native-build.yml` (release APK, the permission
    review, and the 16 KB page alignment Google Play requires for updates from 2027-02-01) from
    commit d066a19 (this repository's PR #3).
-8. **Releases:** `--platform all` in `release.yml`, `ios` and `android` in its comment. Each
-   release then also submits to the Play internal track as a draft (`eas.json`: `track: internal`,
-   `releaseStatus: draft`; Google takes only drafts until the app is published).
 
 ### Test on a phone before the Play Store
 
@@ -423,7 +422,10 @@ On either, what only a phone shows:
 ### From internal testing to production
 
 1. **Internal testing:** open the draft release a release submitted → Edit → Review release →
-   Start rollout. Testers get it from the Play Store within minutes; check it as above.
+   Start rollout. Testers get it from the Play Store within minutes; check it as above. Google
+   accepts only drafts while the app itself is a draft; once the Play Console no longer shows it as
+   one, `releaseStatus: completed` in `eas.json` rolls each release out to testers on its own, as
+   TestFlight does.
 2. **Closed testing** (personal account, before the first production release only): create a
    closed track, add at least 12 testers, promote the release to it from Internal testing, and keep
    them opted in for 14 days. Then Dashboard → Apply for production.
