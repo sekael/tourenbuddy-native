@@ -1,4 +1,8 @@
-import { AuthApiError, AuthRetryableFetchError, AuthWeakPasswordError } from '@supabase/supabase-js';
+import {
+  AuthApiError,
+  AuthRetryableFetchError,
+  AuthWeakPasswordError,
+} from '@supabase/supabase-js';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
@@ -36,6 +40,8 @@ describe('sign-in screen: email code', () => {
 
   it('should pair the email and the password for AutoFill', () => {
     expect(field('Email address').props).toMatchObject({
+      // iOS's own ×: the address may come from Create account, to replace rather than type onto.
+      clearButtonMode: 'while-editing',
       textContentType: 'username',
       autoComplete: 'username',
       keyboardType: 'email-address',
@@ -53,7 +59,7 @@ describe('sign-in screen: email code', () => {
   it('should send the code to the address and ignore the password', async () => {
     await type('Email address', ' anna@example.com ');
     await type('Password', 'whatever');
-    await pressSwift('Code by email');
+    await pressSwift('Get a code by email');
 
     expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'anna@example.com' }),
@@ -66,7 +72,7 @@ describe('sign-in screen: email code', () => {
     supabase.auth.signInWithOtp.mockReturnValueOnce(new Promise(() => {}));
     await type('Email address', 'anna@example.com');
 
-    const send = swiftButton('Code by email');
+    const send = swiftButton('Get a code by email');
     await act(async () => {
       send.props.onButtonPress();
       send.props.onButtonPress();
@@ -75,16 +81,19 @@ describe('sign-in screen: email code', () => {
     expect(supabase.auth.signInWithOtp).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['anna', 'anna@example', 'an na@example.com', ''])(
-    'should reject %j without calling the server',
-    async (email) => {
-      await type('Email address', email);
-      await pressSwift('Code by email');
+  it.each([
+    ['anna', 'Please enter a valid email address'],
+    ['anna@example', 'Please enter a valid email address'],
+    ['an na@example.com', 'Please enter a valid email address'],
+    // Nothing typed: the code needs the address first, said as such.
+    ['', 'Enter your email address above first, so we can send you the code.'],
+  ])('should reject %j without calling the server', async (email, message) => {
+    await type('Email address', email);
+    await pressSwift('Get a code by email');
 
-      expect(screen.getByText('Please enter a valid email address')).toBeOnTheScreen();
-      expect(supabase.auth.signInWithOtp).not.toHaveBeenCalled();
-    },
-  );
+    expect(screen.getByText(message)).toBeOnTheScreen();
+    expect(supabase.auth.signInWithOtp).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['offline', offline(), "This action isn't available offline"],
@@ -103,7 +112,7 @@ describe('sign-in screen: email code', () => {
     supabase.auth.signInWithOtp.mockResolvedValueOnce({ data: {}, error });
 
     await type('Email address', 'anna@example.com');
-    await pressSwift('Code by email');
+    await pressSwift('Get a code by email');
 
     expect(screen.getByText(message)).toBeOnTheScreen();
     expect(screen).toHavePathname('/auth/sign-in');
@@ -155,8 +164,10 @@ describe('sign-in screen: password', () => {
   it.each(['Email address', 'Password'])(
     'should take a message away as soon as the %s changes',
     async (label) => {
-      await pressSwift('Code by email');
-      expect(screen.getByText('Please enter a valid email address')).toBeOnTheScreen();
+      await pressSwift('Get a code by email');
+      expect(
+        screen.getByText('Enter your email address above first, so we can send you the code.'),
+      ).toBeOnTheScreen();
 
       await type(label, 'anna@example.com');
 
@@ -168,12 +179,12 @@ describe('sign-in screen: password', () => {
     [
       'wrong',
       new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'),
-      'Wrong email or password. No password yet? Use “Code by email”.',
+      'Wrong email or password. Check both, or tap “Forgot password?”.',
     ],
     [
       'for an unconfirmed account',
       new AuthApiError('Email not confirmed', 400, 'email_not_confirmed'),
-      "This address isn't confirmed yet. Use “Code by email” to confirm it.",
+      "This address isn't confirmed yet. Confirm it with “Get a code by email”.",
     ],
     [
       'rate limited',
@@ -209,7 +220,7 @@ describe('sign-in screen: password', () => {
       signInButton.props.onButtonPress();
       signInButton.props.onButtonPress();
     });
-    await pressSwift('Code by email');
+    await pressSwift('Get a code by email');
 
     expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(1);
     expect(supabase.auth.signInWithOtp).not.toHaveBeenCalled();
@@ -218,8 +229,8 @@ describe('sign-in screen: password', () => {
 
   it('should offer the ways without a password below the password, not account creation', () => {
     expect(screen.getByText('Or without a password')).toBeOnTheScreen();
-    expect(swiftButton('Code by email')).toBeTruthy();
-    expect(swiftButton('Passkey')).toBeTruthy();
+    expect(swiftButton('Get a code by email')).toBeTruthy();
+    expect(swiftButton('Sign in with Face ID')).toBeTruthy();
     expect(() => swiftButton('Create account')).toThrow();
   });
 });
@@ -228,7 +239,7 @@ describe('sign-in screen: passkey', () => {
   beforeEach(() => renderRouter(routes, { initialUrl: '/auth/sign-in' }));
 
   it('should sign in with a passkey, without an email, and open the map', async () => {
-    await pressSwift('Passkey');
+    await pressSwift('Sign in with Face ID');
 
     expect(supabase.auth.passkey.verifyAuthentication).toHaveBeenCalled();
     expect(screen).toHavePathname('/');
@@ -237,7 +248,7 @@ describe('sign-in screen: passkey', () => {
   it('should say nothing when the sheet is cancelled', async () => {
     Passkey.get.mockRejectedValueOnce(sheetError('UserCancelled'));
 
-    await pressSwift('Passkey');
+    await pressSwift('Sign in with Face ID');
 
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen).toHavePathname('/auth/sign-in');
@@ -247,7 +258,8 @@ describe('sign-in screen: passkey', () => {
     [
       'no passkey on the device',
       () => Passkey.get.mockRejectedValueOnce(sheetError('NoCredentials')),
-      "There's no passkey for TourenBuddy on this device. Sign in with your password or a code.",
+      // The button says Face ID, so does its message.
+      "Face ID sign-in isn't set up for TourenBuddy on this device yet. Sign in with your password or a code; you can then set it up in Profile → Passkeys.",
     ],
     [
       'a passkey the server no longer knows',
@@ -266,7 +278,7 @@ describe('sign-in screen: passkey', () => {
   ])('should explain %s', async (_, arrange, message) => {
     arrange();
 
-    await pressSwift('Passkey');
+    await pressSwift('Sign in with Face ID');
 
     expect(screen.getByText(message)).toBeOnTheScreen();
   });
@@ -290,11 +302,23 @@ describe('account creation screen', () => {
         'minlength: 8; required: lower; required: upper; required: digit; required: [-!#$%&*+=?@^_];',
       secureTextEntry: true,
     });
-    expect(
-      screen.getByText(
-        'At least 8 characters, with upper- and lowercase letters, a digit and a symbol (such as ! ? # -).',
-      ),
-    ).toBeOnTheScreen();
+  });
+
+  it('should tick off the password rules while the password is typed', async () => {
+    const rule = (label: string) =>
+      screen.getByLabelText(new RegExp(`^${label.replace(/[?*+.]/g, '\\$&')}: `));
+    expect(rule('At least 8 characters')).toHaveAccessibleName('At least 8 characters: missing');
+
+    await type('New password', 'chosen-1');
+
+    expect(rule('At least 8 characters')).toHaveAccessibleName('At least 8 characters: done');
+    expect(rule('A digit')).toHaveAccessibleName('A digit: done');
+    expect(rule('Upper- and lowercase letters')).toHaveAccessibleName(
+      'Upper- and lowercase letters: missing',
+    );
+    expect(rule('A symbol, such as ! ? # -')).toHaveAccessibleName(
+      'A symbol, such as ! ? # -: done',
+    );
   });
 
   it('should send the code and open the code screen, without setting the password yet', async () => {
@@ -373,7 +397,7 @@ describe('account creation screen', () => {
     });
 
     await create('anna@example.com', 'Chosen-123');
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     expect(screen).toHavePathname('/');
     expect(alert).toHaveBeenCalledWith(
@@ -392,7 +416,7 @@ describe('account creation screen', () => {
     });
 
     await create('anna@example.com', 'Chosen-123');
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     expect(screen).toHavePathname('/');
     expect(alert).toHaveBeenCalledWith(
@@ -407,18 +431,24 @@ describe('code screen', () => {
     renderRouter(routes, { initialUrl: '/auth/verify-otp?email=anna%40example.com' }),
   );
 
+  // Owner, 2026-12-09: opened with the number pad up, the title and the field need the room.
+  it('should open on its title, without the product name above it', () => {
+    expect(screen.getByRole('heading', { name: 'Sign in with a code' })).toBeOnTheScreen();
+    expect(screen.queryByRole('heading', { name: 'TourenBuddy' })).toBeNull();
+  });
+
   it('should take the one-time code from autofill, on a number pad, never as a credential', () => {
-    expect(field('Sign-in code').props).toMatchObject({
+    expect(field('Code from the email').props).toMatchObject({
       textContentType: 'oneTimeCode',
       autoComplete: 'one-time-code',
       keyboardType: 'number-pad',
       autoFocus: true,
     });
-    expect(field('Sign-in code').props.maxLength).toBeUndefined();
+    expect(field('Code from the email').props.maxLength).toBeUndefined();
   });
 
   it('should keep the digits of a pasted code and submit them on its own', async () => {
-    await type('Sign-in code', ' 123 456\n');
+    await type('Code from the email', ' 123 456\n');
 
     expect(supabase.auth.verifyOtp).toHaveBeenCalledWith(
       expect.objectContaining({ token: '123456' }),
@@ -426,7 +456,7 @@ describe('code screen', () => {
   });
 
   it('should not submit fewer than six digits', async () => {
-    await type('Sign-in code', '12345');
+    await type('Code from the email', '12345');
 
     expect(supabase.auth.verifyOtp).not.toHaveBeenCalled();
     expect(isSwiftDisabled(swiftButton('Verify'))).toBe(true);
@@ -435,11 +465,15 @@ describe('code screen', () => {
   it('should clear a rejected code, and not resubmit it when autofill brings it back', async () => {
     supabase.auth.verifyOtp.mockResolvedValueOnce({ data: { session: null }, error: rejected() });
 
-    await type('Sign-in code', '123456');
-    expect(screen.getByText('Invalid or expired code. Please try again.')).toBeOnTheScreen();
-    expect(field('Sign-in code')).toHaveDisplayValue('');
+    await type('Code from the email', '123456');
+    expect(
+      screen.getByText(
+        'That code is wrong or has expired. Check the digits or have a new code sent below.',
+      ),
+    ).toBeOnTheScreen();
+    expect(field('Code from the email')).toHaveDisplayValue('');
 
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
     expect(supabase.auth.verifyOtp).toHaveBeenCalledTimes(1);
 
     // Still possible on purpose.
@@ -450,8 +484,8 @@ describe('code screen', () => {
   it('should not start a second verification while one runs', async () => {
     supabase.auth.verifyOtp.mockReturnValueOnce(new Promise(() => {}));
 
-    await type('Sign-in code', '123456');
-    await type('Sign-in code', '654321');
+    await type('Code from the email', '123456');
+    await type('Code from the email', '654321');
 
     expect(supabase.auth.verifyOtp).toHaveBeenCalledTimes(1);
   });
@@ -459,10 +493,10 @@ describe('code screen', () => {
   it('should keep the code when the server is out of reach', async () => {
     supabase.auth.verifyOtp.mockResolvedValueOnce({ data: { session: null }, error: offline() });
 
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     expect(screen.getByText("This action isn't available offline")).toBeOnTheScreen();
-    expect(field('Sign-in code')).toHaveDisplayValue('123456');
+    expect(field('Code from the email')).toHaveDisplayValue('123456');
   });
 });
 
@@ -532,18 +566,18 @@ describe('resending the code', () => {
 
     await wait(RESEND_COOLDOWN_S);
     await pressSwift('Resend code');
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'Chosen-123' });
   });
 
   it('should submit a new code on its own even if it repeats a rejected one', async () => {
     supabase.auth.verifyOtp.mockResolvedValueOnce({ data: { session: null }, error: rejected() });
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     await wait(RESEND_COOLDOWN_S);
     await pressSwift('Resend code');
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     expect(supabase.auth.verifyOtp).toHaveBeenCalledTimes(2);
   });

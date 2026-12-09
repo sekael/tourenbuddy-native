@@ -25,7 +25,7 @@ import {
 
 /**
  * The map's own layers, one stack for MapLibre Native and GL JS, bottom to top: hiking raster, ski
- * route halo, ski raster, ski badges, lines (tracks, legs, outing chains, gaps, arrows), tours
+ * route border, ski raster, ski badges, lines (tracks, legs, outing chains, gaps, arrows), tours
  * (clusters with colour pies and done counts, circles or pies, activity glyphs, badges, labels),
  * points (start, end, hand-overs, previews, the "+N" of a spot), then the focus: the open tour or
  * the open outing's stages, never clustered, numbered, named at every zoom (D15, D16). Overlays
@@ -36,7 +36,8 @@ export const CLUSTER_LAYER = 'tour-clusters';
 export const TOUR_LAYERS = ['tour-circles', 'tour-pies', 'focus-circles', 'focus-pies'];
 /** The "+N" chip beside an open tour (its spot's other tours). */
 export const MORE_LAYER = 'point-more';
-export const SKI_HALO_LAYER = 'ski-halo';
+/** A marked ski route's border, also what a tap on the route hits (trail-lookup). */
+export const SKI_BORDER_LAYER = 'ski-border';
 
 export const overlaySourceId = (id: TrailOverlayId) => `overlay-${id}`;
 export const SKI_SOURCE = 'ski-routes';
@@ -81,6 +82,9 @@ function before(i: number): ExpressionSpecification | number {
 export type TourMapLayers = {
   /** One per trail overlay, in `TRAIL_OVERLAYS` order, each on its own raster source. */
   overlays: LayerSpecification[];
+  /** Under the ski raster (its `overlay-ski` layer), so swisstopo's own line draws inside it. */
+  skiBorder: LayerSpecification[];
+  /** Above the ski raster: the difficulty badges. */
   ski: LayerSpecification[];
   /** Areas outlined on the map: the saved offline regions. */
   areas: LayerSpecification[];
@@ -237,6 +241,24 @@ function markerLayers(source: 'tours' | 'focus' | 'focus-names'): LayerSpecifica
 /** How long an overlay takes to fade in or out. */
 const OVERLAY_FADE = { duration: 250, delay: 0 };
 
+/**
+ * Line width growing with the zoom, from the first zoom routes are marked at (11); from 17 on the
+ * ski raster is overzoomed and its line doubles with each step.
+ */
+const byZoom = (z11: number, z14: number, z17: number, z18: number): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  11,
+  z11,
+  14,
+  z14,
+  17,
+  z17,
+  18,
+  z18,
+];
+
 export function tourMapLayers({
   overlays,
   dimTrails,
@@ -266,9 +288,14 @@ export function tourMapLayers({
         'raster-opacity-transition': OVERLAY_FADE,
       },
     })),
-    ski: [
+    // A marked route (one that opens its details) in a clean border, no glow (#80): a thin edge in
+    // its difficulty colour around a white band, with swisstopo's blue line inside, the band about
+    // 2 pt clear of it on each side (that line is some 3–4 pt wide up to zoom 17). It stands
+    // apart from the white of the winter map (the edge) and the dark of the aerial photo (the
+    // band) alike; unmarked routes keep the plain line.
+    skiBorder: [
       {
-        id: SKI_HALO_LAYER,
+        id: SKI_BORDER_LAYER,
         source: SKI_SOURCE,
         type: 'line',
         'source-layer': 'routes',
@@ -276,12 +303,27 @@ export function tourMapLayers({
         layout: { ...LINE, visibility: loaded('ski') },
         paint: {
           'line-color': GRADE_COLOR_EXPRESSION,
-          'line-width': 10,
-          'line-opacity': on('ski') ? (dimTrails ? 0.2 : 0.5) : 0,
+          'line-width': byZoom(7.5, 11, 13.5, 19),
+          'line-opacity': on('ski') ? (dimTrails ? 0.4 : 1) : 0,
           'line-opacity-transition': OVERLAY_FADE,
-          'line-blur': 2,
         },
       },
+      {
+        id: 'ski-casing',
+        source: SKI_SOURCE,
+        type: 'line',
+        'source-layer': 'routes',
+        minzoom: 11,
+        layout: { ...LINE, visibility: loaded('ski') },
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': byZoom(5, 8, 10, 15.5),
+          'line-opacity': on('ski') ? (dimTrails ? 0.4 : 1) : 0,
+          'line-opacity-transition': OVERLAY_FADE,
+        },
+      },
+    ],
+    ski: [
       {
         id: 'ski-badges',
         source: SKI_SOURCE,
@@ -290,11 +332,12 @@ export function tourMapLayers({
         minzoom: 11,
         layout: {
           // Only while on: a placed badge keeps others clear of its place even when unseen. The
-          // halo above has its tiles loaded, so the badges follow at once.
+          // border has its tiles loaded, so the badges follow at once.
           visibility: on('ski') ? 'visible' : 'none',
           'icon-image': ['concat', SKI_BADGE_PREFIX, ['coalesce', ['get', 'difficulty_de'], '']],
           'symbol-placement': 'line',
-          'symbol-spacing': 220,
+          // Far apart (owner, 2026-12-09): fewer pills over swisstopo's names, which they can't avoid.
+          'symbol-spacing': 450,
           'icon-rotation-alignment': 'viewport',
           'icon-padding': 4,
         },

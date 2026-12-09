@@ -118,23 +118,25 @@ function useNotificationOpens(signedIn: boolean) {
 
 /**
  * A new account names itself and sees what the app does (onboarding-tour): the welcome sheet, once
- * per launch, while the profile asks for it or has no name yet (and the name step was not skipped).
+ * per launch and account, while the profile asks for it or has no name yet (and the name step was
+ * not skipped). Per account: a second new account on this phone after a sign-out (a friend's) gets
+ * its own; once per launch only, it got none (#79 review).
  */
-let welcomed = false;
+let welcomed: string | null = null;
 
-function useWelcome(signedIn: boolean) {
+function useWelcome(userId: string | null) {
   const profile = useUserProfileStore((s) => s.profile);
   const skipped = useUserProfileStore((s) => s.sessionSkipped);
   const due =
-    signedIn &&
+    !!userId &&
     !!profile &&
     (profile.onboardingTourShowAtSignIn || (!profile.firstName?.trim() && !skipped));
 
   useEffect(() => {
-    if (!due || welcomed) return;
-    welcomed = true;
+    if (!due || welcomed === userId) return;
+    welcomed = userId;
     router.push('/welcome');
-  }, [due]);
+  }, [due, userId]);
 }
 
 // A deep link straight to a sheet still has the tabs beneath it to return to.
@@ -168,7 +170,7 @@ export default function RootLayout() {
   const checking = signedIn && gate === 'loading';
   useSessionStores(accepted ? userId : null);
   useNotificationOpens(signedIn && accepted);
-  useWelcome(signedIn && accepted);
+  useWelcome(accepted ? userId : null);
 
   useEffect(() => {
     void initialize();

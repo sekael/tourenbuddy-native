@@ -39,7 +39,7 @@ import {
   type TourMapLayers,
 } from './tour-map-layers';
 
-export { CLUSTER_LAYER, MORE_LAYER, SKI_HALO_LAYER, TOUR_LAYERS } from './tour-map-layers';
+export { CLUSTER_LAYER, MORE_LAYER, SKI_BORDER_LAYER, TOUR_LAYERS } from './tour-map-layers';
 
 const log = createLogger('TourMap');
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -49,7 +49,10 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 setWorkerUrl(`/maplibre-gl-worker.mjs?v=${getVersion()}`);
 
 const allLayers = (layers: TourMapLayers) => [
-  ...layers.overlays,
+  // The ski routes' border goes under the ski raster, so swisstopo's line draws inside it.
+  ...layers.overlays.flatMap((layer) =>
+    layer.id === overlaySourceId('ski') ? [...layers.skiBorder, layer] : [layer],
+  ),
   ...layers.ski,
   ...layers.lines,
   ...layers.tours,

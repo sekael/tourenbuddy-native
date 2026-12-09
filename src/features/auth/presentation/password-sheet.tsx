@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,8 +11,9 @@ import { TextField } from '@/core/adaptive/text-field';
 import { createLogger } from '@/core/logging/logger';
 import { color, space } from '@/core/theme/tokens';
 
-import { PASSWORD_MIN_LENGTH, PASSWORD_RULES, passwordProblem } from '../domain/credentials';
+import { PASSWORD_RULES, passwordProblem } from '../domain/credentials';
 import { needsPasswordCode, passwordErrorMessage, passwordProblemMessage } from './auth-errors';
+import { PasswordChecklist } from './password-checklist';
 import { useAuthStore } from './stores/auth-store';
 
 const log = createLogger('PasswordSheet');
@@ -19,7 +21,8 @@ const log = createLogger('PasswordSheet');
 /**
  * Sets the account's password: a first one for an account that signed in with codes, a new one
  * after a forgotten one (sign in with a code, then here). Supabase does not say whether a password
- * exists, so it is "set" either way. Closing on success lets iOS offer to save it.
+ * exists, so it is "set" either way. Saved, the form gives way to a confirmation with Done (#79):
+ * the fields leaving the screen is also when iOS offers to save the password.
  *
  * A password is a lasting way in, so setting one needs more than an unlocked phone: unless the
  * user signed in in this app a moment ago (a code, password or passkey just proved who they are),
@@ -38,6 +41,7 @@ export function PasswordSheet() {
   const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   // A ref, not state: a second tap in the same frame must already see the first request.
   const inFlight = useRef(false);
 
@@ -79,7 +83,9 @@ export function PasswordSheet() {
         return;
       }
       await setPassword(password, typed?.trim() || undefined);
-      router.back();
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Keyboard.dismiss();
+      setSaved(true);
     } catch (err) {
       if (typed === null && needsPasswordCode(err)) {
         try {
@@ -96,6 +102,20 @@ export function PasswordSheet() {
       inFlight.current = false;
       setSaving(false);
     }
+  }
+
+  if (saved) {
+    return (
+      <Sheet title={t('auth.password.title')}>
+        <View style={styles.body}>
+          <Text role="status" variant="label">
+            {t('auth.password.savedTitle')}
+          </Text>
+          <Text style={styles.muted}>{t('auth.password.savedBody', { email })}</Text>
+          <Button label={t('auth.password.doneBtn')} onPress={() => router.back()} />
+        </View>
+      </Sheet>
+    );
   }
 
   return (
@@ -128,9 +148,7 @@ export function PasswordSheet() {
           submitBehavior="blurAndSubmit"
           onSubmitEditing={() => void save()}
         />
-        <Text variant="caption" style={styles.muted}>
-          {t('auth.password.rules', { min: PASSWORD_MIN_LENGTH })}
-        </Text>
+        <PasswordChecklist password={password} />
         {code !== null && (
           <>
             <Text style={styles.muted}>{t('auth.password.codeSent', { email })}</Text>

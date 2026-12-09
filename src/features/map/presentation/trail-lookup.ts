@@ -11,7 +11,7 @@ import type { LngLat, Trail } from '@/features/map/domain/entities/trail';
 import { nearestOnPolylines } from '@/features/map/domain/nearest-point';
 
 import type { TourMapHandle } from './tour-map';
-import { SKI_HALO_LAYER } from './tour-map';
+import { SKI_BORDER_LAYER } from './tour-map';
 
 /**
  * Taps on the marked ski routes (trail-lookup), ported from the PWA's `use-trail-lookup`: hit-test
@@ -53,7 +53,7 @@ export async function hitTestSkiRoutes(
   point: [number, number],
   lngLat: LngLat,
 ): Promise<{ ids: string[]; more: number }> {
-  const pieces = await map.queryAt(point, [SKI_HALO_LAYER]);
+  const pieces = await map.queryAt(point, [SKI_BORDER_LAYER]);
   const nearest = new Map<string, number>();
   for (const piece of pieces) {
     const { geometry } = piece;

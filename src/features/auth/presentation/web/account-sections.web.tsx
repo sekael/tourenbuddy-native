@@ -7,11 +7,7 @@ import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
 import type { PasskeyItem } from '@/features/auth/data/passkeys';
-import {
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_RULES,
-  passwordProblem,
-} from '@/features/auth/domain/credentials';
+import { PASSWORD_RULES, passwordProblem } from '@/features/auth/domain/credentials';
 
 import {
   needsPasswordCode,
@@ -21,6 +17,7 @@ import {
 } from '../auth-errors';
 import { useAuthStore } from '../stores/auth-store';
 import styles from './account-sections.module.css';
+import { PasswordChecklist } from './password-checklist.web';
 
 const log = createLogger('AccountSections');
 const c = classes(styles);
@@ -129,7 +126,7 @@ export function PasswordSection({ onDone }: { onDone: (message: string) => void 
           data-testid="password-new"
         />
       </label>
-      <p className={c('hint')}>{t('auth.password.rules', { min: PASSWORD_MIN_LENGTH })}</p>
+      <PasswordChecklist password={password} />
       {code !== null && (
         <>
           <p className={c('lead')}>{t('auth.password.codeSent', { email })}</p>

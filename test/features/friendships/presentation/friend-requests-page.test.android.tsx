@@ -52,7 +52,7 @@ beforeEach(() => {
 
 describe('FriendRequestsPage', () => {
   it('should answer a request once when Deny is tapped twice', async () => {
-    await render(<FriendRequestsPage />);
+    await render(<FriendRequestsPage onVerifyPhone={jest.fn()} />);
 
     await fireEvent.press(screen.getByText('Deny'));
     await fireEvent.press(screen.getByText('Deny'));
@@ -63,7 +63,7 @@ describe('FriendRequestsPage', () => {
 
   it('should offer no block for a sender the user already blocks', async () => {
     useUserBlocksStore.setState({ blockedUserIds: new Set([ANNA]) } as never);
-    await render(<FriendRequestsPage />);
+    await render(<FriendRequestsPage onVerifyPhone={jest.fn()} />);
 
     expect(screen.getByText('Accept')).toBeOnTheScreen();
     expect(screen.queryByText('Block')).toBeNull();
@@ -98,7 +98,7 @@ describe('FriendRequestsPage', () => {
       ],
     } as never);
     useFriendshipsStore.setState({ incoming: [] } as never);
-    await render(<FriendRequestsPage />);
+    await render(<FriendRequestsPage onVerifyPhone={jest.fn()} />);
 
     expect(screen.getByText('Anna Local')).toBeOnTheScreen();
     expect(screen.queryByText('Given Name')).toBeNull();

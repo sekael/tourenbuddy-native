@@ -44,7 +44,7 @@ const FEATURES: Feature[] = [
   { key: 'addContact', icon: 'contacts', href: '/contacts' },
   { key: 'friendRequests', icon: 'person_add', href: '/contacts?open=requests' },
   { key: 'inbox', icon: 'inbox', href: '/inbox', overMap: true },
-  { key: 'phone', icon: 'phone', href: '/profile?open=phone' },
+  { key: 'phone', icon: 'phone', href: '/profile?open=edit' },
   { key: 'notifications', icon: 'notifications', href: '/profile?open=notifications' },
   { key: 'calendarSync', icon: 'sync_alt', href: '/profile?open=sync' },
   { key: 'openCalendar', icon: 'calendar_today', href: '/calendar' },

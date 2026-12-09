@@ -18,8 +18,8 @@ async function type(label: string, text: string) {
 async function signInWithCode() {
   await press('Sign in');
   await type('Email address', 'anna@example.com');
-  await press('Code by email');
-  await type('Sign-in code', '123456');
+  await press('Get a code by email');
+  await type('Code from the email', '123456');
 }
 
 // The launch screen, as the root layout reaches it through `SplashScreen` from expo-router.
@@ -91,15 +91,16 @@ describe('signed out', () => {
 
     await press('Sign in');
     await type('Email address', '  anna@example.com ');
-    await press('Code by email');
+    await press('Get a code by email');
 
     expect(screen).toHavePathname('/auth/verify-otp');
+    expect(screen.getByRole('heading', { name: 'Sign in with a code' })).toBeOnTheScreen();
     expect(screen.getByText('anna@example.com')).toBeOnTheScreen();
     expect(supabase.auth.signInWithOtp).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'anna@example.com' }),
     );
 
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({
       email: 'anna@example.com',
@@ -122,6 +123,79 @@ describe('signed out', () => {
     expect(router.canGoBack()).toBe(false);
   });
 
+  it('should open the Password sheet once "Forgot password?" signed in with its code', async () => {
+    await renderRouter(routes);
+
+    await press('Sign in');
+    await type('Email address', 'anna@example.com');
+    await press('Forgot password?');
+    expect(screen).toHavePathname('/auth/verify-otp');
+    // Titled apart from a code sign-in's screen, which it otherwise resembles.
+    expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeOnTheScreen();
+    expect(screen.getByText(/then you'll choose a new password/)).toBeOnTheScreen();
+    await type('Code from the email', '123456');
+
+    await waitFor(() => expect(screen).toHavePathname('/password'));
+  });
+
+  it('should open no Password sheet for a code sign-in after "Forgot password?" was left', async () => {
+    await renderRouter(routes);
+
+    await press('Sign in');
+    await type('Email address', 'anna@example.com');
+    await press('Forgot password?');
+    await press('Use a different email address');
+    expect(screen).toHavePathname('/auth/sign-in');
+    expect(screen.getByLabelText('Email address')).toHaveDisplayValue('anna@example.com');
+    await press('Get a code by email');
+    await type('Code from the email', '123456');
+
+    expect(screen).toHavePathname('/');
+  });
+
+  // No way to Create account on Sign in (owner, 2026-12-09): back is the two doors.
+  it('should keep the address for a newcomer who took the Sign in door, back and through the other', async () => {
+    await renderRouter(routes);
+
+    await press('Sign in');
+    await type('Email address', 'new@example.com');
+    expect(screen.queryByText(/create one/i)).toBeNull();
+    await act(() => router.back());
+    expect(screen).toHavePathname('/auth');
+    await press('Create account');
+
+    expect(screen).toHavePathname('/auth/sign-up');
+    expect(screen.getByLabelText('Email address')).toHaveDisplayValue('new@example.com');
+  });
+
+  it('should create an account without a password, through the code alone', async () => {
+    await renderRouter(routes);
+
+    await press('Create account');
+    await type('Email address', 'new@example.com');
+    await press('Create without a password');
+    expect(screen).toHavePathname('/auth/verify-otp');
+    expect(screen.getByRole('heading', { name: 'Confirm your email address' })).toBeOnTheScreen();
+    await type('Code from the email', '123456');
+
+    expect(screen).toHavePathname('/');
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('should go back from the code to correct the address, the password kept', async () => {
+    await renderRouter(routes);
+
+    await press('Create account');
+    await type('Email address', 'nwe@example.com');
+    await type('New password', 'Chosen-123');
+    await press('Create account');
+    await press('Use a different email address');
+
+    expect(screen).toHavePathname('/auth/sign-up');
+    expect(screen.getByLabelText('Email address')).toHaveDisplayValue('nwe@example.com');
+    expect(screen.getByLabelText('New password')).toHaveDisplayValue('Chosen-123');
+  });
+
   it('should create an account through the code and set its password after it', async () => {
     await renderRouter(routes);
 
@@ -132,7 +206,7 @@ describe('signed out', () => {
     expect(screen).toHavePathname('/auth/verify-otp');
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
 
-    await type('Sign-in code', '123456');
+    await type('Code from the email', '123456');
 
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'Chosen-123' });
     expect(screen).toHavePathname('/');
@@ -155,7 +229,7 @@ describe('signed out', () => {
     await renderRouter(routes);
     await press('Sign in');
     await type('Email address', 'anna@example.com');
-    await press('Code by email');
+    await press('Get a code by email');
 
     await act(() => router.back());
 

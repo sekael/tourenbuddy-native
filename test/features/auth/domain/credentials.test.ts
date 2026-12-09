@@ -1,4 +1,8 @@
-import { PASSWORD_RULES, passwordProblem } from '@/features/auth/domain/credentials';
+import {
+  PASSWORD_RULES,
+  passwordChecks,
+  passwordProblem,
+} from '@/features/auth/domain/credentials';
 
 // The server's `lower_upper_letters_digits_symbols`: one ASCII character of each set, 8 in all.
 const SERVER_SYMBOLS = `!@#$%^&*()_+-=[]{};'\\:"|<>?,./\`~`;
@@ -32,5 +36,37 @@ describe('passwordProblem', () => {
     expect([...custom].every((c) => SERVER_SYMBOLS.includes(c))).toBe(true);
     // A password as iOS suggests one (Automatic Strong Password).
     expect(passwordProblem('vimpuz-6fyqfu-Dynbec')).toBeNull();
+  });
+});
+
+describe('passwordChecks', () => {
+  it('should tick each rule on its own, as the checklist shows them while typing', () => {
+    expect(passwordChecks('')).toEqual({
+      length: false,
+      letters: false,
+      digit: false,
+      symbol: false,
+    });
+    // One case of letters is not both.
+    expect(passwordChecks('abcdefgh')).toEqual({
+      length: true,
+      letters: false,
+      digit: false,
+      symbol: false,
+    });
+    expect(passwordChecks('aB1')).toEqual({
+      length: false,
+      letters: true,
+      digit: true,
+      symbol: false,
+    });
+    // Only the server's symbols and ASCII letters count, as in passwordProblem.
+    expect(passwordChecks('Äbcdefg1€ ')).toMatchObject({ letters: false, symbol: false });
+    expect(passwordChecks('vimpuz-6fyqfu-Dynbec')).toEqual({
+      length: true,
+      letters: true,
+      digit: true,
+      symbol: true,
+    });
   });
 });

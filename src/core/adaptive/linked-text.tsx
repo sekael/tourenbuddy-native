@@ -29,7 +29,14 @@ export function LinkedText({
       {text.split(MARK).map((part, i) => {
         const link = i % 2 ? links[part] : undefined;
         return link ? (
-          <Text key={i} role="link" style={[styles.link, linkStyle]} onPress={link.onPress}>
+          // The sentence's own size: a nested text sets its variant's, the body's by default.
+          <Text
+            key={i}
+            variant={props.variant}
+            role="link"
+            style={[styles.link, linkStyle]}
+            onPress={link.onPress}
+          >
             {link.label}
           </Text>
         ) : (

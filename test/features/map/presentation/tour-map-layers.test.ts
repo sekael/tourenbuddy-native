@@ -142,13 +142,14 @@ describe('trail overlays', () => {
   const overlay = (layers: ReturnType<typeof tourMapLayers>, id: string) =>
     layers.overlays.find((layer) => layer.id === `overlay-${id}`)!;
   const ski = (layers: ReturnType<typeof tourMapLayers>, id: string) =>
-    layers.ski.find((layer) => layer.id === id)!;
+    [...layers.skiBorder, ...layers.ski].find((layer) => layer.id === id)!;
 
   it('should load nothing for an overlay that is off and not at hand', () => {
     const layers = tourMapLayers({ overlays: [], dimTrails: false });
 
     expect(overlay(layers, 'hiking').layout).toMatchObject({ visibility: 'none' });
-    expect(ski(layers, 'ski-halo').layout).toMatchObject({ visibility: 'none' });
+    expect(ski(layers, 'ski-border').layout).toMatchObject({ visibility: 'none' });
+    expect(ski(layers, 'ski-casing').layout).toMatchObject({ visibility: 'none' });
     expect(ski(layers, 'ski-badges').layout).toMatchObject({ visibility: 'none' });
   });
 
@@ -159,10 +160,12 @@ describe('trail overlays', () => {
       layout: { visibility: 'visible' },
       paint: { 'raster-opacity': 0 },
     });
-    expect(ski(layers, 'ski-halo')).toMatchObject({
-      layout: { visibility: 'visible' },
-      paint: { 'line-opacity': 0 },
-    });
+    for (const id of ['ski-border', 'ski-casing']) {
+      expect(ski(layers, id)).toMatchObject({
+        layout: { visibility: 'visible' },
+        paint: { 'line-opacity': 0 },
+      });
+    }
     // A placed badge would push other labels aside even unseen.
     expect(ski(layers, 'ski-badges').layout).toMatchObject({ visibility: 'none' });
   });
@@ -172,9 +175,22 @@ describe('trail overlays', () => {
     const dimmed = tourMapLayers({ overlays: ['hiking'], dimTrails: true });
 
     expect(overlay(on, 'hiking').paint).toMatchObject({ 'raster-opacity': 1 });
-    expect(ski(on, 'ski-halo').paint).toMatchObject({ 'line-opacity': 0.5 });
+    expect(ski(on, 'ski-border').paint).toMatchObject({ 'line-opacity': 1 });
     expect(ski(on, 'ski-badges').layout).toMatchObject({ visibility: 'visible' });
     expect(overlay(dimmed, 'hiking').paint).toMatchObject({ 'raster-opacity': 0.4 });
+  });
+
+  it('should border a marked ski route crisply, under the ski raster, never a blurred glow', () => {
+    const layers = tourMapLayers({ overlays: ['ski'], dimTrails: true });
+
+    // The edge outside the white band, both under swisstopo's line (`tour-map.tsx` inserts them
+    // below `overlay-ski`); dimmed with the raster while a track is drawn.
+    expect(layers.skiBorder.map((layer) => layer.id)).toEqual(['ski-border', 'ski-casing']);
+    for (const layer of layers.skiBorder) {
+      expect(layer.paint).not.toHaveProperty('line-blur');
+      expect(layer.paint).toMatchObject({ 'line-opacity': 0.4 });
+    }
+    expect(layers.ski.map((layer) => layer.id)).toEqual(['ski-badges']);
   });
 
   it('should be valid style for MapLibre, transitions included', () => {
@@ -186,7 +202,7 @@ describe('trail overlays', () => {
         'overlay-ski': { type: 'raster' as const, tiles: ['https://x/{z}/{x}/{y}.png'] },
         'ski-routes': { type: 'vector' as const, tiles: ['https://x/{z}/{x}/{y}.pbf'] },
       },
-      layers: [...layers.overlays, ...layers.ski],
+      layers: [...layers.overlays, ...layers.skiBorder, ...layers.ski],
     };
 
     expect(validateStyleMin(style as never)).toEqual([]);

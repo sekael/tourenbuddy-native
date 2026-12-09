@@ -129,7 +129,7 @@ export type TourMapProps = {
   toursSourceRef?: Ref<GeoJSONSourceRef>;
 };
 
-export { CLUSTER_LAYER, MORE_LAYER, SKI_HALO_LAYER, TOUR_LAYERS } from './tour-map-layers';
+export { CLUSTER_LAYER, MORE_LAYER, SKI_BORDER_LAYER, TOUR_LAYERS } from './tour-map-layers';
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
@@ -333,6 +333,10 @@ export function TourMap({
         </RasterSource>
       ))}
       <VectorSource id={SKI_SOURCE} url={SKI_ROUTES_TILEJSON}>
+        {/* Under the ski raster: swisstopo's line draws inside the border. */}
+        {layers.skiBorder.map((layer) => (
+          <Layer key={layer.id} {...layer} beforeId={overlaySourceId('ski')} />
+        ))}
         {layers.ski.map((layer) => (
           <Layer key={layer.id} {...layer} />
         ))}

@@ -8,6 +8,7 @@ import type { UserProfile } from '@/features/user/domain/entities/user-profile';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
 import { signIn } from '../support/auth';
+import { fakeAuth, testSession } from '../support/fake-supabase';
 import { routes as appRoutes } from './routes';
 
 // The tab bar's accessory (the way back to the tour) beside the tabs' content, which leave the
@@ -52,7 +53,8 @@ afterEach(() => jest.useRealTimers());
 const settle = () => act(() => jest.runAllTimers());
 const button = (name: string) => screen.getByRole('button', { name });
 
-// The gate shows the sheet once per launch (a module flag), so the cases build on each other.
+// The gate shows the sheet once per launch and account (a module flag), so the cases build on each
+// other.
 describe('welcome (onboarding)', () => {
   it('should ask a new account for its name, insisting on both names', async () => {
     await renderRouter(routes);
@@ -134,5 +136,18 @@ describe('welcome (onboarding)', () => {
     expect(actions.dismissTourAtSignIn).toHaveBeenCalledTimes(1);
     // Closed without picking a place, the tour is over.
     expect(screen.queryByRole('button', { name: 'Back to the app tour' })).toBeNull();
+  });
+  // Seen in review: a second new account after a sign-out (a friend's, on this phone) got none.
+  it('should welcome another new account in the same launch, as its own', async () => {
+    const ben = testSession('ben@example.com');
+    fakeAuth.session = { ...ben, user: { ...ben.user, id: 'user-2' } };
+    await renderRouter(routes);
+    await settle();
+    await act(async () =>
+      useUserProfileStore.setState({ profile: { ...newAccount, id: 'user-2' }, ...actions }),
+    );
+    await settle();
+
+    expect(screen).toHavePathname('/welcome');
   });
 });

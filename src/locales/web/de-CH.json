@@ -193,26 +193,9 @@
       "sendingBtn": "Wird gesendet...",
       "backBtn": "Zurück"
     },
-    "verifyOtp": {
-      "title": "Code eingeben",
-      "subtitlePrefix": "Wir haben einen 6-stelligen Anmeldecode gesendet an",
-      "inputLabel": "Anmeldecode",
-      "inputPlaceholder": "123456",
-      "verifyBtn": "Bestätigen",
-      "verifyError": "Ungültiger oder abgelaufener Code. Bitte versuche es erneut.",
-      "resendBtn": "Code erneut senden",
-      "resendCountdown": "Erneut senden in {{seconds}}s",
-      "resendSuccess": "Code erneut gesendet! Prüfe Deine E-Mails.",
-      "resendError": "Code konnte nicht erneut gesendet werden. Bitte versuche es erneut.",
-      "backBtn": "Zurück"
-    },
     "signInPage": {
-      "withoutPassword": "Ohne Passwort anmelden",
-      "withoutPasswordHint": "Wir senden dir einen Code per E-Mail.",
-      "wrongCredentials": "E-Mail-Adresse oder Passwort falsch. Noch kein Passwort oder vergessen? Wähle «Ohne Passwort anmelden».",
-      "notConfirmed": "Diese Adresse ist noch nicht bestätigt. Bestätige sie mit «Ohne Passwort anmelden».",
-      "passkey": "Mit Passkey anmelden",
-      "or": "oder"
+      "wrongCredentials": "E-Mail-Adresse oder Passwort falsch. Prüfe beides oder wähle «Passwort vergessen?».",
+      "passkey": "Mit Passkey anmelden"
     }
   },
   "user": {
@@ -311,7 +294,7 @@
       "skippedLabel": "übersprungen",
       "addManuallyBtn": "Kontakt manuell hinzufügen",
       "emptyTitle": "Noch keine Kontakte.",
-      "emptySubtitle": "Füge Kontakte hinzu, um sie als Tourpartner hinzufügen.",
+      "emptySubtitle": "Füge Kontakte hinzu, um sie als Tourpartner hinzuzufügen.",
       "noMatchesTitle": "Keine Kontakte gefunden.",
       "clearFiltersBtn": "Filter zurücksetzen",
       "searchPlaceholder": "Kontakte suchen…",

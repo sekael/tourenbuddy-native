@@ -1,5 +1,5 @@
 // Ported from the PWA's features/map/presentation/components/trail-layers.ts (port-pwa-web): MapLibre GL JS on the web.
-import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
+import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import type { TrailOverlayId } from '@/features/map/data/trail-overlays';
 import type { Trail } from '@/features/map/domain/entities/trail';
 import {
@@ -11,15 +11,16 @@ import { gradeColorExpression, registerSkiBadges, skiBadgeImage } from './ski-ba
 import { TRACK_PEN } from './track-draw-layer.web';
 
 /**
- * Ski routes are marked (halo + badges) and tappable from this zoom. Below it the
+ * Ski routes are marked (border + badges) and tappable from this zoom. Below it the
  * WMTS raster still draws every route; the self-hosted tiles start here (z11–z13).
  */
 export const TRAIL_LOOKUP_MIN_ZOOM = 11;
 /** Vector source of the self-hosted ski-route tiles; source-layer `routes`. */
 export const SKI_ROUTES_SOURCE_ID = 'trail-clickable';
 export const SKI_ROUTES_SOURCE_LAYER = 'routes';
-/** The halo is the tap target: every marked route has one along its whole line. */
-export const CLICKABLE_HALO_LAYER_ID = 'trail-clickable-halo';
+/** The border is the tap target: every marked route has one along its whole line. */
+export const CLICKABLE_BORDER_LAYER_ID = 'trail-clickable-border';
+const CLICKABLE_CASING_LAYER_ID = 'trail-clickable-casing';
 const CLICKABLE_MARKER_LAYER_ID = 'trail-clickable-marker';
 const HIGHLIGHT_SOURCE_ID = 'trail-highlight';
 const FAINT_LAYER_ID = 'trail-highlight-faint';
@@ -32,6 +33,23 @@ const HIGHLIGHT_COLOR = TRACK_PEN;
 const DIMMED_OPACITY = 0.4;
 
 const layerId = (id: TrailOverlayId) => `trail-overlay-${id}`;
+/**
+ * Line width growing with the zoom, from the first zoom routes are marked at; from 17 on the ski
+ * raster is overzoomed and its line doubles with each step.
+ */
+const byZoom = (z11: number, z14: number, z17: number, z18: number): ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  TRAIL_LOOKUP_MIN_ZOOM,
+  z11,
+  14,
+  z14,
+  17,
+  z17,
+  18,
+  z18,
+];
 // Swisstopo's exact string (base map + Classic use it too): MapLibre merges identical
 // attributions only, so any variant shows up as a second credit.
 const SWISSTOPO_ATTRIBUTION = '© swisstopo';
@@ -54,12 +72,21 @@ export interface TrailLayerState {
  * MapLibre appends in call order, so everything added later sits above. Overlays
  * are toggled by visibility, never added/removed, so the order holds by construction.
  *
- * Stack: hiking raster → clickable halo → ski raster → highlight → difficulty badges.
- * The halo sits under the ski raster, so a clickable route reads as the same blue
- * line with a soft glow around it.
+ * Stack: hiking raster → clickable border → ski raster → highlight → difficulty badges.
+ * The border sits under the ski raster, so a clickable route reads as the same blue
+ * line in a clean border (#80): a thin edge in its difficulty colour around a white
+ * band, apart from the white winter map and the dark aerial photo alike.
  */
 export function createTrailLayers(map: MapLibreMap) {
   registerSkiBadges(map);
+  // A pointer over a marked route, as over a tour (#80): it opens on a click. Registered once; the
+  // handlers outlive the style reloads that re-add the layer.
+  map.on('mouseenter', CLICKABLE_BORDER_LAYER_ID, () => {
+    map.getCanvas().style.cursor = 'pointer';
+  });
+  map.on('mouseleave', CLICKABLE_BORDER_LAYER_ID, () => {
+    map.getCanvas().style.cursor = '';
+  });
 
   function addOverlay(id: TrailOverlayId, active: TrailOverlayId[]) {
     const overlay = TRAIL_OVERLAYS.find((o) => o.id === id)!;
@@ -90,20 +117,20 @@ export function createTrailLayers(map: MapLibreMap) {
       url: SKI_ROUTES_TILEJSON,
       attribution: SWISSTOPO_ATTRIBUTION,
     });
-    map.addLayer({
-      id: CLICKABLE_HALO_LAYER_ID,
-      type: 'line',
-      source: SKI_ROUTES_SOURCE_ID,
-      'source-layer': SKI_ROUTES_SOURCE_LAYER,
-      minzoom: TRAIL_LOOKUP_MIN_ZOOM,
-      layout: { ...line, visibility: ski },
-      paint: {
-        'line-color': gradeColorExpression(),
-        'line-width': 10,
-        'line-opacity': 0.5,
-        'line-blur': 2,
-      },
-    });
+    for (const [id, color, width] of [
+      [CLICKABLE_BORDER_LAYER_ID, gradeColorExpression(), byZoom(7.5, 11, 13.5, 19)],
+      [CLICKABLE_CASING_LAYER_ID, '#ffffff', byZoom(5, 8, 10, 15.5)],
+    ] as const) {
+      map.addLayer({
+        id,
+        type: 'line',
+        source: SKI_ROUTES_SOURCE_ID,
+        'source-layer': SKI_ROUTES_SOURCE_LAYER,
+        minzoom: TRAIL_LOOKUP_MIN_ZOOM,
+        layout: { ...line, visibility: ski },
+        paint: { 'line-color': color, 'line-width': width },
+      });
+    }
     addOverlay('ski', active);
 
     map.addSource(HIGHLIGHT_SOURCE_ID, { type: 'geojson', data: highlightGeoJson(card) });
@@ -142,10 +169,11 @@ export function createTrailLayers(map: MapLibreMap) {
         'icon-image': skiBadgeImage(lang),
         // Badges repeat along each route and collide like labels: routes sharing an
         // approach (several tours from one hut) show one badge there, not a stack,
-        // and each route still gets badges on its own stretch. The halo marks the
+        // and each route still gets badges on its own stretch. The border marks the
         // whole line, so a dropped badge never hides a tappable route.
         'symbol-placement': 'line',
-        'symbol-spacing': 220,
+        // Far apart (owner, 2026-12-09): fewer pills over swisstopo's names, which they can't avoid.
+        'symbol-spacing': 450,
         'icon-rotation-alignment': 'viewport',
         'icon-padding': 4,
       },
@@ -161,7 +189,11 @@ export function createTrailLayers(map: MapLibreMap) {
           active.includes(overlay.id) ? 'visible' : 'none',
         );
     }
-    for (const id of [CLICKABLE_HALO_LAYER_ID, CLICKABLE_MARKER_LAYER_ID]) {
+    for (const id of [
+      CLICKABLE_BORDER_LAYER_ID,
+      CLICKABLE_CASING_LAYER_ID,
+      CLICKABLE_MARKER_LAYER_ID,
+    ]) {
       if (map.getLayer(id))
         map.setLayoutProperty(id, 'visibility', active.includes('ski') ? 'visible' : 'none');
     }
@@ -176,8 +208,9 @@ export function createTrailLayers(map: MapLibreMap) {
       if (map.getLayer(layerId(overlay.id)))
         map.setPaintProperty(layerId(overlay.id), 'raster-opacity', dimmed ? DIMMED_OPACITY : 1);
     }
-    if (map.getLayer(CLICKABLE_HALO_LAYER_ID))
-      map.setPaintProperty(CLICKABLE_HALO_LAYER_ID, 'line-opacity', dimmed ? 0.2 : 0.5);
+    for (const id of [CLICKABLE_BORDER_LAYER_ID, CLICKABLE_CASING_LAYER_ID]) {
+      if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', dimmed ? DIMMED_OPACITY : 1);
+    }
   }
 
   function setLang(lang: string) {

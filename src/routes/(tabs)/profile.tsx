@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { useEffect, useState } from 'react';
 
 import { Screen } from '@/core/adaptive/screen';
 import {
@@ -26,11 +26,29 @@ export default function ProfileTab() {
   const effective = useTermsEffective();
 
   // A link's page opens once per link (state adjusted while rendering, not in an effect).
+  const navigation = useNavigation();
   const [opened, setOpened] = useState<string | undefined>(undefined);
+  const [linked, setLinked] = useState(false);
   if (open !== opened) {
     setOpened(open);
-    if (open && PAGES.includes(open)) setPath([open]);
+    if (open && PAGES.includes(open)) {
+      setPath([open]);
+      setLinked(true);
+    }
   }
+  // Used once: the tab stays mounted, so the same link again (the app tour's phone row) must
+  // differ from what it last saw.
+  useEffect(() => {
+    if (open) navigation.setParams({ open: undefined } as never);
+  }, [open, navigation]);
+  // A page a link opened is a detour: left, the tab is the overview again, not that page (#78).
+  useEffect(() => {
+    if (!linked) return;
+    return navigation.addListener('blur', () => {
+      setPath([]);
+      setLinked(false);
+    });
+  }, [linked, navigation]);
 
   return (
     <Screen

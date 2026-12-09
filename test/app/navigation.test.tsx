@@ -13,6 +13,7 @@ import { LocationManager } from '@maplibre/maplibre-react-native';
 import { clearMyLocation } from '@/features/map/presentation/my-location';
 
 import { signIn } from '../support/auth';
+import { hasSwiftText, swiftButtonLabelled } from '../support/swift-ui';
 import { routes as appRoutes } from './routes';
 
 // iOS map controls and routing. A slot stands in for the `NativeTabs` layout, which Jest renders
@@ -222,6 +223,24 @@ describe('app navigation (iOS map controls)', () => {
     expect(screen).toHaveSearchParams({});
   });
 
+  it('should open the profile edit page over the friend requests from "Verify phone number"', async () => {
+    await renderRouter(routes, { initialUrl: '/contacts?open=requests' });
+
+    await press(swiftButtonLabelled('Verify phone number'));
+
+    // In the Contacts tab, over the requests (back returns to them), not the Profile tab.
+    expect(screen).toHavePathname('/contacts');
+    expect(hasSwiftText('Add phone number')).toBe(true);
+  });
+
+  it("should open the app tour's phone row on the profile edit page, the link used up", async () => {
+    await renderRouter(routes, { initialUrl: '/profile?open=edit' });
+
+    expect(hasSwiftText('Add phone number')).toBe(true);
+    // The tab stays mounted (`NativeTabs`): the same link next time must differ from this one.
+    expect(screen).toHaveSearchParams({});
+  });
+
   it('should offer no way back to the calendar on a tour opened on the map', async () => {
     await renderRouter(routes);
 
@@ -277,4 +296,3 @@ describe('my location on the map (iOS)', () => {
     await act(async () => useMapStore.setState({ mode: 'browse' }));
   });
 });
-

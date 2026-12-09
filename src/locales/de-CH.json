@@ -170,6 +170,9 @@
     "invalid": "Ungültiger Wert"
   },
   "core": {
+    "field": {
+      "clear": "Eingabe löschen"
+    },
     "pwa": {
       "update": {
         "message": "Eine neue Version ist verfügbar",
@@ -223,17 +226,25 @@
       "backBtn": "Zurück"
     },
     "verifyOtp": {
-      "title": "Code eingeben",
-      "subtitlePrefix": "Wir haben einen 6-stelligen Anmeldecode gesendet an",
-      "inputLabel": "Anmeldecode",
+      "title": "Mit Code anmelden",
       "inputPlaceholder": "123456",
+      "inputLabel": "Code aus der E-Mail",
       "verifyBtn": "Bestätigen",
-      "verifyError": "Ungültiger oder abgelaufener Code. Bitte versuche es erneut.",
+      "verifyError": "Dieser Code stimmt nicht oder ist abgelaufen. Prüfe die Ziffern oder lass dir unten einen neuen senden.",
       "resendBtn": "Code erneut senden",
       "resendCountdown": "Erneut senden in {{seconds}}s",
       "resendSuccess": "Code erneut gesendet! Prüfe deine E-Mails.",
       "resendError": "Code konnte nicht erneut gesendet werden. Bitte versuche es erneut.",
-      "backBtn": "Zurück"
+      "backBtn": "Zurück",
+      "titleReset": "Passwort zurücksetzen",
+      "titleSignUp": "E-Mail-Adresse bestätigen",
+      "sentPrefix": "Wir haben dir einen 6-stelligen Code an",
+      "sentSuffix": " geschickt.",
+      "nextSignIn": "Gib ihn hier ein, um dich anzumelden.",
+      "nextSignUp": "Gib ihn hier ein, um dein Konto zu erstellen.",
+      "nextReset": "Gib ihn hier ein; danach legst du ein neues Passwort fest.",
+      "noMail": "Keine E-Mail erhalten? Das kann eine Minute dauern; schau auch im Spam-Ordner nach.",
+      "otherEmailBtn": "Andere E-Mail-Adresse verwenden"
     },
     "signIn": {
       "title": "Anmelden",
@@ -242,27 +253,32 @@
       "signInBtn": "Anmelden",
       "signingInBtn": "Wird angemeldet…",
       "withoutPassword": "Oder ohne Passwort",
-      "emailCodeBtn": "Code per E-Mail",
-      "passkeyBtn": "Passkey",
-      "wrongCredentials": "E-Mail-Adresse oder Passwort falsch. Noch kein Passwort? Wähle «Code per E-Mail».",
-      "notConfirmed": "Diese Adresse ist noch nicht bestätigt. Bestätige sie mit «Code per E-Mail».",
+      "emailCodeBtn": "Code per E-Mail erhalten",
+      "passkeyBtn": "Mit Face ID anmelden",
+      "wrongCredentials": "E-Mail-Adresse oder Passwort falsch. Prüfe beides oder tippe auf «Passwort vergessen?».",
+      "notConfirmed": "Diese Adresse ist noch nicht bestätigt. Bestätige sie mit «Code per E-Mail erhalten».",
       "tooManyAttempts": "Zu viele Versuche. Bitte warte einen Moment und versuche es erneut.",
-      "signInError": "Anmelden fehlgeschlagen. Bitte versuche es erneut."
+      "signInError": "Anmelden fehlgeschlagen. Bitte versuche es erneut.",
+      "subtitle": "Mit deinem bestehenden TourenBuddy-Konto",
+      "forgotPasswordBtn": "Passwort vergessen?",
+      "emailFirst": "Gib zuerst oben deine E-Mail-Adresse ein, damit wir dir den Code schicken können.",
+      "faceIdNotSetUp": "Die Anmeldung mit Face ID ist für TourenBuddy auf diesem Gerät noch nicht eingerichtet. Melde dich mit Passwort oder Code an; danach kannst du sie unter Profil → Passkeys einrichten."
     },
     "signUp": {
       "title": "Konto erstellen",
-      "subtitle": "Wir senden dir einen Code, um deine Adresse zu bestätigen",
+      "subtitle": "Gib deine E-Mail-Adresse ein und wähle ein Passwort. Danach schicken wir dir einen Code, um deine Adresse zu bestätigen.",
       "createBtn": "Konto erstellen",
       "passwordNotSavedTitle": "Passwort nicht gespeichert",
       "passwordNotSaved": "Du bist angemeldet, aber dein Passwort konnte nicht gespeichert werden. Lege es unter Profil → Passwort fest.",
-      "passwordNotSavedBecause": "Du bist angemeldet, aber dein Passwort wurde nicht gespeichert: {{reason}}\n\nLege unter Profil → Passwort ein neues fest."
+      "passwordNotSavedBecause": "Du bist angemeldet, aber dein Passwort wurde nicht gespeichert: {{reason}}\n\nLege unter Profil → Passwort ein neues fest.",
+      "withoutPassword": "Lieber ohne Passwort? Dann meldest du dich jeweils mit einem Code per E-Mail an.",
+      "withoutPasswordBtn": "Ohne Passwort erstellen"
     },
     "password": {
       "entryBtn": "Passwort",
       "title": "Passwort",
       "subtitle": "Melde dich ab jetzt mit deiner E-Mail-Adresse und diesem Passwort an.",
       "newLabel": "Neues Passwort",
-      "rules": "Mindestens {{min}} Zeichen, mit Gross- und Kleinbuchstaben, einer Ziffer und einem Sonderzeichen (z. B. ! ? # -).",
       "tooShort_one": "Verwende mindestens {{count}} Zeichen",
       "tooShort_other": "Verwende mindestens {{count}} Zeichen",
       "same": "Das ist dein aktuelles Passwort. Wähle ein anderes.",
@@ -277,7 +293,18 @@
       "codeLabel": "Code aus deiner E-Mail",
       "codeResend": "Neuen Code senden",
       "codeMissing": "Gib den 6-stelligen Code aus deiner E-Mail ein.",
-      "codeInvalid": "Der Code ist falsch oder abgelaufen. Lass dir einen neuen senden und versuche es nochmals."
+      "codeInvalid": "Der Code ist falsch oder abgelaufen. Lass dir einen neuen senden und versuche es nochmals.",
+      "savedTitle": "Passwort gespeichert",
+      "savedBody": "Melde dich ab jetzt mit {{email}} und diesem Passwort an.",
+      "doneBtn": "Fertig",
+      "checks": {
+        "length": "Mindestens {{min}} Zeichen",
+        "letters": "Gross- und Kleinbuchstaben",
+        "digit": "Eine Ziffer",
+        "symbol": "Ein Sonderzeichen, z. B. ! ? # -"
+      },
+      "checkMet": "erfüllt",
+      "checkOpen": "fehlt"
     },
     "passkey": {
       "entryBtn": "Passkeys",
@@ -409,7 +436,7 @@
       "skippedLabel": "übersprungen",
       "addManuallyBtn": "Kontakt manuell hinzufügen",
       "emptyTitle": "Noch keine Kontakte.",
-      "emptySubtitle": "Füge Kontakte hinzu, um sie als Tourpartner hinzufügen.",
+      "emptySubtitle": "Füge Kontakte hinzu, um sie als Tourpartner hinzuzufügen.",
       "noMatchesTitle": "Keine Kontakte gefunden.",
       "clearFiltersBtn": "Filter zurücksetzen",
       "searchPlaceholder": "Kontakte suchen…",
@@ -1206,6 +1233,7 @@
     "requestFrom": "Anfragen an dich",
     "requestTo": "Deine Anfragen",
     "verifyPhoneHint": "Verifiziere deine Telefonnummer, um dich mit anderen Nutzern zu vernetzen.",
+    "verifyPhoneBtn": "Telefonnummer verifizieren",
     "friendsListLink": "Freundschaftsanfragen",
     "requestsTab": "Anfragen",
     "contactCreated": "Kontakt für neuen Freund erstellt",
