@@ -1,0 +1,33 @@
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
+index 8004079..82c7dac 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
+@@ -262,6 +262,15 @@ class SheetDelegate(
+                             if (isOnScreenKeyboardVisible) {
+                                 useTwoDetents(
+                                     state = BottomSheetBehavior.STATE_EXPANDED,
++                                    // Its largest height above the keyboard, as iOS lifts a sheet:
++                                    // a sheet shorter than the screen showed little more than its
++                                    // header above the keyboard. KeyboardDidHide restores it.
++                                    maxAllowedHeight =
++                                        minOf(
++                                            containerHeight,
++                                            screen.sheetDetents.maxAllowedHeight(containerHeight) +
++                                                keyboardState.height,
++                                        ),
+                                 )
+                             } else {
+                                 useTwoDetents()
+@@ -353,6 +362,12 @@ class SheetDelegate(
+         // This ensures the sheet respects the safe area.
+         lastTopInset = maxOf(systemBarsInsets.top, displayCutoutInsets.top)
+ 
++        // A sheet covered by another screen (a full-screen form over it) leaves the keyboard to
++        // that screen: it would otherwise expand behind it and stay expanded once the form closes.
++        if (isImeVisible && !isKeyboardVisible && screen.container?.topScreen !== screen) {
++            return insets
++        }
++
+         if (isImeVisible) {
+             isKeyboardVisible = true
+             keyboardState = KeyboardVisible(imeInset.bottom)

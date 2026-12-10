@@ -62,6 +62,8 @@ jest.mock('expo-notifications', () => ({
   setBadgeCountAsync: jest.fn(async () => true),
   dismissAllNotificationsAsync: jest.fn(async () => undefined),
   unregisterForNotificationsAsync: jest.fn(async () => undefined),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  AndroidImportance: { HIGH: 5 },
 }));
 // No system passkey sheet either.
 jest.mock('react-native-passkey', () => require('./support/fake-passkey'));

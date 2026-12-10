@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Reviewer's client for the Android emulator bridge (bridge.mjs with bridge-android.env, port 4790).
+# The same verbs as `sim`, plus `back`:   droid tap x=200 y=640   droid back   droid shot name=round-1/g1-map
+export SIM_BRIDGE=${DROID_BRIDGE:-http://host.docker.internal:4790}
+exec "$(dirname "$0")/sim" "$@"

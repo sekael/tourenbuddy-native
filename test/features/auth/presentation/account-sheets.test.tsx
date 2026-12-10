@@ -69,11 +69,15 @@ describe('password sheet, just signed in', () => {
     });
   });
 
-  it('should set the password and close', async () => {
+  it('should set the password, say so, and close on Done', async () => {
     await type('New password', 'Chosen-123');
     await pressSwift('Save password');
 
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'Chosen-123' });
+    // Not a silent close (#79): the sheet confirms it, the fields gone (iOS offers to save then).
+    expect(screen.getByRole('status')).toHaveTextContent('Password saved');
+    expect(screen.queryByLabelText('New password')).toBeNull();
+    await pressSwift('Done');
     expect(screen).toHavePathname('/profile');
   });
 
@@ -171,7 +175,7 @@ describe('password sheet, just signed in', () => {
       type: 'email',
     });
     expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({ password: 'Chosen-123' });
-    expect(screen).toHavePathname('/profile');
+    expect(screen.getByText('Password saved')).toBeOnTheScreen();
   });
 });
 

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
+import { takeLink } from '@/core/links/resolve';
 import { connectivity, isOnline } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
 import { classes } from '@/core/web/classes';
@@ -273,7 +274,7 @@ export function MapPage() {
       end: { lng: number; lat: number } | null;
       track: LngLat[] | null;
     } | null,
-    profileSection: undefined as 'notifications' | undefined,
+    profileSection: undefined as 'notifications' | 'password' | undefined,
     showCalendarFeatureNotice: false,
     noticeInfo: false,
     /** The draft held on the map while a save is under way, until the real markers replace it. */
@@ -1553,9 +1554,14 @@ export function MapPage() {
   }, [trailCard?.candidates, trailCard?.selectedId]);
 
   // Mounted: the guided tour's welcome (gated on the profile alone, so it shows at once), the
-  // calendar notice, the data, then a one-shot handoff from the calendar route.
+  // calendar notice, the data, then a one-shot handoff from the calendar route. Signed in after
+  // "Forgot password?" (the code page's held link, #79): Profile's password section first.
   useEffect(() => {
     first.current = false;
+    if (takeLink() === '/password') {
+      s.profileSection = 'password';
+      openOverlay('profile');
+    }
     void (async () => {
       const profileStore = useUserProfileStore.getState();
       if (!profileStore.profile) await profileStore.loadProfile();

@@ -57,6 +57,13 @@
   font-size: var(--font-size-sm);
 }
 
+.hint {
+  color: var(--color-on-surface-variant);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  text-align: center;
+}
+
 .success-text {
   color: var(--color-success-text);
   font-size: var(--font-size-sm);

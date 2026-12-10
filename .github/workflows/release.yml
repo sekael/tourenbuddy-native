@@ -106,5 +106,40 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       # EAS builds and signs the iOS app, raises its build number and, once the build finishes,
-      # submits it to TestFlight. Android joins later (docs/publishing.md, "Android (later)").
+      # submits it to TestFlight (docs/publishing.md, "Release flow").
       - run: eas build --platform ios --profile production --non-interactive --no-wait --auto-submit
+
+  # Android builds on this runner: EAS's free workers stop a build after 45 minutes, and this one
+  # takes longer. `--local` still signs with the upload keystore on EAS and raises the build number
+  # there; EAS Submit then uploads the bundle to the Play internal track as a draft (eas.json).
+  android:
+    needs: secrets
+    if: needs.secrets.outputs.native == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      # Push needs the Firebase file. On EAS it is a secret file variable, which local builds don't
+      # receive, so it comes from this repository's secrets. Without it the app would ship without
+      # push: fail instead.
+      - name: Firebase file
+        env:
+          FILE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$FILE" ]; then
+            echo "::error::Android needs the secret GOOGLE_SERVICES_JSON (docs/publishing.md, \"Android (later)\")."
+            exit 1
+          fi
+          printf '%s' "$FILE" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas build --platform android --profile production --non-interactive --local --output "$RUNNER_TEMP/app.aab"
+      - run: eas submit --platform android --profile production --non-interactive --path "$RUNNER_TEMP/app.aab"

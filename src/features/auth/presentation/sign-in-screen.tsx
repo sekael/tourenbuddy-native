@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { Keyboard, Platform, StyleSheet } from 'react-native';
 
 import { Button } from '@/core/adaptive/button';
 import { Text } from '@/core/adaptive/text';
@@ -9,7 +9,7 @@ import { TextField, type TextFieldHandle } from '@/core/adaptive/text-field';
 import { createLogger } from '@/core/logging/logger';
 import { color, space } from '@/core/theme/tokens';
 
-import { passkeysSupported } from '../data/passkeys';
+import { PasskeyError, passkeysSupported } from '../data/passkeys';
 import { isEmail } from '../domain/credentials';
 import { AuthHero } from './auth-hero';
 import { passkeyErrorMessage, sendErrorMessage, signInErrorMessage } from './auth-errors';
@@ -17,20 +17,23 @@ import { useAuthStore } from './stores/auth-store';
 
 const log = createLogger('SignIn');
 
-type Way = 'password' | 'code' | 'passkey';
+type Way = 'password' | 'code' | 'reset' | 'passkey';
 
 /**
- * Sign in, behind the start screen's second door. The email and the password form one pair for
- * AutoFill, which fills and saves both. The password is the way in; below it, smaller, the ways
- * without one: an email code (the PWA's flow, and the way in after forgetting the password) and a
- * passkey with Face ID (iOS).
+ * Sign in, behind the start screen's first door. The email and the password form one pair for
+ * AutoFill, which fills and saves both. The password is the way in, with "Forgot password?" under
+ * it: an email code signs in, then the Password sheet opens for a new one. Below, smaller, the ways
+ * without one: an email code (the PWA's flow) and a passkey with Face ID (iOS), named by what the
+ * user does, not by the technique (#79). No way to Create account here (owner, 2026-12-09): the
+ * start screen's other door is one step back, and the address typed here goes along (`typedEmail`).
  */
 export function SignInScreen() {
   const { t } = useTranslation();
   const sendEmailOtp = useAuthStore((state) => state.sendEmailOtp);
   const signInWithPassword = useAuthStore((state) => state.signInWithPassword);
   const signInWithPasskey = useAuthStore((state) => state.signInWithPasskey);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => useAuthStore.getState().typedEmail ?? '');
+  useEffect(() => useAuthStore.setState({ typedEmail: email }), [email]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState<Way | null>(null);
@@ -62,12 +65,12 @@ export function SignInScreen() {
     }
   }
 
-  /** The typed address, or null after saying it is not one. */
-  function address() {
+  /** The typed address, or null after saying it is not one (or that a code needs one first). */
+  function address(forCode = false) {
     // Autofill and paste can bring whitespace along; a browser's email field drops it too.
     const value = email.trim();
     if (isEmail(value)) return value;
-    setError(t('auth.emailEntry.invalidEmail'));
+    setError(t(forCode && !value ? 'auth.signIn.emailFirst' : 'auth.emailEntry.invalidEmail'));
     return null;
   }
 
@@ -87,16 +90,20 @@ export function SignInScreen() {
     );
   }
 
-  function sendCode() {
+  /** An email code; `reset`: the code screen then opens the Password sheet once signed in. */
+  function sendCode(reason: 'sign-in' | 'reset') {
     if (inFlight.current) return;
     setError(null);
-    const value = address();
+    const value = address(true);
     if (!value) return;
     void run(
-      'code',
+      reason === 'reset' ? 'reset' : 'code',
       async () => {
         await sendEmailOtp(value);
-        router.push({ pathname: '/auth/verify-otp', params: { email: value } });
+        // Android keeps this screen's keyboard (letters) for the code's field and never says it is
+        // up, so the code screen opened under it: closed, the field opens its own number pad.
+        if (Platform.OS === 'android') Keyboard.dismiss();
+        router.push({ pathname: '/auth/verify-otp', params: { email: value, reason } });
       },
       (err) => sendErrorMessage(err, t),
     );
@@ -105,16 +112,23 @@ export function SignInScreen() {
   function signInWithKey() {
     if (inFlight.current) return;
     setError(null);
-    void run('passkey', signInWithPasskey, (err) => passkeyErrorMessage(err, t));
+    void run('passkey', signInWithPasskey, (err) =>
+      // The button says Face ID: no passkey on the device is Face ID not set up yet.
+      err instanceof PasskeyError && err.reason === 'noCredentials'
+        ? t('auth.signIn.faceIdNotSetUp')
+        : passkeyErrorMessage(err, t),
+    );
   }
 
   return (
-    <AuthHero title={t('auth.signIn.title')}>
+    <AuthHero title={t('auth.signIn.title')} subtitle={t('auth.signIn.subtitle')}>
       <TextField
         // The system keyboard in its dark look, as the screen over the photo.
         keyboardAppearance="dark"
         label={t('auth.emailEntry.emailLabel')}
         placeholder={t('auth.emailEntry.emailPlaceholder')}
+        // The address may come from the other screen (`typedEmail`): easy to replace.
+        clearable
         value={email}
         onChangeText={typed(setEmail)}
         // The account's name, so AutoFill pairs it with the password (an email address keyboard).
@@ -153,6 +167,15 @@ export function SignInScreen() {
         onPress={signIn}
         disabled={running !== null}
       />
+      <Button
+        overPhoto
+        variant="plain"
+        label={
+          running === 'reset' ? t('auth.shared.sendingBtn') : t('auth.signIn.forgotPasswordBtn')
+        }
+        onPress={() => sendCode('reset')}
+        disabled={running !== null}
+      />
       <Text variant="caption" style={styles.or}>
         {t('auth.signIn.withoutPassword')}
       </Text>
@@ -161,7 +184,7 @@ export function SignInScreen() {
         overPhoto
         variant="secondary"
         label={running === 'code' ? t('auth.shared.sendingBtn') : t('auth.signIn.emailCodeBtn')}
-        onPress={sendCode}
+        onPress={() => sendCode('sign-in')}
         disabled={running !== null}
       />
       {passkeysSupported && (

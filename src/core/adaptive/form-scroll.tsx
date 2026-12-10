@@ -2,8 +2,11 @@ import {
   createContext,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useRef,
+  useState,
   type ComponentRef,
+  type Ref,
   type RefObject,
 } from 'react';
 import {
@@ -19,6 +22,8 @@ import {
 
 import { space } from '@/core/theme/tokens';
 
+export type FormScrollHandle = { reveal: () => void };
+
 /** Called by a `TextField` as it gains focus, so the form around it can bring it into view. */
 export const FieldFocus = createContext<(() => void) | null>(null);
 
@@ -31,16 +36,29 @@ const ROOM = space.lg;
  * then reveals only the caret's line, so a field could end flush with the keyboard or half under
  * it, and a field focused while the keyboard stays up wasn't revealed at all. This scrolls the
  * whole focused field, with some room, above the keyboard as it opens or changes height (a secure
- * field's keyboard, the strong-password bar) and as the focus moves. Android resizes the window
- * and scrolls the focused field into view itself. Full-screen forms only: iOS lifts a form sheet
- * above the keyboard itself, and scrolling on top of that cut the field off under the title.
+ * field's keyboard, the strong-password bar) and as the focus moves. Android draws edge to edge, so
+ * the keyboard no longer resizes the window: the scroll view ends at the keyboard's top instead (its
+ * height above the navigation bar, which the full-screen form already keeps clear of), and the
+ * focused field scrolls into view the same way; a form that opens with the keyboard already up
+ * (the code screen after the email's) starts at its top. Full-screen forms only: iOS lifts a form
+ * sheet above the keyboard itself, and scrolling on top of that cut the field off under the title.
+ * A form taller than the screen (large text) flashes its scroll bar once, the cue that it scrolls.
  */
 export function FormScrollView({
   children,
   onScroll,
   endRef,
+  startRef,
+  ref,
   ...props
 }: ScrollViewProps & {
+  /** `reveal()`: brings the focused field into view again, for a form whose layout moved. */
+  ref?: Ref<FormScrollHandle>;
+  /**
+   * Where the form begins (its heading): kept in view while the form end is brought up, so the
+   * screen never scrolls its heading away for more than the focused field needs.
+   */
+  startRef?: RefObject<ComponentRef<typeof View> | null>;
   /**
    * Where the form ends (its buttons): shown above the keyboard with the focused field, as far as
    * the field's top stays in view. A number pad has no return key: its form's button must show.
@@ -51,6 +69,18 @@ export function FormScrollView({
   const offset = useRef(0);
   /** Where the keyboard begins on screen, while it's up. */
   const keyboardTop = useRef<number | null>(null);
+  /** Android: how far the keyboard reaches above the navigation bar. */
+  const [lift, setLift] = useState(() =>
+    Platform.OS === 'android' && Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0,
+  );
+  /** The view's and its content's heights, for the scroll bar's one flash. */
+  const sizes = useRef({ view: 0, content: 0, flashed: false });
+  const flashIfTaller = () => {
+    const { view, content, flashed } = sizes.current;
+    if (flashed || !view || content <= view + 1) return;
+    sizes.current.flashed = true;
+    scroll.current?.flashScrollIndicators();
+  };
 
   const reveal = useCallback(() => {
     const view = scroll.current;
@@ -70,13 +100,33 @@ export function FormScrollView({
         const end = endRef?.current;
         if (!end) return scrollBy(hidden(y + height));
         end.measureLayout(content, (_ex, endY, _ew, endHeight) => {
-          // Up to the form's end, but never so far that the field's top leaves the view.
-          const fieldInView = y - offset.current - ROOM;
-          scrollBy(Math.max(hidden(y + height), Math.min(hidden(endY + endHeight), fieldInView)));
+          // Up to the form's end, but never so far that the field's top (or the form's start)
+          // leaves the view; the field itself always shows.
+          const extra = (startInView: number) => {
+            const fieldHidden = hidden(y + height);
+            const by = Math.max(
+              fieldHidden,
+              Math.min(hidden(endY + endHeight), y - offset.current - ROOM, startInView),
+            );
+            if (by > 0) return scrollBy(by);
+            // The start pushed out of view from below (a message appearing under the field moves
+            // a form standing at the bottom up): back down, as far as the field stays above the
+            // keyboard.
+            if (startInView < 0) {
+              view.scrollTo({
+                y: offset.current + Math.max(startInView, fieldHidden),
+                animated: true,
+              });
+            }
+          };
+          const start = startRef?.current;
+          if (!start) return extra(Infinity);
+          start.measureLayout(content, (_sx, startY) => extra(startY - offset.current));
         });
       });
     });
-  }, [endRef]);
+  }, [endRef, startRef]);
+  useImperativeHandle(ref, () => ({ reveal }), [reveal]);
 
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
@@ -88,6 +138,21 @@ export function FormScrollView({
     });
     return () => subscription.remove();
   }, [reveal]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) =>
+      setLift(endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener('keyboardDidHide', () => {
+      keyboardTop.current = null;
+      setLift(0);
+    });
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
 
   return (
     <ScrollView
@@ -102,6 +167,23 @@ export function FormScrollView({
         onScroll?.(event);
       }}
       {...props}
+      style={[props.style, lift ? { marginBottom: lift } : null]}
+      onContentSizeChange={(width, height) => {
+        props.onContentSizeChange?.(width, height);
+        sizes.current.content = height;
+        flashIfTaller();
+      }}
+      onLayout={(event) => {
+        props.onLayout?.(event);
+        sizes.current.view = event.nativeEvent.layout.height;
+        flashIfTaller();
+        if (Platform.OS !== 'android' || !lift) return;
+        // Shortened to the keyboard: its end is where the keyboard begins.
+        scroll.current?.getNativeScrollRef()?.measureInWindow((_x, y, _width, height) => {
+          keyboardTop.current = y + height;
+          reveal();
+        });
+      }}
     >
       <FieldFocus value={reveal}>{children}</FieldFocus>
     </ScrollView>

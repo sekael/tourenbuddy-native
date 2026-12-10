@@ -1,10 +1,11 @@
 import { UpdateGate } from '@/core/update/update-screen';
 import { notificationIdIn, takeLink } from '@/core/links/resolve';
-import '@/core/adaptive/alert';
+import { AlertHost } from '@/core/adaptive/alert';
 import '@/core/theme/load-fonts';
 import '@/core/offline/session';
 
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import { setOptions as setLaunchScreenOptions } from 'expo-splash-screen';
 import {
   router,
@@ -16,10 +17,10 @@ import {
 } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StatusBar, StyleSheet, View } from 'react-native';
 
 import {
-  formModalOptions,
+  useFormModalOptions,
   fitSheetOptions,
   mapSheetOptions,
   sheetLayout,
@@ -47,16 +48,34 @@ import { useFollowTour, useTourWayBack } from '@/features/onboarding/presentatio
 
 registerFlushTriggers();
 
-// A push while the app is open shows as a banner too; the inbox updates on its own.
+// A push while the app is open shows as a banner too; the inbox updates on its own. iOS shows it
+// silently; Android pops up only a notification that alerts (a silent one only lists).
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: false,
+      shouldPlaySound: Platform.OS === 'android',
       shouldSetBadge: false,
     }),
   });
+}
+
+/**
+ * Android: pushes go to the app's own channel (`defaultChannel` in the app config), important
+ * enough to pop up as a banner, as they do on iOS; without it Firebase files them under a generic
+ * one that only lists them. Its name follows the app's language.
+ */
+function useNotificationChannel() {
+  const { t } = useTranslation();
+  const name = t('notifications.sectionTitle');
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    void Notifications.setNotificationChannelAsync('default', {
+      name,
+      importance: AndroidImportance.HIGH,
+    });
+  }, [name]);
 }
 
 /**
@@ -99,23 +118,25 @@ function useNotificationOpens(signedIn: boolean) {
 
 /**
  * A new account names itself and sees what the app does (onboarding-tour): the welcome sheet, once
- * per launch, while the profile asks for it or has no name yet (and the name step was not skipped).
+ * per launch and account, while the profile asks for it or has no name yet (and the name step was
+ * not skipped). Per account: a second new account on this phone after a sign-out (a friend's) gets
+ * its own; once per launch only, it got none (#79 review).
  */
-let welcomed = false;
+let welcomed: string | null = null;
 
-function useWelcome(signedIn: boolean) {
+function useWelcome(userId: string | null) {
   const profile = useUserProfileStore((s) => s.profile);
   const skipped = useUserProfileStore((s) => s.sessionSkipped);
   const due =
-    signedIn &&
+    !!userId &&
     !!profile &&
     (profile.onboardingTourShowAtSignIn || (!profile.firstName?.trim() && !skipped));
 
   useEffect(() => {
-    if (!due || welcomed) return;
-    welcomed = true;
+    if (!due || welcomed === userId) return;
+    welcomed = userId;
     router.push('/welcome');
-  }, [due]);
+  }, [due, userId]);
 }
 
 // A deep link straight to a sheet still has the tabs beneath it to return to.
@@ -149,7 +170,7 @@ export default function RootLayout() {
   const checking = signedIn && gate === 'loading';
   useSessionStores(accepted ? userId : null);
   useNotificationOpens(signedIn && accepted);
-  useWelcome(signedIn && accepted);
+  useWelcome(accepted ? userId : null);
 
   useEffect(() => {
     void initialize();
@@ -165,6 +186,8 @@ export default function RootLayout() {
   }, [isLoading, signedIn]);
 
   useEffect(() => (signedIn ? watchOfflineFlashes() : undefined), [signedIn]);
+  useNotificationChannel();
+  const formOptions = useFormModalOptions();
   const status = useOfflineStatus();
   const banner = signedIn && status ? <OfflineBanner status={status} /> : null;
   const pathname = usePathname();
@@ -173,6 +196,9 @@ export default function RootLayout() {
 
   return (
     <PageBanner.Provider value={banner}>
+      {/* Android: dark clock and icons over the light app, as iOS shows them (its theme's default is
+          light ones, unreadable over the map); the signed-out photo screens turn them light. */}
+      {Platform.OS === 'android' ? <StatusBar barStyle="dark-content" /> : null}
       <PageReturn.Provider value={wayBack}>
         <Stack
           screenOptions={{
@@ -188,7 +214,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
             <Stack.Screen name="tours" options={mapSheetOptions} />
             <Stack.Screen name="tour/[id]" options={mapSheetOptions} />
-            <Stack.Screen name="tour/edit" options={formModalOptions} />
+            <Stack.Screen name="tour/edit" options={formOptions} />
             <Stack.Screen name="tour/suggestions" options={mapSheetOptions} />
             <Stack.Screen name="tour/add-segment" options={mapSheetOptions} />
             <Stack.Screen name="tour-overlaps" options={mapSheetOptions} />
@@ -202,7 +228,7 @@ export default function RootLayout() {
               name="contact/[id]"
               options={{ ...mapSheetOptions, sheetLargestUndimmedDetentIndex: 'none' }}
             />
-            <Stack.Screen name="contact/edit" options={formModalOptions} />
+            <Stack.Screen name="contact/edit" options={formOptions} />
             <Stack.Screen name="inbox" options={mapSheetOptions} />
             <Stack.Screen name="offline-maps" options={fitSheetOptions} />
             <Stack.Screen name="map-layers" options={fitSheetOptions} />
@@ -229,6 +255,7 @@ export default function RootLayout() {
         {isLoading || checking ? <View style={styles.cover} /> : null}
       </PageReturn.Provider>
       <UpdateGate />
+      <AlertHost />
     </PageBanner.Provider>
   );
 }

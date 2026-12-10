@@ -101,6 +101,24 @@ describe('turning push on (iOS)', () => {
       permission: 'granted',
     });
   });
+
+  it('should ask again after a refusal the system still lets it ask about (Android)', async () => {
+    profileEnv.mockResolvedValue('development');
+    jest
+      .mocked(Notifications.getPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'denied', canAskAgain: true } as never);
+    jest
+      .mocked(Notifications.requestPermissionsAsync)
+      .mockResolvedValueOnce({ status: 'granted' } as never);
+
+    await useNotificationsStore.getState().setPushEnabled(true);
+
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalled();
+    expect(useNotificationsStore.getState()).toMatchObject({
+      pushEnabled: true,
+      permission: 'granted',
+    });
+  });
 });
 
 describe('signed out', () => {

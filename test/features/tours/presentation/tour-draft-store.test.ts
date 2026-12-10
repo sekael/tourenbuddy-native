@@ -3,6 +3,11 @@ import {
   useTourDraftStore,
 } from '@/features/tours/presentation/stores/tour-draft-store';
 
+// Distinct draft ids (jest-expo's expo-crypto hands out none): a closed form's draft is told by it.
+jest.mock('@/core/files', () => {
+  let n = 0;
+  return { ...jest.requireActual('@/core/files'), newId: () => `id-${++n}` };
+});
 jest.mock('@/features/tours/data/services/swisstopo-name-service', () => ({
   suggestTourName: jest.fn(async () => 'Bletscha'),
 }));
@@ -191,5 +196,49 @@ describe('tour draft: days laid out before the first save', () => {
     store().selectDay(0);
     store().update({ name: '  ' });
     expect(firstUnsavableDay(store().days())).toBe(0);
+  });
+});
+
+describe('tour draft: a form leaving keeps its draft until it is gone', () => {
+  it('should keep the draft while the form leaves, then clear it and go on', () => {
+    const next = jest.fn();
+    store().begin('create');
+    store().update({ name: 'Gspaltenhorn' });
+    store().leave({ clear: true, next });
+    expect(store().draft.name).toBe('Gspaltenhorn');
+    expect(next).not.toHaveBeenCalled();
+
+    store().settle();
+    expect(store().mode).toBeNull();
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('should keep the draft for the map step it goes on to', () => {
+    const next = jest.fn();
+    store().begin('edit', null, { name: 'Sefinenfurgge' });
+    store().leave({ clear: false, next });
+    store().settle();
+
+    expect(store().mode).toBe('edit');
+    expect(store().draft.name).toBe('Sefinenfurgge');
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('should leave a draft begun before the closed form was gone alone', () => {
+    const next = jest.fn();
+    store().begin('create');
+    store().leave({ clear: true, next });
+    store().begin('create', null, { name: 'Bütlasse' });
+    store().settle();
+
+    expect(store().draft.name).toBe('Bütlasse');
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('should do nothing when a form goes without leaving (replaced by a map step)', () => {
+    store().begin('create', null, { name: 'Hohtürli' });
+    store().settle();
+
+    expect(store().draft.name).toBe('Hohtürli');
   });
 });

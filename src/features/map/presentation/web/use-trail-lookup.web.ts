@@ -10,7 +10,7 @@ import {
 } from '@/features/map/data/services/swisstopo-trail-service';
 import { SKI_ROUTES_TILEJSON } from '@/features/map/data/trail-overlays';
 import { nearestOnPolylines } from '@/features/map/domain/nearest-point';
-import { CLICKABLE_HALO_LAYER_ID, SKI_ROUTES_SOURCE_ID } from './trail-layers.web';
+import { CLICKABLE_BORDER_LAYER_ID, SKI_ROUTES_SOURCE_ID } from './trail-layers.web';
 
 export const MAX_TRAIL_CANDIDATES = 8;
 /** A version switch needs one manifest reload; more often would only hammer a broken host. */
@@ -89,7 +89,7 @@ function createTrailLookup(options: LookupOptions) {
   /** Marked routes within tap tolerance, nearest first. Synchronous; works offline. */
   function hitTest(point: Point): TrailHitIds {
     const map = options.map();
-    if (!map?.getLayer(CLICKABLE_HALO_LAYER_ID)) return { ids: [], more: 0 };
+    if (!map?.getLayer(CLICKABLE_BORDER_LAYER_ID)) return { ids: [], more: 0 };
     const tolerance = tapTolerance();
     const tap = [point.x, point.y] as const;
     const pieces = map.queryRenderedFeatures(
@@ -97,7 +97,7 @@ function createTrailLookup(options: LookupOptions) {
         [point.x - tolerance, point.y - tolerance],
         [point.x + tolerance, point.y + tolerance],
       ],
-      { layers: [CLICKABLE_HALO_LAYER_ID] },
+      { layers: [CLICKABLE_BORDER_LAYER_ID] },
     );
     // A route crossing tile edges comes back once per tile; the piece nearest the tap counts.
     const nearest = new Map<string, number>();

@@ -6,6 +6,7 @@ const prettierRecommended = require('eslint-plugin-prettier/recommended');
 module.exports = defineConfig([
   // The map's and the PDF viewer's workers, copied minified into public/ by postinstall. The
   // backend (database, Worker, ski-route job) keeps its own runners and the Vue repository's style.
+  // The persona review kit is Mac and container tooling, never bundled into the app.
   globalIgnores([
     'dist/*',
     'ios/*',
@@ -16,6 +17,7 @@ module.exports = defineConfig([
     'services/*',
     'supabase/*',
     'scripts/ski-routes/*',
+    '.review-kit/*',
   ]),
   expoConfig,
   prettierRecommended,

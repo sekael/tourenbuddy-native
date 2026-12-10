@@ -10,6 +10,11 @@
       "environment": "development",
       "env": { "APP_VARIANT": "dev" }
     },
+    "preview": {
+      "distribution": "internal",
+      "environment": "production",
+      "env": { "APP_VARIANT": "prod" }
+    },
     "production": {
       "environment": "production",
       "env": { "APP_VARIANT": "prod" },

@@ -1,6 +1,6 @@
 import { isAuthApiError } from '@supabase/supabase-js';
 import { router } from 'expo-router';
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { createLogger } from '@/core/logging/logger';
@@ -9,12 +9,7 @@ import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
 import { I18nT } from '@/core/web/i18n-t.web';
-import {
-  isEmail,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_RULES,
-  passwordProblem,
-} from '@/features/auth/domain/credentials';
+import { isEmail, PASSWORD_RULES, passwordProblem } from '@/features/auth/domain/credentials';
 
 import {
   passkeyErrorMessage,
@@ -23,20 +18,22 @@ import {
   signInErrorMessage,
 } from '../auth-errors';
 import { passkeysSupported, useAuthStore } from '../stores/auth-store';
+import type { CodeReason } from '../code-reason';
 import { AuthHeroLayout } from './auth-hero-layout.web';
 import styles from './home-page.module.css';
+import { PasswordChecklist } from './password-checklist.web';
 
 const log = createLogger('SignInPages');
 const c = classes(styles);
 
 /**
- * `/` signed out, the app's start screen (polish-web D6): what the app is for and two doors, sign
- * in (the main one) or create an account, each its own page with its own title.
+ * `/` signed out, the app's start screen (polish-web D6): the product name, what the app is for and
+ * two doors, sign in (the main one) or create an account, each its own page with its own title.
  */
 export function StartPage() {
   const { t } = useTranslation();
   return (
-    <AuthHeroLayout>
+    <AuthHeroLayout brand>
       <h2 className={c('title')}>{t('auth.start.title')}</h2>
       <p className={c('subtitle')}>{t('auth.start.subtitle')}</p>
       <div className={c('form')}>
@@ -78,17 +75,78 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-type Way = 'password' | 'code' | 'passkey';
+/**
+ * The address typed on Sign in or Create account, shared between them as in the app
+ * (`typedEmail`): back to the start page and through the other door, it is still there.
+ */
+function useTypedEmail() {
+  const [email, setEmail] = useState(() => useAuthStore.getState().typedEmail ?? '');
+  useEffect(() => useAuthStore.setState({ typedEmail: email }), [email]);
+  return [email, setEmail] as const;
+}
 
 /**
- * Sign in, the app's (polish-web D6): email and password as one pair the browser fills and saves,
- * and below, the ways without a password: a code by email (the PWA's flow, and the way back in
- * after forgetting the password) and, on tourenbuddy.ch, a passkey.
+ * The account's address, named `username` so the browser pairs it with the password. A × clears it
+ * while it has focus: the address may come from the other page.
+ */
+function EmailField({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <Field id={id} label={t('auth.emailEntry.emailLabel')}>
+      <div className={c('clearable')}>
+        <input
+          ref={input}
+          id={id}
+          className={c('input')}
+          type="email"
+          name="username"
+          autoComplete="username"
+          placeholder={t('auth.emailEntry.emailPlaceholder')}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {value && (
+          <button
+            type="button"
+            className={c('clear')}
+            aria-label={t('core.field.clear')}
+            // The field keeps its focus (and a phone its keyboard) through the click.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onChange('');
+              input.current?.focus();
+            }}
+          >
+            <BaseIcon name="close" size="sm" />
+          </button>
+        )}
+      </div>
+    </Field>
+  );
+}
+
+type Way = 'password' | 'code' | 'reset' | 'passkey';
+
+/**
+ * Sign in, the app's (#79): email and password as one pair the browser fills and saves, with
+ * "Forgot password?" under it (a code signs in, then Profile's password section opens). Below,
+ * the ways without a password, named by what the user does: a code by email and, on
+ * tourenbuddy.ch, a passkey. No way to Create account here (owner, 2026-12-09): the start page's
+ * other door is one step back, and the address goes along.
  */
 export function SignInPage() {
   const { t } = useTranslation();
   const { t: tw } = useTranslation('web');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useTypedEmail();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState<Way | null>(null);
@@ -113,20 +171,18 @@ export function SignInPage() {
     }
   }
 
-  /** The typed address, or null after saying it is not one. */
-  function address() {
+  /** The typed address, or null after saying it is not one (or that a code needs one first). */
+  function address(forCode = false) {
     const value = email.trim();
     if (isEmail(value)) return value;
-    setError(t('auth.emailEntry.invalidEmail'));
+    setError(t(forCode && !value ? 'auth.signIn.emailFirst' : 'auth.emailEntry.invalidEmail'));
     return null;
   }
 
-  /** The app's messages name its «Code per E-Mail» button; here it is «Ohne Passwort anmelden». */
+  /** The app's message says "tap"; a browser is clicked as often. */
   function signInError(err: unknown) {
     if (isAuthApiError(err) && err.code === 'invalid_credentials')
       return tw('auth.signInPage.wrongCredentials');
-    if (isAuthApiError(err) && err.code === 'email_not_confirmed')
-      return tw('auth.signInPage.notConfirmed');
     return signInErrorMessage(err, t);
   }
 
@@ -144,16 +200,17 @@ export function SignInPage() {
     );
   }
 
-  function sendCode() {
+  /** An email code; `reset`: the code page then opens the password section once signed in. */
+  function sendCode(reason: Extract<CodeReason, 'sign-in' | 'reset'>) {
     setError(null);
-    const value = address();
+    const value = address(true);
     if (!value) return;
     if (!isOnline()) return setError(tw('offline.actionUnavailable'));
     void run(
-      'code',
+      reason === 'reset' ? 'reset' : 'code',
       async () => {
         await useAuthStore.getState().sendEmailOtp(value);
-        router.push({ pathname: '/auth/verify-otp', params: { email: value } });
+        router.push({ pathname: '/auth/verify-otp', params: { email: value, reason } });
       },
       (err) => sendErrorMessage(err, t),
     );
@@ -162,23 +219,19 @@ export function SignInPage() {
   return (
     <AuthHeroLayout>
       <BackToStart />
-      <h2 className={c('title')}>{t('auth.signIn.title')}</h2>
+      <div className={c('heading')}>
+        <h1 className={c('title')}>{t('auth.signIn.title')}</h1>
+        <p className={c('subtitle')}>{t('auth.signIn.subtitle')}</p>
+      </div>
       <form className={c('form')} onSubmit={signIn} noValidate>
-        <Field id="sign-in-email" label={t('auth.emailEntry.emailLabel')}>
-          <input
-            id="sign-in-email"
-            className={c('input')}
-            type="email"
-            name="username"
-            autoComplete="username"
-            placeholder={t('auth.emailEntry.emailPlaceholder')}
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setError(null);
-            }}
-          />
-        </Field>
+        <EmailField
+          id="sign-in-email"
+          value={email}
+          onChange={(value) => {
+            setEmail(value);
+            setError(null);
+          }}
+        />
         <Field id="sign-in-password" label={t('auth.signIn.passwordLabel')}>
           <input
             id="sign-in-password"
@@ -201,16 +254,22 @@ export function SignInPage() {
         <BaseButton type="submit" variant="primary" disabled={running !== null}>
           {running === 'password' ? t('auth.signIn.signingInBtn') : t('auth.signIn.signInBtn')}
         </BaseButton>
+        <BaseButton variant="text" disabled={running !== null} onClick={() => sendCode('reset')}>
+          {running === 'reset' ? t('auth.shared.sendingBtn') : t('auth.signIn.forgotPasswordBtn')}
+        </BaseButton>
       </form>
       <div className={c('divider')} aria-hidden="true">
-        <span>{tw('auth.signInPage.or')}</span>
+        <span>{t('auth.signIn.withoutPassword')}</span>
       </div>
       <div className={c('form')}>
-        <BaseButton variant="secondary" disabled={running !== null} onClick={sendCode}>
+        <BaseButton
+          variant="secondary"
+          disabled={running !== null}
+          onClick={() => sendCode('sign-in')}
+        >
           <BaseIcon name="mail" size="sm" />
-          {running === 'code' ? t('auth.shared.sendingBtn') : tw('auth.signInPage.withoutPassword')}
+          {running === 'code' ? t('auth.shared.sendingBtn') : t('auth.signIn.emailCodeBtn')}
         </BaseButton>
-        <p className={c('hint')}>{tw('auth.signInPage.withoutPasswordHint')}</p>
         {passkeysSupported && (
           <BaseButton
             variant="secondary"
@@ -233,64 +292,68 @@ export function SignInPage() {
 }
 
 /**
- * Create account, the app's (polish-web D6): email and a new password the browser may suggest. The
- * code comes first for a new address and an existing account alike, so the page never tells
- * whether the address has an account; the password follows once the code is verified.
+ * Create account, the app's (#79): email and a new password the browser may suggest, its rules
+ * ticked off while typing. The code comes first for a new address and an existing account alike,
+ * so the page never tells whether the address has an account; the password follows once the code
+ * is verified. Below, the account without a password: only the code, as signing in with one.
  */
 export function SignUpPage() {
   const { t, i18n } = useTranslation();
   const { t: tw } = useTranslation('web');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useTypedEmail();
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<'password' | 'code' | null>(null);
   const inFlight = useRef(false);
   const site = `https://tourenbuddy.ch${i18n.language.startsWith('de') ? '/de' : ''}`;
 
-  async function create(e: FormEvent) {
-    e.preventDefault();
+  /** With the password, or (`withPassword` false) an account that signs in with codes only. */
+  async function create(withPassword: boolean) {
     if (inFlight.current) return;
     const value = email.trim();
     setError(null);
     if (!isEmail(value)) return setError(t('auth.emailEntry.invalidEmail'));
-    const problem = passwordProblem(password);
+    const problem = withPassword ? passwordProblem(password) : null;
     if (problem) return setError(passwordProblemMessage(problem, t));
     if (!isOnline()) return setError(tw('offline.actionUnavailable'));
     inFlight.current = true;
-    setSending(true);
+    setSending(withPassword ? 'password' : 'code');
     try {
-      await useAuthStore.getState().signUp(value, password);
-      router.push({ pathname: '/auth/verify-otp', params: { email: value } });
+      const store = useAuthStore.getState();
+      await (withPassword ? store.signUp(value, password) : store.sendEmailOtp(value));
+      router.push({ pathname: '/auth/verify-otp', params: { email: value, reason: 'sign-up' } });
     } catch (err) {
       log.warn('Sending the code failed', err);
       setError(sendErrorMessage(err, t));
     } finally {
       inFlight.current = false;
-      setSending(false);
+      setSending(null);
     }
   }
 
   return (
     <AuthHeroLayout>
       <BackToStart />
-      <h2 className={c('title')}>{t('auth.signUp.title')}</h2>
-      <p className={c('subtitle')}>{t('auth.signUp.subtitle')}</p>
-      <form className={c('form')} onSubmit={create} noValidate>
-        <Field id="sign-up-email" label={t('auth.emailEntry.emailLabel')}>
-          <input
-            id="sign-up-email"
-            className={c('input')}
-            type="email"
-            name="username"
-            autoComplete="username"
-            placeholder={t('auth.emailEntry.emailPlaceholder')}
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setError(null);
-            }}
-          />
-        </Field>
+      <div className={c('heading')}>
+        <h1 className={c('title')}>{t('auth.signUp.title')}</h1>
+        <p className={c('subtitle')}>{t('auth.signUp.subtitle')}</p>
+      </div>
+      <form
+        className={c('form')}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void create(true);
+        }}
+        noValidate
+      >
+        <EmailField
+          id="sign-up-email"
+          value={email}
+          onChange={(value) => {
+            setEmail(value);
+            setError(null);
+          }}
+        />
         <Field id="sign-up-password" label={t('auth.password.newLabel')}>
           <input
             id="sign-up-password"
@@ -306,16 +369,26 @@ export function SignUpPage() {
             }}
           />
         </Field>
-        <p className={c('hint')}>{t('auth.password.rules', { min: PASSWORD_MIN_LENGTH })}</p>
+        <PasswordChecklist password={password} />
         {error && (
           <p className={c('error-text')} role="alert">
             {error}
           </p>
         )}
-        <BaseButton type="submit" variant="primary" disabled={sending}>
-          {sending ? t('auth.shared.sendingBtn') : t('auth.signUp.createBtn')}
+        <BaseButton type="submit" variant="primary" disabled={sending !== null}>
+          {sending === 'password' ? t('auth.shared.sendingBtn') : t('auth.signUp.createBtn')}
         </BaseButton>
       </form>
+      <div className={c('form')}>
+        <p className={c('hint', 'centered')}>{t('auth.signUp.withoutPassword')}</p>
+        <BaseButton
+          variant="secondary"
+          disabled={sending !== null}
+          onClick={() => void create(false)}
+        >
+          {sending === 'code' ? t('auth.shared.sendingBtn') : t('auth.signUp.withoutPasswordBtn')}
+        </BaseButton>
+      </div>
       {/* terms-acceptance: both documents before the address is sent. */}
       <I18nT
         keypath="terms.read"

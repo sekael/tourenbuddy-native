@@ -142,6 +142,7 @@ describe('native push', () => {
     const [[, init]] = calls(fetchFn, 'fcm.googleapis.com')
     expect((init!.headers as Record<string, string>).authorization).toBe('Bearer ya29')
     expect(JSON.parse(init!.body as string).message.data.url).toBe('https://tourenbuddy.ch/?notification=n-1')
+    expect(JSON.parse(init!.body as string).message.android.notification.channel_id).toBe('default')
     expect(calls(fetchFn, 'device_push_tokens?id=eq.t-2').filter(([, i]) => i?.method === 'DELETE')).toHaveLength(2)
   })
 

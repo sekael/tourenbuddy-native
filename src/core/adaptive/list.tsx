@@ -1,10 +1,14 @@
-import { Children, isValidElement, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
+  RefreshControl,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   ScrollView,
   StyleSheet,
   Switch,
   TextInput,
+  useWindowDimensions,
   View,
   type KeyboardTypeOptions,
   type TextInputProps,
@@ -24,6 +28,13 @@ import { Text } from './text';
  * `Form`. Feature screens compose these and never branch on the platform.
  */
 
+/**
+ * Android's "large" text and beyond as React Native's font scale: a row's value goes under its
+ * title and its text wraps, as iOS does from its accessibility sizes, so a title never breaks
+ * mid-word beside it.
+ */
+const STACKED_SCALE = 1.3;
+
 export type RowAction = {
   label: string;
   icon?: IconName;
@@ -39,6 +50,10 @@ export type GroupedListProps = {
   onRefresh?: () => Promise<void>;
   /** Content above the first section that is not a row (a hero), drawn by the app. */
   header?: ReactNode;
+  /** Material: whether the list is scrolled from its top (the bar above takes a tint). */
+  onScrolled?: (scrolled: boolean) => void;
+  /** Material: where the list starts (a page coming back), and where it comes to rest. */
+  offset?: { initial: number; onRest: (y: number) => void };
   testID?: string;
 };
 
@@ -172,14 +187,47 @@ export type EmptyStateProps = {
   onAction?: () => void;
 };
 
-export function GroupedList({ children, header, testID }: GroupedListProps) {
+export function GroupedList({
+  children,
+  onRefresh,
+  header,
+  onScrolled,
+  offset,
+  testID,
+}: GroupedListProps) {
+  const [refreshing, setRefreshing] = useState(false);
+  const scrolled = useRef(false);
+  const rest = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+    offset?.onRest(event.nativeEvent.contentOffset.y);
   return (
     <ScrollView
       testID={testID}
+      contentOffset={offset ? { x: 0, y: offset.initial } : undefined}
+      onScrollEndDrag={rest}
+      onMomentumScrollEnd={rest}
       style={styles.list}
       contentContainerStyle={styles.listContent}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
+      scrollEventThrottle={16}
+      onScroll={(event) => {
+        const now = event.nativeEvent.contentOffset.y > 0;
+        if (now === scrolled.current) return;
+        scrolled.current = now;
+        onScrolled?.(now);
+      }}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={refreshing}
+            colors={[color.primary]}
+            onRefresh={() => {
+              setRefreshing(true);
+              void onRefresh().finally(() => setRefreshing(false));
+            }}
+          />
+        ) : undefined
+      }
     >
       {header}
       {children}
@@ -236,6 +284,8 @@ export function ListRow({
   testID,
 }: ListRowProps) {
   const [menu, setMenu] = useState(false);
+  const stacked = useWindowDimensions().fontScale >= STACKED_SCALE;
+  const lines = stacked ? undefined : 2;
   // Material has no swipe or context menu: a long press (or, for a menu row, a tap) lists them.
   const extra = tapMenu?.length
     ? tapMenu
@@ -250,12 +300,18 @@ export function ListRow({
         <Icon name={icon} color={iconColor ?? (destructive ? color.error : color.primary)} />
       ) : null}
       <View style={styles.rowText}>
-        <Text style={[styles.title, destructive && styles.destructive]} numberOfLines={2}>
+        <Text style={[styles.title, destructive && styles.destructive]} numberOfLines={lines}>
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" style={styles.muted} numberOfLines={2}>
+          // Whole, as iOS wraps it: a hint cut off mid-sentence says nothing.
+          <Text variant="caption" style={styles.muted}>
             {subtitle}
+          </Text>
+        ) : null}
+        {value && stacked ? (
+          <Text variant="caption" style={styles.muted}>
+            {value}
           </Text>
         ) : null}
         {progress !== undefined ? (
@@ -266,7 +322,7 @@ export function ListRow({
           </View>
         ) : null}
       </View>
-      {value ? (
+      {value && !stacked ? (
         <Text variant="caption" style={styles.muted} numberOfLines={1}>
           {value}
         </Text>
@@ -465,67 +521,7 @@ export function PickerRow<T extends string | number>({
   );
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const isoTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-/**
- * Android and the web: a plain field in ISO form (`YYYY-MM-DD`, `HH:MM`), which the web turns into
- * the browser's own date and time inputs (`*.web.tsx` can refine). A system date dialog on Android
- * is a Phase 4 polish item.
- */
-export function DateRow({
-  title,
-  value,
-  onChange,
-  mode = 'date',
-  placeholder,
-  onClear,
-  clearLabel,
-}: DateRowProps) {
-  const format = mode === 'date' ? isoDate : isoTime;
-  const [draft, setDraft] = useState(value ? format(value) : '');
-  const commit = (text: string) => {
-    setDraft(text);
-    const match =
-      mode === 'date' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(text) : /^(\d{1,2}):(\d{2})$/.exec(text);
-    if (!match) return;
-    const next = value ? new Date(value) : new Date();
-    if (mode === 'date') next.setFullYear(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-    else next.setHours(Number(match[1]), Number(match[2]), 0, 0);
-    if (!Number.isNaN(next.getTime())) onChange(next);
-  };
-  return (
-    <View style={styles.fieldRow}>
-      <Text variant="caption" style={styles.muted}>
-        {title}
-      </Text>
-      <View style={styles.dateLine}>
-        <TextInput
-          aria-label={title}
-          value={draft}
-          placeholder={placeholder ?? (mode === 'date' ? 'YYYY-MM-DD' : 'HH:MM')}
-          placeholderTextColor={color.onSurfaceVariant}
-          onChangeText={commit}
-          inputMode="numeric"
-          style={[styles.input, styles.dateInput]}
-        />
-        {value && onClear ? (
-          <Pressable
-            role="button"
-            aria-label={clearLabel}
-            onPress={() => {
-              setDraft('');
-              onClear();
-            }}
-          >
-            <Icon name="close" color={color.onSurfaceVariant} size={20} />
-          </Pressable>
-        ) : null}
-      </View>
-    </View>
-  );
-}
+export { DateRow } from './date-row';
 
 export function StepperRow({
   title,
@@ -663,9 +659,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
-  error: { color: color.error },
   dateLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  dateInput: { flex: 1 },
+  error: { color: color.error },
   stepper: { flexDirection: 'row', gap: space.xs },
   stepperButton: {
     width: 44,

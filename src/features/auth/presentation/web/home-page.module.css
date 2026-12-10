@@ -16,6 +16,13 @@
   color: var(--color-on-surface-variant);
 }
 
+/* A page's title with the line under it, closer together than the card's sections. */
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -49,6 +56,37 @@
   box-shadow: var(--input-focus-ring);
 }
 
+/* An input with a × at its end, shown while it has focus (#79). */
+.clearable {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.clearable .input {
+  padding-right: 44px;
+}
+
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--color-on-surface-variant);
+  background: none;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.clearable:not(:focus-within) .clear {
+  visibility: hidden;
+}
+
 .label {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
@@ -66,6 +104,10 @@
   color: var(--color-on-surface-variant);
   font-size: var(--font-size-xs);
   line-height: 1.4;
+}
+
+.centered {
+  text-align: center;
 }
 
 .hint a {

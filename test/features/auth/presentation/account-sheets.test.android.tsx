@@ -27,6 +27,6 @@ it('should offer no passkey sign-in', async () => {
   resetAuth();
   await renderRouter(routes, { initialUrl: '/auth/sign-in' });
 
-  expect(screen.getByRole('button', { name: 'Code by email' })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: 'Passkey' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Get a code by email' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Sign in with Face ID' })).toBeNull();
 });

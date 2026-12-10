@@ -30,6 +30,20 @@ describe('app navigation', () => {
     expect(screen.getByTestId('maplibre-Map')).toBeOnTheScreen();
   });
 
+  it('should go back from the profile edit page to the friend requests that opened it', async () => {
+    await renderRouter(routes, { initialUrl: '/contacts?open=requests' });
+    await settle();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Verify phone number' }));
+    await settle();
+    expect(screen.getByRole('heading', { name: 'Edit profile' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    await settle();
+
+    expect(screen).toHavePathname('/contacts');
+    expect(screen.getByRole('heading', { name: 'Friend requests' })).toBeOnTheScreen();
+  });
+
   it('should open the map button as a sheet and close back to the map', async () => {
     await renderRouter(routes);
 

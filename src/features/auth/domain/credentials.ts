@@ -21,11 +21,25 @@ const REQUIRED_CHARACTERS = [
 /** The rule a new password breaks, named as the server names it (`AuthWeakPasswordError`). */
 export type PasswordProblem = 'length' | 'characters';
 
+/** The backend's rules one by one, as a checklist shows them while the password is typed. */
+export type PasswordCheck = 'length' | 'letters' | 'digit' | 'symbol';
+
+export function passwordChecks(password: string): Record<PasswordCheck, boolean> {
+  const has = (set: string) => [...password].some((c) => set.includes(c));
+  const [lower, upper, digits, symbols] = REQUIRED_CHARACTERS as [string, string, string, string];
+  return {
+    length: password.length >= PASSWORD_MIN_LENGTH,
+    letters: has(lower) && has(upper),
+    digit: has(digits),
+    symbol: has(symbols),
+  };
+}
+
 /** The first rule the new password breaks, or null when the backend will take it. */
 export function passwordProblem(password: string): PasswordProblem | null {
-  if (password.length < PASSWORD_MIN_LENGTH) return 'length';
-  const hasAll = REQUIRED_CHARACTERS.every((set) => [...password].some((c) => set.includes(c)));
-  return hasAll ? null : 'characters';
+  const { length, ...characters } = passwordChecks(password);
+  if (!length) return 'length';
+  return Object.values(characters).every(Boolean) ? null : 'characters';
 }
 
 /**

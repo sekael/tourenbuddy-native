@@ -36,30 +36,34 @@ export default function TabsLayout() {
         tintColor={color.primary}
         // Android only: iOS draws its own selection and uses the system font.
         indicatorColor={color.secondaryContainer}
+        // Android: every tab named, as iOS does (Material's default names only the selected one).
+        labelVisibilityMode="labeled"
         labelStyle={{ fontFamily: type.label.fontFamily }}
       >
+        {/* Each tab's spoken name set with its label: left to the label, iOS kept the language the
+            app launched in after a switch in Profile › Language (#79 review). */}
         {/* iOS 26: after a feature opened from the guided tour, the way back to it (Android: none yet). */}
         {touring ? (
           <NativeTabs.BottomAccessory>
             <TourReturn />
           </NativeTabs.BottomAccessory>
         ) : null}
-        <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger name="index" accessibilityLabel={t('shell.tabs.map')}>
           <NativeTabs.Trigger.Label>{t('shell.tabs.map')}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={icons.map.sf} md="map" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="calendar">
+        <NativeTabs.Trigger name="calendar" accessibilityLabel={t('shell.tabs.calendar')}>
           <NativeTabs.Trigger.Label>{t('shell.tabs.calendar')}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={icons.calendar.sf} md="calendar_month" />
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="contacts">
+        <NativeTabs.Trigger name="contacts" accessibilityLabel={t('shell.tabs.contacts')}>
           <NativeTabs.Trigger.Label>{t('shell.tabs.contacts')}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={icons.contacts.sf} md="group" />
           <NativeTabs.Trigger.Badge hidden={requests === 0}>
             {requests ? badge(requests) : undefined}
           </NativeTabs.Trigger.Badge>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="profile">
+        <NativeTabs.Trigger name="profile" accessibilityLabel={t('shell.tabs.profile')}>
           <NativeTabs.Trigger.Label>{t('shell.tabs.profile')}</NativeTabs.Trigger.Label>
           <NativeTabs.Trigger.Icon sf={icons.profile.sf} md="account_circle" />
           <NativeTabs.Trigger.Badge hidden={attention === 0}>

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Reviewer's client for the Mac simulator bridge (bridge.mjs).
+#   sim <verb> [key=value ...]     e.g.  sim tap x=200 y=640   sim pinch scale=2.5   sim shot name=round-1/g1-map
+# Numbers and true/false are sent as JSON values, everything else as strings. Prints the bridge's JSON reply.
+set -euo pipefail
+dir=$(cd "$(dirname "$0")" && pwd)
+url=${SIM_BRIDGE:-http://host.docker.internal:4780}
+[ $# -ge 1 ] || { echo 'usage: sim <verb> [key=value ...]   (sim help lists the verbs)' >&2; exit 64; }
+verb=$1; shift
+json='{}'
+for kv in "$@"; do
+  k=${kv%%=*}; v=${kv#*=}
+  if [[ $v =~ ^-?[0-9]+(\.[0-9]+)?$ || $v == true || $v == false ]]; then
+    json=$(jq -c --arg k "$k" --argjson v "$v" '.[$k]=$v' <<<"$json")
+  else
+    json=$(jq -c --arg k "$k" --arg v "$v" '.[$k]=$v' <<<"$json")
+  fi
+done
+curl -sS --fail-with-body --max-time 600 -X POST "$url/$verb" \
+  -H "authorization: Bearer $(cat "$dir/token")" -H 'content-type: application/json' --data "$json" || { rc=$?; echo; exit $rc; }
+echo

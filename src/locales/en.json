@@ -170,6 +170,9 @@
     "invalid": "Invalid value"
   },
   "core": {
+    "field": {
+      "clear": "Clear text"
+    },
     "pwa": {
       "update": {
         "message": "A new version is available",
@@ -223,17 +226,25 @@
       "backBtn": "Back"
     },
     "verifyOtp": {
-      "title": "Enter your code",
-      "subtitlePrefix": "We sent a 6-digit sign-in code to",
-      "inputLabel": "Sign-in code",
+      "title": "Sign in with a code",
       "inputPlaceholder": "123456",
+      "inputLabel": "Code from the email",
       "verifyBtn": "Verify",
-      "verifyError": "Invalid or expired code. Please try again.",
+      "verifyError": "That code is wrong or has expired. Check the digits or have a new code sent below.",
       "resendBtn": "Resend code",
       "resendCountdown": "Resend in {{seconds}}s",
       "resendSuccess": "Code resent! Check your email.",
       "resendError": "Failed to resend code. Please try again.",
-      "backBtn": "Back"
+      "backBtn": "Back",
+      "titleReset": "Reset your password",
+      "titleSignUp": "Confirm your email address",
+      "sentPrefix": "We sent a 6-digit code to",
+      "sentSuffix": ".",
+      "nextSignIn": "Enter it here to sign in.",
+      "nextSignUp": "Enter it here to create your account.",
+      "nextReset": "Enter it here; then you'll choose a new password.",
+      "noMail": "No email? It can take a minute; also check your spam folder.",
+      "otherEmailBtn": "Use a different email address"
     },
     "signIn": {
       "title": "Sign in",
@@ -242,27 +253,32 @@
       "signInBtn": "Sign in",
       "signingInBtn": "Signing in…",
       "withoutPassword": "Or without a password",
-      "emailCodeBtn": "Code by email",
-      "passkeyBtn": "Passkey",
-      "wrongCredentials": "Wrong email or password. No password yet? Use “Code by email”.",
-      "notConfirmed": "This address isn't confirmed yet. Use “Code by email” to confirm it.",
+      "emailCodeBtn": "Get a code by email",
+      "passkeyBtn": "Sign in with Face ID",
+      "wrongCredentials": "Wrong email or password. Check both, or tap “Forgot password?”.",
+      "notConfirmed": "This address isn't confirmed yet. Confirm it with “Get a code by email”.",
       "tooManyAttempts": "Too many attempts. Please wait a moment and try again.",
-      "signInError": "Sign-in failed. Please try again."
+      "signInError": "Sign-in failed. Please try again.",
+      "subtitle": "With your existing TourenBuddy account",
+      "forgotPasswordBtn": "Forgot password?",
+      "emailFirst": "Enter your email address above first, so we can send you the code.",
+      "faceIdNotSetUp": "Face ID sign-in isn't set up for TourenBuddy on this device yet. Sign in with your password or a code; you can then set it up in Profile → Passkeys."
     },
     "signUp": {
       "title": "Create account",
-      "subtitle": "We'll email you a code to confirm your address",
+      "subtitle": "Enter your email address and choose a password. We'll then email you a code to confirm your address.",
       "createBtn": "Create account",
       "passwordNotSavedTitle": "Password not saved",
       "passwordNotSaved": "You're signed in, but your password couldn't be saved. Set it in Profile → Password.",
-      "passwordNotSavedBecause": "You're signed in, but your password wasn't saved: {{reason}}\n\nSet a new one in Profile → Password."
+      "passwordNotSavedBecause": "You're signed in, but your password wasn't saved: {{reason}}\n\nSet a new one in Profile → Password.",
+      "withoutPassword": "Rather not use a password? You'll sign in with a code by email each time.",
+      "withoutPasswordBtn": "Create without a password"
     },
     "password": {
       "entryBtn": "Password",
       "title": "Password",
       "subtitle": "From now on, sign in with your email address and this password.",
       "newLabel": "New password",
-      "rules": "At least {{min}} characters, with upper- and lowercase letters, a digit and a symbol (such as ! ? # -).",
       "tooShort_one": "Use at least {{count}} character",
       "tooShort_other": "Use at least {{count}} characters",
       "same": "That's your current password. Choose a different one.",
@@ -277,7 +293,18 @@
       "codeLabel": "Code from your email",
       "codeResend": "Send a new code",
       "codeMissing": "Enter the 6-digit code from your email.",
-      "codeInvalid": "That code is wrong or has expired. Send a new one and try again."
+      "codeInvalid": "That code is wrong or has expired. Send a new one and try again.",
+      "savedTitle": "Password saved",
+      "savedBody": "From now on, sign in with {{email}} and this password.",
+      "doneBtn": "Done",
+      "checks": {
+        "length": "At least {{min}} characters",
+        "letters": "Upper- and lowercase letters",
+        "digit": "A digit",
+        "symbol": "A symbol, such as ! ? # -"
+      },
+      "checkMet": "done",
+      "checkOpen": "missing"
     },
     "passkey": {
       "entryBtn": "Passkeys",
@@ -1206,6 +1233,7 @@
     "requestFrom": "Requests to you",
     "requestTo": "Your requests",
     "verifyPhoneHint": "Verify your phone to connect with other users.",
+    "verifyPhoneBtn": "Verify phone number",
     "friendsListLink": "Friend requests",
     "requestsTab": "Requests",
     "contactCreated": "Contact created for new friend",
@@ -1280,6 +1308,7 @@
     "deniedHintApp": "Push notifications are off for TourenBuddy. Turn them on in Settings › Apps › TourenBuddy › Notifications.",
     "pushFailed": "Push notifications could not be turned on. Check your connection and try again.",
     "pushNoToken": "Your iPhone didn’t hand out a push registration. Try again in a moment; if it keeps happening, restart the iPhone.",
+    "pushNoTokenAndroid": "Your phone didn’t hand out a push registration. Try again in a moment; if it keeps happening, restart the phone and check that Google Play services are up to date.",
     "pushOffline": "You’re offline. Push can be turned on or off once you’re connected."
   },
   "common": {

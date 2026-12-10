@@ -193,26 +193,9 @@
       "sendingBtn": "Sending...",
       "backBtn": "Back"
     },
-    "verifyOtp": {
-      "title": "Enter your code",
-      "subtitlePrefix": "We sent a 6-digit sign-in code to",
-      "inputLabel": "Sign-in code",
-      "inputPlaceholder": "123456",
-      "verifyBtn": "Verify",
-      "verifyError": "Invalid or expired code. Please try again.",
-      "resendBtn": "Resend code",
-      "resendCountdown": "Resend in {{seconds}}s",
-      "resendSuccess": "Code resent! Check your email.",
-      "resendError": "Failed to resend code. Please try again.",
-      "backBtn": "Back"
-    },
     "signInPage": {
-      "withoutPassword": "Sign in without password",
-      "withoutPasswordHint": "We'll email you a code.",
-      "wrongCredentials": "Wrong email or password. No password yet, or forgot it? Choose “Sign in without password”.",
-      "notConfirmed": "This address isn’t confirmed yet. Confirm it with “Sign in without password”.",
-      "passkey": "Sign in with a passkey",
-      "or": "or"
+      "wrongCredentials": "Wrong email or password. Check both, or choose “Forgot password?”.",
+      "passkey": "Sign in with a passkey"
     }
   },
   "user": {

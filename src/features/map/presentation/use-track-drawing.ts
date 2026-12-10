@@ -63,7 +63,12 @@ function straightened(seed: DrawnTrack): DrawnTrack {
  * terrain profile. Steps run one after another, so the history only holds finished legs; a tap's
  * point shows at once (`queued`) while its leg loads. A route's goal stays its point throughout.
  */
-export function useTrackDrawing(seed: DrawnTrack | null, ways: Record<Way, Follow>) {
+export function useTrackDrawing(
+  seed: DrawnTrack | null,
+  ways: Record<Way, Follow>,
+  /** The seed's heights when they are known (a saved GPX has them): its numbers show at once. */
+  seedProfile: ProfiledLine | null = null,
+) {
   const [routerFor] = useState(() => legRouters());
   const waysRef = useLatest(ways);
   /** Leg `leg`'s router (point `leg` → `leg + 1`): the way up's before the goal, else the way down's. */
@@ -76,7 +81,9 @@ export function useTrackDrawing(seed: DrawnTrack | null, ways: Record<Way, Follo
   const [queued, setQueued] = useState<LngLat[]>([]);
   const [running, setRunning] = useState(0);
   const [issue, setIssue] = useState<NetworkIssue>(null);
-  const [profile, setProfile] = useState<{ for: DrawnTrack; result: ProfiledLine } | null>(null);
+  const [profile, setProfile] = useState<{ for: DrawnTrack; result: ProfiledLine } | null>(() =>
+    seedProfile ? { for: track, result: seedProfile } : null,
+  );
   const trackRef = useLatest(track);
   const chain = useRef(Promise.resolve());
 
@@ -126,10 +133,11 @@ export function useTrackDrawing(seed: DrawnTrack | null, ways: Record<Way, Follo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Live numbers: the terrain profile of the track as it is, 300 ms after the last change.
+  // Live numbers: the terrain profile of the track as it is, 300 ms after the last change; none
+  // asked for a track whose heights are there (the seed's own).
   useEffect(() => {
     const line = trackLine(track);
-    if (line.length < 2) return;
+    if (line.length < 2 || profile?.for === track) return;
     let alive = true;
     const timer = setTimeout(() => {
       void getTrackProfile(line)
@@ -142,7 +150,7 @@ export function useTrackDrawing(seed: DrawnTrack | null, ways: Record<Way, Follo
       alive = false;
       clearTimeout(timer);
     };
-  }, [track]);
+  }, [track, profile]);
 
   const busy = running > 0;
   const current = profile?.for === track ? profile.result : null;
@@ -156,6 +164,8 @@ export function useTrackDrawing(seed: DrawnTrack | null, ways: Record<Way, Follo
     /** The terrain profile of the track as it is, once it arrived (none offline). */
     profile: current,
     closed: points.length > 1 && haversineMeters(points[0]!, points.at(-1)!) < 1,
+    /** Whether anything was drawn or moved since it opened (undone back to the start: no). */
+    edited: past.length > 0,
     canUndo: !busy && past.length > 0,
     canRedo: !busy && future.length > 0,
     add: (point: LngLat, radiusM: number) => {

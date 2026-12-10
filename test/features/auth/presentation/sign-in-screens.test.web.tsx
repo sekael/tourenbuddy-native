@@ -24,11 +24,12 @@ const show = (screen: ReactElement) =>
 beforeEach(() => resetAuth());
 
 describe('sign-in screens (web)', () => {
-  it('should have one top-level heading, the product name', async () => {
+  // The product name is the start screen's alone (owner, 2026-12-09).
+  it('should have one top-level heading, its title', async () => {
     show(<SignInScreen />);
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('TourenBuddy');
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Sign in');
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Sign in']);
+    expect(screen.getByRole('heading', { level: 1 })).toBeTruthy();
   });
 
   it('should mark the sign-in form for password managers and sign in on Enter', async () => {
@@ -57,13 +58,15 @@ describe('sign-in screens (web)', () => {
       target: { value: 'anna@example.com' },
     });
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Code by email' })));
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Get a code by email' })),
+    );
 
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/auth/verify-otp',
-      params: { email: 'anna@example.com' },
+      params: { email: 'anna@example.com', reason: 'sign-in' },
     });
-    expect(screen.queryByRole('button', { name: 'Passkey' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in with Face ID' })).toBeNull();
   });
 
   it('should mark the new password for password managers', () => {
@@ -77,7 +80,7 @@ describe('sign-in screens (web)', () => {
 
   it('should mark the code field as a one-time code on a numeric keypad, without a name', () => {
     show(<VerifyOtpScreen email="anna@example.com" />);
-    const field = screen.getByLabelText('Sign-in code');
+    const field = screen.getByLabelText('Code from the email');
 
     expect(field.getAttribute('autocomplete')).toBe('one-time-code');
     expect(field.getAttribute('inputmode')).toBe('numeric');

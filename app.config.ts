@@ -1,4 +1,6 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { type ConfigPlugin, withGradleProperties } from 'expo/config-plugins';
+import { existsSync } from 'node:fs';
 
 import { version } from './package.json';
 
@@ -6,6 +8,14 @@ import { version } from './package.json';
 // identity by accident. Switching variants changes the bundle id: run `npx expo prebuild --clean`.
 const prod = process.env.APP_VARIANT === 'prod';
 const id = prod ? 'ch.tourenbuddy.app' : 'ch.tourenbuddy.app.dev';
+// Android push (FCM): the Firebase app file for both identities, kept out of this public repository.
+// EAS cloud builds get it from the file variable GOOGLE_SERVICES_JSON. Local release builds
+// (release.yml, the Mac) set that variable to the file's path, as they copy the project without its
+// ignored files; other Mac builds read it from the project root. Without it Android gets no push
+// token and the app shows push as unavailable.
+const googleServicesFile =
+  process.env.GOOGLE_SERVICES_JSON ??
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 const interFaces = (
   [
@@ -18,7 +28,31 @@ const interFaces = (
   weight,
 }));
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+// Android release builds on 16 GB (the GitHub runner, release.yml) run out of memory: R8 shrinks
+// the app inside the Gradle JVM while reanimated's C++ compiles in parallel, and Kotlin's separate
+// compile daemon holds a heap of its own. Fewer Gradle tasks at once and Kotlin compiled inside
+// Gradle's JVM keep the peak down; that JVM then needs more than the template's 2 GB heap and
+// 512 MB metaspace (R8 needs the heap, the Kotlin compiler's classes the metaspace). EAS's workers
+// set the JVM's memory themselves; local builds take it from here.
+// ponytail: 2 workers trades build time for memory; raise it once a runner build shows headroom.
+const buildMemoryLimits: Record<string, string> = {
+  'org.gradle.jvmargs': '-Xmx4g -XX:MaxMetaspaceSize=1536m',
+  'org.gradle.workers.max': '2',
+  'kotlin.compiler.execution.strategy': 'in-process',
+};
+
+// Replaces a key the template or a plugin already set, so the file keeps one line per key.
+const withBuildMemoryLimits: ConfigPlugin = (config) =>
+  withGradleProperties(config, (mod) => {
+    for (const [key, value] of Object.entries(buildMemoryLimits)) {
+      const existing = mod.modResults.find((p) => p.type === 'property' && p.key === key);
+      if (existing?.type === 'property') existing.value = value;
+      else mod.modResults.push({ type: 'property', key, value });
+    }
+    return mod;
+  });
+
+const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: prod ? 'TourenBuddy' : 'TourenBuddy Dev',
   slug: 'tourenbuddy',
@@ -111,13 +145,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ],
     },
   },
-  // Usage strings in both languages (Phase 4): InfoPlist.strings per locale.
+  // Usage strings in both languages (Phase 4): InfoPlist.strings per locale. Nested under "ios":
+  // top-level keys also go to Android's strings.xml, where release lint rejects them.
   locales: {
     en: './assets/locales/ios/en.json',
     de: './assets/locales/ios/de.json',
   },
   android: {
     package: id,
+    googleServicesFile,
     // The heart of pins inside the 66 dp safe zone, over the Dom's contour lines (swissALTI3D,
     // © swisstopo) in dawn light; the monochrome one for themed icons.
     adaptiveIcon: {
@@ -126,6 +162,34 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: true,
+    // App Links (deep-links): tourenbuddy.ch opens the app, verified by
+    // public/.well-known/assetlinks.json. Android can't exclude paths as the iOS association file
+    // does, so it claims the root (notification links) and the app's own first path segments
+    // (APP_PATHS in src/core/links/resolve.ts); the legal pages stay in the browser.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: [
+          { scheme: 'https', host: 'tourenbuddy.ch', path: '/' },
+          ...[
+            'calendar',
+            'contacts',
+            'profile',
+            'tours',
+            'tour',
+            'contact',
+            'inbox',
+            'tour-overlaps',
+          ].map((segment) => ({
+            scheme: 'https',
+            host: 'tourenbuddy.ch',
+            pathPrefix: `/${segment}`,
+          })),
+        ],
+      },
+    ],
     // expo-file-system's plugin asks for these; the app only uses its own files. The template's
     // "display over other apps" serves React Native's dev overlays, so only dev builds keep it.
     // What release builds declare is reviewed against permissions.json.
@@ -169,18 +233,38 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     // Per-app language in system settings. "de" covers every German region; the app maps it to de-CH.
     ['expo-localization', { supportedLocales: ['en', 'de'] }],
-    ['expo-build-properties', { ios: { deploymentTarget: '26.0' } }],
+    // Android: ARM only. Every phone is ARM; x86 is for Intel emulators and some Chromebooks. Halves
+    // the release build's C++ work (build time and disk on the GitHub runner); `expo run:android`
+    // builds the connected device's ABI anyway.
+    [
+      'expo-build-properties',
+      {
+        ios: { deploymentTarget: '26.0' },
+        android: { buildArchs: ['armeabi-v7a', 'arm64-v8a'] },
+      },
+    ],
     // The session lives in the Keychain and Keystore; no biometrics, so no Face ID usage string.
     ['expo-secure-store', { faceIDPermission: false }],
     // D11: Inter on Android, embedded at build time so the first frame already uses it. iOS uses
     // the system font; web loads Inter at startup (src/core/theme/load-fonts.web.ts).
     ['expo-font', { android: { fonts: [{ fontFamily: 'Inter', fontDefinitions: interFaces }] } }],
-    // The native map (D6) and the offline database (D9).
-    '@maplibre/maplibre-react-native',
+    // The native map (D6) and the offline database (D9). Android: "My location" through Google Play
+    // services' fused location (fast first fix, as on iOS, and the emulator's location); devices
+    // without Play services fall back to the library's GPS/network engine.
+    ['@maplibre/maplibre-react-native', { android: { locationEngine: 'google' } }],
     'expo-sqlite',
     'expo-sharing',
-    // Push (D11): the APNs entitlement; the environment follows the signing profile.
-    ['expo-notifications', { color: '#2563eb' }],
+    // Push (D11): the APNs entitlement; the environment follows the signing profile. Android: the
+    // status bar's icon (white mountains, Material's landscape: the system draws only its shape)
+    // and the channel pushes go to, created by the root layout.
+    [
+      'expo-notifications',
+      {
+        color: '#2563eb',
+        icon: './assets/images/notification-icon.png',
+        defaultChannel: 'default',
+      },
+    ],
     // The system contact picker runs out of process and never asks for the Contacts permission.
     // App Store Connect still rejects a binary without the usage string, as the library links the
     // Contacts APIs (ITMS-90683): localized through `locales` above. Android: blockedPermissions.
@@ -206,3 +290,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     reactCompiler: true,
   },
 });
+
+// A plugin function can't go in `plugins` (strings and tuples only), so it wraps the config here.
+// Release builds (R8) use the store identity; dev builds keep Gradle's defaults and full speed.
+export default (context: ConfigContext): ExpoConfig =>
+  prod ? withBuildMemoryLimits(appConfig(context)) : appConfig(context);

@@ -59,6 +59,11 @@ type AuthState = {
    */
   pendingPassword?: { email: string; password: string };
   /**
+   * The email as typed on Sign in, memory only: back to the start screen and in again still finds
+   * it there. Dropped on sign-out, so the next sign-in starts empty, as before.
+   */
+  typedEmail?: string;
+  /**
    * When the user last proved who they are in this app session: a code, a password or a passkey
    * just accepted (never a restored session). A password may be set without another code shortly
    * after; memory only, so a relaunched app always asks.
@@ -246,7 +251,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
    * adopt it.
    */
   signOut: async () => {
-    set({ user: null, pendingPassword: undefined, provenAt: undefined });
+    set({ user: null, pendingPassword: undefined, typedEmail: undefined, provenAt: undefined });
     sessionTrust.setState({ unverified: false });
     const result = await bounded(
       supabase.auth.signOut({ scope: 'local' }).catch((error: unknown) => ({ error })),

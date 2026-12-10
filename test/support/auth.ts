@@ -16,6 +16,7 @@ export function resetAuth() {
     isLoading: true,
     restoring: undefined,
     pendingPassword: undefined,
+    typedEmail: undefined,
   });
 }
 

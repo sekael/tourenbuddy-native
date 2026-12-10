@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet } from 'react-native';
@@ -6,11 +7,13 @@ import { showAlert } from '@/core/adaptive/alert';
 import { Button } from '@/core/adaptive/button';
 import { Text } from '@/core/adaptive/text';
 import { TextField } from '@/core/adaptive/text-field';
+import { holdLink } from '@/core/links/resolve';
 import { createLogger } from '@/core/logging/logger';
-import { color, fieldType, strong } from '@/core/theme/tokens';
+import { color, fieldType, space, strong } from '@/core/theme/tokens';
 
 import { AuthHero } from './auth-hero';
 import { isOffline, passwordFailureReason, rateLimitWait } from './auth-errors';
+import { CODE_NEXT, CODE_TITLE, type CodeReason } from './code-reason';
 import { useAuthStore } from './stores/auth-store';
 
 const log = createLogger('VerifyOtp');
@@ -24,11 +27,18 @@ const CODE_LENGTH = 6;
 export const RESEND_COOLDOWN_S = 60;
 
 /**
- * Second sign-in step: the code from the email, also the one that confirms a new account. Leaving
- * it is the navigation bar's back button or the back gesture; signing in leaves it on its own (the
- * routes follow the session).
+ * Second sign-in step: the code from the email, also the one that confirms a new account. It says
+ * what the code is for and what follows, where to look when no mail came, and offers a way back to
+ * correct the address besides the navigation bar's back button. Signing in leaves it on its own
+ * (the routes follow the session); after "Forgot password?" the Password sheet opens next.
  */
-export function VerifyOtpScreen({ email }: { email: string }) {
+export function VerifyOtpScreen({
+  email,
+  reason = 'sign-in',
+}: {
+  email: string;
+  reason?: CodeReason;
+}) {
   const { t } = useTranslation();
   const verifyOtp = useAuthStore((state) => state.verifyOtp);
   const resendEmailOtp = useAuthStore((state) => state.resendEmailOtp);
@@ -69,6 +79,8 @@ export function VerifyOtpScreen({ email }: { email: string }) {
     try {
       // Signed in either way; the user is already on the map when this alert shows.
       const { passwordError } = await verifyOtp(email, value);
+      // The root follows a held link once the signed-in app shows: the sheet for the new password.
+      if (reason === 'reset') holdLink('/password');
       if (passwordError) {
         const reason = passwordFailureReason(passwordError, t);
         showAlert(
@@ -123,10 +135,12 @@ export function VerifyOtpScreen({ email }: { email: string }) {
 
   return (
     <AuthHero
-      title={t('auth.verifyOtp.title')}
+      // Each way to this screen titled as its own: signing in, confirming, a new password.
+      title={t(CODE_TITLE[reason])}
       subtitle={
         <>
-          {t('auth.verifyOtp.subtitlePrefix')} <Text style={styles.email}>{email}</Text>
+          {t('auth.verifyOtp.sentPrefix')} <Text style={styles.email}>{email}</Text>
+          {t('auth.verifyOtp.sentSuffix')} {t(CODE_NEXT[reason])}
         </>
       }
     >
@@ -134,6 +148,8 @@ export function VerifyOtpScreen({ email }: { email: string }) {
         // The system keyboard in its dark look, as the screen over the photo.
         keyboardAppearance="dark"
         label={t('auth.verifyOtp.inputLabel')}
+        // A code's shape, as the PWA's (owner, 2026-12-09): in the large, spaced digits a phrase
+        // ran out of room.
         placeholder={t('auth.verifyOtp.inputPlaceholder')}
         value={code}
         onChangeText={change}
@@ -173,11 +189,21 @@ export function VerifyOtpScreen({ email }: { email: string }) {
         onPress={resend}
         disabled={resending || cooldown > 0}
       />
+      <Text variant="caption" style={styles.help}>
+        {t('auth.verifyOtp.noMail')}
+      </Text>
+      <Button
+        overPhoto
+        variant="plain"
+        label={t('auth.verifyOtp.otherEmailBtn')}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/auth/sign-in'))}
+      />
     </AuthHero>
   );
 }
 
 const styles = StyleSheet.create({
+  help: { color: color.onContrastVariant, textAlign: 'center', marginTop: space.xs },
   email: { color: color.onContrast, ...strong },
   code: { ...fieldType.code, textAlign: 'center' },
   error: { color: color.errorOnContrast },

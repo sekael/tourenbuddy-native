@@ -51,6 +51,8 @@ export function GlassCapsule({ items, label }: { items: CapsuleItem[]; label: st
                 style={styles.label}
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.3}
+                // Never wider than the room the round controls leave: the words shrink instead.
+                adjustsFontSizeToFit
               >
                 {item.label}
               </Text>
@@ -192,6 +194,7 @@ export function GlassStatus({
 
 const styles = StyleSheet.create({
   capsule: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: color.fab,
@@ -199,18 +202,19 @@ const styles = StyleSheet.create({
     boxShadow: shadow.md,
     overflow: 'hidden',
   },
-  segmentRow: { flexDirection: 'row', alignItems: 'center' },
+  segmentRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   divider: { width: 1, height: 24, backgroundColor: color.onFabDivider },
   segment: {
     minHeight: size.fab,
     minWidth: size.fab,
+    flexShrink: 1,
     paddingHorizontal: space.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.xs,
   },
-  label: { color: color.onFab },
+  label: { color: color.onFab, flexShrink: 1 },
   pressed: { backgroundColor: color.primary },
   scaled: { transform: [{ scale: motion.pressScale }] },
   disabled: { opacity: 0.38 },

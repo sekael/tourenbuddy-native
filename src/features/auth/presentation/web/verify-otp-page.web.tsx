@@ -5,28 +5,34 @@ import { useTranslation } from 'react-i18next';
 
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
+import { holdLink } from '@/core/links/resolve';
+import { createLogger } from '@/core/logging/logger';
 import { classes } from '@/core/web/classes';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 
-import { passwordFailureReason } from '../auth-errors';
+import { isOffline, passwordFailureReason } from '../auth-errors';
+import { CODE_NEXT, CODE_TITLE, codeReason } from '../code-reason';
 import { AuthHeroLayout } from './auth-hero-layout.web';
 import styles from './verify-otp-page.module.css';
 
 const c = classes(styles);
+const log = createLogger('VerifyOtpPage');
 
 // Supabase refuses a second code inside its minimum interval (hosted: 60 s) with a 429. The code
 // was sent just before this page opened, so the button cools down at once.
 const RESEND_COOLDOWN = 60;
 
 /**
- * The PWA's code page. Leaving it after a verified code is the root layout's job (signed in on a
- * signed-out page → the map). The field keeps digits only and submits itself at six, never twice
- * with the same rejected code (autofill).
+ * The PWA's code page, saying what the code is for and what follows, as the app's (#79). Leaving
+ * it after a verified code is the root layout's job (signed in on a signed-out page → the map);
+ * after "Forgot password?" the map then opens Profile's password section. The field keeps digits
+ * only and submits itself at six, never twice with the same rejected code (autofill).
  */
 export function VerifyOtpPage() {
-  const { t } = useTranslation('web');
-  const { t: ta } = useTranslation();
-  const { email = '' } = useLocalSearchParams<{ email?: string }>();
+  const { t } = useTranslation();
+  const params = useLocalSearchParams<{ email?: string; reason?: string }>();
+  const email = params.email ?? '';
+  const reason = codeReason(params.reason);
   const verifyOtp = useAuthStore((s) => s.verifyOtp);
   const sendEmailOtp = useAuthStore((s) => s.sendEmailOtp);
   const [code, setCode] = useState('');
@@ -51,19 +57,26 @@ export function VerifyOtpPage() {
     setIsVerifying(true);
     try {
       const { passwordError } = await verifyOtp(email, value);
+      // The map follows a held link once it shows: the password section for the new password.
+      if (reason === 'reset') holdLink('/password');
       // Signed in either way. ponytail: the browser's alert, as the app's; a toast on the map if
       // this ever shows more than for a password the server alone refuses.
       if (passwordError) {
-        const reason = passwordFailureReason(passwordError, ta);
+        const why = passwordFailureReason(passwordError, t);
         window.alert(
-          reason
-            ? ta('auth.signUp.passwordNotSavedBecause', { reason })
-            : ta('auth.signUp.passwordNotSaved'),
+          why
+            ? t('auth.signUp.passwordNotSavedBecause', { reason: why })
+            : t('auth.signUp.passwordNotSaved'),
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('auth.verifyOtp.verifyError'));
-      setCode('');
+      log.warn('Verification failed', err);
+      if (isOffline(err)) {
+        setError(t('offline.actionUnavailable'));
+      } else {
+        setError(t('auth.verifyOtp.verifyError'));
+        setCode('');
+      }
     } finally {
       setIsVerifying(false);
     }
@@ -111,10 +124,11 @@ export function VerifyOtpPage() {
         <BaseIcon name="arrow_back" size="sm" />
         {t('auth.verifyOtp.backBtn')}
       </BaseButton>
-      {/* h3, not h1: the hero layout owns the page's only first-level heading. */}
-      <h3 className={c('title')}>{t('auth.verifyOtp.title')}</h3>
+      {/* Each way to this page titled as its own: signing in, confirming, a new password. */}
+      <h1 className={c('title')}>{t(CODE_TITLE[reason])}</h1>
       <p className={c('subtitle')}>
-        {t('auth.verifyOtp.subtitlePrefix')} <strong>{email}</strong>
+        {t('auth.verifyOtp.sentPrefix')} <strong>{email}</strong>
+        {t('auth.verifyOtp.sentSuffix')} {t(CODE_NEXT[reason])}
       </p>
 
       <form
@@ -142,8 +156,16 @@ export function VerifyOtpPage() {
           />
         </div>
 
-        {error && <p className={c('error-text')}>{error}</p>}
-        {resendSuccess && <p className={c('success-text')}>{t('auth.verifyOtp.resendSuccess')}</p>}
+        {error && (
+          <p className={c('error-text')} role="alert">
+            {error}
+          </p>
+        )}
+        {resendSuccess && (
+          <p className={c('success-text')} role="status">
+            {t('auth.verifyOtp.resendSuccess')}
+          </p>
+        )}
 
         <BaseButton type="submit" variant="primary" disabled={isVerifying || code.length < 6}>
           {isVerifying ? t('auth.shared.sendingBtn') : t('auth.verifyOtp.verifyBtn')}
@@ -160,6 +182,13 @@ export function VerifyOtpPage() {
           : isResending
             ? t('auth.shared.sendingBtn')
             : t('auth.verifyOtp.resendBtn')}
+      </BaseButton>
+      <p className={c('hint')}>{t('auth.verifyOtp.noMail')}</p>
+      <BaseButton
+        variant="text"
+        onClick={() => (router.canGoBack() ? router.back() : router.replace('/auth/sign-in'))}
+      >
+        {t('auth.verifyOtp.otherEmailBtn')}
       </BaseButton>
     </AuthHeroLayout>
   );

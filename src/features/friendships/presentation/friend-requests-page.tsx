@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
@@ -9,11 +8,12 @@ import { Page } from '@/core/adaptive/screen';
 import { useFormatter } from '@/core/i18n/format';
 import { createLogger } from '@/core/logging/logger';
 import { formatPhoneForDisplay } from '@/core/utils/phone-normalize';
+import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { resolveContactName } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 
 import { confirmBlockUser, unblockUser } from './block-user';
-import { isPhoneVerified, useFriendshipsStore } from './stores/friendships-store';
+import { useFriendshipsStore } from './stores/friendships-store';
 import { unblockOpensAt, useUserBlocksStore } from './stores/user-blocks-store';
 
 const log = createLogger('FriendRequests');
@@ -22,9 +22,10 @@ const log = createLogger('FriendRequests');
  * Friend requests (friendships): requests to the user, each a card with Accept, Deny and Block in
  * sight as the PWA's buttons; the user's own pending ones, each with its cancel; and the users they
  * block (unblock after the cooldown). Accepting adds the new friend to the contacts when no
- * contact has their number yet.
+ * contact has their number yet. Without a verified phone, the way to verify it (`onVerifyPhone`:
+ * the profile edit page, pushed over this one so back returns here, #78).
  */
-export function FriendRequestsPage() {
+export function FriendRequestsPage({ onVerifyPhone }: { onVerifyPhone: () => void }) {
   const { t } = useTranslation();
   const { formatDate } = useFormatter();
   const incoming = useFriendshipsStore((s) => s.incoming).filter((r) => r.status === 'pending');
@@ -35,7 +36,8 @@ export function FriendRequestsPage() {
   const blocks = useUserBlocksStore((s) => s.blocks);
   const blockedInfo = useUserBlocksStore((s) => s.blockedUserInfo);
   const blockedIds = useUserBlocksStore((s) => s.blockedUserIds);
-  const verified = isPhoneVerified();
+  // Followed, not read once: verified on the page pushed over this one, it shows the requests.
+  const verified = useAuthStore((s) => s.user?.phone_confirmed_at != null);
   // The request being answered: its rows wait, so a second tap never answers it twice.
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -106,8 +108,8 @@ export function FriendRequestsPage() {
         <EmptyState
           icon="lock"
           title={t('friendships.verifyPhoneHint')}
-          actionLabel={t('shell.tabs.profile')}
-          onAction={() => router.navigate('/profile')}
+          actionLabel={t('friendships.verifyPhoneBtn')}
+          onAction={onVerifyPhone}
         />
       </Page>
     );

@@ -9,8 +9,13 @@ import {
   ImportResultsPage,
 } from '@/features/contacts/presentation/contacts-list-page';
 import { FriendRequestsPage } from '@/features/friendships/presentation/friend-requests-page';
+import { EditProfilePage, PhonePage } from '@/features/user/presentation/profile-pages';
 
-/** The Contacts tab: the list, a contact, friend requests and an import's outcome pushed over it. */
+/**
+ * The Contacts tab: the list, a contact, friend requests and an import's outcome pushed over it;
+ * from the requests, the profile edit page and the phone page to verify a number (#78), so back
+ * returns to the requests.
+ */
 export default function ContactsTab() {
   const [path, setPath] = useState<string[]>([]);
   const [results, setResults] = useState<ImportResult[]>([]);
@@ -28,13 +33,25 @@ export default function ContactsTab() {
   useEffect(() => {
     if (open) navigation.setParams({ open: undefined } as never);
   }, [open, navigation]);
+  // The profile pages opened from the requests are a detour (#78): left, the tab shows the requests
+  // again, not a Profile page.
+  const detour = path.includes('profile-edit');
+  useEffect(() => {
+    if (!detour) return;
+    return navigation.addListener('blur', () =>
+      setPath((p) => (p.includes('profile-edit') ? p.slice(0, p.indexOf('profile-edit')) : p)),
+    );
+  }, [detour, navigation]);
 
   return (
     <Screen
       path={path}
       onPathChange={setPath}
       renderPage={(value) => {
-        if (value === 'requests') return <FriendRequestsPage />;
+        if (value === 'requests')
+          return <FriendRequestsPage onVerifyPhone={() => push('profile-edit')} />;
+        if (value === 'profile-edit') return <EditProfilePage onDone={pop} onPush={push} />;
+        if (value === 'phone') return <PhonePage onDone={pop} />;
         if (value === 'import') return <ImportResultsPage results={results} onDone={pop} />;
         if (value.startsWith('contact:'))
           return <ContactDetailPage id={value.slice(8)} onGone={pop} />;

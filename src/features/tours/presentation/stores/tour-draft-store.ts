@@ -121,6 +121,17 @@ type DraftState = {
   /** Drops a later day; the one before it shows. */
   removeDay: (index: number) => void;
   reset: () => void;
+  /**
+   * A form going (Cancel, Save, on to the map) and what follows once it is gone: the draft stays
+   * until then (`settle`), so the form slides away showing what it showed instead of an empty new
+   * tour, and the next screen opens after its slide instead of cutting it short.
+   */
+  leaving: { draftId: string; clear: boolean; next: (() => void) | null } | null;
+  leave: (options: { clear: boolean; next?: () => void }) => void;
+  /** The form is gone: its draft clears (`clear`) and `next` runs, unless another draft began since. */
+  settle: () => void;
+  /** Where the form rested scrolled, so it comes back from the map where it was. */
+  formOffset: number;
 };
 
 /** One day of a trip laid out before its first save: what is each tour's own. */
@@ -199,6 +210,8 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
   stages: [],
   active: 0,
   dayCount: null,
+  leaving: null,
+  formOffset: 0,
 
   begin: (mode, tour = null, seed = {}) => {
     const draft = { ...(tour ? tourToDraft(tour) : emptyDraft()), ...seed };
@@ -218,6 +231,8 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
       stages: [],
       active: 0,
       dayCount: null,
+      leaving: null,
+      formOffset: 0,
     });
   },
 
@@ -400,7 +415,20 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
       stages: [],
       active: 0,
       dayCount: null,
+      leaving: null,
+      formOffset: 0,
     }),
+
+  leave: ({ clear, next }) =>
+    set((s) => ({ leaving: { draftId: s.draftId, clear, next: next ?? null } })),
+
+  settle: () => {
+    const { leaving, draftId, reset } = get();
+    if (!leaving || leaving.draftId !== draftId) return;
+    if (leaving.clear) reset();
+    else set({ leaving: null });
+    leaving.next?.();
+  },
 }));
 
 /** The first day a save can't take (no name, no goal, ends before it starts), or -1. */

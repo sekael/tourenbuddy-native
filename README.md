@@ -60,7 +60,7 @@ A fourth, only for testing the update gate, replaces `https://tourenbuddy.ch/app
 
   The `grep` keeps the service role key and the JWT secret out of the app's environment.
   Sign-in codes land in Mailpit at `http://127.0.0.1:54324`; Studio is at `http://127.0.0.1:54323`.
-  The URL depends on where the app runs: iOS Simulator and web `http://127.0.0.1:54321`, Android emulator `http://10.0.2.2:54321`, a phone your Mac's address on the same Wi-Fi (`http://192.168.x.y:54321`).
+  The URL depends on where the app runs: iOS Simulator and web `http://127.0.0.1:54321`; the Android emulator and an Android phone on USB the same after `adb reverse` (see "Android" below), otherwise `http://10.0.2.2:54321` on the emulator; any other phone your Mac's address on the same Wi-Fi (`http://192.168.x.y:54321`).
   `supabase db reset` replays every migration and `supabase/seed.sql`; `supabase test db` then runs the pgTAP suites in `supabase/tests/`.
   `config.toml` changes need `supabase stop && supabase start` (`db reset` does not reload it).
 - **Seeded users** (`supabase/seed.sql`, never pushed): Patrick, Jakob, Reni, Selim, Anna and Lena, `<name>@tourenbuddy.ch`, phones `+41790000001` to `…06`, with friendships, requests and tours to try every friend and tour view (the file's header lists them). Sign in with an email code from Mailpit; phone codes for the first three numbers are `123456`.
@@ -84,6 +84,27 @@ A fourth, only for testing the update gate, replaces `https://tourenbuddy.ch/app
 
 `EXPO_PUBLIC_*` values are compiled into the app, so restart the dev server with `npm start -- --clear` after changing them.
 Releases get them from EAS environment variables and GitHub secrets: see [docs/publishing.md](./docs/publishing.md).
+
+## Android
+
+Android comes after iOS: keep it building and correct, try changes on the emulator, and check a phone before a release.
+`npm run android` builds the development build (`ch.tourenbuddy.app.dev`) and installs it on the running emulator or the connected phone; with several, `npm run android -- --device` asks which.
+
+- **Emulator:** Android Studio → Device Manager → create a virtual device (a Pixel, the newest Android, a **Google Play** system image: push needs Play services), start it, then `npm run android`.
+  The first build generates `android/` and takes several minutes; after that, `npm start` is enough until native code or `app.config.ts` changes.
+- **Phone on USB:** Settings → About phone → tap Build number seven times; Settings → System → Developer options → USB debugging on.
+  Plug it in, allow the computer on the phone, check that `adb devices` lists it, then `npm run android -- --device`.
+- **Local backend from either:** `127.0.0.1` on the device is the device itself.
+  Forward the stack's ports to the Mac, so the `.env.local` the Simulator uses works unchanged. Run this again after each emulator start or replug:
+
+  ```sh
+  adb reverse tcp:54321 tcp:54321   # Supabase
+  adb reverse tcp:8787 tcp:8787     # Worker (`npx wrangler dev`)
+  ```
+
+  With an emulator and a phone connected at the same time, add `-s <serial>` from `adb devices`. Expo forwards the dev server's port (8081) on its own.
+- **Before a release:** a release build on a phone and the Play internal track, against the hosted backend: [docs/publishing.md](./docs/publishing.md), "Android (later)".
+  Development builds allow plain `http://`, but release builds do not, so they never reach the local stack.
 
 ## Platforms (target)
 

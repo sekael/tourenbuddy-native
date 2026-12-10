@@ -1,23 +1,19 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet } from 'react-native';
+import { Keyboard, Platform, StyleSheet } from 'react-native';
 
 import { Button } from '@/core/adaptive/button';
 import { linkMark, LinkedText } from '@/core/adaptive/linked-text';
 import { Text } from '@/core/adaptive/text';
 import { TextField, type TextFieldHandle } from '@/core/adaptive/text-field';
 import { createLogger } from '@/core/logging/logger';
-import { color } from '@/core/theme/tokens';
+import { color, space } from '@/core/theme/tokens';
 
-import {
-  isEmail,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_RULES,
-  passwordProblem,
-} from '../domain/credentials';
+import { isEmail, PASSWORD_RULES, passwordProblem } from '../domain/credentials';
 import { AuthHero } from './auth-hero';
 import { passwordProblemMessage, sendErrorMessage } from './auth-errors';
+import { PasswordChecklist } from './password-checklist';
 import { useAuthStore } from './stores/auth-store';
 
 const log = createLogger('SignUp');
@@ -27,15 +23,21 @@ const log = createLogger('SignUp');
  * pair). The email code comes first, for a new address and an existing account alike, so the
  * screen never tells whether the address has an account; the password follows once the code is
  * verified (`verifyOtp`). The password meets the server's rules before the code is sent: refused
- * after it, the account would exist without the password.
+ * after it, the account would exist without the password. Its rules tick off as it is typed.
+ * Below, the account without a password (#79): only the code, as signing in with a code does.
+ * The typed address is shared with Sign in (`typedEmail`), so going between them keeps it.
  */
 export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
   const { t } = useTranslation();
   const signUp = useAuthStore((state) => state.signUp);
-  const [email, setEmail] = useState(initialEmail);
+  const sendEmailOtp = useAuthStore((state) => state.sendEmailOtp);
+  const [email, setEmail] = useState(
+    () => initialEmail || useAuthStore.getState().typedEmail || '',
+  );
+  useEffect(() => useAuthStore.setState({ typedEmail: email }), [email]);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<'password' | 'code' | null>(null);
   // A ref, not state: a second tap in the same frame must already see the first request.
   const inFlight = useRef(false);
   const passwordField = useRef<TextFieldHandle>(null);
@@ -46,7 +48,8 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
     setError(null);
   };
 
-  async function create() {
+  /** With the password, or (`withPassword` false) an account that signs in with codes only. */
+  async function create(withPassword = true) {
     if (inFlight.current) return;
     const address = email.trim();
     setError(null);
@@ -54,22 +57,25 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
       setError(t('auth.emailEntry.invalidEmail'));
       return;
     }
-    const problem = passwordProblem(password);
+    const problem = withPassword ? passwordProblem(password) : null;
     if (problem) {
       setError(passwordProblemMessage(problem, t));
       return;
     }
     inFlight.current = true;
-    setSending(true);
+    setSending(withPassword ? 'password' : 'code');
     try {
-      await signUp(address, password);
-      router.push({ pathname: '/auth/verify-otp', params: { email: address } });
+      await (withPassword ? signUp(address, password) : sendEmailOtp(address));
+      // Android keeps this screen's keyboard (letters) for the code's field and never says it is
+      // up, so the code screen opened under it: closed, the field opens its own number pad.
+      if (Platform.OS === 'android') Keyboard.dismiss();
+      router.push({ pathname: '/auth/verify-otp', params: { email: address, reason: 'sign-up' } });
     } catch (err) {
       log.warn('Sending the code failed', err);
       setError(sendErrorMessage(err, t));
     } finally {
       inFlight.current = false;
-      setSending(false);
+      setSending(null);
     }
   }
 
@@ -80,6 +86,8 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         keyboardAppearance="dark"
         label={t('auth.emailEntry.emailLabel')}
         placeholder={t('auth.emailEntry.emailPlaceholder')}
+        // The address may come from the other screen (`typedEmail`): easy to replace.
+        clearable
         value={email}
         onChangeText={typed(setEmail)}
         textContentType="username"
@@ -105,11 +113,9 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
         autoCorrect={false}
         returnKeyType="go"
         submitBehavior="blurAndSubmit"
-        onSubmitEditing={create}
+        onSubmitEditing={() => void create()}
       />
-      <Text variant="caption" style={styles.note}>
-        {t('auth.password.rules', { min: PASSWORD_MIN_LENGTH })}
-      </Text>
+      <PasswordChecklist password={password} overPhoto />
       {error && (
         <Text role="alert" variant="caption" style={styles.error}>
           {error}
@@ -117,9 +123,21 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
       )}
       <Button
         overPhoto
-        label={sending ? t('auth.shared.sendingBtn') : t('auth.signUp.createBtn')}
-        onPress={create}
-        disabled={sending}
+        label={sending === 'password' ? t('auth.shared.sendingBtn') : t('auth.signUp.createBtn')}
+        onPress={() => void create()}
+        disabled={sending !== null}
+      />
+      <Text variant="caption" style={styles.or}>
+        {t('auth.signUp.withoutPassword')}
+      </Text>
+      <Button
+        overPhoto
+        variant="secondary"
+        label={
+          sending === 'code' ? t('auth.shared.sendingBtn') : t('auth.signUp.withoutPasswordBtn')
+        }
+        onPress={() => void create(false)}
+        disabled={sending !== null}
       />
       {/* terms-acceptance: both documents before the address is sent, readable in the app. */}
       <LinkedText
@@ -142,6 +160,7 @@ const openLegal = (name: 'terms' | 'privacy') =>
 const styles = StyleSheet.create({
   error: { color: color.errorOnContrast },
   note: { color: color.onContrastVariant },
+  or: { color: color.onContrastVariant, textAlign: 'center', marginTop: space.xs },
   // White and underlined: the app's blue doesn't read on the photo's slate.
   link: { color: color.onContrast, textDecorationLine: 'underline' },
 });
