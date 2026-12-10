@@ -17,16 +17,22 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
    requests, so it shows no checks. It only changes `package.json`, `package-lock.json`,
    `.release-please-manifest.json` and `CHANGELOG.md`; to run the checks anyway, close and reopen
    it.
-3. Merging it tags the release and starts two jobs:
+3. Merging it tags the release and starts three jobs:
    - **site:** `public/` as it is (the legal pages, the association file and `app-config.json`),
      deployed to the Cloudflare Pages project `tourenbuddy-native` (production branch `main`,
      served on `tourenbuddy.ch`). With `WEB_DEPLOY` = `true`, the web build instead
      (`npm run build:web`: the export, which copies `public/`, plus the service worker); it fails
      rather than deploy without `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-   - **native:** `eas build --platform all --profile production --auto-submit`. EAS raises the
-     build numbers (`appVersionSource: remote`), signs both apps and submits each once built: iOS
-     to TestFlight, Android to the Play internal track as a draft (`eas.json`). The Android
-     submission needs the Google service account key on EAS ("Android (later)", step 3).
+   - **native:** `eas build --platform ios --profile production --auto-submit`. EAS raises the
+     build number (`appVersionSource: remote`), signs the app and submits it to TestFlight once
+     built.
+   - **android:** `eas build --platform android --profile production --local` on the GitHub
+     runner, then `eas submit` with the bundle: to the Play internal track as a draft (`eas.json`).
+     EAS's free workers stop a build after 45 minutes, and the Android build takes longer; the
+     runner is free for this public repository. The local build still takes the upload keystore and
+     the build number from EAS. It needs the repository secret `GOOGLE_SERVICES_JSON` and fails
+     without it ("Android (later)", step 2); the submission needs the Google service account key
+     on EAS (step 3).
 4. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
    from there. In the Play Console, start the internal testing draft's rollout ("From internal
    testing to production", step 1).
@@ -310,7 +316,9 @@ first Android release, in this order:
    The repository is public, so the file stays out of git (`.gitignore`): Mac builds read it from
    the project root, EAS builds from the file variable `GOOGLE_SERVICES_JSON` (expo.dev → the
    project → Environment variables → Add: type File, visibility Secret, the file uploaded, every
-   environment).
+   environment). Release builds run locally on the GitHub runner, which gets no Secret variables
+   from EAS: add the file's contents as the repository secret `GOOGLE_SERVICES_JSON` too
+   (`gh secret set GOOGLE_SERVICES_JSON < google-services.json`).
    The Worker secret `FCM_SERVICE_ACCOUNT` (`services/email-hook`, `npx wrangler secret put`); the
    review kit's local Worker takes the same key from `.review-kit/fcm-service-account.json`.
 3. **Google Play:**
@@ -321,9 +329,11 @@ first Android release, in this order:
    3. `npx eas-cli credentials --platform android`, profile `production`: let EAS generate the
       upload keystore (unless a preview build already did), and upload the service account key for
       submissions.
-   4. Google Play accepts API uploads only after a first manual one:
-      `npx eas-cli build --platform android --profile production`, download the `.aab` and upload
-      it to Internal testing in the Play Console.
+   4. Google Play accepts API uploads only after a first manual one. Build on the Mac (EAS's free
+      workers time out, see the release flow; a local build gets the Firebase file only through
+      the variable):
+      `GOOGLE_SERVICES_JSON="$PWD/google-services.json" npx eas-cli build --platform android --profile production --local --output tourenbuddy.aab`,
+      then upload `tourenbuddy.aab` to Internal testing in the Play Console.
 4. **App Links:** copy the app signing key's SHA-256 from Play Console → Test and release → App
    integrity → App signing into `public/.well-known/assetlinks.json`. Add the upload key's SHA-256
    from the same page too, so preview APKs (below) open links as well:

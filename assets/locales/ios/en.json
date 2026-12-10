@@ -1,6 +1,8 @@
 {
-  "NSPhotoLibraryUsageDescription": "TourenBuddy adds the photos you choose to a tour as attachments.",
-  "NSCameraUsageDescription": "TourenBuddy takes a photo to attach to a tour.",
-  "NSContactsUsageDescription": "TourenBuddy imports the contacts you pick into your contacts in TourenBuddy.",
-  "NSLocationWhenInUseUsageDescription": "TourenBuddy shows where you are on the map when you tap My location. Your position stays on your device."
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "TourenBuddy adds the photos you choose to a tour as attachments.",
+    "NSCameraUsageDescription": "TourenBuddy takes a photo to attach to a tour.",
+    "NSContactsUsageDescription": "TourenBuddy imports the contacts you pick into your contacts in TourenBuddy.",
+    "NSLocationWhenInUseUsageDescription": "TourenBuddy shows where you are on the map when you tap My location. Your position stays on your device."
+  }
 }

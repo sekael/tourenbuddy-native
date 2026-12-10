@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { type ConfigPlugin, withGradleProperties } from 'expo/config-plugins';
 import { existsSync } from 'node:fs';
 
 import { version } from './package.json';
@@ -8,8 +9,10 @@ import { version } from './package.json';
 const prod = process.env.APP_VARIANT === 'prod';
 const id = prod ? 'ch.tourenbuddy.app' : 'ch.tourenbuddy.app.dev';
 // Android push (FCM): the Firebase app file for both identities, kept out of this public repository.
-// EAS builds get it from the file variable GOOGLE_SERVICES_JSON, a Mac build from the project root;
-// without it Android gets no push token and the app shows push as unavailable.
+// EAS cloud builds get it from the file variable GOOGLE_SERVICES_JSON. Local release builds
+// (release.yml, the Mac) set that variable to the file's path, as they copy the project without its
+// ignored files; other Mac builds read it from the project root. Without it Android gets no push
+// token and the app shows push as unavailable.
 const googleServicesFile =
   process.env.GOOGLE_SERVICES_JSON ??
   (existsSync('./google-services.json') ? './google-services.json' : undefined);
@@ -25,7 +28,31 @@ const interFaces = (
   weight,
 }));
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
+// Android release builds on 16 GB (the GitHub runner, release.yml) run out of memory: R8 shrinks
+// the app inside the Gradle JVM while reanimated's C++ compiles in parallel, and Kotlin's separate
+// compile daemon holds a heap of its own. Fewer Gradle tasks at once and Kotlin compiled inside
+// Gradle's JVM keep the peak down; that JVM then needs more than the template's 2 GB heap and
+// 512 MB metaspace (R8 needs the heap, the Kotlin compiler's classes the metaspace). EAS's workers
+// set the JVM's memory themselves; local builds take it from here.
+// ponytail: 2 workers trades build time for memory; raise it once a runner build shows headroom.
+const buildMemoryLimits: Record<string, string> = {
+  'org.gradle.jvmargs': '-Xmx4g -XX:MaxMetaspaceSize=1536m',
+  'org.gradle.workers.max': '2',
+  'kotlin.compiler.execution.strategy': 'in-process',
+};
+
+// Replaces a key the template or a plugin already set, so the file keeps one line per key.
+const withBuildMemoryLimits: ConfigPlugin = (config) =>
+  withGradleProperties(config, (mod) => {
+    for (const [key, value] of Object.entries(buildMemoryLimits)) {
+      const existing = mod.modResults.find((p) => p.type === 'property' && p.key === key);
+      if (existing?.type === 'property') existing.value = value;
+      else mod.modResults.push({ type: 'property', key, value });
+    }
+    return mod;
+  });
+
+const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: prod ? 'TourenBuddy' : 'TourenBuddy Dev',
   slug: 'tourenbuddy',
@@ -118,7 +145,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ],
     },
   },
-  // Usage strings in both languages (Phase 4): InfoPlist.strings per locale.
+  // Usage strings in both languages (Phase 4): InfoPlist.strings per locale. Nested under "ios":
+  // top-level keys also go to Android's strings.xml, where release lint rejects them.
   locales: {
     en: './assets/locales/ios/en.json',
     de: './assets/locales/ios/de.json',
@@ -177,9 +205,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     // Per-app language in system settings. "de" covers every German region; the app maps it to de-CH.
     ['expo-localization', { supportedLocales: ['en', 'de'] }],
-    // Android: ARM only. Every phone is ARM; x86 is for Intel emulators and some Chromebooks. All four
-    // ABIs doubled the C++ builds, which ran alongside R8 and ran a free EAS worker (16 GB) out of
-    // memory. `expo run:android` builds the connected device's ABI anyway.
+    // Android: ARM only. Every phone is ARM; x86 is for Intel emulators and some Chromebooks. Halves
+    // the release build's C++ work (build time and disk on the GitHub runner); `expo run:android`
+    // builds the connected device's ABI anyway.
     [
       'expo-build-properties',
       {
@@ -234,3 +262,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     reactCompiler: true,
   },
 });
+
+// A plugin function can't go in `plugins` (strings and tuples only), so it wraps the config here.
+// Release builds (R8) use the store identity; dev builds keep Gradle's defaults and full speed.
+export default (context: ConfigContext): ExpoConfig =>
+  prod ? withBuildMemoryLimits(appConfig(context)) : appConfig(context);
