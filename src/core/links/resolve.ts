@@ -7,7 +7,7 @@
  */
 const HOSTS = new Set(['tourenbuddy.ch', 'www.tourenbuddy.ch', 'test.tourenbuddy.ch']);
 const SCHEMES = new Set(['tourenbuddy', 'tourenbuddy-dev']);
-/** First path segments of the app's routes (`src/app`). */
+/** First path segments of the app's routes (`src/app`). Android claims the same (app.config.ts). */
 const APP_PATHS = new Set([
   'calendar',
   'contacts',

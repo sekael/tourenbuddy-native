@@ -8,6 +8,10 @@
 /.well-known/apple-app-site-association
   Content-Type: application/json
 
+# Android's App Links file: Google's key (Play App Signing) and the upload key (preview APKs).
+/.well-known/assetlinks.json
+  Content-Type: application/json
+
 # The app's version gate (update gate) reads this; a raised minimum reaches every app within minutes.
 /app-config.json
   Content-Type: application/json

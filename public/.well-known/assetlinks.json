@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ch.tourenbuddy.app",
+      "sha256_cert_fingerprints": [
+        "74:4F:16:49:AA:E5:01:17:61:87:94:7D:D4:C6:01:4B:9B:78:4E:6E:A4:F8:31:1B:1E:79:C3:E0:91:E5:A9:56",
+        "EE:2C:DD:54:9F:FE:F6:EA:ED:FE:3A:96:45:F3:F3:F3:AD:A7:EB:05:A0:E4:D5:13:E8:96:89:00:8E:38:42:28"
+      ]
+    }
+  }
+]

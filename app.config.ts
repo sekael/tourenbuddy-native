@@ -162,6 +162,34 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: true,
+    // App Links (deep-links): tourenbuddy.ch opens the app, verified by
+    // public/.well-known/assetlinks.json. Android can't exclude paths as the iOS association file
+    // does, so it claims the root (notification links) and the app's own first path segments
+    // (APP_PATHS in src/core/links/resolve.ts); the legal pages stay in the browser.
+    intentFilters: [
+      {
+        action: 'VIEW',
+        autoVerify: true,
+        category: ['BROWSABLE', 'DEFAULT'],
+        data: [
+          { scheme: 'https', host: 'tourenbuddy.ch', path: '/' },
+          ...[
+            'calendar',
+            'contacts',
+            'profile',
+            'tours',
+            'tour',
+            'contact',
+            'inbox',
+            'tour-overlaps',
+          ].map((segment) => ({
+            scheme: 'https',
+            host: 'tourenbuddy.ch',
+            pathPrefix: `/${segment}`,
+          })),
+        ],
+      },
+    ],
     // expo-file-system's plugin asks for these; the app only uses its own files. The template's
     // "display over other apps" serves React Native's dev overlays, so only dev builds keep it.
     // What release builds declare is reviewed against permissions.json.
