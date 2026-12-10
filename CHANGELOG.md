@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.4.0...tourenbuddy-native-v1.5.0) (2026-12-10)
+
+
+### Features
+
+* Android native app ([#82](https://github.com/sekael/tourenbuddy-native/issues/82)) ([3847dec](https://github.com/sekael/tourenbuddy-native/commit/3847decd30351f21195d0a96eb06da8daec7215c))
+* **app:** Dawn app icon with a white and a blue pin ([#83](https://github.com/sekael/tourenbuddy-native/issues/83)) ([d2b0d69](https://github.com/sekael/tourenbuddy-native/commit/d2b0d697824fc355f20ed3d50930cb1488f75bfc))
+
 ## [1.4.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.3.0...tourenbuddy-native-v1.4.0) (2026-12-09)
 
 
