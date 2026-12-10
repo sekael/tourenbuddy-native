@@ -177,7 +177,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ],
     // Per-app language in system settings. "de" covers every German region; the app maps it to de-CH.
     ['expo-localization', { supportedLocales: ['en', 'de'] }],
-    ['expo-build-properties', { ios: { deploymentTarget: '26.0' } }],
+    // Android: ARM only. Every phone is ARM; x86 is for Intel emulators and some Chromebooks. All four
+    // ABIs doubled the C++ builds, which ran alongside R8 and ran a free EAS worker (16 GB) out of
+    // memory. `expo run:android` builds the connected device's ABI anyway.
+    [
+      'expo-build-properties',
+      {
+        ios: { deploymentTarget: '26.0' },
+        android: { buildArchs: ['armeabi-v7a', 'arm64-v8a'] },
+      },
+    ],
     // The session lives in the Keychain and Keystore; no biometrics, so no Face ID usage string.
     ['expo-secure-store', { faceIDPermission: false }],
     // D11: Inter on Android, embedded at build time so the first frame already uses it. iOS uses
