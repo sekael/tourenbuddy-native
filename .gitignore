@@ -50,3 +50,7 @@ appstore-screenshots/
 
 # Firebase app config for Android push (public repository): EAS gets it as GOOGLE_SERVICES_JSON
 google-services.json
+
+# Android builds from `eas build --local` (signed binaries; never commit them to this public repository)
+*.aab
+*.apk

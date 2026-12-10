@@ -407,13 +407,12 @@ Two builds of the store identity, both against the hosted backend (release build
 key): uninstall one before installing the other. The development build is a separate app and
 stays.
 
-1. **Preview APK**, for a change before it ships:
-   `npx eas-cli build --platform android --profile preview`. The `preview` profile builds the store
-   app (`APP_VARIANT=prod`, the `production` environment) as an APK instead of the store's `.aab`.
-   Open the finished build's page on expo.dev on the phone (or scan its QR code), install it, and
-   allow installs from the browser when Android asks. `--local` builds it on the Mac instead
-   (Android Studio's SDK and JDK) without using EAS build credits. The first build creates the
-   upload keystore on EAS; store builds use the same one.
+1. **Preview APK**, for a change before it ships, built on the Mac (Android Studio's SDK and JDK;
+   EAS's free workers stop a release build after 45 minutes, see the release flow):
+   `GOOGLE_SERVICES_JSON="$PWD/google-services.json" npx eas-cli build --platform android --profile preview --local --output tourenbuddy.apk`.
+   The `preview` profile builds the store app (`APP_VARIANT=prod`, the `production` environment)
+   as an APK instead of the store's `.aab`. Install it with `adb install tourenbuddy.apk`. The first
+   build creates the upload keystore on EAS; store builds use the same one.
 2. **Play internal testing**, the build users get: the release's `.aab`, signed again by Google.
    Play Console → Test and release → Internal testing → Testers: add a list with your Google
    account, open the opt-in link on the phone, then install TourenBuddy from the Play Store.
