@@ -33,7 +33,7 @@ interface UserProfileRow {
   locale: string | null
 }
 
-const DEFAULT_APP_URL = 'https://test.tourenbuddy.ch'
+const DEFAULT_APP_URL = 'https://tourenbuddy.ch'
 
 function serviceHeaders(env: Env): Record<string, string> {
   return {
