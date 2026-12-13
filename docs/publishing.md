@@ -183,7 +183,11 @@ Before the first store submission:
    App Store Connect takes only an https Support URL, no `mailto:`. The imprint has the
    contact email (`feedback@tourenbuddy.ch`).
 
-   Screenshots: iPhone 6.9" only (1320×2868; 6.3" is optional). The app is iPhone only
+   Screenshots: iPhone 6.1"/6.3" slot, 1206×2622 (the reviewer simulator's own size; 1179×2556
+   also works). The "Search Results" asset takes 5244×2950, 3840×2560 or 1920×1280. Captions and
+   the search asset name no map or route data source (swisstopo, SAC). To make both again:
+   `.review-kit/demo-store.sh`, shots with `sim shot name=store/final-<key> hires=true`, then
+   `.review-kit/store-frames.py` (its header). The app is iPhone only
    (`supportsTablet: false` in `app.config.ts`), so App Store Connect asks for no iPad
    screenshots. Turning iPad on later needs 13" iPad screenshots (2064×2752); Apple does not let a
    released app drop iPad again.
