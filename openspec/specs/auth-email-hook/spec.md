@@ -57,7 +57,7 @@ The Worker SHALL delete `push_subscriptions` rows when the Web Push service retu
 - **THEN** the row identified by that endpoint is deleted before the Worker returns
 
 ### Requirement: CORS limited to the app's origins
-Browser-facing responses (`/calendar/sync` and its preflight) SHALL carry CORS headers only for the app's own origins: local dev, `test.tourenbuddy.ch`, `tourenbuddy.ch`, `www.tourenbuddy.ch`, and `*.touringbuddy.pages.dev` previews. Server-to-server routes (`/notify/event`, the Auth hook, the `.ics` feed) SHALL NOT carry CORS headers.
+Browser-facing responses (`/calendar/sync` and its preflight) SHALL carry CORS headers only for the app's own origins: local dev, `test.tourenbuddy.ch`, `tourenbuddy.ch`, `tourenbuddy-native.pages.dev` and its `*.tourenbuddy-native.pages.dev` previews. Server-to-server routes (`/notify/event`, the Auth hook, the `.ics` feed) SHALL NOT carry CORS headers.
 
 #### Scenario: Unknown origin
 - **WHEN** a preflight arrives from an origin outside the allowlist

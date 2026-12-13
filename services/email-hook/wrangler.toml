@@ -46,5 +46,4 @@ head_sampling_rate = 1
 #
 # Optional:
 # APP_URL  (used for push deep-links and email links.
-#           default if unset: https://test.tourenbuddy.ch
-#           override to https://tourenbuddy.ch (or www variant) when prod domain goes live)
+#           default if unset: https://tourenbuddy.ch)

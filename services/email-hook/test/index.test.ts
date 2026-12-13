@@ -265,7 +265,7 @@ describe('notify/event', () => {
       const env = { ...ENV, BREVO_TEMPLATE_TOUR_UPDATES_EN: '50' }
       await worker.fetch(eventRequest({ ...SUMMARY, ref: { friend_ids: ['f1', 'f2', 'f3'] } }), env as never)
       expect(bodyOf(PUSH_ENDPOINT).body).toBe('Anna Muster and 2 more are free this week when you are.')
-      expect(bodyOf(PUSH_ENDPOINT).url).toBe('https://test.tourenbuddy.ch/?notification=n1')
+      expect(bodyOf(PUSH_ENDPOINT).url).toBe('https://tourenbuddy.ch/?notification=n1')
       expect(bodyOf('https://api.brevo.com/v3/smtp/email').params).toMatchObject({
         action: 'availability_weekly',
         actorName: 'Anna Muster',

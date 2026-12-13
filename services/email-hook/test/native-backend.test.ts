@@ -237,6 +237,12 @@ describe('pOST /account/delete', () => {
       BASE_ENV as never,
     )
     expect(evil.headers.get('Access-Control-Allow-Origin')).toBeNull()
+    // The retired PWA's Pages project is deleted: someone else may claim its name.
+    const retired = await worker.fetch(
+      deleteRequest({ Authorization: 'Bearer jwt', Origin: 'https://feat-x.touringbuddy.pages.dev' }),
+      BASE_ENV as never,
+    )
+    expect(retired.headers.get('Access-Control-Allow-Origin')).toBeNull()
   })
 })
 

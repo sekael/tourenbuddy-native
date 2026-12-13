@@ -50,9 +50,9 @@ jobs:
             echo "::notice::Store builds skipped: set EXPO_TOKEN (docs/publishing.md)."
           fi
 
-  # The public pages (legal pages, association file, app-config.json) and, once the repository
-  # variable WEB_DEPLOY is `true` (the web cutover, docs/publishing.md), the web app with them: the
-  # export copies `public/` into `dist/`. Until then the Vue repository releases the web app.
+  # The public pages (legal pages, association file, app-config.json) and, while the repository
+  # variable WEB_DEPLOY is `true` (docs/publishing.md), the web app with them: the export copies
+  # `public/` into `dist/`.
   site:
     needs: secrets
     if: needs.secrets.outputs.site == 'true'

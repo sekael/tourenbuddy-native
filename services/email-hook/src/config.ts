@@ -40,26 +40,22 @@ export interface Env {
   MODERATION_EMAIL?: string
 
   // Optional: app URL used for push deep-links and email links.
-  // Defaults to https://test.tourenbuddy.ch if unset.
-  // Override to https://tourenbuddy.ch (or www variant) when prod domain goes live.
+  // Defaults to https://tourenbuddy.ch if unset.
   APP_URL?: string
 }
 
 export const JSON_HEADERS = { 'Content-Type': 'application/json' } as const
 
 const ALLOWED_ORIGINS = new Set([
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  // Expo's web dev server (the native repo's web app).
+  // Expo's web dev server.
   'http://localhost:8081',
   'https://test.tourenbuddy.ch',
   'https://tourenbuddy.ch',
-  'https://www.tourenbuddy.ch',
   'https://tourenbuddy-native.pages.dev',
 ])
 
-// Pages previews: the PWA's project and the native repo's web project.
-const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.(?:touringbuddy|tourenbuddy-native)\.pages\.dev$/
+// The web app's Pages previews.
+const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.tourenbuddy-native\.pages\.dev$/
 
 export function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? ''

@@ -138,7 +138,7 @@ writes.
 /ski-routes/*.pbf     Content-Type: application/x-protobuf
 ```
 
-- **CORS.** The app runs on `touringbuddy.pages.dev` (and preview subdomains), the data on
+- **CORS.** The web app runs on `tourenbuddy.ch` (and preview subdomains), the data on
   `tourenbuddy-data.pages.dev`. Without `Access-Control-Allow-Origin` the browser would block MapLibre's
   and the app's `fetch`es.
 - **Compression.** Cloudflare compresses JSON (manifest, route files) with Brotli automatically, and

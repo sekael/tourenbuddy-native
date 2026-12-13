@@ -127,10 +127,8 @@ wrangler secret put BREVO_TEMPLATE_TOUR_LINK_DELETED_EN
 wrangler secret put BREVO_TEMPLATE_TOUR_LINK_DELETED_DE
 
 # Optional: app URL used for push deep-links / email links
-# Defaults to https://test.tourenbuddy.ch if unset. Override when prod domain goes live:
+# Defaults to https://tourenbuddy.ch if unset (production sets the same value)
 wrangler secret put APP_URL
-# → paste: https://test.tourenbuddy.ch    (staging — or omit, this is the default)
-# → paste: https://tourenbuddy.ch         (prod — once live)
 ```
 
 ```bash
@@ -153,7 +151,7 @@ sandbox tokens, TestFlight production ones), allow notifications, and have a fri
 request. `wrangler tail` shows `[apns] 4xx <reason>` for any rejection; `BadDeviceToken` on every
 send means the token's environment does not match the build (design D3).
 
-> **CORS allowlist** is hard-coded in `src/config.ts` (`ALLOWED_ORIGINS`): `localhost:5173`, `localhost:8081` (Expo web), `test.tourenbuddy.ch`, `tourenbuddy.ch`, `www.tourenbuddy.ch`, `tourenbuddy-native.pages.dev`, plus previews `*.touringbuddy.pages.dev` and `*.tourenbuddy-native.pages.dev`. Native apps send no `Origin` and need no entry. Add any new web origin there and redeploy the Worker.
+> **CORS allowlist** is hard-coded in `src/config.ts` (`ALLOWED_ORIGINS`): `localhost:8081` (Expo web), `test.tourenbuddy.ch`, `tourenbuddy.ch`, `tourenbuddy-native.pages.dev`, plus previews `*.tourenbuddy-native.pages.dev` (`www.tourenbuddy.ch` redirects to the apex). Native apps send no `Origin` and need no entry. Add any new web origin there and redeploy the Worker.
 
 ## 4. Apply Supabase migrations + webhook secrets
 

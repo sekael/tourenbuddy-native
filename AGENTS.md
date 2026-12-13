@@ -9,19 +9,20 @@ contacts, and pick planned dates. This repository holds the iOS and Android apps
 web app, built with React Native and Expo. The web app is a line-by-line port of the Vue PWA
 (`sekael/tourenbuddy_frontend_vue`, release 0.54.0; change `port-pwa-web`): same design and features,
 also what Android users run until the Android app ships. It deploys to pull-request previews, and
-to production once the repository variable `WEB_DEPLOY` is on (the cutover, #374). The backend lives
-here too (change `move-backend`): the Supabase schema in `supabase/`, the Cloudflare Worker in
-`services/email-hook/`, the ski-route data job in `scripts/ski-routes/`.
+with each release to production on `tourenbuddy.ch` (also served on `test.tourenbuddy.ch`, the
+PWA's old origin). The backend lives here too (change `move-backend`): the Supabase schema in
+`supabase/`, the Cloudflare Worker in `services/email-hook/`, the ski-route data job in
+`scripts/ski-routes/`.
 
-The plan lives in that repo's issues: epic sekael/tourenbuddy_frontend_vue#346 (decision IDs
-D1–D20, risks, architecture) and one issue per phase, #367 (Phase 0, done) to #374 in the same repo.
-Issue numbers in this file refer to that repo; its open issues move here when it is archived
-(`docs/vue-repo-migration.md`, B), and their old links redirect. New issues are filed here. Read the
-phase issue before proposing work in it.
+The plan lives in epic #32 (decision IDs D1–D20, risks, architecture) and one issue per phase,
+#25 (Phase 0) to #18 (Phase 7, the web cutover), all moved here from the archived Vue repo. Older
+issue numbers in code comments and docs (`#346`, `#374`, …) are that repo's: open them as
+`https://github.com/sekael/tourenbuddy_frontend_vue/issues/<n>` (moved issues redirect here). New
+issues are filed here.
 
 ## Stack
 
-Decided or default in #346. Versions come from `npx expo install`; `package-lock.json` pins them.
+Decided or default in #32. Versions come from `npx expo install`; `package-lock.json` pins them.
 
 - **Framework:** React Native + Expo (SDK 58, React Native 0.88), TypeScript, Hermes
 - **Native projects:** Continuous Native Generation; `ios/` and `android/` are generated, never committed
@@ -201,7 +202,7 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
 - Notifications are recorded by the database: the writing transaction inserts the inbox row
   (`public.notifications`), and a dispatch trigger hands it to the Worker, which sends push and
   email. Clients never send notifications (`docs/notifications.md`).
-- IMPORTANT, expand then contract (#346 B5): store builds keep calling the backend for months. Never
+- IMPORTANT, expand then contract (#32 B5): store builds keep calling the backend for months. Never
   rename, drop, or change the arguments or result shape of an RPC, table, column, view or Worker
   route in one step: add the new shape next to the old one, ship the clients, raise
   `min_supported_ios` / `min_supported_android` in `public/app-config.json` once old builds are
@@ -238,7 +239,7 @@ supabase db reset && supabase test db   # replay migrations and seed, run the pg
 ## Important Context
 
 - Phase 0 findings (native map images, cluster properties on iOS, measured limits):
-  https://github.com/sekael/tourenbuddy_frontend_vue/issues/367#issuecomment-6683373291
+  https://github.com/sekael/tourenbuddy-native/issues/25#issuecomment-7184713725
 - `openspec/specs` was copied unchanged from the Vue repo at its parity baseline
   `tourenbuddy-frontend-v0.52.0`. Until the change that ports a capability rewrites its spec, the
   spec describes the Vue PWA: read it as the product behavior to match, not as implementation

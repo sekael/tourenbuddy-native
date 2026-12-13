@@ -19,7 +19,6 @@
   ],
   "exclude": [
     "node_modules",
-    "tourenbuddy_frontend_vue",
     "services",
     "supabase",
     "scripts/ski-routes"

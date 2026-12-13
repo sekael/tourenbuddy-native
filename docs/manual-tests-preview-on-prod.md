@@ -10,8 +10,7 @@ sessions, and the installed web app on a real phone. Everything else runs agains
 
 **Where:** a pull request's web preview (`<branch>.tourenbuddy-native.pages.dev`, from
 `web-preview.yml`) and TestFlight builds both use the production Supabase project and Worker.
-**When:** after a Worker deploy, after a migration that touches notifications or tour links, and
-before the web cutover (#374).
+**When:** after a Worker deploy and after a migration that touches notifications or tour links.
 
 Use two throwaway accounts, A and B, both with verified phones (friend features require them). Before
 each email or push case, check the recipient has email notifications on (`notif_email_enabled`) or

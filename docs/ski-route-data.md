@@ -67,7 +67,7 @@ Verification log:
 
 ```bash
 curl -s https://tourenbuddy-data.pages.dev/ski-routes.json | jq '{version, count, tiles}'
-curl -sI -H 'Origin: https://touringbuddy.pages.dev' \
+curl -sI -H 'Origin: https://tourenbuddy.ch' \
   "https://tourenbuddy-data.pages.dev/ski-routes/<version>/13/4285/2884.pbf" | grep -i 'access-control\|content-type\|cache-control'
 curl -s "https://tourenbuddy-data.pages.dev/ski-routes/<version>/routes/1020.json" | jq '.properties.target_name'
 # Tile compression: with Accept-Encoding the transfer must be clearly smaller (curl counts wire bytes)

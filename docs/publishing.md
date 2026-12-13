@@ -2,9 +2,8 @@
 
 How a change reaches the App Store and the public pages on tourenbuddy.ch, and the one-time setup
 behind it. Android ships later: what it still needs is under "Android (later)". The web app is the
-port of the Vue PWA (change `port-pwa-web`): every pull request deploys a web preview, and releases
-deploy it once the repository variable `WEB_DEPLOY` is `true` (the cutover, #374; until then the Vue
-repository releases the web app). The steps to move settings over: `docs/vue-repo-migration.md`.
+port of the Vue PWA (change `port-pwa-web`): every pull request deploys a web preview, and each
+release deploys it to `tourenbuddy.ch` while the repository variable `WEB_DEPLOY` is `true`.
 Every part skips with a notice until its secrets exist, so the workflows stay green before setup.
 Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store builds on.
 
@@ -114,8 +113,17 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
 npx wrangler pages project create tourenbuddy-native --production-branch main
 ```
 
-A project of its own: the PWA keeps `tourenbuddy` (test.tourenbuddy.ch) until the web cutover
-moves that domain here (`docs/vue-repo-migration.md`, A2).
+Custom domains: `tourenbuddy.ch` and `test.tourenbuddy.ch` (the PWA's old origin: its users keep
+their session, push and offline regions there). Previews: `<branch>.tourenbuddy-native.pages.dev`.
+`www.tourenbuddy.ch` redirects to the apex: Cloudflare → `tourenbuddy.ch` → Rules → Redirect Rules,
+301, path and query kept (needs a proxied DNS record for `www`). Notification emails and pushes link
+to the apex (the Worker's `APP_URL`, `services/email-hook/SETUP-NOTIFICATIONS.md`).
+
+A new web origin also goes into Supabase → Authentication → URL Configuration (today: Site URL
+`https://tourenbuddy.ch`; Redirect URLs `https://tourenbuddy.ch/**`,
+`https://test.tourenbuddy.ch/**`, `https://*.tourenbuddy-native.pages.dev/**`), the Worker's CORS
+allowlist (`services/email-hook/src/config.ts`, then deploy the Worker), and the passkey origins
+(Supabase auth, step 3) if passkeys should work there.
 
 ### Expo (EAS)
 
@@ -301,7 +309,7 @@ secret `EXPO_TOKEN`. The next release builds and submits the iOS app.
 ## Version and build numbers
 
 - Version: `package.json` → `app.config.ts`, bumped by release-please. The web app shows the same
-  version (Profile); the web cutover release is 1.0.0 (`docs/vue-repo-migration.md`, A2).
+  version (Profile).
 - Build numbers: stored on EAS and raised per build. `npx eas-cli build:version:get` shows them,
   `build:version:set` corrects them (for example after a manual upload).
 
