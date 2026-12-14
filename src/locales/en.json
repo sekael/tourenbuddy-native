@@ -1743,6 +1743,28 @@
           "body": "Staying overnight? “Next day” plans the next stage from where this one ends, right on the map. Each day gets its own tab in the form, and all days save together as one multi-day tour."
         }
       }
+    },
+    "2026-12-slope-avatars": {
+      "title": "Slope classes, and a face for your account",
+      "intro": "See where the slopes get steep, show your friends who you are, and find your way in the app more easily.",
+      "features": {
+        "slope": {
+          "title": "Slope classes on the map",
+          "body": "Map layers → “Slope classes” shades slopes over 30° in swisstopo’s classes, as White Risk does, with the colours in the legend. The layers are grouped into Base map, Routes and Terrain, and the base map you chose is remembered."
+        },
+        "avatar": {
+          "title": "Your profile picture",
+          "body": "Tap your name in Profile and choose a photo or an emoji. Your friends see it in their contacts and with your friend requests."
+        },
+        "delete": {
+          "title": "No deleting by accident",
+          "body": "Deleting your account now asks you to type DELETE first, then once more whether you’re sure."
+        },
+        "start": {
+          "title": "Easier to get started",
+          "body": "Your pace explains itself with an example time. Planning a tour explains start, goal, end and the track (tap “?” to see it again). Feedback goes by email, no GitHub account needed."
+        }
+      }
     }
   },
   "shell": {

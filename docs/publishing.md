@@ -311,25 +311,10 @@ Builds with the password screens reach testers only after step 1.
 ### Phone codes in the user's language
 
 Until this is set up, Supabase texts the phone code itself, in the one language its SMS settings
-hold (German). The Worker's Send SMS hook (`POST /sms`, `services/email-hook/src/sms.ts`, #91)
-texts it in the language the user's app runs in (`user_metadata.locale`, as for the email code),
-German or English, through Twilio's Messages API:
-
-1. Twilio: a Messaging Service with a sender that reaches Swiss numbers (an alphanumeric sender
-   `TourenBuddy`, or a number). Note its SID (`MG…`), the account SID and the auth token.
-2. The Worker's secrets, then deploy it (`cd services/email-hook`):
-   `npx wrangler@latest secret put TWILIO_ACCOUNT_SID`, `… TWILIO_AUTH_TOKEN`,
-   `… TWILIO_MESSAGING_SERVICE_SID`, then `npx wrangler@latest deploy`.
-3. Supabase dashboard → Authentication → Auth Hooks → Add hook → **Send SMS hook**, type HTTPS,
-   URL `<worker url>/sms`, generate the secret, and put it in the Worker:
-   `npx wrangler@latest secret put SEND_SMS_HOOK_SECRET` (the string as shown, `v1,whsec_…`; the
-   Worker drops the `v1,`).
-4. Check: Profile → add a phone with the app in English, then in German; each SMS reads in that
-   language. Rolling back is turning the hook off: Supabase texts through its provider again.
-
-The texts are the Worker's (`TEXT` in `sms.ts`); a hook that fails makes the app say the code
-could not be sent. Locally the hook stays off: the test numbers in `[auth.sms.test_otp]` never
-reach it (`supabase/config.toml`).
+hold (German). The Worker's Send SMS hook (`POST /sms`, #91) texts it in the language the user's
+app runs in, German or English, through Twilio. Setup, check and rollback:
+[`services/email-hook/SETUP-SMS.md`](../services/email-hook/SETUP-SMS.md) (Twilio values, the
+Worker's secrets and deploy, the hook in the dashboard). Turning the hook off rolls it back.
 
 ### Turn on store builds
 

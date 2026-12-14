@@ -1427,6 +1427,28 @@
           "body": "Mit Übernachtung? «Nächster Tag» plant die nächste Etappe ab dem Ende dieser, direkt auf der Karte. Jeder Tag bekommt seinen Tab im Formular, und alle Tage werden zusammen als eine mehrtägige Tour gespeichert."
         }
       }
+    },
+    "2026-12-slope-avatars": {
+      "title": "Hangneigung, und ein Gesicht für dein Konto",
+      "intro": "Sieh, wo die Hänge steil werden, zeig deinen Freunden, wer du bist, und finde dich in der App leichter zurecht.",
+      "features": {
+        "slope": {
+          "title": "Hangneigung auf der Karte",
+          "body": "Kartenebenen → «Hangneigung» färbt Hänge über 30° in den Klassen von swisstopo, wie White Risk, mit den Farben in der Legende. Die Ebenen sind nach Grundkarte, Routen und Gelände gruppiert, und deine gewählte Grundkarte bleibt gespeichert."
+        },
+        "avatar": {
+          "title": "Dein Profilbild",
+          "body": "Tippe in Profil auf deinen Namen und wähle ein Foto oder ein Emoji. Deine Freunde sehen es in ihren Kontakten und bei deinen Freundschaftsanfragen."
+        },
+        "delete": {
+          "title": "Kein Löschen aus Versehen",
+          "body": "Bevor du dein Konto löschst, tippst du jetzt LÖSCHEN ein, und danach fragt die App noch einmal, ob du sicher bist."
+        },
+        "start": {
+          "title": "Leichter loslegen",
+          "body": "Dein Tempo erklärt sich mit einer Beispielzeit. Die Tourenplanung erklärt Start, Ziel, Ende und den Track (mit «?» jederzeit wieder). Feedback geht per E-Mail, ganz ohne GitHub-Konto."
+        }
+      }
     }
   },
   "terms": {
