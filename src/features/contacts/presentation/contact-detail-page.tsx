@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { Avatar } from '@/core/adaptive/avatar';
 import { Icon } from '@/core/adaptive/icon';
 import type { IconName } from '@/core/adaptive/icons';
 import { EmptyState, ListRow, ListSection, type RowAction } from '@/core/adaptive/list';
@@ -32,6 +33,7 @@ import {
   useUserBlocksStore,
 } from '@/features/friendships/presentation/stores/user-blocks-store';
 import { useTourFiltersStore } from '@/features/tours/presentation/stores/tour-filters-store';
+import { initialsOf, useAvatar } from '@/features/user/presentation/use-avatar';
 
 import { confirmDeleteContact } from './contact-delete';
 import { contactPhones, useContactLinks } from './contact-links';
@@ -126,6 +128,8 @@ export function ContactDetailPage({
   const blocks = useUserBlocksStore((s) => s.blocks);
   const incoming = useFriendshipsStore((s) => s.incoming);
   const connect = useMatchedUser(contact, friend);
+  // A friend's own picture or emoji (#90); a blocked one shows none.
+  const look = useAvatar(friend && !blocked ? friend : null);
   const [busy, setBusy] = useState(false);
 
   // Deleted here or elsewhere: back to the list.
@@ -223,11 +227,17 @@ export function ContactDetailPage({
 
   const hero = (
     <View style={styles.hero}>
-      <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
-        <Text variant="title" style={styles.initials}>
-          {initials(name)}
-        </Text>
-      </View>
+      {look.uri || look.emoji ? (
+        <View style={styles.avatarSpace} accessibilityElementsHidden importantForAccessibility="no">
+          <Avatar letters={initialsOf(name)} size={AVATAR} {...look} />
+        </View>
+      ) : (
+        <View style={styles.avatar} accessibilityElementsHidden importantForAccessibility="no">
+          <Text variant="title" style={styles.initials}>
+            {initialsOf(name)}
+          </Text>
+        </View>
+      )}
       <Text variant="title" role="heading" style={styles.center}>
         {name}
       </Text>
@@ -467,15 +477,6 @@ export function ContactDetailPage({
   );
 }
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join('');
-}
-
 const AVATAR = 72;
 
 const styles = StyleSheet.create({
@@ -489,6 +490,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.secondaryContainer,
     marginBottom: space.xs,
   },
+  avatarSpace: { marginBottom: space.xs },
   initials: { color: color.onSecondaryContainer },
   center: { textAlign: 'center' },
   muted: { color: color.onSurfaceVariant },

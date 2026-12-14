@@ -2,8 +2,10 @@ import { useEffect, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { setAppLanguage } from '@/core/i18n';
+import { useFormatter } from '@/core/i18n/format';
 import { SUPPORTED_LOCALES } from '@/core/i18n/supported';
 import { formatPhoneForDisplay } from '@/core/utils/phone-normalize';
+import { AvatarBadge } from '@/core/web/avatar-badge.web';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
@@ -23,6 +25,8 @@ import { useNotificationCapability } from '@/features/notifications/presentation
 import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
 import { badgeText } from '@/features/shell/presentation/web/nav-bar.web';
 
+import { useUserProfileStore } from '../stores/user-profile-store';
+import { initialsOf, useAvatar } from '../use-avatar';
 import { AppUpdateNotice } from './app-update-notice.web';
 import { AppVersionLine } from './app-version-line.web';
 import styles from './profile-overview.module.css';
@@ -54,9 +58,11 @@ export function ProfileOverview({
   const { t: ta } = useTranslation();
   const attention = badgeText(useInboxAttention());
   const pace = usePace();
+  const { formatDuration } = useFormatter();
   const tk = t as unknown as (key: string, params?: Record<string, unknown>) => string;
   const isDesktop = useIsDesktop();
   const full = useFullProfile();
+  const avatar = useAvatar(useUserProfileStore((s) => s.profile?.id));
   const prefs = useNotificationsStore((s) => s.prefs);
   const pushEnabled = useNotificationsStore((s) => s.pushEnabled);
   const permission = useNotificationsStore((s) => s.permission);
@@ -142,9 +148,7 @@ export function ProfileOverview({
         title={isDesktop ? t('user.profile.editBtn') : undefined}
         onClick={() => onOpen('edit')}
       >
-        <span className={c('avatar')} aria-hidden="true">
-          {displayName.charAt(0).toUpperCase()}
-        </span>
+        <AvatarBadge letters={initialsOf(displayName)} {...avatar} />
         <span className={c('identity-text')}>
           <span className={c('name')}>{displayName}</span>
           <span className={c('secondary-text')}>{email}</span>
@@ -241,6 +245,12 @@ export function ProfileOverview({
           </li>
         </ul>
         <p className={c('group-footer')}>{ta('user.profile.paceHint')}</p>
+        <p className={c('group-footer')} data-testid="pace-example">
+          {ta('user.profile.paceExample', {
+            standard: formatDuration(180),
+            time: formatDuration(Math.round(180 / pace)),
+          })}
+        </p>
       </div>
 
       <div>

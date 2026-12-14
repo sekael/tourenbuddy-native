@@ -354,6 +354,14 @@ enabled = false
 uri = "http://host.docker.internal:8787/"
 secrets = "env(SEND_EMAIL_HOOK_SECRET)"
 
+# Send SMS Hook (#91): the phone code in the user's language, texted by the Worker through
+# Twilio (services/email-hook/src/sms.ts). Off locally: the test numbers in [auth.sms.test_otp]
+# never reach a hook or a provider. Production: docs/publishing.md, "Phone codes in the user's language".
+# [auth.hook.send_sms]
+# enabled = true
+# uri = "http://host.docker.internal:8787/sms"
+# secrets = "env(SEND_SMS_HOOK_SECRET)"
+
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]
 # Control how many MFA factors can be enrolled at once per user.

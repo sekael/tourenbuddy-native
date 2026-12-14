@@ -37,3 +37,37 @@
 .sheet-host--modal {
   z-index: 60;
 }
+
+/* The phrase field (#89), as the phone dialog's. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xs);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--field-label-color);
+}
+
+.input {
+  padding: var(--spacing-md);
+  border: 1.5px solid var(--color-outline-variant);
+  border-radius: var(--input-radius);
+  font-size: var(--font-size-base);
+  color: var(--color-on-surface);
+  background-color: var(--input-bg);
+  outline: none;
+  transition:
+    border-color var(--motion-duration-medium) var(--motion-ease-standard),
+    background-color var(--motion-duration-medium) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-medium) var(--motion-ease-standard);
+}
+
+.input:focus {
+  border-color: var(--color-primary);
+  background-color: var(--input-bg-focus);
+  box-shadow: var(--input-focus-ring);
+}

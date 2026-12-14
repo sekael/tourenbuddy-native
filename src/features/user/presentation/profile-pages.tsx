@@ -1,10 +1,14 @@
 import * as Application from 'expo-application';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
+import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { AsYouType } from 'libphonenumber-js/min';
 import { useTranslation } from 'react-i18next';
-import { Alert } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+
+import { Avatar } from '@/core/adaptive/avatar';
+import { Icon } from '@/core/adaptive/icon';
 
 import {
   ListRow,
@@ -15,21 +19,27 @@ import {
   ToggleRow,
 } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
+import { Text } from '@/core/adaptive/text';
 import { PhoneAlreadyRegisteredError } from '@/core/exceptions';
 import { env } from '@/core/env';
 import { setAppLanguage } from '@/core/i18n';
+import { useFormatter } from '@/core/i18n/format';
 import { SUPPORTED_LOCALES } from '@/core/i18n/supported';
 import { createLogger } from '@/core/logging/logger';
 import { isReachable } from '@/core/offline/online';
-import { color } from '@/core/theme/tokens';
+import { color, space } from '@/core/theme/tokens';
 import { formatPhoneForDisplay, normalizePhone } from '@/core/utils/phone-normalize';
 import { passkeysSupported, useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
+import { isDeletePhrase } from '@/features/user/domain/delete-phrase';
+import { AVATAR_EMOJIS } from '@/features/user/domain/entities/avatar';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 
+import { pickAvatarPhoto } from './pick-avatar';
 import { useUserProfileStore } from './stores/user-profile-store';
+import { initialsOf, useAvatar } from './use-avatar';
 
 const log = createLogger('Profile');
 
@@ -42,6 +52,8 @@ export async function signOutEverywhereHere() {
 /** The pace's range, a speed factor on every estimated time: tortoise to hare (as in the PWA). */
 const PACE_MIN = 0.5;
 const PACE_MAX = 1.5;
+/** The pace's example: a hike of this many minutes at the standard pace. */
+const PACE_EXAMPLE_MINUTES = 180;
 
 /** The phone as the profile shows it: the number, or nothing. */
 function usePhone() {
@@ -54,20 +66,30 @@ function usePhone() {
 }
 
 /**
- * Account deletion with its confirmation (account-deletion): from Profile, and from the terms page
- * for a user who would rather leave than accept. Signs out once the account is gone.
+ * Opens account deletion (account-deletion) with `open`, or says why it can't start here: offline,
+ * or a build without the Worker. From Profile, and from the terms page for a user who would rather
+ * leave than accept.
  */
-export function useDeleteAccount() {
+export function openDeleteAccount(t: TFunction, open: () => void) {
+  if (!isReachable()) {
+    Alert.alert(t('user.profile.deleteAccount.offline'));
+    return;
+  }
+  if (!env.EXPO_PUBLIC_NOTIFY_HOOK_URL) {
+    Alert.alert(t('user.profile.deleteAccount.unavailable'));
+    return;
+  }
+  open();
+}
+
+/** The deletion itself, behind its confirmation window; signs out once the account is gone. */
+function useDeleteAccount() {
   const { t } = useTranslation();
   const [deleting, setDeleting] = useState(false);
 
   function confirmDeleteAccount() {
     if (!isReachable()) {
       Alert.alert(t('user.profile.deleteAccount.offline'));
-      return;
-    }
-    if (!env.EXPO_PUBLIC_NOTIFY_HOOK_URL) {
-      Alert.alert(t('user.profile.deleteAccount.unavailable'));
       return;
     }
     Alert.alert(
@@ -104,6 +126,64 @@ export function useDeleteAccount() {
 }
 
 /**
+ * The extra step before account deletion (#89): what goes, and the button only once the phrase
+ * ("LÖSCHEN") is typed; it then asks once more in the confirmation window.
+ */
+export function DeleteAccountPage() {
+  const { t } = useTranslation();
+  const { deleting, confirmDeleteAccount } = useDeleteAccount();
+  const [typed, setTyped] = useState('');
+  const phrase = t('user.profile.deleteAccount.phrase');
+  const ready = isDeletePhrase(typed, phrase);
+
+  // The phrase complete, the keyboard goes: it covered the button the phrase just unlocked.
+  useEffect(() => {
+    if (ready) Keyboard.dismiss();
+  }, [ready]);
+
+  return (
+    <Page
+      form
+      title={t('user.profile.deleteAccount.entryBtn')}
+      header={
+        <View style={styles.deleteHeader}>
+          <Icon name="delete" size={40} color={color.error} />
+          <Text>{t('user.profile.deleteAccount.body')}</Text>
+          <Text style={styles.muted}>{t('user.profile.deleteAccount.hint')}</Text>
+        </View>
+      }
+    >
+      <ListSection
+        title={t('user.profile.deleteAccount.typeLabel', { phrase })}
+        footer={t('user.profile.deleteAccount.typeHint')}
+      >
+        <TextRow
+          label={t('user.profile.deleteAccount.typeField')}
+          placeholder={phrase}
+          value={typed}
+          onChangeText={setTyped}
+          autoCapitalize="characters"
+          onSubmit={() => ready && confirmDeleteAccount()}
+        />
+      </ListSection>
+      <ListSection>
+        <ListRow
+          title={
+            deleting
+              ? t('user.profile.deleteAccount.deleting')
+              : t('user.profile.deleteAccount.confirmBtn')
+          }
+          icon="delete"
+          destructive
+          disabled={!ready || deleting}
+          onPress={confirmDeleteAccount}
+        />
+      </ListSection>
+    </Page>
+  );
+}
+
+/**
  * The Profile tab (user-profile): who the user is (as the PWA's identity card, opening the edit
  * page), the inbox, notifications, calendar sync and language, the pace, password and passkeys, the
  * guided tour and feedback, «Über» (privacy, terms, imprint, inside the app), sign-out and account
@@ -111,14 +191,15 @@ export function useDeleteAccount() {
  */
 export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
   const { t, i18n } = useTranslation();
+  const { formatDuration } = useFormatter();
   const profile = useUserProfileStore((s) => s.profile);
+  const avatar = useAvatar(profile?.id);
   const email = useAuthStore((s) => s.user?.email);
   const { phone, verified } = usePhone();
   const attention = useInboxAttention();
   const prefs = useNotificationsStore((s) => s.prefs);
   const pushEnabled = useNotificationsStore((s) => s.pushEnabled);
   const feeds = useCalendarFeedStore((s) => s.feeds);
-  const { deleting, confirmDeleteAccount } = useDeleteAccount();
 
   useEffect(() => {
     void useCalendarFeedStore.getState().loadFeeds();
@@ -144,7 +225,7 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
         <ListRow
           title={name || email || ' '}
           subtitle={[name ? email : null, phoneLine].filter(Boolean).join('\n')}
-          avatar={(name || email || '?').charAt(0).toUpperCase()}
+          avatar={{ letters: initialsOf(name || email || '?'), ...avatar }}
           onPress={() => onPush('edit')}
         />
       </ListSection>
@@ -179,7 +260,12 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
           onChange={setAppLanguage}
         />
       </ListSection>
-      <ListSection footer={t('user.profile.paceHint')}>
+      <ListSection
+        footer={`${t('user.profile.paceHint')}\n\n${t('user.profile.paceExample', {
+          standard: formatDuration(PACE_EXAMPLE_MINUTES),
+          time: formatDuration(Math.round(PACE_EXAMPLE_MINUTES / (profile?.pace ?? 1))),
+        })}`}
+      >
         <SliderRow
           title={t('tours.route.pace')}
           icon="speed"
@@ -242,19 +328,13 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
           title={t('user.profile.signOutBtn')}
           icon="logout"
           destructive
-          disabled={deleting}
           onPress={() => void signOutEverywhereHere()}
         />
         <ListRow
-          title={
-            deleting
-              ? t('user.profile.deleteAccount.deleting')
-              : t('user.profile.deleteAccount.entryBtn')
-          }
+          title={t('user.profile.deleteAccount.entryBtn')}
           icon="delete"
           destructive
-          disabled={deleting}
-          onPress={confirmDeleteAccount}
+          onPress={() => openDeleteAccount(t, () => onPush('delete'))}
         />
       </ListSection>
     </Page>
@@ -278,6 +358,39 @@ export function EditProfilePage({
   const [first, setFirst] = useState(profile?.firstName ?? '');
   const [last, setLast] = useState(profile?.lastName ?? '');
   const [saving, setSaving] = useState(false);
+  const email = useAuthStore((s) => s.user?.email);
+  const avatar = useAvatar(profile?.id);
+  const [uploading, setUploading] = useState(false);
+  const hasAvatar = !!(profile?.avatarPath || profile?.avatarEmoji);
+
+  async function choosePhoto() {
+    if (!isReachable()) {
+      Alert.alert(t('user.avatar.offline'));
+      return;
+    }
+    try {
+      const file = await pickAvatarPhoto();
+      if (!file) return;
+      setUploading(true);
+      await useUserProfileStore.getState().setAvatarPhoto(file);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      log.error('Avatar upload failed', error);
+      Alert.alert(t('user.avatar.failed'));
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function removeAvatar() {
+    void useUserProfileStore
+      .getState()
+      .removeAvatar()
+      .catch((error: unknown) => {
+        log.error('Avatar removal failed', error);
+        Alert.alert(t('user.avatar.failed'));
+      });
+  }
 
   async function save() {
     if (!first.trim() || !last.trim()) {
@@ -334,7 +447,40 @@ export function EditProfilePage({
       form
       title={t('user.profile.editBtn')}
       confirm={{ label: t('user.shared.saveBtn'), onPress: () => void save(), disabled: saving }}
+      header={
+        <View style={styles.avatarHeader}>
+          <Avatar
+            letters={initialsOf([first, last].filter(Boolean).join(' ') || email || '?')}
+            size={96}
+            {...avatar}
+          />
+        </View>
+      }
     >
+      <ListSection title={t('user.avatar.section')} footer={t('user.avatar.hint')}>
+        <ListRow
+          title={uploading ? t('user.avatar.uploading') : t('user.avatar.photoBtn')}
+          icon="image"
+          chevron={false}
+          disabled={uploading}
+          onPress={() => void choosePhoto()}
+        />
+        <ListRow
+          title={t('user.avatar.emojiBtn')}
+          icon="mood"
+          disabled={uploading}
+          onPress={() => onPush('avatar-emoji')}
+        />
+        {hasAvatar ? (
+          <ListRow
+            title={t('user.avatar.removeBtn')}
+            icon="delete"
+            destructive
+            disabled={uploading}
+            onPress={removeAvatar}
+          />
+        ) : null}
+      </ListSection>
       <ListSection>
         <TextRow
           label={t('user.shared.firstNameLabel')}
@@ -388,6 +534,60 @@ export function EditProfilePage({
         )}
       </ListSection>
     </Page>
+  );
+}
+
+/**
+ * An emoji as the avatar (#90), drawn by the platform's own emoji font: the outdoors first. A tap
+ * takes it and goes back.
+ */
+export function AvatarEmojiPage({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  const current = useUserProfileStore((s) => s.profile?.avatarEmoji);
+
+  function choose(emoji: string) {
+    void Haptics.selectionAsync();
+    void useUserProfileStore
+      .getState()
+      .setAvatarEmoji(emoji)
+      .catch((error: unknown) => {
+        log.error('Avatar emoji failed', error);
+        Alert.alert(t('user.avatar.failed'));
+      });
+    onDone();
+  }
+
+  return (
+    <Page
+      title={t('user.avatar.emojiTitle')}
+      header={
+        <View style={styles.emojiHeader}>
+          <View style={styles.emojiGrid} role="radiogroup" aria-label={t('user.avatar.emojiTitle')}>
+            {AVATAR_EMOJIS.map((emoji) => (
+              <Pressable
+                key={emoji}
+                role="radio"
+                aria-checked={emoji === current}
+                aria-label={emoji}
+                onPress={() => choose(emoji)}
+                style={({ pressed }) => [
+                  styles.emojiCell,
+                  emoji === current && styles.emojiCurrent,
+                  pressed && styles.emojiPressed,
+                ]}
+              >
+                <Text style={styles.emoji} maxFontSizeMultiplier={1}>
+                  {emoji}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text variant="caption" style={[styles.muted, styles.center]}>
+            {t('user.avatar.emojiHint')}
+          </Text>
+        </View>
+      }
+    />
   );
 }
 
@@ -475,7 +675,7 @@ export function PhonePage({ onDone }: { onDone: () => void }) {
         }}
       >
         <ListSection
-          footer={`${t('user.phoneVerification.subtitlePrefix')} ${formatPhoneForDisplay(sentTo) || sentTo}`}
+          footer={`${t('user.phoneVerification.subtitlePrefix')} ${formatPhoneForDisplay(sentTo) || sentTo}.\n\n${t('user.phoneVerification.waitHint')}`}
         >
           <TextRow
             label={t('user.phoneVerification.codeLabel')}
@@ -516,7 +716,7 @@ export function PhonePage({ onDone }: { onDone: () => void }) {
         disabled: busy || !understood || !phone.trim(),
       }}
     >
-      <ListSection>
+      <ListSection footer={t('user.phoneVerification.smsNote')}>
         <TextRow
           label={t('user.shared.phoneLabel')}
           placeholder={t('user.shared.phonePlaceholder')}
@@ -545,3 +745,30 @@ export function PhonePage({ onDone }: { onDone: () => void }) {
     </Page>
   );
 }
+
+const EMOJI_CELL = 52;
+
+const styles = StyleSheet.create({
+  deleteHeader: { alignItems: 'center', gap: space.xs, paddingVertical: space.sm },
+  muted: { color: color.onSurfaceVariant },
+  avatarHeader: { alignItems: 'center', paddingVertical: space.xs },
+  center: { textAlign: 'center' },
+  emojiHeader: { gap: space.xs, paddingBottom: space.sm },
+  emojiGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: space.xs,
+    paddingVertical: space.sm,
+  },
+  emojiCell: {
+    width: EMOJI_CELL,
+    height: EMOJI_CELL,
+    borderRadius: EMOJI_CELL / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emojiCurrent: { backgroundColor: color.secondaryContainer },
+  emojiPressed: { backgroundColor: color.secondaryContainerPressed },
+  emoji: { fontSize: 30, lineHeight: 38 },
+});

@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListRow, ListSection } from '@/core/adaptive/list';
-import { stepSheetHeights } from '@/core/adaptive/sheet';
+import { stepSheetHeightsFor } from '@/core/adaptive/sheet';
 import { Text } from '@/core/adaptive/text';
 import { color, space } from '@/core/theme/tokens';
 import type { LocationResult } from '@/features/map/data/services/swisstopo-search-service';
@@ -101,13 +101,12 @@ function showPlace(result: LocationResult) {
  */
 export function useStepSheetInset() {
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
-  const { height } = useWindowDimensions();
+  const { height, fontScale } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   useEffect(() => {
+    const heights = stepSheetHeightsFor(fontScale);
     const cover = (index: number) =>
-      useMapStore
-        .getState()
-        .setBottomInset((height - top) * (stepSheetHeights[index] ?? stepSheetHeights[0]!));
+      useMapStore.getState().setBottomInset((height - top) * (heights[index] ?? heights[0]!));
     // It opens at the small height.
     cover(0);
     const off = navigation.addListener('sheetDetentChange', (e) => cover(e.data.index));
@@ -115,7 +114,7 @@ export function useStepSheetInset() {
       off();
       useMapStore.getState().setBottomInset(0);
     };
-  }, [navigation, height, top]);
+  }, [navigation, height, top, fontScale]);
 }
 
 const styles = StyleSheet.create({

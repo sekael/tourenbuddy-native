@@ -219,7 +219,7 @@ Before the first store submission:
    | Contact Info | Email Address      | account                                                     |
    | Contact Info | Phone Number       | optional, confirmed by SMS                                  |
    | Contacts     | Contacts           | contacts added or imported                                  |
-   | User Content | Photos or Videos   | photos attached to tours                                    |
+   | User Content | Photos or Videos   | photos attached to tours, profile picture                   |
    | User Content | Other User Content | tours, GPX, notes, PDFs, free days, calendar links, reports |
    | Identifiers  | Device ID          | push token per device                                       |
 
@@ -308,6 +308,28 @@ with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
 
 Builds with the password screens reach testers only after step 1.
 
+### Phone codes in the user's language
+
+Until this is set up, Supabase texts the phone code itself, in the one language its SMS settings
+hold (German). The Worker's Send SMS hook (`POST /sms`, `services/email-hook/src/sms.ts`, #91)
+texts it in the language the user's app runs in (`user_metadata.locale`, as for the email code),
+German or English, through Twilio's Messages API:
+
+1. Twilio: a Messaging Service with a sender that reaches Swiss numbers (an alphanumeric sender
+   `TourenBuddy`, or a number). Note its SID (`MG…`), the account SID and the auth token.
+2. The Worker's secrets, then deploy it (`cd services/email-hook`):
+   `npx wrangler@latest secret put TWILIO_ACCOUNT_SID`, `… TWILIO_AUTH_TOKEN`,
+   `… TWILIO_MESSAGING_SERVICE_SID`, then `npx wrangler@latest deploy`.
+3. Supabase dashboard → Authentication → Auth Hooks → Add hook → **Send SMS hook**, type HTTPS,
+   URL `<worker url>/sms`, generate the secret, and put it in the Worker:
+   `npx wrangler@latest secret put SEND_SMS_HOOK_SECRET` (the whole `v1,whsec_…` string).
+4. Check: Profile → add a phone with the app in English, then in German; each SMS reads in that
+   language. Rolling back is turning the hook off: Supabase texts through its provider again.
+
+The texts are the Worker's (`TEXT` in `sms.ts`); a hook that fails makes the app say the code
+could not be sent. Locally the hook stays off: the test numbers in `[auth.sms.test_otp]` never
+reach it (`supabase/config.toml`).
+
 ### Turn on store builds
 
 Only once App Store Connect is set up: before that, a release would build and then fail to submit.
@@ -393,7 +415,7 @@ first Android release, in this order:
    | Personal info       | Email address                | account                                          | no       |
    | Personal info       | Phone number                 | confirmed by SMS                                 | yes      |
    | Contacts            | Contacts                     | contacts added or imported                       | yes      |
-   | Photos and videos   | Photos                       | photos attached to tours                         | yes      |
+   | Photos and videos   | Photos                       | photos attached to tours, profile picture        | yes      |
    | Files and docs      | Files and docs               | GPX tracks and PDFs attached to tours            | yes      |
    | App activity        | Other user-generated content | tours, notes, free days, calendar links, reports | no       |
    | Device or other IDs | Device or other IDs          | push token per device                            | yes      |

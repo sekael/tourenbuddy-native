@@ -1,6 +1,6 @@
 import { router, type NativeStackNavigationOptions } from 'expo-router';
 import type { ReactElement, ReactNode } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { color, radius, space } from '@/core/theme/tokens';
@@ -43,6 +43,19 @@ export const mapSheetOptions: NativeStackNavigationOptions = {
 export const stepSheetHeights = [0.4, 0.6];
 
 /**
+ * The step sheet's heights at the system text size: a larger text grows the card, so the small
+ * height grows with it (up to just under the medium one), or the card's buttons ended under the
+ * gesture bar (1.5× on Android, G7).
+ */
+export function stepSheetHeightsFor(fontScale: number): number[] {
+  const [small, medium] = stepSheetHeights as [number, number];
+  return [Math.min(small * Math.max(1, fontScale), LARGEST_SMALL), medium];
+}
+
+/** The small height's ceiling: still clearly below the medium one (0.6). */
+const LARGEST_SMALL = 0.55;
+
+/**
  * The route step's, a pick's and track drawing's sheet (tour-creation-flow): small and medium,
  * both undimmed, so the map above takes taps and drags. It opens small, most of the screen map.
  */
@@ -54,6 +67,12 @@ export const stepSheetOptions: NativeStackNavigationOptions = {
   // Swiping it away would leave the map in a step with no controls: Cancel and Done end it.
   gestureEnabled: false,
 };
+
+/** `stepSheetOptions` at the system text size (`stepSheetHeightsFor`). */
+export function useStepSheetOptions(): NativeStackNavigationOptions {
+  const { fontScale } = useWindowDimensions();
+  return { ...stepSheetOptions, sheetAllowedDetents: stepSheetHeightsFor(fontScale) };
+}
 
 /**
  * iOS: the sheet as tall as its page (`Screen`'s `fit`), so a few options show no empty half sheet

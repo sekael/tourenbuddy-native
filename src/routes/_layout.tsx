@@ -26,7 +26,7 @@ import {
   sheetLayout,
   sheetOptions,
   welcomeSheetOptions,
-  stepSheetOptions,
+  useStepSheetOptions,
 } from '@/core/adaptive/sheet';
 import { useDeviceLocale } from '@/core/i18n';
 import { registerFlushTriggers } from '@/core/offline/triggers';
@@ -188,6 +188,7 @@ export default function RootLayout() {
   useEffect(() => (signedIn ? watchOfflineFlashes() : undefined), [signedIn]);
   useNotificationChannel();
   const formOptions = useFormModalOptions();
+  const stepSheetOptions = useStepSheetOptions();
   const status = useOfflineStatus();
   const banner = signedIn && status ? <OfflineBanner status={status} /> : null;
   const pathname = usePathname();
@@ -238,7 +239,7 @@ export default function RootLayout() {
               options={{ ...mapSheetOptions, sheetInitialDetentIndex: 1 }}
             />
             <Stack.Screen name="search" options={mapSheetOptions} />
-            <Stack.Screen name="feedback" options={mapSheetOptions} />
+            <Stack.Screen name="feedback" options={fitSheetOptions} />
             <Stack.Screen name="sync-issues" options={mapSheetOptions} />
             <Stack.Screen name="welcome" options={welcomeSheetOptions} />
             <Stack.Screen name="password" options={sheetOptions} />

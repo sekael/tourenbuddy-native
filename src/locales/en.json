@@ -185,9 +185,13 @@
         "title": "Feedback",
         "openBugReport": "Report a Bug on GitHub",
         "openIssue": "Provide Feedback on GitHub",
-        "noGitHub": "No GitHub account? Reach out at",
         "errorOpening": "Could not open the GitHub page. Please email us at {{email}}",
-        "errorMail": "No mail app could open. Write to us at:\n{{email}}"
+        "errorMail": "No mail app could open. Write to us at:\n{{email}}",
+        "emailSection": "No account needed",
+        "emailBtn": "Write us an email",
+        "emailFooter": "The easiest way: tell us your idea or what went wrong. We read every message.",
+        "githubSection": "With a GitHub account",
+        "githubFooter": "Opens GitHub in your browser, where you need a free GitHub account. No account? Write us an email instead."
       }
     },
     "drawer": {
@@ -377,7 +381,11 @@
         "failed": "Your account could not be deleted. Please try again.",
         "offline": "You are offline. Connect to the internet to delete your account.",
         "unavailable": "Deleting your account isn’t available in this version of the app. Write to feedback@tourenbuddy.ch from your account’s email address and we’ll delete it for you.",
-        "done": "Your account is deleted, with everything in it. Thanks for planning with TourenBuddy."
+        "done": "Your account is deleted, with everything in it. Thanks for planning with TourenBuddy.",
+        "phrase": "DELETE",
+        "typeLabel": "Type {{phrase}} to confirm",
+        "typeField": "Confirmation",
+        "typeHint": "Only then can you delete your account."
       },
       "privacy": "Privacy policy",
       "terms": "Terms of use",
@@ -385,11 +393,12 @@
       "legalSection": "About",
       "accountSection": "Account",
       "languageHint": "Change the language in the Settings app.",
-      "paceHint": "Every estimated time follows your pace: below 1.0× you're slower than the rule of thumb, above it faster."
+      "paceHint": "Your pace sets every walking time the app estimates: for tours, drawn tracks and ski routes. 1.0× is the Swiss hiking standard, about 4 km/h on the flat and 300 m of climb an hour. Slower than that? Pick a lower pace. Faster? A higher one.",
+      "paceExample": "Example: a hike of {{standard}} at the standard takes you {{time}}."
     },
     "phoneVerification": {
       "title": "Verify your phone",
-      "subtitlePrefix": "We sent a code to",
+      "subtitlePrefix": "We texted a 6-digit code to",
       "codeLabel": "Verification code",
       "codePlaceholder": "000000",
       "incompleteCode": "Please enter the full 6-digit code",
@@ -405,7 +414,9 @@
       "alreadyRegisteredError": "This phone number is already registered on TourenBuddy. If you believe you have another account with this number, contact feedback@tourenbuddy.ch.",
       "sendCodeBtn": "Send code",
       "invalidPhone": "Enter a valid phone number.",
-      "sendFailed": "The code could not be sent. Please try again."
+      "sendFailed": "The code could not be sent. Please try again.",
+      "smsNote": "We’ll text a 6-digit code to this number to confirm it’s yours.",
+      "waitHint": "It can take a minute to arrive. No SMS? Check the number and send the code again."
     },
     "shared": {
       "firstNameLabel": "First name",
@@ -419,6 +430,18 @@
       "savingBtn": "Saving...",
       "cancelBtn": "Cancel",
       "saveBtn": "Save"
+    },
+    "avatar": {
+      "section": "Profile picture",
+      "hint": "Your friends see it with your name: in their contacts and friend requests.",
+      "photoBtn": "Choose a photo",
+      "uploading": "Uploading…",
+      "emojiBtn": "Choose an emoji",
+      "removeBtn": "Remove picture",
+      "emojiTitle": "Emoji",
+      "emojiHint": "Tap one to use it as your picture.",
+      "offline": "You are offline. Connect to the internet to upload a photo.",
+      "failed": "Your picture could not be saved. Please try again."
     }
   },
   "contacts": {
@@ -1115,8 +1138,8 @@
     "plan": {
       "stepsLabel": "Route points",
       "hint": {
-        "start": "Where do you set off? Tap the map or search.",
-        "goal": "Where to? Tap your goal on the map or search.",
+        "start": "Where do you set off, e.g. a car park or a stop? Tap the map or search.",
+        "goal": "Where to? Tap the summit, hut or place your tour is about, or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Now tap the map where the point should go.",
         "shape": "To change the way, tap a line’s middle dot (or a point), then the map – or hold and drag it.",
@@ -1173,7 +1196,13 @@
       "overlays": {
         "label": "Show on the map"
       },
-      "flightApart": "Plus {{distance}} flown in a straight line, not in the distance"
+      "flightApart": "Plus {{distance}} flown in a straight line, not in the distance",
+      "intro": {
+        "title": "How a tour comes together",
+        "body": "Start (optional): where you set off, e.g. a car park.\nGoal (required): the summit or hut your tour is about.\nEnd (optional): where you finish – or “Round trip”.\n\nTourenBuddy joins the points along the trails: that line is your track, with distance, climb and time at your pace.\n\nThen “Continue”: name, date, friends.",
+        "ok": "Got it",
+        "open": "How does planning work?"
+      }
     },
     "a11y": {
       "label": "Map of Switzerland with your tours",
@@ -1752,6 +1781,10 @@
               "text": "To sign you in, to show you to your friends, and so that friends can find you by your phone number. Anyone signed in to TourenBuddy can check whether a phone number belongs to an account. The number itself is shown only to your friends and to people with an open friend request from you or to you."
             },
             {
+              "label": "Your profile picture or emoji, if you choose one",
+              "text": "To show you to your friends with your name. Only your friends and people you sent a friend request to see it. We keep the picture at 256 pixels, without the details your camera saved in it (EXIF data)."
+            },
+            {
               "label": "Contacts you add or import (names, phone numbers, email addresses)",
               "text": "For your address book in the app, to choose tour partners, and to connect with friends who use TourenBuddy. Only you see your contacts, and we never contact the people in them. We only check whether their phone numbers belong to a TourenBuddy account. If someone saved you as a contact and you want us to remove that entry about you, write to feedback@tourenbuddy.ch."
             },
@@ -1860,7 +1893,7 @@
         }
       ],
       "title": "Privacy Policy",
-      "updated": "Last updated: 30 November 2026"
+      "updated": "Last updated: 14 December 2026"
     },
     "terms": {
       "sections": [

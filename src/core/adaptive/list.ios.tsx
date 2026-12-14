@@ -43,6 +43,7 @@ import {
   listStyle,
   lineLimit,
   monospacedDigit,
+  opacity,
   onSubmit as onSubmitModifier,
   pickerStyle,
   refreshable,
@@ -90,6 +91,9 @@ import type {
   TextRowProps,
   ToggleRowProps,
 } from './list';
+
+/** A disabled red row's fade, Material's disabled opacity. */
+const DISABLED_OPACITY = 0.38;
 
 /**
  * Grouped lists and forms on iOS (adaptive-lists-forms, D5): one SwiftUI `List` (inset grouped) or
@@ -220,13 +224,26 @@ export function ListRow({
   // A row that opens something or is one of a choice reads in the label colour, as in Settings.
   const action = !!onPress && !showChevron && checked === undefined;
   const label = (
-    <HStack spacing={12} modifiers={action ? undefined : [foregroundStyle('primary')]}>
+    <HStack
+      spacing={12}
+      modifiers={[
+        ...(action ? [] : [foregroundStyle('primary')]),
+        // A red label (and its app-drawn icon) keeps its colour when disabled, where SwiftUI greys
+        // other rows: faded as Material does, or a shut "Delete for good" looks open (#89). Always
+        // there, its value alone changes, so the row is not rebuilt.
+        opacity(destructive && disabled ? DISABLED_OPACITY : 1),
+      ]}
+    >
       {avatar ? (
-        <RNHostView matchContents>
-          <View pointerEvents="none">
-            <Avatar letters={avatar} />
-          </View>
-        </RNHostView>
+        // In place of an icon (a friend among contacts), the avatar keeps the icon's column, so
+        // titles line up; alone (who the user is), it takes its own width.
+        <ZStack modifiers={icon ? [iconFrame] : undefined}>
+          <RNHostView matchContents>
+            <View pointerEvents="none">
+              <Avatar {...avatar} />
+            </View>
+          </RNHostView>
+        </ZStack>
       ) : icon ? (
         <RowIcon name={icon} tint={iconColor ?? (destructive ? color.error : color.primary)} />
       ) : null}

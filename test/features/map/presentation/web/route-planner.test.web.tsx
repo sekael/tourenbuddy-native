@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import '@/core/i18n';
 import type { DrawnTrack } from '@/features/map/domain/drawn-track';
@@ -297,5 +297,28 @@ describe('route planner (web): save GPX track', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Save GPX track' }));
 
     expect(onFollowChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('route planner (web): how planning works (#91)', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('should explain the points and the track the first time, then only on request', () => {
+    const first = planner();
+    expect(screen.getByTestId('planner-intro').textContent).toMatch(/Goal \(required\)/);
+    fireEvent.click(first.button('intro-ok')!);
+    expect(screen.queryByTestId('planner-intro')).toBeNull();
+    cleanup();
+
+    const again = planner();
+    expect(screen.queryByTestId('planner-intro')).toBeNull();
+    fireEvent.click(again.button('intro-toggle')!);
+    expect(screen.queryByTestId('planner-intro')).not.toBeNull();
+  });
+
+  it('should not open by itself on a route edited from the form', () => {
+    planner({ back: true });
+
+    expect(screen.queryByTestId('planner-intro')).toBeNull();
   });
 });

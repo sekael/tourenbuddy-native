@@ -167,8 +167,11 @@
         "title": "Feedback",
         "openBugReport": "Report a Bug on GitHub",
         "openIssue": "Provide Feedback on GitHub",
-        "noGitHub": "No GitHub account? Reach out at",
-        "errorOpening": "Could not open the GitHub page. Please email us at {{email}}"
+        "errorOpening": "Could not open the GitHub page. Please email us at {{email}}",
+        "emailBtn": "Write us an email",
+        "emailHint": "No account needed. Our address:",
+        "githubSection": "With a GitHub account",
+        "githubHint": "Opens GitHub in a new tab, where you need a free GitHub account. No account? Write us an email instead."
       }
     },
     "drawer": {
@@ -221,7 +224,9 @@
         "confirmBtn": "Delete for good",
         "deleting": "Deleting…",
         "failed": "Your account could not be deleted. Please try again.",
-        "offline": "You are offline. Connect to the internet to delete your account."
+        "offline": "You are offline. Connect to the internet to delete your account.",
+        "phrase": "DELETE",
+        "typeLabel": "Type {{phrase}} to confirm"
       },
       "nameRequired": "First and last name are required",
       "saveFailed": "Failed to save profile",
@@ -250,7 +255,7 @@
     },
     "phoneVerification": {
       "title": "Verify your phone",
-      "subtitlePrefix": "We sent a code to",
+      "subtitlePrefix": "We texted a 6-digit code to",
       "codeLabel": "Verification code",
       "codePlaceholder": "000000",
       "incompleteCode": "Please enter the full 6-digit code",
@@ -915,8 +920,8 @@
     "plan": {
       "stepsLabel": "Route points",
       "hint": {
-        "start": "Where do you set off? Tap the map or search.",
-        "goal": "Where to? Tap your goal on the map or search.",
+        "start": "Where do you set off, e.g. a car park or a stop? Tap the map or search.",
+        "goal": "Where to? Tap the summit, hut or place your tour is about, or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Tap or drag point on the map.",
         "select": "To change the way, tap a point or a line’s middle dot to select it.",

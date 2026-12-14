@@ -7,6 +7,7 @@ import { purgePastAvailability, syncAllUsers, syncUser } from './calendar/sync'
 import { corsHeaders, jsonResponse, resolveLocale } from './config'
 import { handleModerationReport } from './moderation'
 import { handleEvent } from './notify'
+import { handleSmsHook } from './sms'
 
 interface SupabaseHookPayload {
   user: {
@@ -147,6 +148,11 @@ export default {
       // Server-to-server from the abuse report trigger (pg_net): no CORS.
       if (url.pathname === '/moderation/report') {
         return await handleModerationReport(request, env)
+      }
+
+      // Supabase Auth's Send SMS hook (signature checked inside): no CORS.
+      if (url.pathname === '/sms') {
+        return await handleSmsHook(request, env)
       }
 
       // Default: Supabase Auth email hook (verifies signature internally, no CORS — server-to-server)

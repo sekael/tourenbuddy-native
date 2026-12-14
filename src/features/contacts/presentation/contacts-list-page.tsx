@@ -18,6 +18,7 @@ import {
   isPhoneVerified,
   useFriendshipsStore,
 } from '@/features/friendships/presentation/stores/friendships-store';
+import { initialsOf, useAvatars } from '@/features/user/presentation/use-avatar';
 
 import {
   importContacts,
@@ -71,6 +72,13 @@ export function ContactsListPage({
   const links = useContactLinks();
   const [query, setQuery] = useState('');
   const pendingCount = incoming.filter((r) => r.status === 'pending').length;
+  // Friends who set a picture or an emoji show it in place of the friend mark (#90).
+  const avatarOf = useAvatars(
+    contacts.flatMap((c) => {
+      const friend = links.friendOf(c);
+      return friend && !links.isBlocked(c) ? [friend] : [];
+    }),
+  );
 
   const sections = useMemo(() => {
     const groups = new Map<string, Contact[]>();
@@ -170,6 +178,7 @@ export function ContactsListPage({
             const friend = links.friendOf(contact);
             const blocked = links.isBlocked(contact);
             const phone = getPrimaryPhone(contact);
+            const look = friend && !blocked ? avatarOf(friend) : {};
             const actions: RowAction[] = phone
               ? [
                   {
@@ -191,6 +200,11 @@ export function ContactsListPage({
                 subtitle={phone ? formatPhoneDisplay(phone) : undefined}
                 icon={blocked ? 'block' : friend ? 'person_heart' : 'person'}
                 iconColor={blocked ? color.error : friend ? color.primary : color.onSurfaceVariant}
+                avatar={
+                  look.uri || look.emoji
+                    ? { letters: initialsOf(resolveContactName(contact)), size: 32, ...look }
+                    : undefined
+                }
                 accessibilityLabel={[
                   resolveContactName(contact),
                   blocked ? t('blocks.tooltip') : friend ? t('friendships.tooltip') : null,

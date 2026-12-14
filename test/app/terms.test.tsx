@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
 
+import { env } from '@/core/env';
 import { connectivity } from '@/core/offline/online';
 import { TERMS_VERSION } from '@/features/terms/domain/terms';
 import { useTermsStore } from '@/features/terms/presentation/stores/terms-store';
@@ -9,7 +9,7 @@ import { useTermsStore } from '@/features/terms/presentation/stores/terms-store'
 import { resetAuth, signIn } from '../support/auth';
 import { fakeAuth } from '../support/fake-supabase';
 import { fakeTerms } from '../support/fake-terms';
-import { pressSwift, swiftButton } from '../support/swift-ui';
+import { isSwiftDisabled, pressSwift, swiftButton } from '../support/swift-ui';
 import { routes } from './routes';
 
 // The terms gate in the real route tree (terms-acceptance), on iOS.
@@ -49,16 +49,19 @@ describe('terms gate', () => {
     expect(fakeAuth.session).toBeNull();
   });
 
-  it('should ask before deleting the account from the page', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  it('should open the deletion page from the page, its button shut until the phrase is typed', async () => {
+    env.EXPO_PUBLIC_NOTIFY_HOOK_URL = 'https://worker.example';
     signIn();
     fakeTerms.status = { current: TERMS_VERSION, accepted: null };
     await renderRouter(routes);
 
     await pressSwift('Delete account');
 
-    expect(alert).toHaveBeenCalled();
     expect(screen).toHavePathname('/accept-terms');
+    expect(
+      screen.container.queryAll((n) => n.props.title === 'Type DELETE to confirm'),
+    ).not.toHaveLength(0);
+    expect(isSwiftDisabled(swiftButton('Delete for good'))).toBe(true);
   });
 
   it('should send an outdated app to the update, with no way to accept', async () => {

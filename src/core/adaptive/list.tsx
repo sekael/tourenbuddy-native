@@ -16,7 +16,7 @@ import {
 
 import { color, fieldType, radius, size, space, type as typeScale } from '@/core/theme/tokens';
 
-import { Avatar } from './avatar';
+import { Avatar, type AvatarProps } from './avatar';
 import { Icon } from './icon';
 import type { IconName } from './icons';
 import { Segments } from './segments';
@@ -69,8 +69,8 @@ export type ListRowProps = {
   icon?: IconName;
   /** The icon's tint; the brand colour by default. */
   iconColor?: string;
-  /** A round brand badge with these letters in place of the icon (who the user is, as Settings). */
-  avatar?: string;
+  /** Who someone is in place of the icon (as Settings): their picture, emoji or initials. */
+  avatar?: AvatarProps;
   onPress?: () => void;
   /** Disclosure chevron; on by default for a row that navigates (`onPress`, not destructive). */
   chevron?: boolean;
@@ -107,7 +107,7 @@ export type TextRowProps = {
   placeholder?: string;
   multiline?: boolean;
   keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad' | 'decimal-pad' | 'url';
-  autoCapitalize?: 'none' | 'words' | 'sentences';
+  autoCapitalize?: 'none' | 'words' | 'sentences' | 'characters';
   textContentType?:
     | 'name'
     | 'givenName'
@@ -209,6 +209,10 @@ export function GroupedList({
       contentContainerStyle={styles.listContent}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
+      // Android: the bottom sheet hands a drag to its scrolling child only when that child takes
+      // part in nested scrolling. Without it the sheet took every drag down, so a list scrolled
+      // down in a sheet never came back up: the sheet shrank instead (the route step, O-1).
+      nestedScrollEnabled
       scrollEventThrottle={16}
       onScroll={(event) => {
         const now = event.nativeEvent.contentOffset.y > 0;
@@ -295,7 +299,11 @@ export function ListRow({
   const content = (
     <View style={styles.row}>
       {avatar ? (
-        <Avatar letters={avatar} />
+        // In place of an icon (a friend among contacts), the avatar keeps the icon's column, so
+        // titles line up; alone (who the user is), it takes its own width.
+        <View style={icon ? styles.iconColumn : undefined}>
+          <Avatar {...avatar} />
+        </View>
       ) : icon ? (
         <Icon name={icon} color={iconColor ?? (destructive ? color.error : color.primary)} />
       ) : null}
@@ -633,6 +641,7 @@ const styles = StyleSheet.create({
   destructive: { color: color.error },
   pressed: { backgroundColor: color.neutralContainer },
   disabled: { opacity: 0.38 },
+  iconColumn: { width: size.icon, alignItems: 'center', overflow: 'visible' },
   badge: {
     minWidth: 22,
     height: 22,

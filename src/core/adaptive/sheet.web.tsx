@@ -42,6 +42,8 @@ export const mapSheetOptions: NativeStackNavigationOptions = {
   sheetAllowedDetents: [0.5],
 };
 export const stepSheetHeights = [0.45];
+/** The web panel keeps its height at any text size. */
+export const stepSheetHeightsFor = (_fontScale: number) => stepSheetHeights;
 export const stepSheetOptions: NativeStackNavigationOptions = {
   ...panelOptions,
   sheetAllowedDetents: stepSheetHeights,

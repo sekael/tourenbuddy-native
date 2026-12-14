@@ -1,7 +1,9 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 
+import { getCached, putCached } from '@/core/offline/entity-cache';
 import type { LocationResult } from '@/features/map/data/services/swisstopo-search-service';
 import type { LngLat } from '@/features/map/domain/entities/trail';
 import type { PlannedPoint, RoutePoints } from '@/features/map/domain/route-plan';
@@ -177,7 +179,7 @@ describe('plan sheet: skip', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Start: Optional' }));
 
     // The start is the row the next tap sets, yet nothing comes after it to skip to.
-    await waitFor(() => expect(shows('Where do you set off?')).toBe(true));
+    await waitFor(() => expect(shows('Where do you set off')).toBe(true));
     expect(row('Skip')).toBeNull();
   });
 
@@ -288,4 +290,65 @@ describe('plan sheet: the card', () => {
     expect(useMapStore.getState().cameraHeld).toBe(true);
     stop();
   });
+});
+
+describe('plan sheet: how planning works', () => {
+  const INTRO = 'How a tour comes together';
+  afterEach(() => jest.restoreAllMocks());
+
+  function newTour() {
+    useTourDraftStore.setState({
+      mode: 'create',
+      draftId: 'draft-new',
+      draft: emptyDraft() as never,
+      goal: null,
+      route: null,
+      track: null,
+    });
+  }
+
+  it('should explain the points and the track by itself on a first new tour, and on request', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await putCached('plan-intro-seen', undefined as never);
+    newTour();
+    await renderRouter(routes, { initialUrl: '/plan' });
+
+    await waitFor(
+      () =>
+        expect(alert).toHaveBeenCalledWith(
+          INTRO,
+          expect.stringMatching(/Goal \(required\).*\n.*End \(optional\)/s),
+          expect.anything(),
+        ),
+      { timeout: 2000 },
+    );
+    expect(await getCached('plan-intro-seen')).toBe(true);
+
+    alert.mockClear();
+    await fireEvent(row('How does planning work?')!, 'buttonPress');
+    expect(alert).toHaveBeenCalledWith(INTRO, expect.any(String), expect.anything());
+
+    // Also from the card's own row of buttons, in sight at the sheet's smallest height.
+    alert.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'How does planning work?' }));
+    expect(alert).toHaveBeenCalledWith(INTRO, expect.any(String), expect.anything());
+  }, 15000);
+
+  it('should not open by itself once seen on this device', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await putCached('plan-intro-seen', true);
+    newTour();
+    await renderRouter(routes, { initialUrl: '/plan' });
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(alert).not.toHaveBeenCalledWith(INTRO, expect.anything(), expect.anything());
+  }, 15000);
+
+  it('should not open by itself when a route is edited', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await putCached('plan-intro-seen', undefined as never);
+    planned({ start: null, goal: point(B, 'Summit'), end: null });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    await act(() => jest.advanceTimersByTimeAsync(1000));
+    expect(alert).not.toHaveBeenCalledWith(INTRO, expect.anything(), expect.anything());
+  }, 15000);
 });

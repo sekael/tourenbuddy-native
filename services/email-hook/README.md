@@ -53,6 +53,16 @@ wrangler secret put BREVO_TEMPLATE_EN   # numeric ID of otp_en template
 wrangler secret put BREVO_TEMPLATE_DE   # numeric ID of otp_de template
 ```
 
+Send SMS hook (`POST /sms`, the phone code in the user's language through Twilio; setup:
+`docs/publishing.md`, "Phone codes in the user's language"):
+
+```sh
+wrangler secret put SEND_SMS_HOOK_SECRET          # the hook's v1,whsec_… secret from Supabase
+wrangler secret put TWILIO_ACCOUNT_SID
+wrangler secret put TWILIO_AUTH_TOKEN
+wrangler secret put TWILIO_MESSAGING_SERVICE_SID  # MG…
+```
+
 Notification and calendar secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, VAPID keys, `NOTIFY_WEBHOOK_SECRET`, the template ids above, optional `APP_URL`) are listed in [SETUP-NOTIFICATIONS.md](./SETUP-NOTIFICATIONS.md).
 
 No `[vars]` configuration required in `wrangler.toml`.
