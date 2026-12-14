@@ -204,6 +204,13 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.RECORD_AUDIO',
       ...(prod ? ['android.permission.SYSTEM_ALERT_WINDOW'] : []),
+      // Unused (owner, 2026-12-14): expo-secure-store's biometric unlock (the app never asks for it;
+      // passkeys are iOS-only) and expo-application's install referrer (never read). Kept, as the
+      // app uses them: netinfo's Wi-Fi state (online/offline) and the launchers' badge permissions
+      // (expo-notifications' ShortcutBadger: the inbox count on the app icon).
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+      'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
     ],
   },
   web: {
