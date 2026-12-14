@@ -180,6 +180,22 @@ describe('trail overlays', () => {
     expect(overlay(dimmed, 'hiking').paint).toMatchObject({ 'raster-opacity': 0.4 });
   });
 
+  it('should draw the slope classes under the trails, see-through, dimmed further while drawing', () => {
+    const on = tourMapLayers({ overlays: ['slope', 'hiking', 'ski'], dimTrails: false });
+    const dimmed = tourMapLayers({ overlays: ['slope'], dimTrails: true });
+
+    // Array order is draw order: the trails' lines stay on top of the slope areas (#87).
+    expect(on.overlays.map((layer) => layer.id)).toEqual([
+      'overlay-slope',
+      'overlay-hiking',
+      'overlay-ski',
+    ]);
+    // Its tiles are opaque: at full strength they would hide the map's names and heights.
+    expect(overlay(on, 'slope').paint).toMatchObject({ 'raster-opacity': 0.45 });
+    expect(overlay(dimmed, 'slope').paint).toMatchObject({ 'raster-opacity': 0.45 * 0.4 });
+    expect(overlay(dimmed, 'hiking').paint).toMatchObject({ 'raster-opacity': 0 });
+  });
+
   it('should border a marked ski route crisply, under the ski raster, never a blurred glow', () => {
     const layers = tourMapLayers({ overlays: ['ski'], dimTrails: true });
 
@@ -198,6 +214,7 @@ describe('trail overlays', () => {
     const style = {
       version: 8 as const,
       sources: {
+        'overlay-slope': { type: 'raster' as const, tiles: ['https://x/{z}/{x}/{y}.png'] },
         'overlay-hiking': { type: 'raster' as const, tiles: ['https://x/{z}/{x}/{y}.png'] },
         'overlay-ski': { type: 'raster' as const, tiles: ['https://x/{z}/{x}/{y}.png'] },
         'ski-routes': { type: 'vector' as const, tiles: ['https://x/{z}/{x}/{y}.pbf'] },

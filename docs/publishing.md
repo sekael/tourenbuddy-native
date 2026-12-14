@@ -11,12 +11,17 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
 
 1. Pull requests are squash-merged into `main`. The squash title is a conventional commit
    (`feat(auth): …`, `fix: …`); release-please reads only that title.
-2. `release.yml` keeps a release pull request open with the next version and the changelog. It is
+2. Before merging the release pull request, turn the user-facing changes logged in
+   `docs/release-notes.md` ("Unreleased") into the in-app release note, in a pull request of its
+   own (that file, "At release"): users see it in their inbox on the first start of the new
+   version, on every platform. The release pull request's description opens with this reminder
+   (`pull-request-header` in `release-please-config.json`).
+3. `release.yml` keeps a release pull request open with the next version and the changelog. It is
    opened with the workflow's `GITHUB_TOKEN`, and GitHub starts no workflows for that token's pull
    requests, so it shows no checks. It only changes `package.json`, `package-lock.json`,
    `.release-please-manifest.json` and `CHANGELOG.md`; to run the checks anyway, close and reopen
    it.
-3. Merging it tags the release and starts three jobs:
+4. Merging it tags the release and starts three jobs:
    - **site:** `public/` as it is (the legal pages, the association file and `app-config.json`),
      deployed to the Cloudflare Pages project `tourenbuddy-native` (production branch `main`,
      served on `tourenbuddy.ch`). With `WEB_DEPLOY` = `true`, the web build instead
@@ -32,7 +37,7 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
      the build number from EAS. It needs the repository secret `GOOGLE_SERVICES_JSON` and fails
      without it ("Android (later)", step 2); the submission needs the Google service account key
      on EAS (step 3).
-4. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
+5. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
    from there. In the Play Console, start the internal testing draft's rollout ("From internal
    testing to production", step 1).
 

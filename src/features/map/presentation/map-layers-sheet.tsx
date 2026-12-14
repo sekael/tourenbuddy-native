@@ -1,8 +1,15 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
 import { useStore } from 'zustand';
 
 import { Icon } from '@/core/adaptive/icon';
@@ -12,7 +19,11 @@ import { Page, Screen } from '@/core/adaptive/screen';
 import { Text } from '@/core/adaptive/text';
 import { connectivity } from '@/core/offline/online';
 import { color, radius, space } from '@/core/theme/tokens';
-import { TRAIL_OVERLAYS, type TrailOverlayId } from '@/features/map/data/trail-overlays';
+import {
+  OVERLAY_GROUPS,
+  TRAIL_OVERLAYS,
+  type TrailOverlayId,
+} from '@/features/map/data/trail-overlays';
 
 import { OfflineMapsPage, RegionPage } from './offline-maps-sheet';
 import { BASE_STYLES } from './map-styles';
@@ -21,6 +32,7 @@ import { useOfflineMapsStore } from './stores/offline-maps-store';
 
 /** What each overlay looks like on the map, as the PWA's layer panel shows it. */
 const OVERLAY_PREVIEWS: Record<TrailOverlayId, { image: ImageSourcePropType; chip: string }> = {
+  slope: { image: require('../../../../assets/images/map-layers/slope.png'), chip: color.warning },
   hiking: { image: require('../../../../assets/images/map-layers/hiking.png'), chip: color.error },
   ski: { image: require('../../../../assets/images/map-layers/ski.png'), chip: color.primary },
 };
@@ -72,37 +84,29 @@ function LayersPage({ onOffline }: { onOffline: () => void }) {
 
   return (
     <Page title={t('map.overlay.mapLayers')} onClose={() => router.back()}>
-      {/* Base maps and overlays side by side: both in view at the sheet's half height. */}
+      {/* The base maps, then the overlays by kind: routes, terrain (owner, 2026-12-14). */}
       <ListSection footer={online ? undefined : t('map.layers.needsConnection')}>
         <ContentRow>
           <View style={styles.groups}>
-            <View style={styles.group}>
-              <Text variant="caption" style={styles.groupTitle} role="heading">
-                {t('map.layers.baseMap')}
-              </Text>
-              <View style={styles.tiles}>
-                {BASE_STYLES.map((style, index) => (
-                  <LayerTile
-                    key={style.labelKey}
-                    label={t(style.labelKey)}
-                    image={style.thumbnail}
-                    selected={index === styleIndex}
-                    role="radio"
-                    onPress={() => {
-                      if (index === styleIndex) return;
-                      void Haptics.selectionAsync();
-                      store.setStyleIndex(index);
-                    }}
-                  />
-                ))}
-              </View>
-            </View>
-            <View style={styles.group}>
-              <Text variant="caption" style={styles.groupTitle} role="heading">
-                {t('map.layers.overlays.title')}
-              </Text>
-              <View style={styles.tiles}>
-                {TRAIL_OVERLAYS.map((overlay) => (
+            <LayerGroup title={t('map.layers.baseMap')}>
+              {BASE_STYLES.map((style, index) => (
+                <LayerTile
+                  key={style.labelKey}
+                  label={t(style.labelKey)}
+                  image={style.thumbnail}
+                  selected={index === styleIndex}
+                  role="radio"
+                  onPress={() => {
+                    if (index === styleIndex) return;
+                    void Haptics.selectionAsync();
+                    store.setStyleIndex(index);
+                  }}
+                />
+              ))}
+            </LayerGroup>
+            {OVERLAY_GROUPS.map((group) => (
+              <LayerGroup key={group} title={t(`map.layers.${group}`)}>
+                {TRAIL_OVERLAYS.filter((overlay) => overlay.group === group).map((overlay) => (
                   <LayerTile
                     key={overlay.id}
                     label={t(overlay.labelKey as never)}
@@ -117,8 +121,8 @@ function LayersPage({ onOffline }: { onOffline: () => void }) {
                     }}
                   />
                 ))}
-              </View>
-            </View>
+              </LayerGroup>
+            ))}
           </View>
         </ContentRow>
       </ListSection>
@@ -133,6 +137,18 @@ function LayersPage({ onOffline }: { onOffline: () => void }) {
         <ListRow title={t('map.legend.title')} icon="info" onPress={() => router.push('/legend')} />
       </ListSection>
     </Page>
+  );
+}
+
+/** A section of the layers: its name over a row of tiles. */
+function LayerGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.group}>
+      <Text variant="caption" style={styles.groupTitle} role="heading">
+        {title}
+      </Text>
+      <View style={styles.tiles}>{children}</View>
+    </View>
   );
 }
 
@@ -154,13 +170,15 @@ function LayerTile({
   role: 'radio' | 'checkbox';
   onPress: () => void;
 }) {
+  // Wider with larger text, all alike, so a name never splits mid-word (owner, 2026-12-14).
+  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={styles.tile}
+      style={[styles.tile, { width: TILE * Math.max(1, fontScale) }]}
     >
       <View style={[styles.thumb, selected && styles.thumbSelected]}>
         <Image source={image} style={[styles.image, !selected && styles.imageOff]} />
@@ -175,11 +193,7 @@ function LayerTile({
           </View>
         ) : null}
       </View>
-      <Text
-        variant="caption"
-        style={[styles.label, selected && styles.labelSelected]}
-        numberOfLines={1}
-      >
+      <Text variant="caption" style={[styles.label, selected && styles.labelSelected]}>
         {label}
       </Text>
     </Pressable>
@@ -187,21 +201,20 @@ function LayerTile({
 }
 
 const THUMB = 64;
+/**
+ * Every tile as wide, whatever its name (owner, 2026-12-14): the longest ("Slope classes") fits on
+ * one line in bold, as a chosen tile's name is; a longer one wraps. A section holds two at most.
+ */
+const TILE = 112;
 
 const styles = StyleSheet.create({
-  // Side by side; at large text sizes the overlays go under the base maps rather than off the card.
-  groups: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: space.md,
-    paddingVertical: space.xs,
-  },
+  groups: { gap: space.md, paddingVertical: space.xs },
   group: { gap: space.xs },
   groupTitle: { color: color.onSurfaceVariant },
-  tiles: { flexDirection: 'row', gap: space.sm },
-  // As wide as its name, so every name shows whole and at one size.
-  tile: { minWidth: THUMB + space.xs, alignItems: 'center', gap: space.xxs },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // A name too long for one line wraps under the preview instead of widening the tile.
+  // Never wider than its row: at the largest text sizes it would run past the sheet's edge.
+  tile: { maxWidth: '100%', alignItems: 'center', gap: space.xxs },
   thumb: {
     width: THUMB,
     height: THUMB,
@@ -236,6 +249,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { color: color.onSurfaceVariant },
+  label: { color: color.onSurfaceVariant, textAlign: 'center' },
   labelSelected: { color: color.onSurface, fontWeight: '600' },
 });

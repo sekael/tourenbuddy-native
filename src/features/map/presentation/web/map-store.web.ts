@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 
+import { SWISSTOPO_STYLES } from '@/features/map/data/swisstopo-styles';
 import { TRAIL_OVERLAYS, type TrailOverlayId } from '@/features/map/data/trail-overlays';
 import type { LngLat, Trail } from '@/features/map/domain/entities/trail';
 import type { TourType } from '@/features/tours/data/models/tour-type';
@@ -22,6 +23,19 @@ function readStoredOverlays(): TrailOverlayId[] {
     // localStorage unavailable or corrupt JSON: all off.
   }
   return [];
+}
+
+/** The base map is kept too (owner, 2026-12-14): an index this build doesn't have reads as the default. */
+const STYLE_STORAGE_KEY = 'tb.map.style';
+
+function readStoredStyle(): number {
+  try {
+    const index = Number(localStorage.getItem(STYLE_STORAGE_KEY));
+    if (Number.isInteger(index) && index >= 0 && index < SWISSTOPO_STYLES.length) return index;
+  } catch {
+    // localStorage unavailable: the default base map.
+  }
+  return 0;
 }
 
 /** Ski routes found by one tap, nearest first; `selectedId` null = list view. */
@@ -98,7 +112,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   isPickingLocation: false,
   isDrawingTrack: false,
   isDrawingRegion: false,
-  currentStyleIndex: 0,
+  currentStyleIndex: readStoredStyle(),
   selectedTourId: null,
   selectedOutingKey: null,
   previewGoal: null,
@@ -150,7 +164,14 @@ export const useMapStore = create<MapState>()((set, get) => ({
     ),
   setDrawingTrack: (drawing) => set({ isDrawingTrack: drawing, isPickingLocation: drawing }),
   setDrawingRegion: (isDrawingRegion) => set({ isDrawingRegion }),
-  setStyleIndex: (currentStyleIndex) => set({ currentStyleIndex }),
+  setStyleIndex: (currentStyleIndex) => {
+    set({ currentStyleIndex });
+    try {
+      localStorage.setItem(STYLE_STORAGE_KEY, String(currentStyleIndex));
+    } catch {
+      // Not persisted this time; the in-memory choice still applies.
+    }
+  },
   selectTour: (tourId) =>
     set(tourId ? { selectedTourId: tourId, selectedOutingKey: null } : { selectedTourId: null }),
   selectOuting: (key) =>

@@ -1,5 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "pull-request-header": ":memo: **Before merging:** turn the changes under \"Unreleased\" in `docs/release-notes.md` into the in-app release note, in a pull request of its own (that file, \"At release\"). Users see it in their inbox on the first start of this version, on iOS, Android and the web. Nothing to do only when \"Unreleased\" is empty.",
   "packages": {
     ".": {
       "release-type": "node",

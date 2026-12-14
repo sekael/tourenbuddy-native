@@ -831,9 +831,12 @@
     },
     "layers": {
       "baseMap": "Grundkarte",
+      "routes": "Routen",
+      "terrain": "Gelände",
       "needsConnection": "Benötigt eine Verbindung",
       "overlays": {
         "title": "Überlagerungen",
+        "slope": "Hangneigung",
         "hiking": "Wanderwege",
         "ski": "Skitouren"
       }
@@ -874,7 +877,12 @@
       "linked": "Mit einer Freundestour verknüpft",
       "cluster": "Mehrere Touren – tippen zum Hineinzoomen oder Auflisten",
       "chain": "Etappen einer Etappentour",
-      "open": "Legende anzeigen"
+      "open": "Legende anzeigen",
+      "slope": {
+        "title": "Hangneigung",
+        "range": "{{from}}–{{to}}°",
+        "over": "über {{from}}°"
+      }
     },
     "draw": {
       "title": "Track zeichnen",

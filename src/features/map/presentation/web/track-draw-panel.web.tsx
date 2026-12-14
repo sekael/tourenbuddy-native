@@ -20,7 +20,11 @@ import {
   usePace,
 } from '@/core/web/use-pace.web';
 import { useSheetInset } from '@/core/web/use-sheet-inset.web';
-import { TRAIL_OVERLAYS, type TrailOverlayId } from '@/features/map/data/trail-overlays';
+import {
+  TRAIL_OVERLAYS,
+  type TrailOverlay,
+  type TrailOverlayId,
+} from '@/features/map/data/trail-overlays';
 import type { SnapNetwork } from '@/features/map/domain/snap-network';
 import type { Share } from '@/features/map/domain/track-bands';
 import type { ProfiledLine } from '@/features/tours/data/services/swisstopo-profile-service';
@@ -126,6 +130,22 @@ export function TrackDrawPanel(props: {
   const folded = !isDesktop && !optionsOpen;
   const publishInset = useSheetInset();
   useEffect(() => void publishInset(isDesktop ? 0 : height), [isDesktop, height]);
+
+  const overlayChip = (o: TrailOverlay) => (
+    <button
+      key={o.id}
+      type="button"
+      className={c('chip', {
+        'chip--on': props.overlays.includes(o.id),
+        'chip--snapping': network === o.id,
+      })}
+      aria-pressed={props.overlays.includes(o.id)}
+      onClick={() => props.onToggleOverlay(o.id)}
+    >
+      <BaseIcon name={o.icon} size="sm" />
+      {t(o.labelKey as never)}
+    </button>
+  );
 
   return (
     <section
@@ -254,22 +274,12 @@ export function TrackDrawPanel(props: {
         data-testid="draw-options"
       >
         <div className={c('fold-body')}>
-          <div className={c('snap')} role="group" aria-label={t('map.draw.followLabel')}>
-            {TRAIL_OVERLAYS.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                className={c('chip', {
-                  'chip--on': props.overlays.includes(o.id),
-                  'chip--snapping': network === o.id,
-                })}
-                aria-pressed={props.overlays.includes(o.id)}
-                onClick={() => props.onToggleOverlay(o.id)}
-              >
-                <BaseIcon name={o.icon} size="sm" />
-                {t(o.labelKey as never)}
-              </button>
-            ))}
+          <div className={c('snap')}>
+            {/* The trails are what the line follows; the slope classes only show (#87). */}
+            <div className={c('snap')} role="group" aria-label={t('map.draw.followLabel')}>
+              {TRAIL_OVERLAYS.filter((o) => o.id !== 'slope').map(overlayChip)}
+            </div>
+            {TRAIL_OVERLAYS.filter((o) => o.id === 'slope').map(overlayChip)}
           </div>
         </div>
       </div>

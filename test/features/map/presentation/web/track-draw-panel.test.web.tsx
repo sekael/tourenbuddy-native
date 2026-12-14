@@ -1,4 +1,12 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 import '@/core/i18n';
 import type { DrawnTrack } from '@/features/map/domain/drawn-track';
@@ -50,7 +58,7 @@ function panel(props: PanelProps = {}) {
       closed={false}
       following={props.following ?? true}
       onFollowChange={props.onFollowChange ?? jest.fn()}
-      onToggleOverlay={jest.fn()}
+      onToggleOverlay={props.onToggleOverlay ?? jest.fn()}
       onUndo={jest.fn()}
       onRedo={jest.fn()}
       onDelete={props.onDelete ?? jest.fn()}
@@ -80,6 +88,24 @@ describe('track draw panel (web): reverse direction', () => {
 
   it('should be absent when the way down is flown', () => {
     expect(panel()).toBeNull();
+  });
+});
+
+describe('track draw panel (web): overlays', () => {
+  it('should offer the slope classes beside, not among, what the line follows', () => {
+    const onToggleOverlay = jest.fn();
+    panel({ onToggleOverlay });
+
+    const follows = screen.getByRole('group', { name: 'The line follows' });
+    const slope = screen.getByRole('button', { name: 'Slope classes' });
+    expect(follows.contains(slope)).toBe(false);
+    expect(
+      within(follows)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Hiking trails', 'Ski routes']);
+    fireEvent.click(slope);
+    expect(onToggleOverlay).toHaveBeenCalledWith('slope');
   });
 });
 

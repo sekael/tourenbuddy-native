@@ -65,7 +65,8 @@ export function TrackDrawer({
   const toggleOverlay = useMapStore((s) => s.toggleOverlay);
   const pace = usePace();
   const network = snapNetworkFor(activeOverlays, tourTypes);
-  const byActivity = activeOverlays.length > 1;
+  // Both trail networks on: the activity picks one (`snapNetworkFor`); the slope classes don't count.
+  const byActivity = activeOverlays.includes('hiking') && activeOverlays.includes('ski');
   /** The legs follow the ways (the route step's switch); off, new legs go straight. */
   const [following, setFollowing] = useState(true);
   /** The glider alone on the way down: it flies straight from the goal (track-drawing). */
