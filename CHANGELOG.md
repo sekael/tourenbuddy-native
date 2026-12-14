@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.6.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.5.0...tourenbuddy-native-v1.6.0) (2026-12-14)
+
+
+### Features
+
+* **map:** Slope classes overlay with grouped map layers ([#87](https://github.com/sekael/tourenbuddy-native/issues/87)) ([#92](https://github.com/sekael/tourenbuddy-native/issues/92)) ([b874b61](https://github.com/sekael/tourenbuddy-native/commit/b874b618fdc8162c48f4abdfdd9ba975d366e61f))
+* Safer account deletion, avatars and clearer first steps  ([#94](https://github.com/sekael/tourenbuddy-native/issues/94)) ([0708649](https://github.com/sekael/tourenbuddy-native/commit/0708649f5a64b1d7f75d4a28af3e17d2d81f2402))
+
 ## [1.5.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.4.0...tourenbuddy-native-v1.5.0) (2026-12-10)
 
 
