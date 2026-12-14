@@ -73,7 +73,7 @@ src/
 test/           Jest tests, mirroring src/ (src/core/i18n/detect.ts → test/core/i18n/detect.test.ts)
 assets/         images/ (app icon, launch image, favicon), fonts/ (web Inter subset)
 modules/        local Expo modules (native code the app config cannot express)
-openspec/       specs and changes
+openspec/       specs and changes up to 2026-12-14, no longer maintained
 scripts/        build helpers; ski-routes/ builds the ski-route dataset (weekly workflow)
 supabase/       config.toml, migrations/ (immutable), seed.sql, tests/ (pgTAP)
 services/
@@ -90,15 +90,18 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
 
 ## Must Follow
 
-- IMPORTANT: For any new feature or non-trivial change, use spec-driven development with OpenSpec:
-  propose the change, wait for explicit owner approval before implementing, then prompt the owner
-  to archive it. Each change reaches `main` through its own pull request.
+- OpenSpec is no longer maintained (owner, 2026-12-14; README, "Disclaimer"): write no proposals
+  or changes, and don't update `openspec/`. The issue and the pull request describe a change. Each
+  change reaches `main` through its own pull request.
 - A simple task touching more than 3 files still gets a brief plan.
 - Branch from latest `main` (`feat/<issue>-<description>` or `fix/<issue>-<description>`). Never
   commit to `main`.
 - Never run `git commit`; give the owner a ready-to-copy conventional commit message
   (`type(scope): description`).
 - Do not edit `CHANGELOG.md` or the package version manually (release-please).
+- A change users can see adds a line under "Unreleased" in `docs/release-notes.md` in its own pull
+  request (iOS, Android and web alike). Before a release, those lines become the in-app release
+  note (`RELEASE_NOTES`, every catalog) in a pull request of their own: that file, "At release".
 - Expo changes every SDK release: do not trust training data. Read the `expo` major version in
   `package.json`, then use the matching docs (`https://docs.expo.dev/versions/v<major>.0.0/`) and
   `https://docs.expo.dev/llms.txt`.
@@ -241,12 +244,13 @@ supabase db reset && supabase test db   # replay migrations and seed, run the pg
 - Phase 0 findings (native map images, cluster properties on iOS, measured limits):
   https://github.com/sekael/tourenbuddy-native/issues/25#issuecomment-7184713725
 - `openspec/specs` was copied unchanged from the Vue repo at its parity baseline
-  `tourenbuddy-frontend-v0.52.0`. Until the change that ports a capability rewrites its spec, the
-  spec describes the Vue PWA: read it as the product behavior to match, not as implementation
-  instructions.
-- Focus is the iOS app. The owner tests mostly in iOS Simulators and checks on a real iPhone 15
-  before releases. Android is not prioritized for now: keep it building and correct, but polish
-  and device checks wait. Write device instructions for the Simulator first.
+  `tourenbuddy-frontend-v0.52.0`, and some specs were rewritten by later changes until OpenSpec was
+  dropped (2026-12-14). Read a spec as background on the product's behavior, never as
+  implementation instructions: it may describe the Vue PWA or an older state of the app.
+- iOS and Android both ship: the Android app is in closed testing (2026-12-14), and every feature
+  ships on iOS, Android and the web alike; `native-build.yml` builds both apps on pull requests
+  that touch native inputs. The owner tests mostly in iOS Simulators and checks on a real iPhone 15
+  before releases: write device instructions for the Simulator first, then the emulator.
 - Supabase free tier: expect higher auth latency.
 - Backlog: https://github.com/users/sekael/projects/1
 - Values: thoughtful development, understand before changing, small reviewable PRs.

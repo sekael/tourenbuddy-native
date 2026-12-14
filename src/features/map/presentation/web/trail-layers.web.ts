@@ -72,7 +72,8 @@ export interface TrailLayerState {
  * MapLibre appends in call order, so everything added later sits above. Overlays
  * are toggled by visibility, never added/removed, so the order holds by construction.
  *
- * Stack: hiking raster → clickable border → ski raster → highlight → difficulty badges.
+ * Stack: slope raster → hiking raster → clickable border → ski raster → highlight → difficulty
+ * badges. Every overlay in `TRAIL_OVERLAYS` needs its `addOverlay` here (the test checks it).
  * The border sits under the ski raster, so a clickable route reads as the same blue
  * line in a clean border (#80): a thin edge in its difficulty colour around a white
  * band, apart from the white winter map and the dark aerial photo alike.
@@ -102,6 +103,7 @@ export function createTrailLayers(map: MapLibreMap) {
       type: 'raster',
       source: layerId(id),
       layout: { visibility: active.includes(id) ? 'visible' : 'none' },
+      paint: { 'raster-opacity': overlay.opacity ?? 1 },
     });
   }
 
@@ -109,6 +111,8 @@ export function createTrailLayers(map: MapLibreMap) {
     const line = { 'line-join': 'round', 'line-cap': 'round' } as const;
     const ski = active.includes('ski') ? 'visible' : 'none';
 
+    // The slope classes under the trails, so the lines stay on top of the area (#87).
+    addOverlay('slope', active);
     addOverlay('hiking', active);
     // Only routes with route info are in these tiles, so everything here is marked.
     // Source options override the TileJSON's attribution (MapLibre `loadTileJson`).
@@ -206,7 +210,11 @@ export function createTrailLayers(map: MapLibreMap) {
   function setDimmed(dimmed: boolean) {
     for (const overlay of TRAIL_OVERLAYS) {
       if (map.getLayer(layerId(overlay.id)))
-        map.setPaintProperty(layerId(overlay.id), 'raster-opacity', dimmed ? DIMMED_OPACITY : 1);
+        map.setPaintProperty(
+          layerId(overlay.id),
+          'raster-opacity',
+          (overlay.opacity ?? 1) * (dimmed ? DIMMED_OPACITY : 1),
+        );
     }
     for (const id of [CLICKABLE_BORDER_LAYER_ID, CLICKABLE_CASING_LAYER_ID]) {
       if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', dimmed ? DIMMED_OPACITY : 1);

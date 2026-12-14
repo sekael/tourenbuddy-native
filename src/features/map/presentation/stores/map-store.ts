@@ -7,8 +7,10 @@ import type { TourType } from '@/features/tours/data/models/tour-type';
 import type { TourLegs } from '@/features/tours/domain/legs';
 import type { TrackCursor } from '@/features/map/domain/profile-cursor';
 
+import { BASE_STYLES } from '../map-styles';
+
 /**
- * The map's state, ported from the PWA's map store: base map, overlays (kept on the device), the
+ * The map's state, ported from the PWA's map store: base map and overlays (kept on the device), the
  * selection, what the open form previews, and the mode the live map is in (D4): browsing, the
  * route step or a point pick (`plan` sheet), drawing a track (`draw` sheet), or a region for
  * offline maps.
@@ -129,7 +131,8 @@ export type MapState = {
   setMode: (mode: MapMode) => void;
   setStyleIndex: (index: number) => void;
   toggleOverlay: (id: TrailOverlayId) => void;
-  restoreOverlays: () => Promise<void>;
+  /** The base map and overlays the device last showed (map-screen mount). */
+  restoreLayers: () => Promise<void>;
   selectTour: (id: string | null) => void;
   selectOuting: (key: string | null) => void;
   setPreview: (
@@ -162,6 +165,8 @@ export type MapState = {
 };
 
 const OVERLAYS_KEY = 'map-overlays:device';
+/** The base map is kept too (owner, 2026-12-14). */
+const STYLE_KEY = 'map-style:device';
 
 const noPreview = {
   previewGoal: null,
@@ -204,7 +209,10 @@ export const useMapStore = create<MapState>()((set, get) => ({
   myAccuracy: 0,
 
   setMode: (mode) => set({ mode }),
-  setStyleIndex: (styleIndex) => set({ styleIndex }),
+  setStyleIndex: (styleIndex) => {
+    set({ styleIndex });
+    void putCached(STYLE_KEY, styleIndex).catch(() => {});
+  },
 
   toggleOverlay: (id) => {
     const next = new Set(get().overlays);
@@ -215,11 +223,19 @@ export const useMapStore = create<MapState>()((set, get) => ({
     void putCached(OVERLAYS_KEY, overlays).catch(() => {});
   },
 
-  restoreOverlays: async () => {
-    const stored = await getCached<string[]>(OVERLAYS_KEY).catch(() => undefined);
-    if (!Array.isArray(stored)) return;
+  restoreLayers: async () => {
+    const [stored, style] = await Promise.all([
+      getCached<string[]>(OVERLAYS_KEY).catch(() => undefined),
+      getCached<number>(STYLE_KEY).catch(() => undefined),
+    ]);
     // Unknown ids (an older build's) are dropped, never the whole choice.
-    set({ overlays: TRAIL_OVERLAYS.map((o) => o.id).filter((id) => stored.includes(id)) });
+    if (Array.isArray(stored)) {
+      set({ overlays: TRAIL_OVERLAYS.map((o) => o.id).filter((id) => stored.includes(id)) });
+    }
+    // A base map this build doesn't have keeps the default.
+    if (typeof style === 'number' && Number.isInteger(style) && style >= 0) {
+      if (style < BASE_STYLES.length) set({ styleIndex: style });
+    }
   },
 
   selectTour: (selectedTourId) =>

@@ -6,7 +6,11 @@ import { connectivity } from '@/core/offline/online';
 import { classes } from '@/core/web/classes';
 import { focusForKeyboard } from '@/core/web/keyboard-focus.web';
 import { SWISSTOPO_STYLES } from '@/features/map/data/swisstopo-styles';
-import { TRAIL_OVERLAYS, type TrailOverlayId } from '@/features/map/data/trail-overlays';
+import {
+  OVERLAY_GROUPS,
+  TRAIL_OVERLAYS,
+  type TrailOverlayId,
+} from '@/features/map/data/trail-overlays';
 
 import { LayerTile } from './layer-tile.web';
 import styles from './map-layers-panel.module.css';
@@ -85,23 +89,26 @@ export function MapLayersPanel({
           ))}
         </div>
       </section>
-      <section>
-        <h3 className={c('heading')}>{t('map.layers.overlays.title')}</h3>
-        <div className={c('tiles')}>
-          {TRAIL_OVERLAYS.map((overlay) => (
-            <LayerTile
-              key={overlay.id}
-              aria-pressed={activeOverlays.includes(overlay.id)}
-              label={t(overlay.labelKey as never)}
-              thumbnail={overlay.thumbnail}
-              icon={overlay.icon}
-              iconColor={overlay.iconColor}
-              selected={activeOverlays.includes(overlay.id)}
-              onSelect={() => onToggleOverlay(overlay.id)}
-            />
-          ))}
-        </div>
-      </section>
+      {/* The overlays by kind, after the base maps: routes, terrain (owner, 2026-12-14). */}
+      {OVERLAY_GROUPS.map((group) => (
+        <section key={group}>
+          <h3 className={c('heading')}>{t(`map.layers.${group}`)}</h3>
+          <div className={c('tiles')}>
+            {TRAIL_OVERLAYS.filter((overlay) => overlay.group === group).map((overlay) => (
+              <LayerTile
+                key={overlay.id}
+                aria-pressed={activeOverlays.includes(overlay.id)}
+                label={t(overlay.labelKey as never)}
+                thumbnail={overlay.thumbnail}
+                icon={overlay.icon}
+                iconColor={overlay.iconColor}
+                selected={activeOverlays.includes(overlay.id)}
+                onSelect={() => onToggleOverlay(overlay.id)}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

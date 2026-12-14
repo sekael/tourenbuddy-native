@@ -831,9 +831,12 @@
     },
     "layers": {
       "baseMap": "Base map",
+      "routes": "Routes",
+      "terrain": "Terrain",
       "needsConnection": "Needs a connection",
       "overlays": {
         "title": "Overlays",
+        "slope": "Slope classes",
         "hiking": "Hiking trails",
         "ski": "Ski routes"
       }
@@ -874,7 +877,12 @@
       "linked": "Linked with a friend's tour",
       "cluster": "Several tours — tap to zoom in or list them",
       "chain": "Segments of a multi-day tour",
-      "open": "Show legend"
+      "open": "Show legend",
+      "slope": {
+        "title": "Slope classes",
+        "range": "{{from}}–{{to}}°",
+        "over": "over {{from}}°"
+      }
     },
     "draw": {
       "title": "Draw track",

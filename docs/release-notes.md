@@ -1,0 +1,48 @@
+# Release notes
+
+What users see when a new version reaches them, and the running log it is written from (owner,
+2026-12-14).
+
+## How users see them
+
+The app carries its release notes in `src/features/notifications/data/release-notes.ts`
+(`RELEASE_NOTES`, copy in `releaseNotes.<id>` of every catalog). The last entry is the current
+note. On the first start of a build that carries a newer note, on iOS, Android or the web, the app
+records it in the user's inbox (`record_release_note`, `docs/notifications.md`, "Release notes").
+A version without a new note shows nothing.
+
+## The running log
+
+Every pull request with a change users can see adds one line under "Unreleased" below, in the same
+pull request:
+
+- `YYYY-MM-DD · #<issue> · <platforms> · <what changed for the user>`
+- Platforms: iOS, Android, web (all three when the feature ships everywhere, as it should).
+- One sentence in plain English, the user's words, no internals or version numbers. Add an icon
+  name from `src/core/adaptive/icons.ts` in brackets when one fits, for the note's highlight.
+- Fixes users would notice count too; refactors, tests, docs and backend-only changes don't.
+
+## At release
+
+Before merging the release pull request (`docs/publishing.md`, "Release flow"; its description
+opens with this reminder), turn "Unreleased" into one in-app note, in a pull request of its own
+(`docs: release notes for <month>`):
+
+1. Append an entry to `RELEASE_NOTES`: `id` `YYYY-MM-<slug>`, `since` today, 2–4 `features`
+   (the log's biggest changes, each with an icon). Never edit or remove an older entry: inbox rows
+   still point at it.
+2. Write its copy (`title`, `intro`, one `title` and `body` per feature) in `src/locales/en.json`,
+   `de-CH.json` and both catalogs in `src/locales/web/`. The copy never names a version.
+3. Move the log's lines under a heading with the note's id, newest first.
+
+## Unreleased
+
+- 2026-12-14 · #87 · iOS, Android, web · Map layers: a new "Slope classes" ("Hangneigung") overlay,
+  Swisstopo's slope classes over 30° as in White Risk, with its colours in the legend [slope];
+  the layers are grouped into Base map, Routes and Terrain, and the chosen base map is remembered
+  like the overlays [layers].
+
+## Released
+
+- `2026-11-map-first-planning` and earlier: see `RELEASE_NOTES`. The releases of this repository
+  since then (the Android app among them) shipped without a new note.

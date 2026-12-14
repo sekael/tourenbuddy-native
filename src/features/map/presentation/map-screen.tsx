@@ -150,7 +150,7 @@ export function MapScreen({ children }: { children?: React.ReactNode }) {
   };
 
   useEffect(() => {
-    void useMapStore.getState().restoreOverlays();
+    void useMapStore.getState().restoreLayers();
     // Signed out (the signed-in screens go): the next account starts without the last one's dot.
     return clearMyLocation;
   }, []);
@@ -616,11 +616,14 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   // Top left, clear of the compass on the right.
+  // The step's switches wrap rather than run off a phone's edge (three in German).
   layers: {
     position: 'absolute',
     top: 0,
     left: 0,
+    right: 0,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: space.xs,
     paddingHorizontal: space.lg,
     paddingTop: space.xs,

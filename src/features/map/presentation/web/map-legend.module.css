@@ -18,6 +18,7 @@
 
 /* Every symbol sits in the same 20 px slot so the labels line up. */
 .dot,
+.swatch,
 .badge,
 .cluster,
 .chain {
@@ -76,4 +77,18 @@
   height: 4px;
   background: radial-gradient(circle, #1f2937 1.8px, transparent 2px) 0 50% / 7px 4px repeat-x;
   opacity: 0.75;
+}
+
+/* The slope classes: squares, as areas, apart from the markers' round dots. */
+.heading {
+  margin: 0 0 var(--spacing-xs);
+  color: var(--color-fab-on-surface);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.swatch {
+  border-radius: 3px;
 }

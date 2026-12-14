@@ -11,12 +11,17 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
 
 1. Pull requests are squash-merged into `main`. The squash title is a conventional commit
    (`feat(auth): …`, `fix: …`); release-please reads only that title.
-2. `release.yml` keeps a release pull request open with the next version and the changelog. It is
+2. Before merging the release pull request, turn the user-facing changes logged in
+   `docs/release-notes.md` ("Unreleased") into the in-app release note, in a pull request of its
+   own (that file, "At release"): users see it in their inbox on the first start of the new
+   version, on every platform. The release pull request's description opens with this reminder
+   (`pull-request-header` in `release-please-config.json`).
+3. `release.yml` keeps a release pull request open with the next version and the changelog. It is
    opened with the workflow's `GITHUB_TOKEN`, and GitHub starts no workflows for that token's pull
    requests, so it shows no checks. It only changes `package.json`, `package-lock.json`,
    `.release-please-manifest.json` and `CHANGELOG.md`; to run the checks anyway, close and reopen
    it.
-3. Merging it tags the release and starts three jobs:
+4. Merging it tags the release and starts three jobs:
    - **site:** `public/` as it is (the legal pages, the association file and `app-config.json`),
      deployed to the Cloudflare Pages project `tourenbuddy-native` (production branch `main`,
      served on `tourenbuddy.ch`). With `WEB_DEPLOY` = `true`, the web build instead
@@ -32,7 +37,7 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
      the build number from EAS. It needs the repository secret `GOOGLE_SERVICES_JSON` and fails
      without it ("Android (later)", step 2); the submission needs the Google service account key
      on EAS (step 3).
-4. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
+5. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
    from there. In the Play Console, start the internal testing draft's rollout ("From internal
    testing to production", step 1).
 
@@ -63,13 +68,16 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
   deleted once the pull request closes. It runs against the **production** backend: use throwaway
   accounts. Fork pull requests get none.
-- `native-build.yml`: a release build of the store identity (`APP_VARIANT=prod`) without signing,
-  iOS for the Simulator on `macos-26`, when a pull request changes native inputs (dependencies,
-  `app.config.ts`, `eas.json`, images, `permissions.json`), weekly on `main` and on demand
-  (Actions → Native build → Run workflow). It also runs the **permission review:** the usage
-  descriptions and background modes in the built `Info.plist` must match `permissions.json`. A new
-  entry is a decision: block it in `app.config.ts`, or add it to `permissions.json` and update the
-  App Store privacy labels in the same pull request.
+- `native-build.yml`: release builds of the store identity (`APP_VARIANT=prod`) without signing,
+  iOS for the Simulator on `macos-26` and an Android APK on `ubuntu-latest` (without the Firebase
+  file, so no secrets), when a pull request changes native inputs (dependencies, `app.config.ts`,
+  `eas.json`, `modules/`, images, `permissions.json`), weekly on `main` and on demand (Actions →
+  Native build → Run workflow). Both run the **permission review:** the usage descriptions and
+  background modes in the built `Info.plist`, and the permissions in the APK, must match
+  `permissions.json`. A new entry is a decision: block it in `app.config.ts`, or add it to
+  `permissions.json` and update the App Store privacy labels or the Play data safety form in the
+  same pull request. The Android job also checks the 16 KB page alignment of the native
+  libraries, which Google Play requires for updates from 2027-02-01.
 
 ## One-time setup
 
@@ -408,9 +416,8 @@ first Android release, in this order:
    screenshots (portrait, at least 1080 px wide). Store settings: contact email
    `feedback@tourenbuddy.ch`, website `https://tourenbuddy.ch`. Once the listing is live, set
    `android_store_url` (and `min_supported_android` when needed) in `public/app-config.json`.
-7. **Build check:** restore the Android job of `native-build.yml` (release APK, the permission
-   review, and the 16 KB page alignment Google Play requires for updates from 2027-02-01) from
-   commit d066a19 (this repository's PR #3).
+7. **Build check:** the Android job of `native-build.yml` builds the release APK on pull requests
+   ("Checks on pull requests"), restored from commit d066a19 (2026-12-14).
 
 ### Test on a phone before the Play Store
 

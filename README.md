@@ -120,5 +120,9 @@ Android comes after iOS: keep it building and correct, try changes on the emulat
 
 ## Disclaimer
 
-Most of the code in this repository is generated with Claude Code using specification-driven development with OpenSpec.
+Most of the code in this repository is generated with Claude Code.
 The agent configuration is in [AGENTS.md](./AGENTS.md).
+
+Up to release 1.5.0, changes went through specification-driven development with OpenSpec. Since 2026-12-14 the project no longer writes or maintains OpenSpec proposals and changes (owner's decision).
+Each change is described by its issue and its pull request instead.
+`openspec/` stays as a record of the earlier specs and changes and is not updated, so a spec there may no longer match the app.

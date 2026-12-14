@@ -4,7 +4,7 @@ import { flight, type TourLegs } from '@/features/tours/domain/legs';
 import { onSkis } from '@/features/tours/domain/route-metrics';
 
 /** What a drawn line follows first, before the base map's roads and paths; null = those ways alone. */
-export type SnapNetwork = TrailOverlayId;
+export type SnapNetwork = Exclude<TrailOverlayId, 'slope'>;
 
 /**
  * A drawing follows what the map shows first: the hiking trails, the ski routes, or — both shown —

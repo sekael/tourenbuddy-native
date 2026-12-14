@@ -24,9 +24,10 @@ import {
 } from './marker-ids';
 
 /**
- * The map's own layers, one stack for MapLibre Native and GL JS, bottom to top: hiking raster, ski
- * route border, ski raster, ski badges, lines (tracks, legs, outing chains, gaps, arrows), tours
- * (clusters with colour pies and done counts, circles or pies, activity glyphs, badges, labels),
+ * The map's own layers, one stack for MapLibre Native and GL JS, bottom to top: slope raster,
+ * hiking raster, ski route border, ski raster, ski badges, lines (tracks, legs, outing chains,
+ * gaps, arrows), tours (clusters with colour pies and done counts, circles or pies, activity
+ * glyphs, badges, labels),
  * points (start, end, hand-overs, previews, the "+N" of a spot), then the focus: the open tour or
  * the open outing's stages, never clustered, numbered, named at every zoom (D15, D16). Overlays
  * switch `visibility` and are never removed, so the order never changes (map-trail-overlays
@@ -284,7 +285,7 @@ export function tourMapLayers({
       type: 'raster',
       layout: { visibility: loaded(overlay.id) },
       paint: {
-        'raster-opacity': on(overlay.id) ? (dimTrails ? 0.4 : 1) : 0,
+        'raster-opacity': on(overlay.id) ? (overlay.opacity ?? 1) * (dimTrails ? 0.4 : 1) : 0,
         'raster-opacity-transition': OVERLAY_FADE,
       },
     })),
