@@ -1,0 +1,20 @@
+/* #90: a round picture, emoji or initials (on the brand colour, as the profile card's). */
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: var(--radius-round);
+  object-fit: cover;
+  font-size: calc(var(--avatar-size) * 0.4);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.avatar--emoji {
+  background-color: var(--color-secondary-container);
+  font-size: calc(var(--avatar-size) * 0.55);
+}

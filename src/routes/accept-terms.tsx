@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/core/adaptive/screen';
 import { TermsPage } from '@/features/terms/presentation/terms-page';
 import { useTermsEffective } from '@/features/terms/presentation/stores/terms-store';
 import { AboutPage } from '@/features/user/presentation/about-pages';
 import {
+  DeleteAccountPage,
+  openDeleteAccount,
   signOutEverywhereHere,
-  useDeleteAccount,
 } from '@/features/user/presentation/profile-pages';
 
 /**
@@ -15,7 +17,7 @@ import {
  */
 export default function TermsRoute() {
   const [path, setPath] = useState<string[]>([]);
-  const { deleting, confirmDeleteAccount } = useDeleteAccount();
+  const { t } = useTranslation();
   const effective = useTermsEffective();
 
   return (
@@ -25,14 +27,15 @@ export default function TermsRoute() {
       renderPage={(value) =>
         value === 'terms' || value === 'privacy' ? (
           <AboutPage name={value} effective={effective} />
+        ) : value === 'delete' ? (
+          <DeleteAccountPage />
         ) : null
       }
     >
       <TermsPage
         onOpen={(page) => setPath([page])}
         onSignOut={() => void signOutEverywhereHere()}
-        onDelete={confirmDeleteAccount}
-        deleting={deleting}
+        onDelete={() => openDeleteAccount(t, () => setPath(['delete']))}
       />
     </Screen>
   );

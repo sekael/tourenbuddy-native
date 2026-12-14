@@ -18,6 +18,10 @@ export const userProfileSchema = z.object({
   calendarFeatureNoticeShowAtSignIn: z.boolean(),
   /** The user's pace, a speed factor on every estimated time (0.5–1.5; see migration user_profile_pace). */
   pace: z.number(),
+  /** The profile picture's storage path (`<uid>/<id>.jpg` in 'avatars'), or null (migration user_avatars). */
+  avatarPath: z.string().nullable().default(null),
+  /** An emoji in place of a picture, or null. */
+  avatarEmoji: z.string().nullable().default(null),
   /** Server-stamped `updated_at` — the LWW baseline for offline write replay (DC5). Null offline-optimistic. */
   updatedAt: z.string().nullable().default(null),
 });
@@ -36,6 +40,8 @@ export const userProfileRowSchema = z
     calendar_tour_show_on_first_open: z.boolean().default(true),
     calendar_feature_notice_show_at_sign_in: z.boolean().default(false),
     pace: z.coerce.number().default(1),
+    avatar_path: z.string().nullable().default(null),
+    avatar_emoji: z.string().nullable().default(null),
     updated_at: z.string().nullable().default(null),
   })
   .transform((row) => ({
@@ -48,5 +54,7 @@ export const userProfileRowSchema = z
     calendarTourShowOnFirstOpen: row.calendar_tour_show_on_first_open,
     calendarFeatureNoticeShowAtSignIn: row.calendar_feature_notice_show_at_sign_in,
     pace: row.pace,
+    avatarPath: row.avatar_path,
+    avatarEmoji: row.avatar_emoji,
     updatedAt: row.updated_at,
   }));

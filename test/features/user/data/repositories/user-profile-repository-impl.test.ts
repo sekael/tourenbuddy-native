@@ -51,6 +51,8 @@ describe('userProfileRepositoryImpl.upsertProfile', () => {
       calendarTourShowOnFirstOpen: true,
       calendarFeatureNoticeShowAtSignIn: false,
       pace: 1,
+      avatarPath: null,
+      avatarEmoji: null,
       updatedAt: null,
     });
 
@@ -71,6 +73,8 @@ describe('userProfileRepositoryImpl.upsertProfile', () => {
       calendarTourShowOnFirstOpen: true,
       calendarFeatureNoticeShowAtSignIn: false,
       pace: 1,
+      avatarPath: null,
+      avatarEmoji: null,
       updatedAt: null,
     });
 
@@ -91,6 +95,8 @@ describe('userProfileRepositoryImpl.upsertProfile', () => {
       calendarTourShowOnFirstOpen: true,
       calendarFeatureNoticeShowAtSignIn: true,
       pace: 1,
+      avatarPath: null,
+      avatarEmoji: null,
       updatedAt: null,
     });
 

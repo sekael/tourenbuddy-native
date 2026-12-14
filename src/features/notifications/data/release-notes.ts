@@ -68,6 +68,16 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { key: 'days', icon: 'calendar_view_day' },
     ],
   },
+  {
+    id: '2026-12-slope-avatars',
+    since: '2026-12-14',
+    features: [
+      { key: 'slope', icon: 'slope' },
+      { key: 'avatar', icon: 'mood' },
+      { key: 'delete', icon: 'delete' },
+      { key: 'start', icon: 'help' },
+    ],
+  },
 ];
 
 export function currentReleaseNote(

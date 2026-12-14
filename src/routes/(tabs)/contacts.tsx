@@ -9,7 +9,11 @@ import {
   ImportResultsPage,
 } from '@/features/contacts/presentation/contacts-list-page';
 import { FriendRequestsPage } from '@/features/friendships/presentation/friend-requests-page';
-import { EditProfilePage, PhonePage } from '@/features/user/presentation/profile-pages';
+import {
+  AvatarEmojiPage,
+  EditProfilePage,
+  PhonePage,
+} from '@/features/user/presentation/profile-pages';
 
 /**
  * The Contacts tab: the list, a contact, friend requests and an import's outcome pushed over it;
@@ -52,6 +56,7 @@ export default function ContactsTab() {
           return <FriendRequestsPage onVerifyPhone={() => push('profile-edit')} />;
         if (value === 'profile-edit') return <EditProfilePage onDone={pop} onPush={push} />;
         if (value === 'phone') return <PhonePage onDone={pop} />;
+        if (value === 'avatar-emoji') return <AvatarEmojiPage onDone={pop} />;
         if (value === 'import') return <ImportResultsPage results={results} onDone={pop} />;
         if (value.startsWith('contact:'))
           return <ContactDetailPage id={value.slice(8)} onGone={pop} />;

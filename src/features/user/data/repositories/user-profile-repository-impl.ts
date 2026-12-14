@@ -1,8 +1,11 @@
+import type { Avatar } from '@/features/user/domain/entities/avatar';
 import type { UserProfile } from '@/features/user/domain/entities/user-profile';
 import type { UserProfileRepository } from '@/features/user/domain/repositories/user-profile-repository';
 import { env } from '@/core/env';
 import { UnauthorizedUserException } from '@/core/exceptions';
+import { newId, type LocalFile } from '@/core/files';
 import { supabase } from '@/core/supabase';
+import { uploadWithProgress } from '@/core/utils/storage-upload';
 import { userProfileRowSchema } from '@/features/user/data/models/user-profile-schema';
 
 export class UserProfileRepositoryImpl implements UserProfileRepository {
@@ -39,6 +42,8 @@ export class UserProfileRepositoryImpl implements UserProfileRepository {
         calendar_tour_show_on_first_open: profile.calendarTourShowOnFirstOpen,
         calendar_feature_notice_show_at_sign_in: profile.calendarFeatureNoticeShowAtSignIn,
         pace: profile.pace,
+        avatar_path: profile.avatarPath,
+        avatar_emoji: profile.avatarEmoji,
       })
       .select()
       .single();
@@ -74,4 +79,38 @@ export class UserProfileRepositoryImpl implements UserProfileRepository {
     });
     if (!res.ok) throw new Error(`account deletion failed: ${res.status}`);
   }
+
+  async uploadAvatar(userId: string, file: Blob | LocalFile): Promise<string> {
+    const path = `${userId}/${newId()}.jpg`;
+    await uploadWithProgress(AVATARS, path, file, { contentType: 'image/jpeg' });
+    return path;
+  }
+
+  async deleteAvatarFile(path: string): Promise<void> {
+    await supabase.storage
+      .from(AVATARS)
+      .remove([path])
+      .catch(() => {});
+  }
+
+  async getAvatarUrl(path: string): Promise<string> {
+    const { data, error } = await supabase.storage.from(AVATARS).createSignedUrl(path, 60);
+    if (error || !data?.signedUrl) throw new Error(error?.message ?? 'Failed to get avatar URL');
+    return data.signedUrl;
+  }
+
+  async getAvatarsByUserIds(userIds: string[]): Promise<Map<string, Avatar>> {
+    if (userIds.length === 0) return new Map();
+    const { data, error } = await supabase.rpc('get_user_avatars_by_ids', { p_user_ids: userIds });
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as {
+      user_id: string;
+      avatar_path: string | null;
+      avatar_emoji: string | null;
+    }[];
+    return new Map(rows.map((r) => [r.user_id, { path: r.avatar_path, emoji: r.avatar_emoji }]));
+  }
 }
+
+/** Profile pictures (migration user_avatars): private, read by the owner and connected users. */
+const AVATARS = 'avatars';

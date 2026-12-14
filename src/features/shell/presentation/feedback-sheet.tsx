@@ -10,7 +10,10 @@ import {
   FEEDBACK_GITHUB_ISSUE_URL,
 } from '@/core/feedback';
 
-/** Feedback (feedback): an idea or a bug on GitHub, or an email for those without an account. */
+/**
+ * Feedback (feedback): an email first, which needs no account (#91), then an idea or a bug on
+ * GitHub, saying it needs a GitHub account.
+ */
 export function FeedbackSheet() {
   const { t } = useTranslation();
   const open = (url: string) => () =>
@@ -19,9 +22,28 @@ export function FeedbackSheet() {
     );
 
   return (
-    <Screen>
+    // As tall as its two sections: at the map sheets' half height the last footer was cut off.
+    <Screen fit>
       <Page title={t('core.feedback.sheet.title')} onClose={() => router.back()}>
-        <ListSection footer={`${t('core.feedback.sheet.noGitHub')} ${FEEDBACK_EMAIL}`}>
+        <ListSection
+          title={t('core.feedback.sheet.emailSection')}
+          footer={t('core.feedback.sheet.emailFooter')}
+        >
+          <ListRow
+            title={t('core.feedback.sheet.emailBtn')}
+            subtitle={FEEDBACK_EMAIL}
+            icon="mail"
+            onPress={() =>
+              void Linking.openURL(`mailto:${FEEDBACK_EMAIL}`).catch(() =>
+                Alert.alert(t('core.feedback.sheet.errorMail', { email: FEEDBACK_EMAIL })),
+              )
+            }
+          />
+        </ListSection>
+        <ListSection
+          title={t('core.feedback.sheet.githubSection')}
+          footer={t('core.feedback.sheet.githubFooter')}
+        >
           <ListRow
             title={t('core.feedback.sheet.openIssue')}
             icon="feedback"
@@ -31,15 +53,6 @@ export function FeedbackSheet() {
             title={t('core.feedback.sheet.openBugReport')}
             icon="flag"
             onPress={open(BUG_REPORT_GITHUB_ISSUE_URL)}
-          />
-          <ListRow
-            title={FEEDBACK_EMAIL}
-            icon="mail"
-            onPress={() =>
-              void Linking.openURL(`mailto:${FEEDBACK_EMAIL}`).catch(() =>
-                Alert.alert(t('core.feedback.sheet.errorMail', { email: FEEDBACK_EMAIL })),
-              )
-            }
           />
         </ListSection>
       </Page>

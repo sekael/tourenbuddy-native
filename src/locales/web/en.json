@@ -167,8 +167,11 @@
         "title": "Feedback",
         "openBugReport": "Report a Bug on GitHub",
         "openIssue": "Provide Feedback on GitHub",
-        "noGitHub": "No GitHub account? Reach out at",
-        "errorOpening": "Could not open the GitHub page. Please email us at {{email}}"
+        "errorOpening": "Could not open the GitHub page. Please email us at {{email}}",
+        "emailBtn": "Write us an email",
+        "emailHint": "No account needed. Our address:",
+        "githubSection": "With a GitHub account",
+        "githubHint": "Opens GitHub in a new tab, where you need a free GitHub account. No account? Write us an email instead."
       }
     },
     "drawer": {
@@ -221,7 +224,9 @@
         "confirmBtn": "Delete for good",
         "deleting": "Deleting…",
         "failed": "Your account could not be deleted. Please try again.",
-        "offline": "You are offline. Connect to the internet to delete your account."
+        "offline": "You are offline. Connect to the internet to delete your account.",
+        "phrase": "DELETE",
+        "typeLabel": "Type {{phrase}} to confirm"
       },
       "nameRequired": "First and last name are required",
       "saveFailed": "Failed to save profile",
@@ -250,7 +255,7 @@
     },
     "phoneVerification": {
       "title": "Verify your phone",
-      "subtitlePrefix": "We sent a code to",
+      "subtitlePrefix": "We texted a 6-digit code to",
       "codeLabel": "Verification code",
       "codePlaceholder": "000000",
       "incompleteCode": "Please enter the full 6-digit code",
@@ -915,8 +920,8 @@
     "plan": {
       "stepsLabel": "Route points",
       "hint": {
-        "start": "Where do you set off? Tap the map or search.",
-        "goal": "Where to? Tap your goal on the map or search.",
+        "start": "Where do you set off, e.g. a car park or a stop? Tap the map or search.",
+        "goal": "Where to? Tap the summit, hut or place your tour is about, or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Tap or drag point on the map.",
         "select": "To change the way, tap a point or a line’s middle dot to select it.",
@@ -1420,6 +1425,28 @@
         "days": {
           "title": "Several days in one go",
           "body": "Staying overnight? “Next day” plans the next stage from where this one ends, right on the map. Each day gets its own tab in the form, and all days save together as one multi-day tour."
+        }
+      }
+    },
+    "2026-12-slope-avatars": {
+      "title": "Slope classes, and a face for your account",
+      "intro": "See where the slopes get steep, show your friends who you are, and find your way in the app more easily.",
+      "features": {
+        "slope": {
+          "title": "Slope classes on the map",
+          "body": "Map layers → “Slope classes” shades slopes over 30° in swisstopo’s classes, as White Risk does, with the colours in the legend. The layers are grouped into Base map, Routes and Terrain, and the base map you chose is remembered."
+        },
+        "avatar": {
+          "title": "Your profile picture",
+          "body": "Tap your name in Profile and choose a photo or an emoji. Your friends see it in their contacts and with your friend requests."
+        },
+        "delete": {
+          "title": "No deleting by accident",
+          "body": "Deleting your account now asks you to type DELETE first, then once more whether you’re sure."
+        },
+        "start": {
+          "title": "Easier to get started",
+          "body": "Your pace explains itself with an example time. Planning a tour explains start, goal, end and the track (tap “?” to see it again). Feedback goes by email, no GitHub account needed."
         }
       }
     }

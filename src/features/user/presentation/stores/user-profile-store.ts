@@ -2,9 +2,11 @@ import { create } from 'zustand';
 
 import { sessionUser } from '@/core/auth/session-user';
 import { InvalidPhoneNumberError, PhoneAlreadyRegisteredError } from '@/core/exceptions';
+import type { LocalFile } from '@/core/files';
 import i18n from '@/core/i18n';
 import { createLogger } from '@/core/logging/logger';
 import { cachedLoad } from '@/core/offline/cached-load';
+import { cacheLocalFile } from '@/core/offline/file-cache';
 import { mutate } from '@/core/offline/mutate';
 import { flushThenRefetch, PermanentReplayError, registerReplay } from '@/core/offline/replay';
 import { forgetUser, type WriteQueueEntry } from '@/core/offline/write-queue';
@@ -42,6 +44,12 @@ type State = {
   deletePhone: () => Promise<unknown>;
   /** Deletes the account (online only). True on success; the caller signs out. */
   deleteAccount: () => Promise<boolean>;
+  /** A new profile picture (#90), a 256 px JPEG: uploaded (online only), then the profile's. */
+  setAvatarPhoto: (file: Blob | LocalFile) => Promise<void>;
+  /** An emoji in place of a picture. */
+  setAvatarEmoji: (emoji: string) => Promise<void>;
+  /** Back to the initials. */
+  removeAvatar: () => Promise<void>;
   skipOnboarding: () => void;
   dismissTourAtSignIn: () => Promise<void>;
   saveTourStep: (n: number) => Promise<void>;
@@ -124,6 +132,8 @@ export const useUserProfileStore = create<State>()((set, get) => {
                   calendarTourShowOnFirstOpen: true,
                   calendarFeatureNoticeShowAtSignIn: false,
                   pace: 1,
+                  avatarPath: null,
+                  avatarEmoji: null,
                   updatedAt: null,
                 })),
             ];
@@ -222,6 +232,35 @@ export const useUserProfileStore = create<State>()((set, get) => {
         set({ error: (err as Error).message });
         return false;
       }
+    },
+
+    setAvatarPhoto: async (file) => {
+      const me = uid();
+      const old = get().profile?.avatarPath;
+      if (!me || !get().profile) return;
+      const path = await repository.uploadAvatar(me, file);
+      // The bytes just picked: the picture shows at once, and offline, with no download.
+      if ('uri' in file) cacheLocalFile(path, file.uri);
+      try {
+        await get().updateProfile({ avatarPath: path, avatarEmoji: null });
+      } catch (error) {
+        void repository.deleteAvatarFile(path);
+        throw error;
+      }
+      if (old) void repository.deleteAvatarFile(old);
+    },
+
+    setAvatarEmoji: async (emoji) => {
+      const old = get().profile?.avatarPath;
+      await get().updateProfile({ avatarPath: null, avatarEmoji: emoji });
+      // ponytail: offline, the old picture stays in storage until the account goes.
+      if (old) void repository.deleteAvatarFile(old);
+    },
+
+    removeAvatar: async () => {
+      const old = get().profile?.avatarPath;
+      await get().updateProfile({ avatarPath: null, avatarEmoji: null });
+      if (old) void repository.deleteAvatarFile(old);
     },
 
     skipOnboarding: () => set({ sessionSkipped: true }),

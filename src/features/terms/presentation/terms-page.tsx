@@ -21,7 +21,6 @@ type Props = {
   onOpen: (page: 'terms' | 'privacy') => void;
   onSignOut: () => void;
   onDelete: () => void;
-  deleting: boolean;
 };
 
 /** What the terms mean for the user, one line each, in this order. */
@@ -37,7 +36,7 @@ const POINTS: { key: 'plans' | 'risk' | 'liability' | 'indemnity'; icon: IconNam
  * the full texts, and the way on: accept, or sign out, or delete the account. The app behind it is
  * unreachable until the version in force is accepted.
  */
-export function TermsPage({ onOpen, onSignOut, onDelete, deleting }: Props) {
+export function TermsPage({ onOpen, onSignOut, onDelete }: Props) {
   const { t } = useTranslation();
   const { gate, offline, accepting, failed, accept, check } = useTermsStore();
   const online = useStore(connectivity, (s) => s.online);
@@ -115,7 +114,7 @@ export function TermsPage({ onOpen, onSignOut, onDelete, deleting }: Props) {
                 <Button
                   label={accepting ? t('terms.accepting') : t('terms.acceptBtn')}
                   onPress={() => void accept()}
-                  disabled={accepting || noConnection || deleting}
+                  disabled={accepting || noConnection}
                 />
               ) : gate === 'update' ? (
                 <Button
@@ -133,13 +132,13 @@ export function TermsPage({ onOpen, onSignOut, onDelete, deleting }: Props) {
                 variant="secondary"
                 label={t('terms.signOutBtn')}
                 onPress={onSignOut}
-                disabled={accepting || deleting}
+                disabled={accepting}
               />
               <Button
                 variant="plain"
-                label={deleting ? t('user.profile.deleteAccount.deleting') : t('terms.deleteBtn')}
+                label={t('terms.deleteBtn')}
                 onPress={onDelete}
-                disabled={accepting || deleting}
+                disabled={accepting}
               />
             </View>
           )}

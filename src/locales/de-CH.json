@@ -185,9 +185,13 @@
         "title": "Feedback",
         "openBugReport": "Einen Bug auf GitHub melden",
         "openIssue": "Feedback auf GitHub geben",
-        "noGitHub": "Kein GitHub-Konto? Schreib uns an",
         "errorOpening": "GitHub-Seite konnte nicht geöffnet werden. Bitte sende uns eine E-Mail an {{email}}",
-        "errorMail": "Keine Mail-App konnte geöffnet werden. Schreib uns an:\n{{email}}"
+        "errorMail": "Keine Mail-App konnte geöffnet werden. Schreib uns an:\n{{email}}",
+        "emailSection": "Ohne Konto",
+        "emailBtn": "Schreib uns eine E-Mail",
+        "emailFooter": "Am einfachsten: Schreib uns deine Idee oder was nicht geklappt hat. Wir lesen jede Nachricht.",
+        "githubSection": "Mit GitHub-Konto",
+        "githubFooter": "Öffnet GitHub im Browser, wo du ein kostenloses GitHub-Konto brauchst. Kein Konto? Schreib uns lieber eine E-Mail."
       }
     },
     "drawer": {
@@ -377,7 +381,11 @@
         "failed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es nochmals.",
         "offline": "Du bist offline. Verbinde dich mit dem Internet, um dein Konto zu löschen.",
         "unavailable": "Konto löschen ist in dieser Version der App nicht verfügbar. Schreib von der E-Mail-Adresse deines Kontos an feedback@tourenbuddy.ch, dann löschen wir es für dich.",
-        "done": "Dein Konto ist gelöscht, mit allem, was darin war. Danke, dass du mit TourenBuddy geplant hast."
+        "done": "Dein Konto ist gelöscht, mit allem, was darin war. Danke, dass du mit TourenBuddy geplant hast.",
+        "phrase": "LÖSCHEN",
+        "typeLabel": "Gib {{phrase}} ein, um zu bestätigen",
+        "typeField": "Bestätigung",
+        "typeHint": "Erst dann lässt sich dein Konto löschen."
       },
       "privacy": "Datenschutz",
       "terms": "Nutzungsbedingungen",
@@ -385,11 +393,12 @@
       "legalSection": "Über",
       "accountSection": "Konto",
       "languageHint": "Die Sprache änderst du in der Einstellungen-App.",
-      "paceHint": "Jede geschätzte Zeit richtet sich nach deinem Tempo: unter 1.0× bist du langsamer als die Faustregel, darüber schneller."
+      "paceHint": "Dein Tempo bestimmt jede Gehzeit, die die App schätzt: bei Touren, gezeichneten Tracks und Skirouten. 1.0× ist die Schweizer Wanderzeit, etwa 4 km/h in der Ebene und 300 Höhenmeter pro Stunde. Langsamer unterwegs? Wähl ein tieferes Tempo, schneller? Ein höheres.",
+      "paceExample": "Beispiel: Eine Wanderung von {{standard}} nach Standard dauert für dich {{time}}."
     },
     "phoneVerification": {
       "title": "Telefon verifizieren",
-      "subtitlePrefix": "Wir haben einen Code gesendet an",
+      "subtitlePrefix": "Wir haben dir einen 6-stelligen Code per SMS geschickt an",
       "codeLabel": "Bestätigungscode",
       "codePlaceholder": "000000",
       "incompleteCode": "Bitte gebe den vollständigen 6-stelligen Code ein",
@@ -405,7 +414,9 @@
       "alreadyRegisteredError": "Diese Telefonnummer ist bereits von einem TourenBuddy registriert worden. Besitzt du ein weiteres TourenBuddy Profil? Bei Fragen erreichst du uns unter feedback@tourenbuddy.ch.",
       "sendCodeBtn": "Code senden",
       "invalidPhone": "Gib eine gültige Telefonnummer ein.",
-      "sendFailed": "Der Code konnte nicht gesendet werden. Bitte versuche es nochmals."
+      "sendFailed": "Der Code konnte nicht gesendet werden. Bitte versuche es nochmals.",
+      "smsNote": "Wir schicken dir per SMS einen 6-stelligen Code an diese Nummer, um zu bestätigen, dass sie dir gehört.",
+      "waitHint": "Das kann eine Minute dauern. Keine SMS? Prüf die Nummer und lass den Code nochmals senden."
     },
     "shared": {
       "firstNameLabel": "Vorname",
@@ -419,6 +430,18 @@
       "savingBtn": "Wird gespeichert...",
       "cancelBtn": "Abbrechen",
       "saveBtn": "Speichern"
+    },
+    "avatar": {
+      "section": "Profilbild",
+      "hint": "Deine Freunde sehen es bei deinem Namen: in ihren Kontakten und Freundschaftsanfragen.",
+      "photoBtn": "Foto wählen",
+      "uploading": "Wird hochgeladen…",
+      "emojiBtn": "Emoji wählen",
+      "removeBtn": "Bild entfernen",
+      "emojiTitle": "Emoji",
+      "emojiHint": "Tippe eines an, um es als Bild zu verwenden.",
+      "offline": "Du bist offline. Verbinde dich mit dem Internet, um ein Foto hochzuladen.",
+      "failed": "Dein Bild konnte nicht gespeichert werden. Bitte versuche es nochmals."
     }
   },
   "contacts": {
@@ -1115,8 +1138,8 @@
     "plan": {
       "stepsLabel": "Routenpunkte",
       "hint": {
-        "start": "Wo gehst du los? Auf die Karte tippen oder suchen.",
-        "goal": "Wohin? Ziel auf der Karte antippen oder suchen.",
+        "start": "Wo gehst du los, z. B. Parkplatz oder Haltestelle? Auf die Karte tippen oder suchen.",
+        "goal": "Wohin? Gipfel, Hütte oder Ort deiner Tour antippen oder suchen.",
         "end": "Wo endest du? Auf die Karte tippen – oder ohne Endpunkt weiter.",
         "move": "Tippe jetzt auf die Karte, wohin der Punkt soll.",
         "shape": "Um den Weg zu ändern, tippe auf den Punkt in der Mitte einer Linie (oder einen Routenpunkt) und dann auf die Karte – oder halte und ziehe ihn.",
@@ -1173,7 +1196,13 @@
       "overlays": {
         "label": "Auf der Karte zeigen"
       },
-      "flightApart": "Dazu {{distance}} Flug in Luftlinie, nicht in der Distanz"
+      "flightApart": "Dazu {{distance}} Flug in Luftlinie, nicht in der Distanz",
+      "intro": {
+        "title": "So entsteht eine Tour",
+        "body": "Start (optional): wo du losgehst, z. B. ein Parkplatz.\nZiel (erforderlich): der Gipfel oder die Hütte deiner Tour.\nEnde (optional): wo du ankommst – oder «Rundtour».\n\nTourenBuddy verbindet die Punkte entlang der Wege: Diese Linie ist dein Track, mit Distanz, Höhenmetern und Zeit nach deinem Tempo.\n\nDann «Weiter»: Name, Datum, Freunde.",
+        "ok": "Verstanden",
+        "open": "Wie funktioniert die Planung?"
+      }
     },
     "a11y": {
       "label": "Karte der Schweiz mit deinen Touren",
@@ -1714,6 +1743,28 @@
           "body": "Mit Übernachtung? «Nächster Tag» plant die nächste Etappe ab dem Ende dieser, direkt auf der Karte. Jeder Tag bekommt seinen Tab im Formular, und alle Tage werden zusammen als eine mehrtägige Tour gespeichert."
         }
       }
+    },
+    "2026-12-slope-avatars": {
+      "title": "Hangneigung, und ein Gesicht für dein Konto",
+      "intro": "Sieh, wo die Hänge steil werden, zeig deinen Freunden, wer du bist, und finde dich in der App leichter zurecht.",
+      "features": {
+        "slope": {
+          "title": "Hangneigung auf der Karte",
+          "body": "Kartenebenen → «Hangneigung» färbt Hänge über 30° in den Klassen von swisstopo, wie White Risk, mit den Farben in der Legende. Die Ebenen sind nach Grundkarte, Routen und Gelände gruppiert, und deine gewählte Grundkarte bleibt gespeichert."
+        },
+        "avatar": {
+          "title": "Dein Profilbild",
+          "body": "Tippe in Profil auf deinen Namen und wähle ein Foto oder ein Emoji. Deine Freunde sehen es in ihren Kontakten und bei deinen Freundschaftsanfragen."
+        },
+        "delete": {
+          "title": "Kein Löschen aus Versehen",
+          "body": "Bevor du dein Konto löschst, tippst du jetzt LÖSCHEN ein, und danach fragt die App noch einmal, ob du sicher bist."
+        },
+        "start": {
+          "title": "Leichter loslegen",
+          "body": "Dein Tempo erklärt sich mit einer Beispielzeit. Die Tourenplanung erklärt Start, Ziel, Ende und den Track (mit «?» jederzeit wieder). Feedback geht per E-Mail, ganz ohne GitHub-Konto."
+        }
+      }
     }
   },
   "shell": {
@@ -1750,6 +1801,10 @@
             {
               "label": "Deine E-Mail-Adresse, dein Name und, falls du sie hinzufügst, deine Telefonnummer (per SMS-Code bestätigt)",
               "text": "Um dich anzumelden, dich deinen Freunden zu zeigen und damit Freunde dich über deine Nummer finden. Wer bei TourenBuddy angemeldet ist, kann prüfen, ob eine Telefonnummer zu einem Konto gehört. Die Nummer selbst sehen nur deine Freunde und Personen mit einer offenen Freundschaftsanfrage von dir oder an dich."
+            },
+            {
+              "label": "Dein Profilbild oder Emoji, falls du eines wählst",
+              "text": "Um dich deinen Freunden mit deinem Namen zu zeigen. Es sehen nur deine Freunde und Personen, denen du eine Freundschaftsanfrage geschickt hast. Wir speichern das Bild mit 256 Pixeln, ohne die Angaben, die deine Kamera darin gespeichert hat (EXIF-Daten)."
             },
             {
               "label": "Kontakte, die du hinzufügst oder importierst (Namen, Telefonnummern, E-Mail-Adressen)",
@@ -1860,7 +1915,7 @@
         }
       ],
       "title": "Datenschutzerklärung",
-      "updated": "Stand: 30. November 2026"
+      "updated": "Stand: 14. Dezember 2026"
     },
     "terms": {
       "sections": [

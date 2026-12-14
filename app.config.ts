@@ -129,6 +129,9 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       // only; localized through `locales` below.
       NSLocationWhenInUseUsageDescription:
         'TourenBuddy shows where you are on the map when you tap My location. Your position stays on your device.',
+      // The languages the app speaks, so screens iOS draws inside the app (the photo crop, system
+      // buttons) follow it in German too; without them UIKit falls back to English (#90).
+      CFBundleLocalizations: ['en', 'de'],
       // WhatsApp from a contact (contact-phone): `canOpenURL` needs the scheme declared.
       LSApplicationQueriesSchemes: ['whatsapp'],
       // The file picker offers `.gpx` (Files): GPX is not a system type, so it is declared here.

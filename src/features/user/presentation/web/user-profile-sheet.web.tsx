@@ -32,6 +32,7 @@ import { useUserProfileStore } from '@/features/user/presentation/stores/user-pr
 
 import { DeleteAccountDialog } from './delete-account-dialog.web';
 import { PhoneVerificationDialog } from './phone-verification-dialog.web';
+import { AvatarEditor } from './avatar-editor.web';
 import { ProfileOverview, type ProfileSection } from './profile-overview.web';
 import { useFullProfile } from './use-full-profile.web';
 import styles from './user-profile-sheet.module.css';
@@ -220,6 +221,10 @@ export function UserProfileSheet({
 
   const editForm = (
     <form key="edit" id="profile-edit-form" className={c('edit-form')} onSubmit={handleSave}>
+      <AvatarEditor
+        name={[editFirstName, editLastName].filter(Boolean).join(' ')}
+        onError={showSnackbar}
+      />
       <div className={c('field')}>
         <label htmlFor="edit-first-name" className={c('label')}>
           {t('user.shared.firstNameLabel')}

@@ -39,6 +39,13 @@ export interface Env {
   // Abuse report alerts go here (and are sent from it). Unset = alerts skipped.
   MODERATION_EMAIL?: string
 
+  // Send SMS hook (POST /sms): the phone code in the user's language through Twilio's Messages
+  // API. Unset = the hook answers 500 (Auth then reports the send as failed).
+  SEND_SMS_HOOK_SECRET?: string
+  TWILIO_ACCOUNT_SID?: string
+  TWILIO_AUTH_TOKEN?: string
+  TWILIO_MESSAGING_SERVICE_SID?: string
+
   // Optional: app URL used for push deep-links and email links.
   // Defaults to https://tourenbuddy.ch if unset.
   APP_URL?: string

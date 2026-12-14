@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { DuplicateContactAcrossContactsError, VCardImportError } from '@/core/exceptions';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { AdaptiveOverlay } from '@/core/web/adaptive-overlay.web';
+import { AvatarBadge } from '@/core/web/avatar-badge.web';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
@@ -31,6 +32,7 @@ import {
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { useUserBlocksStore } from '@/features/friendships/presentation/stores/user-blocks-store';
 import { ConnectPrompt } from '@/features/friendships/presentation/web/connect-prompt.web';
+import { initialsOf, useAvatars } from '@/features/user/presentation/use-avatar';
 
 import { ContactDetailActions } from './contact-detail-actions.web';
 import {
@@ -138,15 +140,21 @@ export function ContactsListSheet({
   };
 
   const friendContactIds = new Set<string>();
+  /** A friend contact's user, for their picture or emoji (#90). */
+  const friendOfContact = new Map<string, string>();
   const blockedContactIds = new Set<string>();
   for (const contact of contacts)
     for (const m of contact.contactMethods) {
       if (m.methodType !== 'phone') continue;
       const phone = phoneKey(m.value);
       const uid = phoneToUserIdMap.get(phone);
-      if (uid && friendUserIds.has(uid)) friendContactIds.add(contact.id);
+      if (uid && friendUserIds.has(uid)) {
+        friendContactIds.add(contact.id);
+        friendOfContact.set(contact.id, uid);
+      }
       if (blockedPhones.has(phone)) blockedContactIds.add(contact.id);
     }
+  const avatarOf = useAvatars([...friendOfContact.values()]);
 
   const phonesOf = (contact: Contact) =>
     contact.contactMethods.filter((m) => m.methodType === 'phone').map((m) => phoneKey(m.value));
@@ -425,7 +433,14 @@ export function ContactsListSheet({
                     openDetail(contact);
                   }}
                 >
-                  <div className={c('contact-avatar')}>{name[0]?.toUpperCase()}</div>
+                  {(() => {
+                    const look = blocked ? {} : avatarOf(friendOfContact.get(contact.id));
+                    return look.uri || look.emoji ? (
+                      <AvatarBadge letters={initialsOf(name)} size={40} {...look} />
+                    ) : (
+                      <div className={c('contact-avatar')}>{name[0]?.toUpperCase()}</div>
+                    );
+                  })()}
                   <div className={c('contact-info')}>
                     <span className={c('contact-name-row')}>
                       <span className={c('contact-name')}>{name}</span>

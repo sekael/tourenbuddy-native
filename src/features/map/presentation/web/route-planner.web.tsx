@@ -148,11 +148,27 @@ export interface RoutePlannerProps {
  * Map handlers are bound once and reach the current props and state through `live` (Vue setup
  * semantics); derived values are functions of that state.
  */
+/** The planning intro was shown in this browser (#91). */
+const INTRO_SEEN = 'tb-plan-intro-seen';
+
 export function RoutePlanner(props: RoutePlannerProps) {
   'use no memo';
   const { t, i18n } = useTranslation('web');
+  // The app's own copy for what the app has and the PWA had not (polish-web).
+  const { t: ta } = useTranslation();
   const tk = t as unknown as (key: string, params?: Record<string, unknown>) => string;
   const { formatElevation } = useFormatter();
+  /** How a tour comes together (#91): open by itself the first time a tour is planned here. */
+  const [introOpen, setIntroOpen] = useState(() => {
+    if (props.back) return false;
+    try {
+      if (localStorage.getItem(INTRO_SEEN)) return false;
+      localStorage.setItem(INTRO_SEEN, '1');
+    } catch {
+      // Storage blocked: the intro shows each time, which is the safer side.
+    }
+    return true;
+  });
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const online = useStore(connectivity, (st) => st.online);
   const activeOverlays = useMapStore((st) => st.activeOverlays);
@@ -1066,6 +1082,31 @@ export function RoutePlanner(props: RoutePlannerProps) {
           </div>
         )}
 
+        {introOpen && (
+          <div
+            className={c('intro')}
+            role="note"
+            aria-labelledby="planner-intro-title"
+            data-testid="planner-intro"
+          >
+            <p id="planner-intro-title" className={c('intro-title')}>
+              <BaseIcon name="help" className={c('intro-icon')} />
+              {ta('map.plan.intro.title')}
+            </p>
+            <p className={c('intro-body')}>{ta('map.plan.intro.body')}</p>
+            <BaseButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              className={c('intro-ok')}
+              data-testid="planner-intro-ok"
+              onClick={() => setIntroOpen(false)}
+            >
+              {ta('map.plan.intro.ok')}
+            </BaseButton>
+          </div>
+        )}
+
         {/* Start · goal · end side by side, the app's segmented look: the point the next tap sets
             sits on the white pill, each set one shows its name and height. */}
         <div
@@ -1248,6 +1289,15 @@ export function RoutePlanner(props: RoutePlannerProps) {
               onClick={() => props.onCompactChange?.(!compact)}
             />
           )}
+          <BaseIconButton
+            name="help"
+            size="lg"
+            variant="tonal"
+            label={ta('map.plan.intro.open')}
+            aria-expanded={introOpen}
+            data-testid="planner-intro-toggle"
+            onClick={() => setIntroOpen(!introOpen)}
+          />
           {props.canAddDay && (
             <BaseButton
               variant="secondary"

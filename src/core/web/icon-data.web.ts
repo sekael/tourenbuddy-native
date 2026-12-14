@@ -225,6 +225,10 @@ export const iconData: Record<string, readonly [viewBox: string, body: string]> 
     '0 0 24 24',
     '<!-- Ice axe (pick, adze, spiked shaft) for the equipment row; drawn for this app, tilted and fitted to Material\'s 20-unit live area; change location-search-and-compact-tour-details, D7 --><path fill="currentColor" transform="translate(12 12) scale(.872) translate(-13.94 -8.8) rotate(40 12 12)" d="M10.4 2.2H13.6Q19.2 2.3 22.4 8Q18 5.2 13 5.3V19.4L12 22.8L11 19.4V5.3H7L2.4 7.4V.9L7 2.2Z"/>',
   ],
+  mood: [
+    '0 0 24 24',
+    '<path fill="currentColor" d="M15.5 11q.625 0 1.063-.437T17 9.5t-.437-1.062T15.5 8t-1.062.438T14 9.5t.438 1.063T15.5 11m-7 0q.625 0 1.063-.437T10 9.5t-.437-1.062T8.5 8t-1.062.438T7 9.5t.438 1.063T8.5 11m3.5 6.5q1.7 0 3.088-.962T17.1 14H6.9q.625 1.575 2.013 2.538T12 17.5m0 4.5q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22m0-2q3.35 0 5.675-2.325T20 12t-2.325-5.675T12 4T6.325 6.325T4 12t2.325 5.675T12 20"/>',
+  ],
   image: [
     '0 0 24 24',
     '<path fill="currentColor" d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21zm0-2h14V5H5zm1-2h12l-3.75-5l-3 4L9 13zm-1 2V5z"/>',

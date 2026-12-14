@@ -12,6 +12,16 @@
   margin: 0;
 }
 
-.email-link {
-  color: var(--color-primary);
+/* #91: the address in full under the email button, GitHub's buttons under their own heading. */
+.email {
+  color: var(--color-on-surface);
+  font-weight: var(--font-weight-medium);
+  user-select: all;
+}
+
+.section-title {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-surface-variant);
 }

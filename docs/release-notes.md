@@ -37,12 +37,29 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
+## Released
+
+### `2026-12-slope-avatars`
+
+The in-app note for 1.6.0 (release pull request #93): slope classes [slope], profile picture
+[mood], no deleting by accident [delete], easier to get started [help].
+
+- 2026-12-14 · #91 · Android · A list scrolled down in a sheet (planning a tour, a tour's details)
+  scrolls back up again instead of the sheet shrinking or closing; at larger text sizes the
+  planning card shows its buttons without scrolling.
+- 2026-12-14 · #91 · iOS, Android, web · Clearer for newcomers: the pace explains itself with an
+  example time, planning a tour explains start, goal, end and the track the first time (and on
+  request) [help], and feedback by email comes first, no GitHub account needed [mail].
+- 2026-12-14 · #90 · iOS, Android, web · Profile picture: choose a photo or an emoji on your
+  profile; your friends see it in their contacts and friend requests [mood].
+- 2026-12-14 · #89 · iOS, Android, web · Deleting your account now asks you to type DELETE
+  ("LÖSCHEN") before the button works, so it can't happen by accident [delete].
 - 2026-12-14 · #87 · iOS, Android, web · Map layers: a new "Slope classes" ("Hangneigung") overlay,
   Swisstopo's slope classes over 30° as in White Risk, with its colours in the legend [slope];
   the layers are grouped into Base map, Routes and Terrain, and the chosen base map is remembered
   like the overlays [layers].
 
-## Released
+### Earlier
 
 - `2026-11-map-first-planning` and earlier: see `RELEASE_NOTES`. The releases of this repository
   since then (the Android app among them) shipped without a new note.

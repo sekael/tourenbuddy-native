@@ -44,6 +44,12 @@ head_sampling_rate = 1
 # BREVO_TEMPLATE_TOUR_LINK_DELETED_EN  (dedicated tour-link dissolution template)
 # BREVO_TEMPLATE_TOUR_LINK_DELETED_DE
 #
+# Send SMS hook (POST /sms; SETUP-SMS.md):
+# SEND_SMS_HOOK_SECRET  (the hook's v1,whsec_… secret from Supabase)
+# TWILIO_ACCOUNT_SID
+# TWILIO_AUTH_TOKEN
+# TWILIO_MESSAGING_SERVICE_SID
+#
 # Optional:
 # APP_URL  (used for push deep-links and email links.
 #           default if unset: https://tourenbuddy.ch)

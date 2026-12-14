@@ -10,6 +10,8 @@ import { NotificationSettingsPage } from '@/features/notifications/presentation/
 import { useTermsEffective } from '@/features/terms/presentation/stores/terms-store';
 import { AboutPage } from '@/features/user/presentation/about-pages';
 import {
+  AvatarEmojiPage,
+  DeleteAccountPage,
   EditProfilePage,
   PhonePage,
   ProfilePage,
@@ -57,6 +59,8 @@ export default function ProfileTab() {
       renderPage={(value) => {
         if (value === 'edit') return <EditProfilePage onDone={pop} onPush={push} />;
         if (value === 'phone') return <PhonePage onDone={pop} />;
+        if (value === 'delete') return <DeleteAccountPage />;
+        if (value === 'avatar-emoji') return <AvatarEmojiPage onDone={pop} />;
         if (value === 'notifications') return <NotificationSettingsPage />;
         if (value === 'sync') return <CalendarSyncPage onHelp={() => push('sync-help')} />;
         if (value === 'sync-help') return <CalendarFeedHelpPage />;

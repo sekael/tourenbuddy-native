@@ -11,6 +11,7 @@ import { formatPhoneForDisplay } from '@/core/utils/phone-normalize';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { resolveContactName } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
+import { initialsOf, useAvatars } from '@/features/user/presentation/use-avatar';
 
 import { confirmBlockUser, unblockUser } from './block-user';
 import { useFriendshipsStore } from './stores/friendships-store';
@@ -47,6 +48,8 @@ export function FriendRequestsPage({ onVerifyPhone }: { onVerifyPhone: () => voi
     void useUserBlocksStore.getState().fetchBlocks();
   }, [contacts]);
 
+  // Who asked, as they look (#90): the sender of a pending request may be seen before accepting.
+  const avatarOf = useAvatars(incoming.map((r) => r.fromUserId));
   const ids = [...incoming.map((r) => r.fromUserId), ...outgoing.map((r) => r.toUserId)].join(',');
   useEffect(() => {
     const all = ids.split(',').filter(Boolean);
@@ -143,6 +146,12 @@ export function FriendRequestsPage({ onVerifyPhone }: { onVerifyPhone: () => voi
             title={nameOf(request.fromUserId)}
             subtitle={phoneOf(request.fromUserId) ?? undefined}
             icon="person_add"
+            avatar={(() => {
+              const look = avatarOf(request.fromUserId);
+              return look.uri || look.emoji
+                ? { letters: initialsOf(nameOf(request.fromUserId)), size: 32, ...look }
+                : undefined;
+            })()}
             chevron={false}
           />
           <ListRow

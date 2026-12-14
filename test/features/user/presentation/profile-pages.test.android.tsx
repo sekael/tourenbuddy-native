@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert, type AlertButton } from 'react-native';
+import { Alert, Keyboard, type AlertButton } from 'react-native';
 
 import { sessionTrust } from '@/core/auth/session-trust';
 import { env } from '@/core/env';
@@ -9,7 +9,7 @@ import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
 import { NotificationSettingsPage } from '@/features/notifications/presentation/notification-settings-page';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
-import { ProfilePage } from '@/features/user/presentation/profile-pages';
+import { DeleteAccountPage, ProfilePage } from '@/features/user/presentation/profile-pages';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -35,45 +35,96 @@ beforeEach(() => {
 });
 
 describe('ProfilePage: deleting the account', () => {
-  async function confirmDelete() {
-    await render(<ProfilePage onPush={() => {}} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
-    await buttons('Delete your account?')
-      .find((b) => b.style === 'destructive')!
-      .onPress!();
-  }
+  it('should open the deletion page, deleting nothing yet', async () => {
+    const onPush = jest.fn();
+    await render(<ProfilePage onPush={onPush} />);
 
-  it('should ask to connect first when offline, deleting nothing', async () => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
+
+    expect(onPush).toHaveBeenCalledWith('delete');
+    expect(alert).not.toHaveBeenCalled();
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it('should ask to connect first when offline, without opening the page', async () => {
     connectivity.setState({ online: false });
-    await render(<ProfilePage onPush={() => {}} />);
+    const onPush = jest.fn();
+    await render(<ProfilePage onPush={onPush} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
 
     expect(alert).toHaveBeenCalledWith(expect.stringMatching(/offline/));
-    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(onPush).not.toHaveBeenCalled();
   });
 
   it('should say where to ask when this build has no way to delete', async () => {
     env.EXPO_PUBLIC_NOTIFY_HOOK_URL = undefined;
-    await render(<ProfilePage onPush={() => {}} />);
+    const onPush = jest.fn();
+    await render(<ProfilePage onPush={onPush} />);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
 
     expect(alert).toHaveBeenCalledWith(expect.stringMatching(/feedback@tourenbuddy\.ch/));
+    expect(onPush).not.toHaveBeenCalled();
+  });
+});
+
+describe('DeleteAccountPage (#89)', () => {
+  const finalButton = () => screen.getByRole('button', { name: 'Delete for good' });
+
+  async function typePhrase(text: string) {
+    await fireEvent.changeText(screen.getByLabelText('Confirmation'), text);
+  }
+
+  async function confirmDelete() {
+    await render(<DeleteAccountPage />);
+    await typePhrase('delete ');
+    await fireEvent.press(finalButton());
+    await buttons('Delete your account?').find((b) => b.style === 'destructive')!.onPress!();
+  }
+
+  it('should keep the button shut until the phrase is typed, then still ask once more', async () => {
+    await render(<DeleteAccountPage />);
+    expect(finalButton()).toBeDisabled();
+
+    await typePhrase('DELET');
+    expect(finalButton()).toBeDisabled();
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await typePhrase('DELETE');
+    expect(finalButton()).toBeEnabled();
+    // The keyboard no longer covers the button the phrase unlocked.
+    expect(dismiss).toHaveBeenCalled();
+
+    await fireEvent.press(finalButton());
+    expect(buttons('Delete your account?').map((b) => b.style)).toEqual(['cancel', 'destructive']);
     expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it('should delete nothing when the last window is cancelled', async () => {
+    await render(<DeleteAccountPage />);
+    await typePhrase('DELETE');
+    await fireEvent.press(finalButton());
+
+    buttons('Delete your account?')
+      .find((b) => b.style === 'cancel')
+      ?.onPress?.();
+
+    expect(deleteAccount).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it('should stay signed in after a failure and try again on request', async () => {
     deleteAccount.mockResolvedValue(false);
     await confirmDelete();
 
-    await waitFor(() => expect(buttons('Your account could not be deleted. Please try again.')).not.toEqual([]));
+    await waitFor(() =>
+      expect(buttons('Your account could not be deleted. Please try again.')).not.toEqual([]),
+    );
     expect(signOut).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Delete account' })).toBeOnTheScreen();
     deleteAccount.mockResolvedValue(true);
-    await buttons('Your account could not be deleted. Please try again.')
-      .find((b) => b.text === 'Try again')!
-      .onPress!();
+    await buttons('Your account could not be deleted. Please try again.').find(
+      (b) => b.text === 'Try again',
+    )!.onPress!();
     await waitFor(() => expect(signOut).toHaveBeenCalled());
     expect(deleteAccount).toHaveBeenCalledTimes(2);
   });

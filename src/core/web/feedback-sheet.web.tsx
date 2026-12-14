@@ -17,7 +17,7 @@ import { useSnackbar } from './use-snackbar.web';
 const c = classes(styles);
 const log = createLogger('feedback-sheet');
 
-/** Feedback and bug reports: GitHub issue templates in a new tab, or email. */
+/** Feedback and bug reports: an email first, which needs no account (#91), or GitHub's issue templates in a new tab. */
 export function FeedbackSheet({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) {
   const { t } = useTranslation('web');
   const { snackbar, show, dismiss } = useSnackbar();
@@ -39,18 +39,26 @@ export function FeedbackSheet({ onClose, onBack }: { onClose: () => void; onBack
         onBack={onBack}
       >
         <div className={c('feedback-content')}>
-          <BaseButton variant="primary" onClick={() => openIssue(BUG_REPORT_GITHUB_ISSUE_URL)}>
+          {/* An email first: it needs no account (#91). */}
+          <BaseButton
+            variant="primary"
+            data-testid="feedback-email"
+            onClick={() => window.location.assign(`mailto:${FEEDBACK_EMAIL}`)}
+          >
+            {t('core.feedback.sheet.emailBtn')}
+          </BaseButton>
+          <p className={c('hint')}>
+            {t('core.feedback.sheet.emailHint')}{' '}
+            <span className={c('email')}>{FEEDBACK_EMAIL}</span>
+          </p>
+          <p className={c('section-title')}>{t('core.feedback.sheet.githubSection')}</p>
+          <BaseButton variant="secondary" onClick={() => openIssue(BUG_REPORT_GITHUB_ISSUE_URL)}>
             {t('core.feedback.sheet.openBugReport')}
           </BaseButton>
           <BaseButton variant="text" onClick={() => openIssue(FEEDBACK_GITHUB_ISSUE_URL)}>
             {t('core.feedback.sheet.openIssue')}
           </BaseButton>
-          <p className={c('hint')}>
-            {t('core.feedback.sheet.noGitHub')}{' '}
-            <a href={`mailto:${FEEDBACK_EMAIL}`} className={c('email-link')}>
-              {FEEDBACK_EMAIL}
-            </a>
-          </p>
+          <p className={c('hint')}>{t('core.feedback.sheet.githubHint')}</p>
         </div>
       </AdaptiveOverlay>
       <ErrorSnackbar message={snackbar.message} visible={snackbar.visible} onDismiss={dismiss} />

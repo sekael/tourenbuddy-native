@@ -124,6 +124,40 @@
   margin-left: auto;
 }
 
+/* How a tour comes together (#91), above the points until "Got it". */
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+  background: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.intro-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.intro-icon {
+  flex: none;
+}
+
+.intro-body {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  white-space: pre-line;
+}
+
+.intro-ok {
+  align-self: flex-end;
+}
+
 .title {
   flex: 1;
   min-width: 0;

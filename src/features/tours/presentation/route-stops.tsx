@@ -18,6 +18,8 @@ export type RouteStop = {
 
 /** From this text size on the three stack, one per line, as the date rows do. */
 const STACKED_SCALE = 1.7;
+/** How far a pill's text may shrink to stay whole on its line. */
+const FIT_SCALE = 0.8;
 
 /**
  * Start · goal · end side by side, as the web planner shows them (tour-creation-flow "The route
@@ -69,12 +71,22 @@ export function RouteStops({
               <Text
                 variant="caption"
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={FIT_SCALE}
                 style={selected ? styles.selectedName : styles.name}
               >
                 {name}
               </Text>
             </View>
-            <Text variant="caption" numberOfLines={1} style={styles.value}>
+            <Text
+              variant="caption"
+              numberOfLines={1}
+              // Up to the stacked layout, a large text shrinks a little before it is cut
+              // ("Erforderli…" at 1.5×, G7).
+              adjustsFontSizeToFit
+              minimumFontScale={FIT_SCALE}
+              style={styles.value}
+            >
               {value}
             </Text>
           </Pressable>

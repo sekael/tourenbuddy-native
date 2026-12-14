@@ -219,7 +219,7 @@ Before the first store submission:
    | Contact Info | Email Address      | account                                                     |
    | Contact Info | Phone Number       | optional, confirmed by SMS                                  |
    | Contacts     | Contacts           | contacts added or imported                                  |
-   | User Content | Photos or Videos   | photos attached to tours                                    |
+   | User Content | Photos or Videos   | photos attached to tours, profile picture                   |
    | User Content | Other User Content | tours, GPX, notes, PDFs, free days, calendar links, reports |
    | Identifiers  | Device ID          | push token per device                                       |
 
@@ -308,6 +308,14 @@ with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
 
 Builds with the password screens reach testers only after step 1.
 
+### Phone codes in the user's language
+
+Until this is set up, Supabase texts the phone code itself, in the one language its SMS settings
+hold (German). The Worker's Send SMS hook (`POST /sms`, #91) texts it in the language the user's
+app runs in, German or English, through Twilio. Setup, check and rollback:
+[`services/email-hook/SETUP-SMS.md`](../services/email-hook/SETUP-SMS.md) (Twilio values, the
+Worker's secrets and deploy, the hook in the dashboard). Turning the hook off rolls it back.
+
 ### Turn on store builds
 
 Only once App Store Connect is set up: before that, a release would build and then fail to submit.
@@ -393,7 +401,7 @@ first Android release, in this order:
    | Personal info       | Email address                | account                                          | no       |
    | Personal info       | Phone number                 | confirmed by SMS                                 | yes      |
    | Contacts            | Contacts                     | contacts added or imported                       | yes      |
-   | Photos and videos   | Photos                       | photos attached to tours                         | yes      |
+   | Photos and videos   | Photos                       | photos attached to tours, profile picture        | yes      |
    | Files and docs      | Files and docs               | GPX tracks and PDFs attached to tours            | yes      |
    | App activity        | Other user-generated content | tours, notes, free days, calendar links, reports | no       |
    | Device or other IDs | Device or other IDs          | push token per device                            | yes      |

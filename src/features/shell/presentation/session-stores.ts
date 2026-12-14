@@ -14,6 +14,7 @@ import { useTourDraftStore } from '@/features/tours/presentation/stores/tour-dra
 import { useTourFiltersStore } from '@/features/tours/presentation/stores/tour-filters-store';
 import { useTourSuggestionsStore } from '@/features/tours/presentation/stores/tour-suggestions-store';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
+import { useAvatarsStore } from '@/features/user/presentation/stores/avatars-store';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
 /**
@@ -41,6 +42,7 @@ export function useSessionStores(userId: string | null) {
     return () => {
       sessionStores.forEach((store) => store.getState().clear());
       useTourAttachmentsStore.getState().clear();
+      useAvatarsStore.getState().clear();
       useCalendarFeedStore.getState().clear();
       useTourDraftStore.getState().reset();
       useTourFiltersStore.getState().reset();

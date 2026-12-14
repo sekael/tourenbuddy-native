@@ -2,12 +2,14 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Alert } from 'react-native';
 
 import { useLatest } from '@/core/use-latest';
 import { ListRow, ListSection } from '@/core/adaptive/list';
 import { Page, Screen } from '@/core/adaptive/screen';
 import { useFormatter } from '@/core/i18n/format';
+import { getCached, putCached } from '@/core/offline/entity-cache';
 import { isOnline } from '@/core/offline/online';
 import { legsAlong, lineLength } from '@/features/map/domain/drawn-track';
 import { NO_TYPE_COLOR, routeBands } from '@/features/map/domain/track-bands';
@@ -45,6 +47,16 @@ import { useHistory } from './use-history';
 import { profiledMetrics } from './use-route-metrics';
 
 const STEP_ICONS = { start: 'trip_origin', goal: 'landscape', end: 'sports_score' } as const;
+
+/** The planning intro was shown on this device (#91): it opens by itself only the first time. */
+const INTRO_SEEN = 'plan-intro-seen';
+
+/** How a tour comes together (#91): the three points, the track drawn from them, what's next. */
+function showPlanIntro(t: TFunction) {
+  Alert.alert(t('map.plan.intro.title'), t('map.plan.intro.body'), [
+    { text: t('map.plan.intro.ok') },
+  ]);
+}
 const at = (p: PlannedPoint): LngLat => [p.location.lng, p.location.lat];
 /** A leg's key: what it follows and both its ends. */
 const keyOf = (follow: Follow, a: LngLat, b: LngLat) => `${follow}|${a.join()}|${b.join()}`;
@@ -119,6 +131,28 @@ export function PlanSheet({ back }: { back: boolean }) {
   const dayLabel = useDayLabel();
 
   const [placed, setPoints] = useState<RoutePoints>(() => initialPoints());
+
+  // A first tour on this device: how planning works, once the sheet has settled over the map.
+  useEffect(() => {
+    if (back || draftState.mode !== 'create') return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void getCached<boolean>(INTRO_SEEN)
+      .catch(() => undefined)
+      .then((seen) => {
+        if (!live || seen) return;
+        timer = setTimeout(() => {
+          showPlanIntro(t);
+          void putCached(INTRO_SEEN, true).catch(() => {});
+        }, 700);
+      });
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // Once per opening of the sheet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   /**
    * «Rundtour»: the end is the start and the way back the way up reversed, its points and legs, as
    * the way up is shaped. An end of its own, or the start or end removed, ends it.
@@ -854,6 +888,7 @@ export function PlanSheet({ back }: { back: boolean }) {
                     },
                     disabled: !removable || busy,
                   }}
+                  help={{ label: t('map.plan.intro.open'), onPress: () => showPlanIntro(t) }}
                 />
               }
             />
@@ -907,6 +942,12 @@ export function PlanSheet({ back }: { back: boolean }) {
               onPress={() => setActive(nextStep(points, 'start'))}
             />
           ) : null}
+          <ListRow
+            title={t('map.plan.intro.open')}
+            icon="help"
+            chevron={false}
+            onPress={() => showPlanIntro(t)}
+          />
           {/* The next day from this one's end, without leaving the step (the last day of a new trip). */}
           {draftState.mode === 'create' && day === days - 1 ? (
             <ListRow

@@ -167,8 +167,11 @@
         "title": "Feedback",
         "openBugReport": "Einen Bug auf GitHub melden",
         "openIssue": "Feedback auf GitHub geben",
-        "noGitHub": "Kein GitHub-Konto? Schreib uns an",
-        "errorOpening": "GitHub-Seite konnte nicht geöffnet werden. Bitte sende uns eine E-Mail an {{email}}"
+        "errorOpening": "GitHub-Seite konnte nicht geöffnet werden. Bitte sende uns eine E-Mail an {{email}}",
+        "emailBtn": "Schreib uns eine E-Mail",
+        "emailHint": "Ohne Konto. Unsere Adresse:",
+        "githubSection": "Mit GitHub-Konto",
+        "githubHint": "Öffnet GitHub in einem neuen Tab, wo du ein kostenloses GitHub-Konto brauchst. Kein Konto? Schreib uns lieber eine E-Mail."
       }
     },
     "drawer": {
@@ -221,7 +224,9 @@
         "confirmBtn": "Endgültig löschen",
         "deleting": "Wird gelöscht…",
         "failed": "Dein Konto konnte nicht gelöscht werden. Bitte versuche es nochmals.",
-        "offline": "Du bist offline. Verbinde dich mit dem Internet, um dein Konto zu löschen."
+        "offline": "Du bist offline. Verbinde dich mit dem Internet, um dein Konto zu löschen.",
+        "phrase": "LÖSCHEN",
+        "typeLabel": "Gib {{phrase}} ein, um zu bestätigen"
       },
       "nameRequired": "Vor- und Nachname sind erforderlich",
       "saveFailed": "Profil konnte nicht gespeichert werden",
@@ -250,7 +255,7 @@
     },
     "phoneVerification": {
       "title": "Telefon verifizieren",
-      "subtitlePrefix": "Wir haben einen Code gesendet an",
+      "subtitlePrefix": "Wir haben dir einen 6-stelligen Code per SMS geschickt an",
       "codeLabel": "Bestätigungscode",
       "codePlaceholder": "000000",
       "incompleteCode": "Bitte gebe den vollständigen 6-stelligen Code ein",
@@ -915,8 +920,8 @@
     "plan": {
       "stepsLabel": "Routenpunkte",
       "hint": {
-        "start": "Wo gehst du los? Auf die Karte tippen oder suchen.",
-        "goal": "Wohin? Ziel auf der Karte antippen oder suchen.",
+        "start": "Wo gehst du los, z. B. Parkplatz oder Haltestelle? Auf die Karte tippen oder suchen.",
+        "goal": "Wohin? Gipfel, Hütte oder Ort deiner Tour antippen oder suchen.",
         "end": "Wo endest du? Auf die Karte tippen – oder ohne Endpunkt weiter.",
         "move": "Setze oder ziehe den Punkt auf der Karte.",
         "select": "Um den Weg zu ändern, tippe auf einen Punkt oder den Punkt in der Mitte einer Linie, um ihn auszuwählen.",
@@ -1420,6 +1425,28 @@
         "days": {
           "title": "Mehrere Tage in einem Zug",
           "body": "Mit Übernachtung? «Nächster Tag» plant die nächste Etappe ab dem Ende dieser, direkt auf der Karte. Jeder Tag bekommt seinen Tab im Formular, und alle Tage werden zusammen als eine mehrtägige Tour gespeichert."
+        }
+      }
+    },
+    "2026-12-slope-avatars": {
+      "title": "Hangneigung, und ein Gesicht für dein Konto",
+      "intro": "Sieh, wo die Hänge steil werden, zeig deinen Freunden, wer du bist, und finde dich in der App leichter zurecht.",
+      "features": {
+        "slope": {
+          "title": "Hangneigung auf der Karte",
+          "body": "Kartenebenen → «Hangneigung» färbt Hänge über 30° in den Klassen von swisstopo, wie White Risk, mit den Farben in der Legende. Die Ebenen sind nach Grundkarte, Routen und Gelände gruppiert, und deine gewählte Grundkarte bleibt gespeichert."
+        },
+        "avatar": {
+          "title": "Dein Profilbild",
+          "body": "Tippe in Profil auf deinen Namen und wähle ein Foto oder ein Emoji. Deine Freunde sehen es in ihren Kontakten und bei deinen Freundschaftsanfragen."
+        },
+        "delete": {
+          "title": "Kein Löschen aus Versehen",
+          "body": "Bevor du dein Konto löschst, tippst du jetzt LÖSCHEN ein, und danach fragt die App noch einmal, ob du sicher bist."
+        },
+        "start": {
+          "title": "Leichter loslegen",
+          "body": "Dein Tempo erklärt sich mit einer Beispielzeit. Die Tourenplanung erklärt Start, Ziel, Ende und den Track (mit «?» jederzeit wieder). Feedback geht per E-Mail, ganz ohne GitHub-Konto."
         }
       }
     }
