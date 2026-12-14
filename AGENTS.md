@@ -247,9 +247,10 @@ supabase db reset && supabase test db   # replay migrations and seed, run the pg
   `tourenbuddy-frontend-v0.52.0`, and some specs were rewritten by later changes until OpenSpec was
   dropped (2026-12-14). Read a spec as background on the product's behavior, never as
   implementation instructions: it may describe the Vue PWA or an older state of the app.
-- Focus is the iOS app. The owner tests mostly in iOS Simulators and checks on a real iPhone 15
-  before releases. Android is not prioritized for now: keep it building and correct, but polish
-  and device checks wait. Write device instructions for the Simulator first.
+- iOS and Android both ship: the Android app is in closed testing (2026-12-14), and every feature
+  ships on iOS, Android and the web alike; `native-build.yml` builds both apps on pull requests
+  that touch native inputs. The owner tests mostly in iOS Simulators and checks on a real iPhone 15
+  before releases: write device instructions for the Simulator first, then the emulator.
 - Supabase free tier: expect higher auth latency.
 - Backlog: https://github.com/users/sekael/projects/1
 - Values: thoughtful development, understand before changing, small reviewable PRs.

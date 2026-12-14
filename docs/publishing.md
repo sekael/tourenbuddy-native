@@ -68,13 +68,16 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
   deleted once the pull request closes. It runs against the **production** backend: use throwaway
   accounts. Fork pull requests get none.
-- `native-build.yml`: a release build of the store identity (`APP_VARIANT=prod`) without signing,
-  iOS for the Simulator on `macos-26`, when a pull request changes native inputs (dependencies,
-  `app.config.ts`, `eas.json`, images, `permissions.json`), weekly on `main` and on demand
-  (Actions → Native build → Run workflow). It also runs the **permission review:** the usage
-  descriptions and background modes in the built `Info.plist` must match `permissions.json`. A new
-  entry is a decision: block it in `app.config.ts`, or add it to `permissions.json` and update the
-  App Store privacy labels in the same pull request.
+- `native-build.yml`: release builds of the store identity (`APP_VARIANT=prod`) without signing,
+  iOS for the Simulator on `macos-26` and an Android APK on `ubuntu-latest` (without the Firebase
+  file, so no secrets), when a pull request changes native inputs (dependencies, `app.config.ts`,
+  `eas.json`, `modules/`, images, `permissions.json`), weekly on `main` and on demand (Actions →
+  Native build → Run workflow). Both run the **permission review:** the usage descriptions and
+  background modes in the built `Info.plist`, and the permissions in the APK, must match
+  `permissions.json`. A new entry is a decision: block it in `app.config.ts`, or add it to
+  `permissions.json` and update the App Store privacy labels or the Play data safety form in the
+  same pull request. The Android job also checks the 16 KB page alignment of the native
+  libraries, which Google Play requires for updates from 2027-02-01.
 
 ## One-time setup
 
@@ -413,9 +416,8 @@ first Android release, in this order:
    screenshots (portrait, at least 1080 px wide). Store settings: contact email
    `feedback@tourenbuddy.ch`, website `https://tourenbuddy.ch`. Once the listing is live, set
    `android_store_url` (and `min_supported_android` when needed) in `public/app-config.json`.
-7. **Build check:** restore the Android job of `native-build.yml` (release APK, the permission
-   review, and the 16 KB page alignment Google Play requires for updates from 2027-02-01) from
-   commit d066a19 (this repository's PR #3).
+7. **Build check:** the Android job of `native-build.yml` builds the release APK on pull requests
+   ("Checks on pull requests"), restored from commit d066a19 (2026-12-14).
 
 ### Test on a phone before the Play Store
 
