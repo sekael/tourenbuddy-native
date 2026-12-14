@@ -57,7 +57,7 @@ Send SMS hook (`POST /sms`, the phone code in the user's language through Twilio
 `docs/publishing.md`, "Phone codes in the user's language"):
 
 ```sh
-wrangler secret put SEND_SMS_HOOK_SECRET          # the hook's v1,whsec_… secret from Supabase
+wrangler secret put SEND_SMS_HOOK_SECRET          # the hook's secret as Supabase shows it (v1,whsec_…)
 wrangler secret put TWILIO_ACCOUNT_SID
 wrangler secret put TWILIO_AUTH_TOKEN
 wrangler secret put TWILIO_MESSAGING_SERVICE_SID  # MG…

@@ -322,7 +322,8 @@ German or English, through Twilio's Messages API:
    `… TWILIO_MESSAGING_SERVICE_SID`, then `npx wrangler@latest deploy`.
 3. Supabase dashboard → Authentication → Auth Hooks → Add hook → **Send SMS hook**, type HTTPS,
    URL `<worker url>/sms`, generate the secret, and put it in the Worker:
-   `npx wrangler@latest secret put SEND_SMS_HOOK_SECRET` (the whole `v1,whsec_…` string).
+   `npx wrangler@latest secret put SEND_SMS_HOOK_SECRET` (the string as shown, `v1,whsec_…`; the
+   Worker drops the `v1,`).
 4. Check: Profile → add a phone with the app in English, then in German; each SMS reads in that
    language. Rolling back is turning the hook off: Supabase texts through its provider again.
 

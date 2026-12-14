@@ -43,6 +43,8 @@ describe('send SMS hook', () => {
     expect(sent().get('To')).toBe('+41790000002')
     expect(sent().get('Body')).toBe('Dein TourenBuddy-Code: 123456\n\n@tourenbuddy.ch #123456')
     expect(sent().get('MessagingServiceSid')).toBe('MG123')
+    // The secret as Supabase shows it, `v1,` dropped: the library would fail to decode it.
+    expect(Webhook).toHaveBeenCalledWith('whsec_dGVzdHNlY3JldA==')
   })
 
   it('falls back to English for a user without a known language', async () => {

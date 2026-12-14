@@ -42,7 +42,8 @@ export async function handleSmsHook(request: Request, env: Env): Promise<Respons
 
   const body = await request.text()
   try {
-    new Webhook(env.SEND_SMS_HOOK_SECRET).verify(body, {
+    // Supabase shows the secret as `v1,whsec_<base64>`; the library takes it without the `v1,`.
+    new Webhook(env.SEND_SMS_HOOK_SECRET.replace(/^v1,/, '')).verify(body, {
       'webhook-id': request.headers.get('webhook-id') ?? '',
       'webhook-timestamp': request.headers.get('webhook-timestamp') ?? '',
       'webhook-signature': request.headers.get('webhook-signature') ?? '',
