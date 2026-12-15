@@ -28,10 +28,15 @@ import { useContactsStore } from '@/features/contacts/presentation/stores/contac
 import { ContactActionMenu } from '@/features/contacts/presentation/web/contact-action-menu.web';
 import { usePhoneDirectory } from '@/features/contacts/presentation/web/use-phone-directory.web';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
-import { TOUR_TYPE_COLORS, TOUR_TYPE_ICONS } from '@/features/tours/data/models/tour-type';
+import {
+  TOUR_TYPE_COLORS,
+  TOUR_TYPE_ICONS,
+  type TourType,
+} from '@/features/tours/data/models/tour-type';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
+import { PreferenceButton, PreferenceList, PreferenceSheet } from './day-preferences.web';
 import { DayPreview } from './day-preview.web';
 import styles from './planned-calendar.module.css';
 
@@ -44,8 +49,11 @@ export type PlannedCalendarHandle = {
 };
 export type DemoChips = { entries: DayEntry[]; friends: { userId: string; name: string }[] };
 
-/** One friend on one day; `contact` is null when only the profile name resolves. */
-type FriendChip = { userId: string; name: string; contact: Contact | null };
+/**
+ * One friend on one day; `contact` is null when only the profile name resolves. `types`: what they
+ * would like to do that day (#34).
+ */
+type FriendChip = { userId: string; name: string; contact: Contact | null; types: TourType[] };
 
 /**
  * The planned view: own tours and friend tours the user partners on, availability, and friends'
@@ -71,6 +79,9 @@ export function PlannedCalendar({
   const friendTours = useToursStore((s) => s.friendTours);
   const editing = useAvailabilityStore((s) => s.editing);
   const displayDays = useAvailabilityStore((s) => (s.editing ? s.workingDays : s.savedDays));
+  const displayTypes = useAvailabilityStore((s) => (s.editing ? s.workingTypes : s.savedTypes));
+  // The free day whose activities are being picked (#34).
+  const [prefDay, setPrefDay] = useState<Date | null>(null);
   const friendDays = useAvailabilityStore((s) => s.friendDays);
   const contacts = useContactsStore((s) => s.contacts);
   const userIdToPhoneMap = useFriendshipsStore((s) => s.userIdToPhoneMap);
@@ -180,6 +191,7 @@ export function PlannedCalendar({
         userId: row.user_id,
         name: contact ? resolveContactName(contact) : t('tours.list.aFriend'),
         contact,
+        types: row.tour_types,
       };
       const inner = byDay.get(row.date);
       if (inner) inner.set(row.user_id, chip);
@@ -212,7 +224,7 @@ export function PlannedCalendar({
   const detailFriends: FriendChip[] = !detailDate
     ? []
     : isDemoDetail
-      ? demoChips!.friends.map((f) => ({ ...f, contact: null }))
+      ? demoChips!.friends.map((f) => ({ ...f, contact: null, types: [] }))
       : friendsFor(detailDate);
   const detailLabel = detailDate
     ? new Intl.DateTimeFormat(i18n.language, {
@@ -252,8 +264,29 @@ export function PlannedCalendar({
     demoChips && isToday ? (
       <DayPreview entries={demoChips.entries} friends={demoChips.friends} />
     ) : inMonth ? (
-      <DayPreview entries={entriesFor(date)} friends={friendsFor(date)} />
+      <>
+        <DayPreview entries={entriesFor(date)} friends={friendsFor(date)} />
+        {preferences(date)}
+      </>
     ) : null;
+
+  /** A free day's activities: a button to pick them while editing, else what was picked. */
+  function preferences(date: Date) {
+    if (!isAvailable(date)) return null;
+    const types = displayTypes[dayKey(date)] ?? [];
+    if (editing)
+      return isSelectable(date, true) ? (
+        <PreferenceButton types={types} onOpen={() => setPrefDay(date)} />
+      ) : null;
+    return types.length ? <PreferenceList types={types} /> : null;
+  }
+  const prefLabel = prefDay
+    ? new Intl.DateTimeFormat(i18n.language, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+      }).format(prefDay)
+    : '';
 
   return (
     <>
@@ -323,7 +356,7 @@ export function PlannedCalendar({
 
       <Transition name="sheet">
         {detailDate && (
-          <div key="detail" className="sheet-host">
+          <div key="detail" className="sheet-host sheet-host--above-nav">
             <AdaptiveOverlay title={detailLabel} onClose={closeDetail}>
               <div
                 className={c('detail-body')}
@@ -382,13 +415,29 @@ export function PlannedCalendar({
                         onClick={(e) => openFriendMenu(chip, e.currentTarget)}
                       >
                         <BaseIcon name="person" size="sm" />
-                        <span className={c('pill-name')}>{chip.name}</span>
+                        <span className={c('friend-text')}>
+                          <span className={c('pill-name')}>{chip.name}</span>
+                          {chip.types.length > 0 && <PreferenceList types={chip.types} />}
+                        </span>
                       </button>
                     ))}
                   </>
                 )}
               </div>
             </AdaptiveOverlay>
+          </div>
+        )}
+      </Transition>
+
+      <Transition name="sheet">
+        {editing && prefDay && (
+          <div key="preferences" className="sheet-host sheet-host--above-nav">
+            <PreferenceSheet
+              title={prefLabel}
+              types={displayTypes[dayKey(prefDay)] ?? []}
+              onToggle={(type) => store().toggleType(dayKey(prefDay), type)}
+              onClose={() => setPrefDay(null)}
+            />
           </div>
         )}
       </Transition>

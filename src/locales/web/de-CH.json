@@ -27,7 +27,12 @@
       "save": "Speichern",
       "cancel": "Abbrechen",
       "disclaimer": "Deine Verfügbarkeit ist für deine Freunde sichtbar.",
-      "calendarNote": "Tage werden aus deinem Kalender vorausgefüllt. Tage, die du hier änderst, überschreiben ihn dauerhaft."
+      "calendarNote": "Tage werden aus deinem Kalender vorausgefüllt. Tage, die du hier änderst, überschreiben ihn dauerhaft.",
+      "preferencesHint": "Wähle, worauf du an diesem Tag Lust hast: Deine Freunde sehen es.",
+      "preferencesLabel": "Lust auf…",
+      "pickPreferences": "Sag, worauf du an diesem Tag Lust hast",
+      "preferencesDone": "Fertig",
+      "wouldLike": "Lust auf {{types}}"
     },
     "seasons": {
       "title": "Saisonplaner",
@@ -470,7 +475,7 @@
       "namePlaceholder": "z. B. Rigi Kulm",
       "nameRequired": "Tourname ist erforderlich.",
       "goalLabel": "Ziel",
-      "changeRouteBtn": "Route auf der Karte ändern",
+      "changeRouteBtn": "Auf der Karte bearbeiten",
       "elevationLabel": "Höhe (m)",
       "elevationPlaceholder": "Höhe in Metern",
       "startPointLabel": "Startpunkt",
@@ -538,8 +543,6 @@
       "landingLabel": "Landeplatz",
       "fromGoal": "{{distance}} vom Ziel",
       "farFromGoal": "{{distance}} vom Ziel – stimmt der Ort?",
-      "gpxDrawBtn": "Auf Karte zeichnen",
-      "gpxEditBtn": "Auf Karte bearbeiten",
       "gpxDrawn": "Gezeichneter Track",
       "routeSectionLabel": "Route",
       "gpxDrawnFile": "Gezeichneter Track · {{distance}}",
@@ -1137,7 +1140,7 @@
         "body": "Sende und akzeptiere hier Freundschaftsanfragen. Freunde sehen gegenseitig ihre Touren und werden über gemeinsame Pläne benachrichtigt."
       },
       "tours": {
-        "title": "Deine & Touren von Freunden",
+        "title": "Deine Touren & die deiner Freunde",
         "body": "Wechsle mit diesen Tabs zwischen deinen eigenen Touren und denen deiner Freunde, so dass ihr zusammen planen und geniessen könnt."
       },
       "addLocation": {
@@ -1200,6 +1203,15 @@
         "title": "Alles an einem Ort",
         "body": "Freundschaftsanfragen, Änderungen an geteilten Touren, Vorschläge und Tourenerinnerungen sammeln sich in deinem Posteingang – auch ohne Push und E-Mail. Die Zahl zeigt, was noch auf dich wartet."
       }
+    },
+    "demo": {
+      "label": "Beispiel",
+      "contact1": "Alex Muster",
+      "contact2": "Sam Beispiel",
+      "contactsNote": "So erscheinen deine Kontakte. Füge echte mit + hinzu: aus deinem Adressbuch oder von Hand.",
+      "tourName": "Piz Palü",
+      "tourDetail": "Beispiel · Skitour · 3’900 m",
+      "toursNote": "So erscheinen deine Touren. Plane eine echte auf der Karte."
     }
   },
   "offlineMap": {
@@ -1491,5 +1503,10 @@
       "subtitle": "Melde dich mit Fingerabdruck, Gesichtserkennung oder der PIN deines Geräts an statt mit einem Passwort.",
       "deleteMessage": "Mit «{{name}}» (hinzugefügt am {{date}}) kannst du dich danach nicht mehr anmelden. Vom Gerät entfernst du ihn in den Passwort-Einstellungen deines Browsers oder Systems."
     }
+  },
+  "drafts": {
+    "restored": "Ungespeicherte Änderungen wiederhergestellt",
+    "restoredBody": "Die Seite wurde vor dem Speichern geschlossen oder neu geladen. Speichere, um sie zu behalten.",
+    "discard": "Änderungen verwerfen"
   }
 }

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import '@/core/i18n';
 import type { DrawnTrack } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
-import type { PlannedPoint, RoutePoints } from '@/features/map/domain/route-plan';
+import type { PlannedPoint, RoutePlan, RoutePoints } from '@/features/map/domain/route-plan';
 import {
   RoutePlanner,
   type RoutePlannerProps,
@@ -322,3 +322,53 @@ describe('route planner (web): how planning works (#91)', () => {
     expect(screen.queryByTestId('planner-intro')).toBeNull();
   });
 });
+
+describe('route planner (web): kept across a reload (#40)', () => {
+  const noWay = 'No path for part of it – a straight line there';
+
+  it('should keep a leg still routing empty, never as its straight stand-in', async () => {
+    const onPlan = jest.fn();
+    const p = planner({ onPlan });
+    const Z: LngLat = [7.803, 46.515];
+
+    p.click(X);
+    p.click(Z);
+
+    // Kept as soon as the point moved: the legs to it are still routing.
+    expect((onPlan.mock.calls[0]![0] as RoutePlan).track!.legs).toEqual([[], [], [B, Y], [Y, C]]);
+    // Kept again once they routed (straight here: no ways load under test).
+    await waitFor(() =>
+      expect((onPlan.mock.lastCall![0] as RoutePlan).track!.legs).toEqual([
+        [A, Z],
+        [Z, B],
+        [B, Y],
+        [Y, C],
+      ]),
+    );
+  });
+
+  it('should say a restored straight leg found no way, as before the reload', () => {
+    planner();
+
+    expect(screen.getByText(noWay)).toBeTruthy();
+  });
+
+  it('should not call a flown way down a leg without a way', () => {
+    planner({
+      initial: { start: route.start, goal: route.goal, end: route.end },
+      track: {
+        points: [A, B, C],
+        legs: [
+          [A, X, B],
+          [B, C],
+        ],
+        goal: 1,
+      },
+      tourTypes: ['hiking', 'paragliding'],
+      legs: { ascent: ['hiking'], descent: ['paragliding'] },
+    });
+
+    expect(screen.queryByText(noWay)).toBeNull();
+  });
+});
+

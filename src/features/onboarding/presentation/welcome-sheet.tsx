@@ -86,7 +86,7 @@ export function WelcomeSheet() {
     router.back();
   };
 
-  // At sign-in: skip for now, or Done for good. Reopened from Profile: just close.
+  // At sign-in: skip on this device, or Done for good. Reopened from Profile: just close.
   const fromSignIn = start !== 'features';
   const features = (
     <Page
@@ -95,7 +95,14 @@ export function WelcomeSheet() {
       onClose={fromSignIn ? undefined : () => router.back()}
       cancel={
         fromSignIn
-          ? { label: t('onboarding.tour.welcome.skip'), onPress: () => router.back() }
+          ? {
+              label: t('onboarding.tour.welcome.skip'),
+              // Put off on this device: not offered again at the next launch (Profile still has it).
+              onPress: () => {
+                useUserProfileStore.getState().skipTourAtSignIn();
+                router.back();
+              },
+            }
           : undefined
       }
       confirm={

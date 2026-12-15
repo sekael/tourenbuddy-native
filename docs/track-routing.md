@@ -5,8 +5,10 @@
 > `presentation/web/x.web.tsx` / `x.web.ts`, `src/sw.ts` → `src/sw.web.ts`; domain and data files keep
 > their names.
 
-How a tour's line is found along the ways: in the route step of map-first creation (start, goal,
-end), in the track drawer ("Auf Karte bearbeiten") and when a day's start moves (D11). It all runs in
+How a tour's line is found along the ways: in the route step (start, goal, end; from the tour form
+too, «Auf der Karte bearbeiten»), in the track drawer and when a day's start moves (D11). Since
+2026-12-15 the form no longer opens the drawer (owner: one way onto the map); its code waits for
+removal. It all runs in
 the browser, on the vector tiles the map already shows. There is no routing server. The numbers
 named here are listed in [distance-limits.md → Track routing](distance-limits.md#track-routing).
 
@@ -113,7 +115,7 @@ the pending legs.
   on one of the way up, a grab takes the way back's. "Rundtour" in the form does the same to a
   drawn route that ends at its goal (`withWayBack`, the drawer's "Zum Start").
 - **Handed on with the track.** The points between travel with the track (`{ points, legs, goal }`):
-  the form, "Auf Karte bearbeiten" and a reopened route step all show them.
+  the form and a reopened route step both show them.
 
 ## 5. The drawer and the day handover
 

@@ -47,6 +47,24 @@ describe('ContactFormScreen', () => {
     });
   });
 
+  it('should focus a number added while typing, so it shows above the keypad, not the others', async () => {
+    await newContact([['+41 78 000 01 01', '']]);
+    await fireEvent.press(screen.getByText('Add phone'));
+
+    expect(fields('Phone').map((field) => !!field.props.autoFocus)).toEqual([false, true]);
+  });
+
+  // Round 13 (iOS): the first number's main-number row appeared with the new one's first digit, above
+  // it, and pushed the field being typed in under the keypad.
+  it('should show the main-number row as a number is added, not as its first digit is typed', async () => {
+    await newContact([['+41 78 000 01 01', '']]);
+    await fireEvent.press(screen.getByText('Add phone'));
+    expect(screen.getByText('Primary phone')).toBeTruthy();
+
+    await fireEvent.changeText(fields('Phone')[1]!, '0');
+    expect(screen.getAllByText(/^(Primary phone|Set as primary)$/)).toHaveLength(2);
+  });
+
   it('should keep each description with its number when another one becomes the main one', async () => {
     await newContact([
       ['+41 78 000 01 01', 'Mobile'],
@@ -75,7 +93,7 @@ describe('ContactFormScreen', () => {
     ]);
   });
 
-  it('should flag an imported card\'s invalid numbers at once and save once they are fixed', async () => {
+  it("should flag an imported card's invalid numbers at once and save once they are fixed", async () => {
     await render(
       <ContactFormScreen
         id={null}

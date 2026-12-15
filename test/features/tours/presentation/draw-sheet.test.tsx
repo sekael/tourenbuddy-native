@@ -282,6 +282,61 @@ describe('draw sheet: start and end follow the line', () => {
   });
 });
 
+describe('draw sheet: kept across a restart (#40)', () => {
+  async function done() {
+    let node: Node | null =
+      screen.container.queryAll((n) => (n.props as { label?: string }).label === 'Done')[0] ?? null;
+    while (node && !(node.props as { onButtonPress?: unknown }).onButtonPress) node = node.parent;
+    await fireEvent(node!, 'buttonPress');
+  }
+
+  it('should keep the drawing as it changes, and leave nothing behind once done', async () => {
+    editing(['hiking']);
+    useTourDraftStore.setState({ draftId: 'draft-1', stepWork: null });
+    await renderRouter(routes, { initialUrl: '/draw' });
+    await waitFor(() => expect(handles()).toHaveLength(3));
+    expect(useTourDraftStore.getState().stepWork).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reverse direction' }));
+
+    await waitFor(() =>
+      expect(useTourDraftStore.getState().stepWork).toMatchObject({
+        at: 'draw',
+        drawing: { points: [C, B, A] },
+      }),
+    );
+    await done();
+    await waitFor(() => expect(screen).toHavePathname('/tour/edit'));
+    expect(useTourDraftStore.getState().stepWork).toBeNull();
+  });
+
+  it('should go on with a drawing a restart interrupted, framed, and take it on Done unchanged', async () => {
+    editing(['hiking']);
+    const turned: DrawnTrack = { points: [C, B, A], legs: [[C, B], [B, A]], goal: 1 };
+    useTourDraftStore.setState({
+      draftId: 'draft-1',
+      stepWork: { at: 'draw', drawing: turned, following: true },
+    });
+    const requestCamera = jest.spyOn(useMapStore.getState(), 'requestCamera');
+    await renderRouter(routes, { initialUrl: '/draw' });
+
+    await waitFor(() =>
+      expect(handles()).toEqual([
+        { at: C, kind: 'start' },
+        { at: B, kind: 'goal' },
+        { at: A, kind: 'end' },
+      ]),
+    );
+    // The map starts wide after a restart: it shows the drawing.
+    expect(requestCamera).toHaveBeenCalledWith({ kind: 'fit', bounds: [A, [C[0], B[1]]] });
+    await done();
+
+    await waitFor(() =>
+      expect(useTourDraftStore.getState().track?.drawing?.points).toEqual([C, B, A]),
+    );
+  });
+});
+
 describe('draw sheet: pulling a leg', () => {
   it('should keep the handles the drag started from until the leg has gone through', async () => {
     editing(['hiking']);

@@ -8,7 +8,11 @@ import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { resolveContactName } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { useFriendDisplayName } from '@/features/friendships/presentation/web/use-friend-display-name.web';
-import { TOUR_TYPE_COLORS, TOUR_TYPE_ICONS } from '@/features/tours/data/models/tour-type';
+import {
+  TOUR_TYPE_COLORS,
+  TOUR_TYPE_ICONS,
+  type TourType,
+} from '@/features/tours/data/models/tour-type';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 import { routeOrder } from '@/features/tours/domain/legs';
 import { useTourSuggestionsStore } from '@/features/tours/presentation/stores/tour-suggestions-store';
@@ -106,6 +110,35 @@ export function TourListRow({ tour, onClick }: { tour: Tour; onClick: () => void
         </span>
       )}
       <BaseIcon name="chevron_right" className={c('row-arrow')} />
+    </li>
+  );
+}
+
+/**
+ * The app tour's example of the user's own tour (#38): a row's look in an empty list, never a
+ * target (no click, no hover).
+ */
+export function DemoTourListRow({
+  name,
+  type,
+  detail,
+}: {
+  name: string;
+  type: TourType;
+  detail: string;
+}) {
+  return (
+    <li className={c('tour-row tour-row--demo')}>
+      <div
+        className={c('tour-avatar')}
+        style={{ '--avatar-tint': TOUR_TYPE_COLORS[type] } as CSSProperties}
+      >
+        <BaseIcon name={TOUR_TYPE_ICONS[type]} />
+      </div>
+      <div className={c('tour-info')}>
+        <span className={c('tour-name')}>{name}</span>
+        <span className={c('tour-subtitle')}>{detail}</span>
+      </div>
     </li>
   );
 }

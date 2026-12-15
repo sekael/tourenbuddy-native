@@ -1,5 +1,6 @@
 import {
   createContext,
+  use,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -19,6 +20,7 @@ import {
   type ScrollViewProps,
   type View,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { space } from '@/core/theme/tokens';
 
@@ -37,8 +39,8 @@ const ROOM = space.lg;
  * it, and a field focused while the keyboard stays up wasn't revealed at all. This scrolls the
  * whole focused field, with some room, above the keyboard as it opens or changes height (a secure
  * field's keyboard, the strong-password bar) and as the focus moves. Android draws edge to edge, so
- * the keyboard no longer resizes the window: the scroll view ends at the keyboard's top instead (its
- * height above the navigation bar, which the full-screen form already keeps clear of), and the
+ * the keyboard no longer resizes the window: the scroll view ends at the keyboard's top instead
+ * (measured: a form may stop above the navigation bar or run on under it), and the
  * focused field scrolls into view the same way; a form that opens with the keyboard already up
  * (the code screen after the email's) starts at its top. Full-screen forms only: iOS lifts a form
  * sheet above the keyboard itself, and scrolling on top of that cut the field off under the title.
@@ -69,10 +71,11 @@ export function FormScrollView({
   const offset = useRef(0);
   /** Where the keyboard begins on screen, while it's up. */
   const keyboardTop = useRef<number | null>(null);
-  /** Android: how far the keyboard reaches above the navigation bar. */
+  /** Android: how far the form's end moves up, to where the keyboard begins. */
   const [lift, setLift] = useState(() =>
     Platform.OS === 'android' && Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0,
   );
+  const navigationBar = use(SafeAreaInsetsContext)?.bottom ?? 0;
   /** The view's and its content's heights, for the scroll bar's one flash. */
   const sizes = useRef({ view: 0, content: 0, flashed: false });
   const flashIfTaller = () => {
@@ -141,9 +144,16 @@ export function FormScrollView({
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) =>
-      setLift(endCoordinates.height),
-    );
+    // The keyboard's height counts from the navigation bar up, the bar under it: a form that runs
+    // on under the bar (a `Screen`'s list, O-1) ends that much higher than one that stops above it.
+    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
+      const top = Dimensions.get('screen').height - navigationBar - endCoordinates.height;
+      const view = scroll.current?.getNativeScrollRef();
+      if (!view) return setLift(endCoordinates.height);
+      view.measureInWindow((_x, y, _width, height) =>
+        setLift(Math.max(0, y + height + lift - top)),
+      );
+    });
     const hidden = Keyboard.addListener('keyboardDidHide', () => {
       keyboardTop.current = null;
       setLift(0);
@@ -152,7 +162,7 @@ export function FormScrollView({
       shown.remove();
       hidden.remove();
     };
-  }, []);
+  }, [lift, navigationBar]);
 
   return (
     <ScrollView

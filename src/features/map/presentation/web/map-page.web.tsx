@@ -5,6 +5,14 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
+import {
+  dropKept,
+  handOver,
+  keepSoon,
+  takeKeptDraft,
+  useKeptDraft,
+  type KeptDraft,
+} from '@/core/drafts/drafts';
 import { takeLink } from '@/core/links/resolve';
 import { connectivity, isOnline } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
@@ -36,6 +44,7 @@ import {
 import type { LngLat, Trail } from '@/features/map/domain/entities/trail';
 import {
   ROUTE_STEPS,
+  type PlannedPoint,
   type RoutePlan,
   type RoutePoints,
   type RouteStep,
@@ -56,6 +65,7 @@ import {
   ONBOARDING_STEPS,
   type TourSurface,
 } from '@/features/onboarding/presentation/web/onboarding-steps.web';
+import { demoContacts, demoTour } from '@/features/onboarding/presentation/demo-entries';
 import { useOnboardingTourStore } from '@/features/onboarding/presentation/web/onboarding-tour-store.web';
 import {
   useOnboardingTour,
@@ -64,7 +74,7 @@ import {
 import type { TourType } from '@/features/tours/data/models/tour-type';
 import type { TourLegs } from '@/features/tours/domain/legs';
 import { isSameGoal } from '@/features/tours/domain/distance';
-import type { TourDraft } from '@/features/tours/domain/entities/tour';
+import { reviveDraftDates, type TourDraft } from '@/features/tours/domain/entities/tour';
 import {
   nextSegmentSeed,
   outingKey,
@@ -151,6 +161,22 @@ const placeOf = (overlay: OverlayName | null): Place => (overlay && PLACE_OF[ove
 const placeOfPath = (path: string): Place =>
   path === '/contacts' ? 'contacts' : path === '/profile' ? 'profile' : 'map';
 
+/** A tour being created as kept for a reload (#40): each day's goal, values and drawing. */
+type KeptCreation = {
+  stages: {
+    goal: { lng: number; lat: number };
+    draft: TourDraft | null;
+    drawing: DrawnTrack | null;
+  }[];
+  active: number;
+  segmentAnchorId: string | null;
+  splitAnchor: boolean;
+  dayOffset: number;
+  dayCount: number | null;
+  /** Absent in a copy kept before the steps kept their work. */
+  step?: KeptStep | null;
+};
+
 /** What a stage's form shows the map. */
 type StageLive = {
   tourTypes?: TourType[];
@@ -175,7 +201,17 @@ type PlannerState = {
   first: number;
   /** An open tour's route, edited (its form waits behind): no stages, no days. */
   edit?: boolean;
+  /**
+   * The plan a reload interrupted (#40): the step opens on it, while `initial` and `track` stay as
+   * the step first had them, so Done still tells what changed.
+   */
+  resume?: RoutePlan;
 };
+
+/** The route step or the drawing open when the page was left (#40), with its work so far. */
+type KeptStep =
+  | { at: 'plan'; planner: PlannerState; plan: RoutePlan; following: boolean; active?: RouteStep }
+  | { at: 'draw'; drawing: DrawnTrack };
 
 const NO_ROUTE: RoutePoints = { start: null, goal: null, end: null };
 // The overlays an early quit of the guided tour can reopen as they were.
@@ -207,6 +243,7 @@ const frames = () =>
 export function MapPage() {
   'use no memo';
   const { t, i18n } = useTranslation('web');
+  const tk = t as unknown as (key: string) => string;
   const locale = i18n.language;
   const isDesktop = useIsDesktop();
   const nextTick = useNextTick();
@@ -242,6 +279,8 @@ export function MapPage() {
     splitAnchor: false,
     dayOffset: 0,
     dayCount: null as number | null,
+    /** The creation was brought back after a reload before Save (#40). */
+    creationRestored: false,
     planner: null as PlannerState | null,
     plannerRun: 0,
     plannerPoints: null as RoutePoints | null,
@@ -284,6 +323,18 @@ export function MapPage() {
     offlineFromSheet: false,
   }));
   const creationRef = useRef<TourCreationHandle | null>(null);
+  /**
+   * The open step's work, as it changes (#40): the route step's plan once changed, the drawing
+   * as drawn (`drawnFrom`: as it opened), and whether either was brought back by a reload.
+   */
+  const stepLive = useRef({
+    plan: null as RoutePlan | null,
+    /** The point the route step's next tap sets. */
+    active: null as RouteStep | null,
+    drawing: null as DrawnTrack | null,
+    drawnFrom: null as string | null,
+    resumed: false,
+  });
   const tourOrigin = useRef<OverlayName | null>(null);
 
   const selectedTour =
@@ -313,6 +364,8 @@ export function MapPage() {
   function closePlanner() {
     // An open tour's switch was its own: a new tour's first plan starts on.
     if (s.planner?.edit) s.followWays = true;
+    stepLive.current.plan = null;
+    stepLive.current.active = null;
     s.planner = null;
     s.plannerPoints = null;
     s.plannerLine = null;
@@ -320,7 +373,10 @@ export function MapPage() {
   }
 
   function resetTourCreationState() {
+    // Saved or dropped: a copy kept while the page was hidden is stale (#40).
+    dropKept('tour-create');
     s.stages = [];
+    s.creationRestored = false;
     s.activeStage = 0;
     s.stageLive = {};
     s.segmentAnchorId = null;
@@ -451,7 +507,12 @@ export function MapPage() {
     dismissTourAtSignIn: () => useUserProfileStore.getState().dismissTourAtSignIn(),
     canAutoStart: () => {
       const profile = useUserProfileStore.getState().profile;
-      return isAuthenticated && profile != null && profile.onboardingTourShowAtSignIn === true;
+      return (
+        isAuthenticated &&
+        profile != null &&
+        profile.onboardingTourShowAtSignIn === true &&
+        !useUserProfileStore.getState().welcomeSkipped
+      );
     },
     getResumeStep: () => useUserProfileStore.getState().profile?.onboardingTourLastStep ?? 0,
   });
@@ -768,7 +829,7 @@ export function MapPage() {
     };
   }
 
-  /** An open tour's "Change route on the map": the route step, as a new tour's. */
+  /** An open tour's "Edit on the map": the route step, as a new tour's. */
   function handleEditRoute(route: StageRoute) {
     if (!selectedTour) return;
     const m = mapStore();
@@ -1114,14 +1175,18 @@ export function MapPage() {
     if (s.stages.length > 0) mapStore().setPreviewTourTypes(activeTypes ?? [], activeLegs ?? null);
   }, [activeTypes, activeLegs]);
 
-  /** On desktop the drawer covers the map's right side: the draft fills the map beside it. */
-  async function frameDraft() {
+  /**
+   * On desktop the drawer covers the map's right side: the draft fills the map beside it, with
+   * `known` points its form hasn't reported yet (a form back after a reload, O-6).
+   */
+  async function frameDraft(known: LngLat[] = []) {
     if (!isDesktop) return;
     await nextTick();
     const points: LngLat[] = computeDraftStages().flatMap((x) => [
       ...[x.goal, x.startPoint, x.endPoint].flatMap((p) => (p ? [[p.lng, p.lat] as LngLat] : [])),
       ...(x.track ?? []),
     ]);
+    points.push(...known);
     if (!s.map || points.length === 0) return;
     const bounds = points.reduce((b, p) => b.extend(p), new LngLatBounds());
     frameBounds(s.map, bounds, latest.current.mapCovered, { maxZoom: DRAFT_ZOOM });
@@ -1141,7 +1206,13 @@ export function MapPage() {
     mapStore().setDrawingTrack(true);
   }
 
+  /** The drawing is gone: nothing of it is kept for a reload. */
+  function endDrawing() {
+    stepLive.current = { ...stepLive.current, drawing: null, drawnFrom: null, resumed: false };
+  }
+
   function handleTrackDrawn(track: DrawnTrack) {
+    endDrawing();
     mapStore().setDrawingTrack(false);
     s.trackSeed = null;
     s.drawingLive = null;
@@ -1183,6 +1254,7 @@ export function MapPage() {
   }
 
   function handleTrackCancelled() {
+    endDrawing();
     mapStore().setDrawingTrack(false);
     s.trackSeed = null;
     s.drawingLive = null;
@@ -1553,6 +1625,123 @@ export function MapPage() {
     })();
   }, [trailCard?.candidates, trailCard?.selectedId]);
 
+  /**
+   * The route step or drawing open over a new tour (`edit` false) or an edited tour's form, once
+   * its work changed, for a reload to reopen it there (#40).
+   */
+  function keptStep(edit: boolean): KeptStep | null {
+    const { plan, drawing, drawnFrom, resumed } = stepLive.current;
+    const planner = s.planner;
+    if (planner && !!planner.edit === edit) {
+      const work = plan ?? planner.resume;
+      const active = stepLive.current.active ?? planner.step;
+      return work ? { at: 'plan', planner, plan: work, following: s.followWays, active } : null;
+    }
+    if (!mapStore().isDrawingTrack || s.isPickingForEdit !== edit || !drawing) return null;
+    return resumed || JSON.stringify(drawing.points) !== drawnFrom ? { at: 'draw', drawing } : null;
+  }
+
+  /** A step a reload interrupted (#40), open again on its work. */
+  async function resumeStep(step: KeptStep, edit: boolean) {
+    // An edited tour's form shows its points on the map first: the step goes over them, as it
+    // does from the form (opened at once, the form's points replaced the step's).
+    if (edit) await nextTick();
+    if (step.at === 'draw') {
+      handleDrawTrack(step.drawing, edit);
+      stepLive.current.resumed = true;
+      return;
+    }
+    if (edit) {
+      const m = mapStore();
+      s.previewsBefore = {
+        goal: m.previewGoal,
+        start: m.previewStart,
+        end: m.previewEnd,
+        track: m.previewTrack,
+      };
+    }
+    // A name still being looked up when the page went stays unknown, not loading for ever.
+    const settled = (p: PlannedPoint | null) => p && { ...p, loading: false };
+    const { start, goal, end } = step.plan.points;
+    openPlanner({
+      ...step.planner,
+      step: step.active ?? step.planner.step,
+      resume: {
+        ...step.plan,
+        points: { start: settled(start), goal: settled(goal), end: settled(end) },
+      },
+    });
+    s.followWays = step.following;
+  }
+
+  // A tour being created, every day of it, kept for a reload before Save (#40), and the route
+  // step or drawing open over it. The forms keep their own uploads; a picked file not yet
+  // uploaded is not kept.
+  useKeptDraft('tour-create', (): KeptCreation | null => {
+    const step = keptStep(false);
+    return (s.activeOverlay === 'tour-creation' && s.stages.length) || step
+      ? {
+          stages: s.stages.map((stage, i) => ({
+            goal: stage.goal,
+            draft: creationRef.current?.snapshotOf(i) ?? stage.seed,
+            drawing: creationRef.current?.routeOf(i)?.drawing ?? stage.drawnTrack,
+          })),
+          active: s.activeStage,
+          segmentAnchorId: s.segmentAnchorId,
+          splitAnchor: s.splitAnchor,
+          dayOffset: s.dayOffset,
+          dayCount: s.dayCount,
+          step,
+        }
+      : null;
+  });
+
+  /** After a reload (#40): the form the page was left on opens again with what it held. */
+  function reopenKeptDraft(kept: KeptDraft) {
+    if (kept.kind === 'tour-create') {
+      const creation = kept.value as KeptCreation;
+      const step = creation.step ?? null;
+      if (!creation.stages.length && !step) return;
+      s.stages = creation.stages.map((stage) => ({
+        key: crypto.randomUUID(),
+        goal: stage.goal,
+        seed: stage.draft && reviveDraftDates(stage.draft),
+        picks: null,
+        drawnTrack: stage.drawing,
+      }));
+      s.activeStage = Math.min(creation.active, s.stages.length - 1);
+      s.segmentAnchorId = creation.segmentAnchorId;
+      s.splitAnchor = creation.splitAnchor;
+      s.dayOffset = creation.dayOffset;
+      s.dayCount = creation.dayCount;
+      s.creationRestored = true;
+      // A new tour's first route step has no form yet: the step alone opens. The step frames its
+      // route; the form alone frames the draft, as coming from the step (O-6).
+      if (s.stages.length) openOverlay('tour-creation');
+      if (step) void resumeStep(step, false);
+      else {
+        const kept = creation.stages[s.activeStage];
+        const at = (p: { lng: number; lat: number } | null | undefined): LngLat[] =>
+          p ? [[p.lng, p.lat]] : [];
+        void frameDraft([
+          ...at(kept?.draft?.startPoint),
+          ...at(kept?.draft?.endPoint),
+          ...(kept?.drawing?.points ?? []),
+          ...(kept?.drawing?.legs.flat() ?? []),
+        ]);
+      }
+      return;
+    }
+    // The rest pick their values up as they open (`claimRestored`).
+    handOver(kept);
+    const value = kept.value as { tourId?: string; contactId?: string };
+    if (kept.kind === 'tour-edit' && value.tourId) mapStore().selectTour(value.tourId);
+    else if (kept.kind === 'contact-edit' && value.contactId) handleEditContact(value.contactId);
+    else if (kept.kind === 'contact-new') openOverlay('contacts');
+    else if (kept.kind === 'profile') openOverlay('profile');
+    else handOver(null);
+  }
+
   // Mounted: the guided tour's welcome (gated on the profile alone, so it shows at once), the
   // calendar notice, the data, then a one-shot handoff from the calendar route. Signed in after
   // "Forgot password?" (the code page's held link, #79): Profile's password section first.
@@ -1562,11 +1751,20 @@ export function MapPage() {
       s.profileSection = 'password';
       openOverlay('profile');
     }
+    // A form left by a reload (#40) is what the user came back to: no tour or notice over it.
+    const userId = useAuthStore.getState().user?.id;
+    const kept = userId ? takeKeptDraft(userId) : null;
+    // A new contact or the profile needs no data: reopened now, before the place in the address
+    // (a reload keeps /contacts, /profile) opens the same sheet without the draft handed over.
+    const now = kept?.kind === 'contact-new' || kept?.kind === 'profile';
+    if (now) reopenKeptDraft(kept);
     void (async () => {
       const profileStore = useUserProfileStore.getState();
       if (!profileStore.profile) await profileStore.loadProfile();
-      onboardingTour.maybeStartTour();
-      maybeShowCalendarFeatureNotice();
+      if (!kept) {
+        onboardingTour.maybeStartTour();
+        maybeShowCalendarFeatureNotice();
+      }
       await Promise.all([
         useToursStore.getState().loadTours(),
         useContactsStore.getState().loadContacts(),
@@ -1574,7 +1772,9 @@ export function MapPage() {
         useInboxStore.getState().load(),
       ]);
       const intent = mapStore().consumePendingIntent();
-      if (intent?.openTours) setOverlay('tours');
+      if (kept) {
+        if (!now) reopenKeptDraft(kept);
+      } else if (intent?.openTours) setOverlay('tours');
       else if (intent?.selectTourId) {
         s.tourDetailOrigin = intent.origin ?? null;
         s.tourDetailOriginDay = intent.originDay ?? null;
@@ -1606,7 +1806,6 @@ export function MapPage() {
           onClose={closeOverlay}
           onBack={handleTourInfoBack}
           onEditRoute={handleEditRoute}
-          onDrawTrack={(seed) => handleDrawTrack(seed, true)}
           onTrackChange={(line) => mapStore().setPreviewTrack(line)}
           onPointConsumed={handlePointConsumed}
           onEditModeChange={(editing) => void handleEditModeChange(editing)}
@@ -1621,6 +1820,8 @@ export function MapPage() {
           onOpenOuting={handleInfoSheetOpenOuting}
           onAddSegment={handleAddSegment}
           onSplitDays={handleSplitTour}
+          keptStep={() => keptStep(true)}
+          onResumeStep={(step) => void resumeStep(step as KeptStep, true)}
         />
       </div>
     );
@@ -1667,6 +1868,7 @@ export function MapPage() {
         <PlaceSurface.Provider value>
           <ContactsListSheet
             initialContactId={s.editContactId}
+            demoContacts={tourRunning ? demoContacts(tk) : null}
             onClose={handleContactsClose}
             onOpenFriendRequests={handleOpenFriendRequests}
             onShowFriendTours={handleShowFriendTours}
@@ -1727,6 +1929,7 @@ export function MapPage() {
     sheet = (
       <div key="tours" className="sheet-host">
         <TourListSheet
+          demoTour={tourRunning ? demoTour(tk) : null}
           onClose={closeOverlay}
           onSelectTour={handleTourSelectedFromList}
           onSelectOuting={(key) => openOuting(key, 'list')}
@@ -1779,10 +1982,10 @@ export function MapPage() {
           onSelect={(i) => (s.activeStage = i)}
           onRemove={handleRemoveStage}
           onEditRoute={() => planSavedStage(s.activeStage, 'goal', s.activeStage)}
-          onDrawTrack={(seed) => handleDrawTrack(seed)}
           onNextDay={handleNextDay}
           onStageChange={handleStageChange}
           onHandoverMoved={(i, p) => void handleHandoverMoved(i, p)}
+          restored={s.creationRestored}
         />
       </div>
     );
@@ -1812,7 +2015,11 @@ export function MapPage() {
           {tourWelcome && (
             <OnboardingWelcome
               onStart={() => onboardingTour.startFromWelcome()}
-              onSkip={() => onboardingTour.skipWelcome()}
+              onSkip={() => {
+                // Put off in this browser: not offered again at the next visit (#38 review).
+                useUserProfileStore.getState().skipTourAtSignIn();
+                onboardingTour.skipWelcome();
+              }}
               onDismiss={() => onboardingTour.dismissWelcome()}
             />
           )}
@@ -1885,7 +2092,7 @@ export function MapPage() {
           compact={s.plannerCompact}
           onCompactChange={(v) => (s.plannerCompact = v)}
           map={s.map}
-          initial={s.planner.initial}
+          initial={s.planner.resume?.points ?? s.planner.initial}
           step={s.planner.step}
           title={s.planner.edit ? t('map.plan.editTitle') : plannerTitle}
           doneLabel={
@@ -1896,7 +2103,7 @@ export function MapPage() {
           routeHit={plannerRouteHit}
           hint={routesTappableInPick ? t('tours.picker.routeHint') : undefined}
           covered={mapCovered}
-          track={s.planner.track}
+          track={s.planner.resume ? s.planner.resume.track : s.planner.track}
           fixedLine={s.planner.fixedLine}
           tourTypes={
             s.planner.edit ? (previewTourTypes ?? selectedTour?.tourTypes ?? []) : plannerTourTypes
@@ -1911,6 +2118,11 @@ export function MapPage() {
           onChange={(points) =>
             s.planner?.edit ? showPlanned(points) : (s.plannerPoints = points)
           }
+          onPlan={(plan, active) => {
+            stepLive.current.plan = plan;
+            stepLive.current.active = active;
+            keepSoon();
+          }}
           onLine={(line) =>
             s.planner?.edit ? mapStore().setPreviewTrack(line ?? []) : (s.plannerLine = line)
           }
@@ -1934,7 +2146,14 @@ export function MapPage() {
           }
           onDone={handleTrackDrawn}
           onCancel={handleTrackCancelled}
-          onLive={(live) => (s.isPickingForEdit ? showDrawnEnds(live) : (s.drawingLive = live))}
+          onLive={(live) => {
+            const kept = stepLive.current;
+            kept.drawing = live;
+            kept.drawnFrom ??= JSON.stringify(live.points);
+            keepSoon();
+            if (s.isPickingForEdit) showDrawnEnds(live);
+            else s.drawingLive = live;
+          }}
         />
       )}
 

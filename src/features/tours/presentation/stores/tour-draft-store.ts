@@ -1,17 +1,18 @@
 import { create } from 'zustand';
 
+import { dropKept, keepSoon, keepWhileOpen } from '@/core/drafts/drafts';
 import { newId } from '@/core/files';
 import type { Follows } from '@/features/map/domain/snap-network';
 import type { DrawnTrack } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
-import type { RoutePlan, RoutePoints } from '@/features/map/domain/route-plan';
+import type { RoutePlan, RoutePoints, RouteStep } from '@/features/map/domain/route-plan';
 import { seasonsForDates } from '@/features/tours/data/models/season';
 import { TOUR_TYPE_VALUES, type TourType } from '@/features/tours/data/models/tour-type';
 import { getElevation } from '@/features/tours/data/services/swisstopo-elevation-service';
 import { suggestTourName } from '@/features/tours/data/services/swisstopo-name-service';
 import { isSameGoal } from '@/features/tours/domain/distance';
 import { carriedForward, nextSegmentSeed } from '@/features/tours/domain/outing';
-import type { Tour, TourDraft } from '@/features/tours/domain/entities/tour';
+import { reviveDraftDates, type Tour, type TourDraft } from '@/features/tours/domain/entities/tour';
 import {
   chosenDirection,
   chosenLegs,
@@ -30,6 +31,21 @@ import { tourToDraft } from './tours-store';
  */
 export type DraftMode = 'create' | 'edit' | 'suggest';
 
+/**
+ * The route step's or the drawing's work not yet taken with «Fertig» (#40): each step writes it as
+ * it changes and clears it as it closes, so a restart reopens the step where it was.
+ */
+export type StepWork =
+  | {
+      at: 'plan';
+      back: boolean;
+      plan: RoutePlan;
+      following: boolean;
+      /** The point the next tap sets (absent in a copy kept before it was). */
+      active?: RouteStep;
+    }
+  | { at: 'draw'; drawing: DrawnTrack; following: boolean };
+
 /** A new track waiting for Save: GPX text from a file, the planned route or a drawing. */
 export type PendingTrack = {
   text: string;
@@ -37,7 +53,7 @@ export type PendingTrack = {
   label: string;
   /** The line, for the map and for the drawing to go on from. */
   line: LngLat[];
-  /** The drawing it came from, kept so "Edit on map" continues it. */
+  /** The drawing it came from, kept so the route step goes on from its points between. */
   drawing: DrawnTrack | null;
   /**
    * What each way followed when it was planned on the map, so a change of activities routes it
@@ -132,6 +148,9 @@ type DraftState = {
   settle: () => void;
   /** Where the form rested scrolled, so it comes back from the map where it was. */
   formOffset: number;
+  /** Brought back after the app was closed before Save (#40): the form says so. */
+  restored: boolean;
+  stepWork: StepWork | null;
 };
 
 /** One day of a trip laid out before its first save: what is each tour's own. */
@@ -212,6 +231,8 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
   dayCount: null,
   leaving: null,
   formOffset: 0,
+  restored: false,
+  stepWork: null,
 
   begin: (mode, tour = null, seed = {}) => {
     const draft = { ...(tour ? tourToDraft(tour) : emptyDraft()), ...seed };
@@ -233,6 +254,8 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
       dayCount: null,
       leaving: null,
       formOffset: 0,
+      restored: false,
+      stepWork: null,
     });
   },
 
@@ -398,7 +421,9 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
     });
   },
 
-  reset: () =>
+  reset: () => {
+    // Closed the normal way: a copy kept while the app was away is stale.
+    dropKept('tour');
     set({
       mode: null,
       tourId: null,
@@ -417,7 +442,10 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
       dayCount: null,
       leaving: null,
       formOffset: 0,
-    }),
+      restored: false,
+      stepWork: null,
+    });
+  },
 
   leave: ({ clear, next }) =>
     set((s) => ({ leaving: { draftId: s.draftId, clear, next: next ?? null } })),
@@ -459,4 +487,50 @@ function same(a: readonly string[], b: readonly string[]) {
 
 function sameSpot(a: { lng: number; lat: number } | null, b: { lng: number; lat: number }) {
   return !!a && Math.abs(a.lng - b.lng) < 1e-6 && Math.abs(a.lat - b.lat) < 1e-6;
+}
+
+/**
+ * What a restart would lose (#40): the draft while it has changes, the route step's or drawing's
+ * unconfirmed work included. Not kept: the attachments picked for it (the attachments store).
+ */
+const KEPT = [
+  'mode',
+  'tourId',
+  'draftId',
+  'draft',
+  'goal',
+  'track',
+  'gpxRemoved',
+  'legChoices',
+  'route',
+  'segmentOf',
+  'returnTo',
+  'stages',
+  'active',
+  'dayCount',
+  'stepWork',
+] as const;
+export type KeptTour = Pick<DraftState, (typeof KEPT)[number]>;
+
+keepWhileOpen('tour', () => {
+  const s = useTourDraftStore.getState();
+  const changed = s.dirty || !!s.stepWork || s.stages.some((day) => day.dirty);
+  if (!s.mode || s.leaving?.clear || !changed) return null;
+  return Object.fromEntries(KEPT.map((key) => [key, s[key]])) as KeptTour;
+});
+useTourDraftStore.subscribe(keepSoon);
+
+/** Puts a kept draft back (#40), changed as it was: the form, or the step it was in, opens on it. */
+export function restoreTourDraft(kept: KeptTour) {
+  useTourDraftStore.setState({
+    ...kept,
+    // Kept before the steps kept their work.
+    stepWork: kept.stepWork ?? null,
+    draft: reviveDraftDates(kept.draft),
+    stages: kept.stages.map((day) => ({ ...day, draft: reviveDraftDates(day.draft) })),
+    dirty: true,
+    leaving: null,
+    formOffset: 0,
+    restored: true,
+  });
 }

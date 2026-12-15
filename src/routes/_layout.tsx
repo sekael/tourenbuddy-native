@@ -29,6 +29,7 @@ import {
   useStepSheetOptions,
 } from '@/core/adaptive/sheet';
 import { useDeviceLocale } from '@/core/i18n';
+import { registerDraftTriggers } from '@/core/drafts/drafts';
 import { registerFlushTriggers } from '@/core/offline/triggers';
 import { PageBanner } from '@/core/adaptive/page-banner';
 import { PageReturn } from '@/core/adaptive/page-return';
@@ -41,12 +42,14 @@ import {
   watchOfflineFlashes,
 } from '@/features/shell/presentation/offline-status';
 import { forgetSignedOutDevice } from '@/features/notifications/presentation/stores/notifications-store';
+import { restoredDraftFor, useDraftRestore } from '@/features/shell/presentation/draft-restore';
 import { useSessionStores } from '@/features/shell/presentation/session-stores';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 import { useTermsGate } from '@/features/terms/presentation/stores/terms-store';
 import { useFollowTour, useTourWayBack } from '@/features/onboarding/presentation/tour-return';
 
 registerFlushTriggers();
+registerDraftTriggers();
 
 // A push while the app is open shows as a banner too; the inbox updates on its own. iOS shows it
 // silently; Android pops up only a notification that alerts (a silent one only lists).
@@ -126,14 +129,18 @@ let welcomed: string | null = null;
 
 function useWelcome(userId: string | null) {
   const profile = useUserProfileStore((s) => s.profile);
-  const skipped = useUserProfileStore((s) => s.sessionSkipped);
+  const nameSkipped = useUserProfileStore((s) => s.nameSkipped);
+  const welcomeSkipped = useUserProfileStore((s) => s.welcomeSkipped);
+  // Each until done, or put off on this device.
   const due =
     !!userId &&
     !!profile &&
-    (profile.onboardingTourShowAtSignIn || (!profile.firstName?.trim() && !skipped));
+    ((profile.onboardingTourShowAtSignIn && !welcomeSkipped) ||
+      (!profile.firstName?.trim() && !nameSkipped));
 
   useEffect(() => {
-    if (!due || welcomed === userId) return;
+    // A form reopened after a restart (#40) is what the user came back to.
+    if (!due || welcomed === userId || restoredDraftFor(userId)) return;
     welcomed = userId;
     router.push('/welcome');
   }, [due, userId]);
@@ -170,6 +177,8 @@ export default function RootLayout() {
   const checking = signedIn && gate === 'loading';
   useSessionStores(accepted ? userId : null);
   useNotificationOpens(signedIn && accepted);
+  // Before the welcome: a reopened form keeps it away this launch.
+  useDraftRestore(accepted ? userId : null);
   useWelcome(accepted ? userId : null);
 
   useEffect(() => {

@@ -7,8 +7,8 @@ export type WebRouteState = {
   profile: { firstName: string | null; lastName: string | null } | null;
   /** The profile's first load for this user has settled (it may still be `null`: unknown). */
   profileKnown: boolean;
-  /** The name step was skipped this session. */
-  sessionSkipped: boolean;
+  /** The name step was put off in this browser. */
+  nameSkipped: boolean;
   /** Offline or on an unverified session: a `null` profile is unknown, not incomplete. */
   cannotLoad: boolean;
 };
@@ -70,5 +70,5 @@ export function webRedirect(path: string, s: WebRouteState): string | null | 'wa
   // name there would queue an update that overwrites the server profile on replay.
   if (s.cannotLoad && profile === null) return null;
   const complete = profile !== null && profile.firstName !== null && profile.lastName !== null;
-  return !complete && !s.sessionSkipped ? '/onboarding' : null;
+  return !complete && !s.nameSkipped ? '/onboarding' : null;
 }

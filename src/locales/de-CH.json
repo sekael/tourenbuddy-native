@@ -34,7 +34,12 @@
       "freeLabel": "frei",
       "saveFailed": "Deine Verfügbarkeit konnte nicht gespeichert werden. Versuch es nochmals.",
       "markHint": "Tippe die Tage an, an denen du frei bist.",
-      "editTitle": "Verfügbarkeit"
+      "editTitle": "Verfügbarkeit",
+      "preferencesHint": "Wähle, worauf du an diesem Tag Lust hast: Deine Freunde sehen es. Tippe den Tag nochmals an, um ihn zu entfernen.",
+      "preferencesLabel": "Lust auf",
+      "wouldLike": "Lust auf {{types}}",
+      "youAreFree": "Du bist frei",
+      "noPreference": "Tippe, um zu sagen, worauf du Lust hast"
     },
     "seasons": {
       "title": "Saisonplaner",
@@ -722,8 +727,6 @@
       "fromGoal": "{{distance}} vom Ziel",
       "farFromGoal": "{{distance}} vom Ziel – stimmt der Ort?",
       "addLandingBtn": "Landeplatz hinzufügen",
-      "gpxDrawBtn": "Auf Karte zeichnen",
-      "gpxEditBtn": "Auf Karte bearbeiten",
       "gpxDrawn": "Gezeichneter Track",
       "routeSectionLabel": "Route",
       "pointsFromTrack": "Start und Ende kommen aus dem Track.",
@@ -737,7 +740,7 @@
       "trackFromGoal": "Am Ziel, wo der Track beginnt",
       "discardTitle": "Änderungen verwerfen?",
       "gpxTrackNone": "Noch kein Track",
-      "changeRouteBtn": "Route auf der Karte ändern",
+      "changeRouteBtn": "Auf der Karte bearbeiten",
       "severalActivities": "Mehrere Aktivitäten…",
       "gradeMore": "Andere Angabe…",
       "allContacts": "Alle Kontakte"
@@ -1416,7 +1419,7 @@
         "body": "Sende und akzeptiere hier Freundschaftsanfragen. Freunde sehen gegenseitig ihre Touren und werden über gemeinsame Pläne benachrichtigt."
       },
       "tours": {
-        "title": "Deine & Touren von Freunden",
+        "title": "Deine Touren & die deiner Freunde",
         "body": "Wechsle mit diesen Tabs zwischen deinen eigenen Touren und denen deiner Freunde, so dass ihr zusammen planen und geniessen könnt."
       },
       "addLocation": {
@@ -1494,6 +1497,15 @@
       "notifications": "Wähle, worüber du informiert wirst, auf diesem Gerät und per E-Mail.",
       "calendarSync": "Dein Kalender markiert deine freien Tage. Sein Inhalt wird nie gespeichert.",
       "openCalendar": "Plane nach Datum, teile, wann du frei bist, und sieh, wann deine Freunde Zeit haben."
+    },
+    "demo": {
+      "label": "Beispiel",
+      "contact1": "Alex Muster",
+      "contact2": "Sam Beispiel",
+      "contactsNote": "So erscheinen deine Kontakte. Füge echte mit + hinzu: aus deinem Adressbuch oder von Hand.",
+      "tourName": "Piz Palü",
+      "tourDetail": "Beispiel · Skitour · 3’900 m",
+      "toursNote": "So erscheinen deine Touren. Plane eine echte auf der Karte."
     }
   },
   "offlineMap": {
@@ -2077,5 +2089,10 @@
     },
     "signUpNote": "Bevor du TourenBuddy nutzt, akzeptierst du die {{terms}}. Wie wir mit deinen Daten umgehen: {{privacy}}.",
     "effective": "Diese Fassung gilt ab {{date}}."
+  },
+  "drafts": {
+    "restored": "Ungespeicherte Änderungen wiederhergestellt",
+    "restoredBody": "Die App wurde vor dem Speichern geschlossen. Speichere, um sie zu behalten.",
+    "discard": "Änderungen verwerfen"
   }
 }

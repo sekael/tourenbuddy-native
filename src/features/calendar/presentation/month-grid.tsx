@@ -26,7 +26,7 @@ export type MonthGridProps = {
   entriesByDay: Map<string, DayEntry[]>;
   friendsByDay: Map<string, string[]>;
   availableDays: Set<string>;
-  /** Availability edit: future days toggle instead of selecting. */
+  /** Availability edit: future days toggle instead of selecting; `selected` is the day in focus. */
   editing: boolean;
   onToggle: (key: string) => void;
   /** Back to this month and today, shown while another month or day is in view. */
@@ -276,7 +276,8 @@ function Weeks({
             const friends = friendsByDay.get(key)?.length ?? 0;
             const free = availableDays.has(key);
             const isToday = key === today;
-            const isSelected = key === selected && !editing;
+            // Editing, the day whose activities show under the month (#34).
+            const isSelected = key === selected;
             const selectable = !editing || (inMonth && key >= today);
             const label = [
               formatDate(date, { weekday: 'long', day: 'numeric', month: 'long' }),

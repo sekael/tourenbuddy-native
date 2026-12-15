@@ -192,6 +192,14 @@ html.scroll-locked {
   pointer-events: none;
 }
 
+/* On a page that stops above the phone's bottom bar (the calendar), its sheets stop there too:
+   the page is its own stacking context, so the bar would cover their bottom. */
+.sheet-host--above-nav {
+  /* ponytail: a sheet at its full 90dvh then reaches a few px past the top on short phones; cap
+     it by the bar if a calendar sheet ever grows that tall. */
+  bottom: var(--nav-inset-bottom);
+}
+
 .sheet-host--modal {
   inset: 0;
   align-items: flex-end;
@@ -348,13 +356,13 @@ textarea {
 
 /* polish-web: one visible keyboard focus for every control that has none of its own. */
 :where(
-    button,
-    a,
-    [role='button'],
-    [role='radio'],
-    [role='option'],
-    [tabindex]:not([tabindex='-1'])
-  ):focus-visible {
+  button,
+  a,
+  [role='button'],
+  [role='radio'],
+  [role='option'],
+  [tabindex]:not([tabindex='-1'])
+):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

@@ -3,6 +3,8 @@ import { Slot } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
+import { storeOpenDrafts } from '@/core/drafts/drafts';
+import { draftStorage } from '@/core/drafts/storage';
 import { getCached, putCached } from '@/core/offline/entity-cache';
 import type { LocationResult } from '@/features/map/data/services/swisstopo-search-service';
 import type { LngLat } from '@/features/map/domain/entities/trail';
@@ -18,6 +20,7 @@ import { routes as appRoutes } from '../../../app/routes';
 
 // The terrain profile is a network call: none here, the numbers stay unknown.
 jest.mock('@/features/tours/data/services/swisstopo-profile-service', () => ({
+  ...jest.requireActual('@/features/tours/data/services/swisstopo-profile-service'),
   getTrackProfile: jest.fn().mockResolvedValue(null),
 }));
 
@@ -248,6 +251,84 @@ describe('plan sheet: save GPX track', () => {
 
     await waitFor(() => expect(useTourDraftStore.getState().route?.track).toBeNull());
     expect(useTourDraftStore.getState().track).toBeNull();
+  });
+});
+
+describe('plan sheet: kept across a restart (#40)', () => {
+  async function done() {
+    let node: Node | null =
+      screen.container.queryAll((n) => (n.props as { label?: string }).label === 'Done')[0] ?? null;
+    while (node && !(node.props as { onButtonPress?: unknown }).onButtonPress) node = node.parent;
+    await fireEvent(node!, 'buttonPress');
+  }
+
+  it('should keep its points as they change, and leave nothing behind once done', async () => {
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    // Nothing changed in the form: the step's points alone are worth keeping.
+    useTourDraftStore.setState({ dirty: false });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+    await waitFor(() => expect(shown().points).toHaveLength(3));
+    // Opened, nothing changed yet: nothing a restart would lose.
+    expect(useTourDraftStore.getState().stepWork).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reverse direction' }));
+
+    await waitFor(() =>
+      expect(useTourDraftStore.getState().stepWork).toMatchObject({
+        at: 'plan',
+        back: true,
+        // The point the next tap sets comes back too.
+        active: 'goal',
+        plan: { points: { start: { name: 'Village' }, end: { name: 'Valley' } } },
+      }),
+    );
+    storeOpenDrafts();
+    expect(JSON.parse(draftStorage.read('kept-draft')!)).toMatchObject({
+      kind: 'tour',
+      value: { stepWork: { at: 'plan' } },
+    });
+    await done();
+    await waitFor(() => expect(screen).toHavePathname('/tour/edit'));
+    expect(useTourDraftStore.getState().stepWork).toBeNull();
+  });
+
+  it('should go on with the points a restart interrupted, and take them on Done unchanged', async () => {
+    // The tour as saved runs A → C; the step was turned around when the app closed.
+    planned({ start: point(A, 'Valley'), goal: point(B, 'Summit'), end: point(C, 'Village') });
+    useTourDraftStore.setState({
+      stepWork: {
+        at: 'plan',
+        back: true,
+        following: true,
+        plan: {
+          points: {
+            start: point(C, 'Village'),
+            goal: point(B, 'Summit'),
+            end: { ...point(A, 'Valley'), loading: true },
+          },
+          track: { points: [C, B, A], legs: [], goal: 1 },
+        },
+      },
+    });
+    await renderRouter(routes, { initialUrl: '/plan?back=1' });
+
+    await waitFor(() =>
+      expect(shown().points).toEqual([
+        { at: C, kind: 'start' },
+        { at: B, kind: 'goal' },
+        { at: A, kind: 'end' },
+      ]),
+    );
+    // A name still being looked up when the app closed doesn't stay loading.
+    expect(shows('Valley')).toBe(true);
+    await done();
+
+    await waitFor(() =>
+      expect(useTourDraftStore.getState().route?.points.start?.location).toEqual({
+        lng: C[0],
+        lat: C[1],
+      }),
+    );
   });
 });
 

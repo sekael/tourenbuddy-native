@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 
 import { sessionTrust } from '@/core/auth/session-trust';
+import { registerDraftTriggers } from '@/core/drafts/drafts';
 import { useDeviceLocale } from '@/core/i18n';
 import { connectivity } from '@/core/offline/online';
 import { registerFlushTriggers } from '@/core/offline/triggers';
@@ -30,6 +31,7 @@ import { useUserProfileStore } from '@/features/user/presentation/stores/user-pr
 
 registerFlushTriggers();
 registerServiceWorker();
+registerDraftTriggers();
 
 // No page zoom (global.css → Touch). iOS Safari zooms through its own gesture events; MapLibre
 // reads raw touches, so cancelling these leaves the map's pinch-zoom intact.
@@ -64,7 +66,7 @@ export default function WebRootLayout() {
   }, [accepted, userId]);
   const profile = useUserProfileStore((s) => s.profile);
   const profileLoading = useUserProfileStore((s) => s.isLoading);
-  const sessionSkipped = useUserProfileStore((s) => s.sessionSkipped);
+  const nameSkipped = useUserProfileStore((s) => s.nameSkipped);
   const online = useStore(connectivity, (s) => s.online);
   const unverified = useStore(sessionTrust, (s) => s.unverified);
 
@@ -86,7 +88,7 @@ export default function WebRootLayout() {
         gate,
         profile,
         profileKnown: profile !== null || (settledFor === userId && !profileLoading),
-        sessionSkipped,
+        nameSkipped,
         cannotLoad: !online || unverified,
       });
 

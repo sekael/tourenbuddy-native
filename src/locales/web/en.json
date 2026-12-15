@@ -27,7 +27,12 @@
       "save": "Save",
       "cancel": "Cancel",
       "disclaimer": "Your availability will be visible to your friends.",
-      "calendarNote": "Days are pre-filled from your calendar. Days you change here override it permanently."
+      "calendarNote": "Days are pre-filled from your calendar. Days you change here override it permanently.",
+      "preferencesHint": "Pick what you would like to do that day: your friends see it.",
+      "preferencesLabel": "Up for…",
+      "pickPreferences": "Say what you would like to do that day",
+      "preferencesDone": "Done",
+      "wouldLike": "Up for {{types}}"
     },
     "seasons": {
       "title": "Seasonal Planner",
@@ -470,7 +475,7 @@
       "namePlaceholder": "e.g. Rigi Kulm",
       "nameRequired": "Tour name is required.",
       "goalLabel": "Goal",
-      "changeRouteBtn": "Change route on the map",
+      "changeRouteBtn": "Edit on the map",
       "elevationLabel": "Elevation (m)",
       "elevationPlaceholder": "Elevation in meters",
       "startPointLabel": "Start Point",
@@ -538,8 +543,6 @@
       "landingLabel": "Landing",
       "fromGoal": "{{distance}} from the goal",
       "farFromGoal": "{{distance}} from the goal – right place?",
-      "gpxDrawBtn": "Draw on map",
-      "gpxEditBtn": "Edit on map",
       "gpxDrawn": "Drawn track",
       "routeSectionLabel": "Route",
       "gpxDrawnFile": "Drawn track · {{distance}}",
@@ -1200,6 +1203,15 @@
         "title": "Everything in one place",
         "body": "Friend requests, shared-tour changes, suggestions and tour reminders collect in your inbox — even with push and email off. The badge counts what still needs you."
       }
+    },
+    "demo": {
+      "label": "Example",
+      "contact1": "Alex Example",
+      "contact2": "Sam Sample",
+      "contactsNote": "This is how your contacts appear. Add real ones with +: from your address book or by hand.",
+      "tourName": "Piz Palü",
+      "tourDetail": "Example · Ski tour · 3,900 m",
+      "toursNote": "This is how your tours appear. Plan a real one on the map."
     }
   },
   "offlineMap": {
@@ -1491,5 +1503,10 @@
       "subtitle": "Sign in with your fingerprint, face or device PIN instead of a password.",
       "deleteMessage": "“{{name}}”, added on {{date}}, will no longer sign you in. To remove it from this device too, delete it in your browser’s or system’s password settings."
     }
+  },
+  "drafts": {
+    "restored": "Unsaved changes restored",
+    "restoredBody": "The page closed or reloaded before you saved. Save to keep them.",
+    "discard": "Discard changes"
   }
 }

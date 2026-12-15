@@ -125,6 +125,11 @@ export interface RoutePlannerProps {
   compact?: boolean;
   onCompactChange?: (compact: boolean) => void;
   onChange?: (points: RoutePoints) => void;
+  /**
+   * The plan once its points or the points between changed (a straight route's too; the legs
+   * route anew): what a reload keeps (#40).
+   */
+  onPlan?: (plan: RoutePlan, active: RouteStep) => void;
   /** The line the map draws: along the ways, the uploaded track, or null for straight legs. */
   onLine?: (line: LngLat[] | null) => void;
   onDone: (plan: RoutePlan) => void;
@@ -333,12 +338,15 @@ export function RoutePlanner(props: RoutePlannerProps) {
   }
 
   /**
-   * After a search the route shows whole: every set point framed beside the panel and the search,
-   * not the result alone — a lone point flies in at the result's own zoom.
+   * After a search the route shows whole: every set point (and point between) framed beside the
+   * panel and the search, not the result alone — a lone point flies in at the result's own zoom.
    */
   function frameRoute(spot: { lng: number; lat: number } | null, zoom: number, always = false) {
     const m = live.current.props.map;
-    const set = ROUTE_STEPS.flatMap((step) => (s.points[step] ? [s.points[step]!.location] : []));
+    const set = [
+      ...ROUTE_STEPS.flatMap((step) => (s.points[step] ? [s.points[step]!.location] : [])),
+      ...[...s.vias.up, ...s.vias.down].map(([lng, lat]) => ({ lng, lat })),
+    ];
     if (!m || set.length === 0) return;
     // Measured now: the search pill alone (not its open list), the panel as it stands.
     const desktop = live.current.isDesktop;
@@ -390,10 +398,10 @@ export function RoutePlanner(props: RoutePlannerProps) {
   const [given] = useState(
     () =>
       new Map(
-        (props.track?.legs ?? []).map((leg, i) => [
-          pairKey(props.track!.points[i]!, props.track!.points[i + 1]!),
-          leg,
-        ]),
+        // A kept step's leg still routing when it was kept is empty: it routes anew (#40).
+        (props.track?.legs ?? []).flatMap((leg, i) =>
+          leg.length ? [[pairKey(props.track!.points[i]!, props.track!.points[i + 1]!), leg]] : [],
+        ),
       ),
   );
   const [routed] = useState(() => new Map<string, LngLat[]>());
@@ -406,9 +414,10 @@ export function RoutePlanner(props: RoutePlannerProps) {
     flownWhole({ tourTypes: live.current.props.tourTypes ?? [], legs: live.current.props.legs })
       .down;
   /** Leg `i`, a → b, as it runs: a flight from the goal on goes straight, never along a way (as on iOS). */
+  const flown = (i: number) => flownDown() && i >= (route()?.goal ?? Infinity);
   function legOf(a: LngLat, b: LngLat, i: number): LngLat[] | null {
     if (a[0] === b[0] && a[1] === b[1]) return [a, b];
-    if (flownDown() && i >= (route()?.goal ?? Infinity)) return [a, b];
+    if (flown(i)) return [a, b];
     const back = given.get(pairKey(b, a)) ?? routed.get(routedKey(b, a));
     return (
       s.turned.get(pairKey(a, b)) ??
@@ -477,7 +486,7 @@ export function RoutePlanner(props: RoutePlannerProps) {
 
   /** A leg the ways didn't lead along (a point far off them): it goes straight, and the panel says so. */
   const gap =
-    mode() === 'follow' && pairs().some(([a, b]) => isGap(routed.get(routedKey(a, b)) ?? []));
+    mode() === 'follow' && pairs().some(([a, b], i) => !flown(i) && isGap(legOf(a, b, i) ?? []));
 
   /** The line along the stops, a leg still loading straight meanwhile. */
   function routeLine(): LngLat[] | null {
@@ -494,6 +503,16 @@ export function RoutePlanner(props: RoutePlannerProps) {
   );
   useEffect(() => void props.onLine?.(shownLine), [shownLine]);
   useEffect(() => void props.onChange?.({ ...s.points }), [s.points]);
+  // The legs as known so far, again as each one routes: one still routing is kept empty, never as
+  // its straight stand-in (`given` would hold that as drawn).
+  const opened = useRef({ points: s.points, vias: s.vias });
+  useEffect(() => {
+    if (s.points === opened.current.points && s.vias === opened.current.vias) return;
+    const r = route();
+    const known = mode() === 'follow' ? pairs().map(([a, b], i) => legOf(a, b, i) ?? []) : [];
+    const track = r && r.stops.length > 1 ? { points: r.stops, legs: known, goal: r.goal } : null;
+    props.onPlan?.({ points: { ...s.points }, track }, s.active);
+  }, [s.points, s.vias, s.active, s.routedVersion, s.turned]);
 
   // ── Shaping the line: points between the stops (D13) ──
   /** The route's stops that are points between (not its start, goal or end), by their index; none going straight. */
@@ -1246,6 +1265,24 @@ export function RoutePlanner(props: RoutePlannerProps) {
           </div>
         </div>
 
+        {/* The next day from this one's end, a row with its hint as in the apps and the form (owner,
+            2026-12-15: «Näch…» in the footer of a narrow phone said nothing). */}
+        {props.canAddDay && (
+          <button
+            type="button"
+            className={c('next-day')}
+            disabled={!points.goal || !!s.waiting}
+            data-testid="planner-next-day"
+            onClick={() => finish((plan) => props.onNextDay(plan))}
+          >
+            <BaseIcon name="add" className={c('next-day-icon')} />
+            <span className={c('next-day-text')}>
+              <span className={c('next-day-title')}>{t('map.plan.nextDay')}</span>
+              <span className={c('next-day-hint')}>{t('tours.form.nextDayHint')}</span>
+            </span>
+          </button>
+        )}
+
         {/* "Save GPX track" (owner, 2026-11-30): out of the options, it decides whether there is a line. */}
         <div
           className={c('follow', {
@@ -1298,21 +1335,9 @@ export function RoutePlanner(props: RoutePlannerProps) {
             data-testid="planner-intro-toggle"
             onClick={() => setIntroOpen(!introOpen)}
           />
-          {props.canAddDay && (
-            <BaseButton
-              variant="secondary"
-              className={c('next-day')}
-              disabled={!points.goal || !!s.waiting}
-              data-testid="planner-next-day"
-              onClick={() => finish((plan) => props.onNextDay(plan))}
-            >
-              <BaseIcon name="add" />
-              {t('map.plan.nextDay')}
-            </BaseButton>
-          )}
-          <span className={c('spacer')} />
           <BaseButton
             variant="primary"
+            className={c('done')}
             disabled={!points.goal || !!s.waiting}
             data-testid="planner-done"
             onClick={() => finish((plan) => props.onDone(plan))}

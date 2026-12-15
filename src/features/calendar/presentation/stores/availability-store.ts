@@ -7,10 +7,11 @@ import { mutate } from '@/core/offline/mutate';
 import { flushThenRefetch, registerReplay } from '@/core/offline/replay';
 import type { WriteQueueEntry } from '@/core/offline/write-queue';
 import { subscribeRealtime } from '@/core/realtime/subscribe';
-import type { AvailabilityRow } from '@/features/calendar/data/models/availability';
+import type { AvailabilityRow, AvailableDay } from '@/features/calendar/data/models/availability';
 import { SupabaseAvailabilityRepository } from '@/features/calendar/data/repositories/availability-repository-impl';
 import { todayKey } from '@/features/calendar/domain/calendar-dates';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
+import { TOUR_TYPE_VALUES, type TourType } from '@/features/tours/data/models/tour-type';
 
 /**
  * The user's free days and their friends' (calendar-availability), ported from the PWA's store:
@@ -22,17 +23,34 @@ const log = createLogger('AvailabilityStore');
 const repository = new SupabaseAvailabilityRepository();
 const uid = () => sessionUser.getState().id;
 
+/**
+ * What an offline save queued: the days wanted, and each one's preferences (#34). Builds before
+ * #34 queued the days alone.
+ */
+type Desired = { days: string[]; types: Record<string, TourType[]> };
+const desiredOf = (payload: unknown): Desired =>
+  Array.isArray(payload) ? { days: payload as string[], types: {} } : (payload as Desired);
+
 registerReplay('availability', async (entry: WriteQueueEntry) => {
-  const desired = new Set(entry.payload as string[]);
-  const saved = new Set(await repository.listOwnFrom(todayKey()));
+  const { days, types } = desiredOf(entry.payload);
+  const desired = new Set(days);
+  const saved = new Set((await repository.listOwnFrom(todayKey())).map((day) => day.date));
   const added = [...desired].filter((day) => !saved.has(day));
   const removed = [...saved].filter((day) => !desired.has(day));
-  if (added.length || removed.length) await repository.applyDiff(added, removed);
+  if (added.length || removed.length || Object.keys(types).length)
+    await repository.save(added, removed, types);
 });
+
+const sameTypes = (a: readonly TourType[] = [], b: readonly TourType[] = []) =>
+  a.length === b.length && a.every((type) => b.includes(type));
 
 type AvailabilityState = {
   savedDays: Set<string>;
   workingDays: Set<string>;
+  /** Each free day's preferred activities (#34); a day without any has no entry. */
+  savedTypes: Record<string, TourType[]>;
+  /** The edit's preferences: kept for a day cleared and marked again in the same edit. */
+  workingTypes: Record<string, TourType[]>;
   friendDays: AvailabilityRow[];
   editing: boolean;
   saving: boolean;
@@ -43,6 +61,8 @@ type AvailabilityState = {
   loadFriends: () => Promise<void>;
   enterEdit: () => void;
   toggleDay: (key: string) => void;
+  /** An activity on or off for one day of the edit, in the app's order of activities. */
+  toggleType: (key: string, type: TourType) => void;
   cancel: () => void;
   /** True when saved (or queued offline); false keeps the edit open to retry. */
   save: () => Promise<boolean>;
@@ -51,10 +71,16 @@ type AvailabilityState = {
 let stops: (() => void)[] = [];
 let friendsSeq = 0;
 let baseline = new Set<string>();
+let baselineTypes: Record<string, TourType[]> = {};
+const cacheKey = (me: string) => `availability-days:${me}`;
+const typesOf = (days: AvailableDay[]) =>
+  Object.fromEntries(days.filter((d) => d.tourTypes.length).map((d) => [d.date, d.tourTypes]));
 
 export const useAvailabilityStore = create<AvailabilityState>()((set, get) => ({
   savedDays: new Set(),
   workingDays: new Set(),
+  savedTypes: {},
+  workingTypes: {},
   friendDays: [],
   editing: false,
   saving: false,
@@ -91,9 +117,12 @@ export const useAvailabilityStore = create<AvailabilityState>()((set, get) => ({
     stops = [];
     friendsSeq++;
     baseline = new Set();
+    baselineTypes = {};
     set({
       savedDays: new Set(),
       workingDays: new Set(),
+      savedTypes: {},
+      workingTypes: {},
       friendDays: [],
       editing: false,
       saving: false,
@@ -105,11 +134,13 @@ export const useAvailabilityStore = create<AvailabilityState>()((set, get) => ({
     const me = uid();
     if (!me) return;
     try {
+      // Its own cache key: the one before #34 held bare days.
       await cachedLoad(
-        `availability:${me}`,
+        cacheKey(me),
         () => repository.listOwnFrom(todayKey()),
         (days) => {
-          if (uid() === me) set({ savedDays: new Set(days) });
+          if (uid() === me)
+            set({ savedDays: new Set(days.map((d) => d.date)), savedTypes: typesOf(days) });
         },
       );
     } catch (error) {
@@ -130,7 +161,13 @@ export const useAvailabilityStore = create<AvailabilityState>()((set, get) => ({
 
   enterEdit: () => {
     baseline = new Set(get().savedDays);
-    set({ editing: true, workingDays: new Set(get().savedDays), error: null });
+    baselineTypes = get().savedTypes;
+    set({
+      editing: true,
+      workingDays: new Set(get().savedDays),
+      workingTypes: get().savedTypes,
+      error: null,
+    });
   },
 
   toggleDay: (key) =>
@@ -141,37 +178,56 @@ export const useAvailabilityStore = create<AvailabilityState>()((set, get) => ({
       return { workingDays: next };
     }),
 
-  cancel: () => set({ editing: false, workingDays: new Set() }),
+  toggleType: (key, type) =>
+    set((s) => {
+      const types = s.workingTypes[key] ?? [];
+      const next = TOUR_TYPE_VALUES.filter((v) =>
+        v === type ? !types.includes(v) : types.includes(v),
+      );
+      return { workingTypes: { ...s.workingTypes, [key]: next } };
+    }),
+
+  cancel: () => set({ editing: false, workingDays: new Set(), workingTypes: {} }),
 
   save: async () => {
     const me = uid() ?? '';
     const working = get().workingDays;
+    const workingTypes = get().workingTypes;
     const added = [...working].filter((day) => !baseline.has(day));
     const removed = [...baseline].filter((day) => !working.has(day));
-    if (!added.length && !removed.length) {
+    const retyped = [...working].some((day) => !sameTypes(workingTypes[day], baselineTypes[day]));
+    if (!added.length && !removed.length && !retyped) {
       set({ editing: false });
       return true;
     }
-    const desired = [...working];
-    const before = [...get().savedDays];
+    // Every free day's preferences, so a queued save coalesced with a later one loses none; the
+    // server writes only the days whose preferences changed.
+    const desired: AvailableDay[] = [...working]
+      .sort()
+      .map((date) => ({ date, tourTypes: workingTypes[date] ?? [] }));
+    const types = Object.fromEntries(desired.map((d) => [d.date, d.tourTypes]));
+    const before = [...get().savedDays]
+      .sort()
+      .map((date) => ({ date, tourTypes: get().savedTypes[date] ?? [] }));
     set({ saving: true, error: null });
     try {
-      const outcome = await mutate<string>({
+      const outcome = await mutate<AvailableDay>({
         run: async () => {
-          await repository.applyDiff(added, removed);
+          await repository.save(added, removed, types);
           await get().load();
         },
         intent: {
           entityId: me,
           kind: 'availability',
           op: 'update',
-          payload: desired,
+          payload: { days: desired.map((d) => d.date), types } satisfies Desired,
           baseSnapshot: before,
         },
-        cacheKey: `availability:${me}`,
+        cacheKey: cacheKey(me),
         current: before,
         apply: () => desired,
-        assign: (rows) => set({ savedDays: new Set(rows) }),
+        assign: (rows) =>
+          set({ savedDays: new Set(rows.map((r) => r.date)), savedTypes: typesOf(rows) }),
       });
       if (outcome.failed) throw new Error('Saving availability failed');
       set({ editing: false });

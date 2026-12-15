@@ -1,12 +1,14 @@
 import { useImperativeHandle, useState, type ChangeEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { claimRestored, useKeptDraft } from '@/core/drafts/drafts';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { classes } from '@/core/web/classes';
+import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
 import type { PhoneEntry } from '@/features/contacts/presentation/stores/contacts-store';
 
@@ -33,6 +35,14 @@ export type ContactFormHandle = {
   submit: () => void;
   /** Validates and returns the data; throws (and shows the error) when invalid. */
   validateAndCollect: () => ContactFormData;
+};
+
+/** A new contact's values as kept for a reload (#40). */
+type KeptNewContact = {
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  phoneRows: PhoneRow[];
 };
 
 const newRow = (isPrimary: boolean): PhoneRow => ({
@@ -90,10 +100,21 @@ export function ContactForm({
   onPhoneChange?: (phone: string) => void;
 }) {
   const { t } = useTranslation('web');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [phoneRows, setPhoneRows] = useState<PhoneRow[]>(() => [newRow(true)]);
+  // After a reload before Save (#40): what was typed.
+  const [restored] = useState(() => claimRestored<KeptNewContact>('contact-new'));
+  const [firstName, setFirstName] = useState(restored?.firstName ?? '');
+  const [lastName, setLastName] = useState(restored?.lastName ?? '');
+  const [displayName, setDisplayName] = useState(restored?.displayName ?? '');
+  const [phoneRows, setPhoneRows] = useState<PhoneRow[]>(() =>
+    restored?.phoneRows.length ? restored.phoneRows : [newRow(true)],
+  );
+  useKeptDraft('contact-new', (): KeptNewContact | null =>
+    [firstName, lastName, displayName, ...phoneRows.map((r) => r.value + r.label)].some((v) =>
+      v.trim(),
+    )
+      ? { firstName, lastName, displayName, phoneRows }
+      : null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const patchRow = (id: string, patch: Partial<PhoneRow>) =>
@@ -190,6 +211,7 @@ export function ContactForm({
         submit();
       }}
     >
+      {restored && <RestoredNotice onDiscard={onCancel} />}
       {nameField(
         'cf-firstName',
         t('contacts.form.firstNameLabel'),

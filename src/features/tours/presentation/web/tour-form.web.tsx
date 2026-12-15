@@ -170,7 +170,6 @@ export function TourForm({
   onSubmit,
   onCancel,
   onEditRoute,
-  onDrawTrack,
   onTrackChange,
   onTourTypesChange,
   onStartPointChange,
@@ -213,12 +212,12 @@ export function TourForm({
   onSubmit?: (out: TourFormOutput) => void;
   onCancel?: () => void;
   /**
-   * "Change route on the map": the route step, the one way to move start, goal and end, so they stay
-   * on the track (owner, 2026-11-30). The route comes with its track to edit, a saved one loaded.
+   * "Edit on the map": the route step, the one way to move start, goal and end, so they stay on the
+   * track (owner, 2026-11-30), and the one way to change the track on the map (owner, 2026-12-15:
+   * no second, freehand drawing beside it). The route comes with its track to edit, a saved one
+   * loaded.
    */
   onEditRoute?: (route: StageRoute) => void;
-  /** Draw the track on the map, going on from the current one (null: none yet). */
-  onDrawTrack?: (seed: DrawnTrack | null) => void;
   /** The unsaved track for the map: null = the saved one stands, [] = removed. */
   onTrackChange?: (line: LngLat[] | null) => void;
   /** The activities and their ways (up, down, both): the drawing's profile wears them. */
@@ -801,24 +800,10 @@ export function TourForm({
     );
   }
 
-  /** Draw the track on the map, going on from the current one. */
-  async function startDrawing() {
-    onDrawTrack?.((await currentTrack()) ?? routeSeed());
-  }
-
   /** The route step on the form's points and track (`onEditRoute`). */
   async function editRoute() {
     const drawing = files.pendingDrawing ?? (await currentTrack());
     onEditRoute?.({ ...route(), drawing, fixedLine: null });
-  }
-
-  /** No track yet: the drawing starts as the route's start, goal and end, joined along the ways (D9). */
-  function routeSeed(): DrawnTrack | null {
-    const goal = live.current.currentGoal;
-    if (!goal) return null;
-    const ll = (p: Point): LngLat => [p.lng, p.lat];
-    const points = [s.startPoint, goal, s.endPoint].filter((p) => p !== null).map(ll);
-    return { points, legs: [], goal: s.startPoint ? 1 : 0 };
   }
 
   /**
@@ -1279,16 +1264,6 @@ export function TourForm({
               <div className={c('gpx-empty-row')}>
                 <BaseButton
                   type="button"
-                  variant="primary"
-                  size="sm"
-                  data-testid="gpx-draw-btn"
-                  onClick={() => void startDrawing()}
-                >
-                  <BaseIcon name="draw" />
-                  {t('tours.form.gpxDrawBtn')}
-                </BaseButton>
-                <BaseButton
-                  type="button"
                   variant="secondary"
                   size="sm"
                   data-testid="gpx-upload-btn"
@@ -1301,17 +1276,6 @@ export function TourForm({
             )}
             {gpxShown && !s.preparingTrack && !s.isUploadingGpx && (
               <div className={c('gpx-empty-row')}>
-                <BaseButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={s.loadingSeed}
-                  data-testid="gpx-edit-btn"
-                  onClick={() => void startDrawing()}
-                >
-                  <BaseIcon name="draw" />
-                  {t('tours.form.gpxEditBtn')}
-                </BaseButton>
                 <BaseButton
                   type="button"
                   variant="secondary"

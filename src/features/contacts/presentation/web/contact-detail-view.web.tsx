@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { claimRestored, dropKept, useKeptDraft } from '@/core/drafts/drafts';
 import { DuplicateContactAcrossContactsError } from '@/core/exceptions';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { BaseButton } from '@/core/web/base-button.web';
@@ -8,6 +9,7 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { classes } from '@/core/web/classes';
+import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
 import { useFlipMove } from '@/core/web/use-flip-move.web';
 import { useReactive } from '@/core/web/use-reactive.web';
@@ -44,6 +46,14 @@ export type ContactDetailHandle = {
 };
 
 type MethodEdit = { value: string; label: string; saving: boolean; error: string | null };
+/** A contact's edit as kept for a reload (#40): names and each method's value and label as typed. */
+type KeptContactEdit = {
+  contactId: string;
+  firstName: string;
+  lastName: string;
+  displayName: string;
+  methods: Record<string, { value: string; label: string }>;
+};
 type Relationship = { hasFriendship: boolean; hasPending: boolean };
 type Conflict = Contact | 'generic';
 
@@ -151,10 +161,22 @@ export function ContactDetailView({
     isAddingMethod: false,
     addMethodError: null as string | null,
     addMethodDuplicateConflict: null as Conflict | null,
+    // After a reload before Save (#40): the edit the page was left in, with what was typed.
+    restored: claimRestored<KeptContactEdit>(
+      'contact-edit',
+      (kept) => kept.contactId === contact.id,
+    ),
   }));
   const evictResolve = useRef<((confirmed: boolean) => void) | null>(null);
 
-  const setMode = (next: DetailMode) => onModeChange(next);
+  const setMode = (next: DetailMode) => {
+    // Saved or cancelled: what was brought back is settled, a copy kept meanwhile stale.
+    if (next === 'view') {
+      s.restored = null;
+      dropKept('contact-edit');
+    }
+    onModeChange(next);
+  };
   const setSaving = (saving: boolean) => {
     s.isSaving = saving;
     onSavingChange?.(saving);
@@ -206,6 +228,48 @@ export function ContactDetailView({
         ...Object.fromEntries(missing.map((m) => [m.id, freshEdit(m)])),
       };
   }, [contact.contactMethods]);
+
+  // The restored edit's values over the fresh ones, then edit mode (after the two effects above).
+  useEffect(() => {
+    const kept = s.restored;
+    if (!kept) return;
+    s.firstName = kept.firstName;
+    s.lastName = kept.lastName;
+    s.displayName = kept.displayName;
+    s.methodEdits = Object.fromEntries(
+      contact.contactMethods.map((m) => [m.id, { ...freshEdit(m), ...kept.methods[m.id] }]),
+    );
+    enterEditMode();
+  }, []);
+  // What a reload would lose: the names and methods as typed, once they differ from the contact.
+  useKeptDraft('contact-edit', (): KeptContactEdit | null => {
+    if (mode !== 'edit') return null;
+    const methods = Object.fromEntries(
+      contact.contactMethods.map((m) => {
+        const edit = s.methodEdits[m.id] ?? freshEdit(m);
+        return [m.id, { value: edit.value, label: edit.label }];
+      }),
+    );
+    const changed =
+      !!s.restored ||
+      s.firstName !== contact.firstName ||
+      s.lastName !== (contact.lastName ?? '') ||
+      s.displayName !== (contact.displayName ?? '') ||
+      contact.contactMethods.some(
+        (m) =>
+          methods[m.id]!.value !== methodDisplayValue(m) ||
+          methods[m.id]!.label !== (m.label ?? ''),
+      );
+    return changed
+      ? {
+          contactId: contact.id,
+          firstName: s.firstName,
+          lastName: s.lastName,
+          displayName: s.displayName,
+          methods,
+        }
+      : null;
+  });
 
   const editOf = (m: ContactMethod) => s.methodEdits[m.id] ?? freshEdit(m);
   const patchEdit = (m: ContactMethod, patch: Partial<MethodEdit>) =>
@@ -624,6 +688,7 @@ export function ContactDetailView({
         </section>
       )}
 
+      {mode === 'edit' && s.restored && <RestoredNotice onDiscard={cancelEdit} />}
       {mode === 'edit' && (
         <section className={c('section')}>
           <h3 className={c('section-label')}>{t('contacts.detailView.nameSection')}</h3>

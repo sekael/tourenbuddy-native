@@ -63,7 +63,10 @@ import type { IconName } from '@/core/adaptive/icons';
  * as a pushed page, and a tour's detail pushed in the same sheet, so Back returns to the list
  * with its tab, search and filters as they were.
  */
-export function ToursSheet() {
+/** An example of the user's own tour (#38): shown in an empty My Tours while the app tour is here. */
+export type DemoTourRow = { id: string; name: string; type: TourType; detail: string };
+
+export function ToursSheet({ demo = null }: { demo?: DemoTourRow | null }) {
   const [path, setPath] = useState<string[]>([]);
   // Each opening starts clean (tour-list-view "Search and filters reset when the list is left"),
   // on mine; the order stays. A friend's Touren set their own clean state before opening it, on
@@ -100,7 +103,7 @@ export function ToursSheet() {
         return null;
       }}
     >
-      <ToursListPage onPush={push} />
+      <ToursListPage onPush={push} demo={demo} />
     </Screen>
   );
 }
@@ -139,7 +142,13 @@ function useListedOnMap() {
   useEffect(() => () => useMapStore.getState().setListedTourIds(null), []);
 }
 
-function ToursListPage({ onPush }: { onPush: (value: string) => void }) {
+function ToursListPage({
+  onPush,
+  demo,
+}: {
+  onPush: (value: string) => void;
+  demo: DemoTourRow | null;
+}) {
   const { t } = useTranslation();
   const tab = useTourFiltersStore((s) => s.tab);
   const tabState = useTourFiltersStore((s) => s[s.tab]);
@@ -221,6 +230,17 @@ function ToursListPage({ onPush }: { onPush: (value: string) => void }) {
     tab === 'owned' && isLoading && tours.length === 0 ? (
       <ListSection>
         <ListRow title={t('tours.list.loading')} />
+      </ListSection>
+    ) : source.length === 0 && tab === 'owned' && demo ? (
+      // The app tour shows what a tour looks like here; never tappable, gone with the tour.
+      <ListSection title={t('onboarding.demo.label')} footer={t('onboarding.demo.toursNote')}>
+        <ListRow
+          title={demo.name}
+          subtitle={demo.detail}
+          icon={TOUR_TYPE_ICONS[demo.type] as IconName}
+          iconColor={TOUR_TYPE_COLORS[demo.type]}
+          chevron={false}
+        />
       </ListSection>
     ) : source.length === 0 ? (
       <EmptyState

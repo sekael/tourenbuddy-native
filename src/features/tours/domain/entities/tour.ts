@@ -61,6 +61,12 @@ export function withTourTypes<T extends { tourTypes: TourType[] }>(value: T): T 
   return { ...rest, tourTypes: tourType ? [tourType] : [] } as unknown as T;
 }
 
+/** A draft kept as JSON (its dates ISO strings, #40), with its dates as `Date`s again. */
+export function reviveDraftDates(draft: TourDraft): TourDraft {
+  const dateOf = (value: unknown) => (value ? new Date(value as string) : null);
+  return { ...draft, plannedDate: dateOf(draft.plannedDate), endDate: dateOf(draft.endDate) };
+}
+
 /** Converts a tour to a GeoJSON Feature for MapLibre rendering. */
 export function tourToGeoJsonFeature(
   tour: Tour,

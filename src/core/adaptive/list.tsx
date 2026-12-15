@@ -1,4 +1,4 @@
-import { Children, isValidElement, useRef, useState, type ReactNode } from 'react';
+import { Children, isValidElement, use, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -17,6 +17,7 @@ import {
 import { color, fieldType, radius, size, space, type as typeScale } from '@/core/theme/tokens';
 
 import { Avatar, type AvatarProps } from './avatar';
+import { FieldFocus, FormScrollView } from './form-scroll';
 import { Icon } from './icon';
 import type { IconName } from './icons';
 import { Segments } from './segments';
@@ -121,6 +122,8 @@ export type TextRowProps = {
   /** Shown under the field in the error colour. */
   error?: string;
   onSubmit?: () => void;
+  /** Focused as it appears (a row just added): the system scrolls it above the keyboard. */
+  autoFocus?: boolean;
 };
 
 export type PickerOption<T extends string | number> = {
@@ -189,6 +192,7 @@ export type EmptyStateProps = {
 
 export function GroupedList({
   children,
+  form,
   onRefresh,
   header,
   onScrolled,
@@ -199,8 +203,11 @@ export function GroupedList({
   const scrolled = useRef(false);
   const rest = (event: NativeSyntheticEvent<NativeScrollEvent>) =>
     offset?.onRest(event.nativeEvent.contentOffset.y);
+  // A form ends at the keyboard (Android draws edge to edge: the keyboard no longer shortens the
+  // window) and brings the focused field above it, a row just added too (O-1).
+  const Scroll = form ? FormScrollView : ScrollView;
   return (
-    <ScrollView
+    <Scroll
       testID={testID}
       contentOffset={offset ? { x: 0, y: offset.initial } : undefined}
       onScrollEndDrag={rest}
@@ -235,7 +242,7 @@ export function GroupedList({
     >
       {header}
       {children}
-    </ScrollView>
+    </Scroll>
   );
 }
 
@@ -446,7 +453,9 @@ export function TextRow({
   maxLength,
   error,
   onSubmit,
+  autoFocus,
 }: TextRowProps) {
+  const reveal = use(FieldFocus);
   return (
     <View style={styles.fieldRow}>
       <Text variant="caption" style={styles.muted}>
@@ -465,6 +474,8 @@ export function TextRow({
         textContentType={textContentType as TextInputProps['textContentType']}
         maxLength={maxLength}
         onSubmitEditing={onSubmit}
+        autoFocus={autoFocus}
+        onFocus={() => reveal?.()}
         style={[styles.input, multiline && styles.multiline]}
       />
       {error ? (

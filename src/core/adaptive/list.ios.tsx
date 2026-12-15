@@ -399,6 +399,7 @@ export function TextRow({
   maxLength,
   error,
   onSubmit,
+  autoFocus,
 }: TextRowProps) {
   const { text, onTextChange } = useFieldText(value, onChangeText);
 
@@ -433,6 +434,7 @@ export function TextRow({
         placeholder={placeholder ?? label}
         axis={multiline ? 'vertical' : 'horizontal'}
         maxLength={maxLength}
+        autoFocus={autoFocus}
         onTextChange={onTextChange}
         modifiers={modifiers}
       />

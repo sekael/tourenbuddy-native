@@ -34,7 +34,12 @@
       "freeLabel": "free",
       "saveFailed": "Couldn't save your availability. Try again.",
       "markHint": "Tap the days you're free.",
-      "editTitle": "Availability"
+      "editTitle": "Availability",
+      "preferencesHint": "Pick what you would like to do that day: your friends see it. Tap the day again to clear it.",
+      "preferencesLabel": "Up for",
+      "wouldLike": "Up for {{types}}",
+      "youAreFree": "You are free",
+      "noPreference": "Tap to say what you would like to do"
     },
     "seasons": {
       "title": "Seasonal Planner",
@@ -722,8 +727,6 @@
       "fromGoal": "{{distance}} from the goal",
       "farFromGoal": "{{distance}} from the goal – right place?",
       "addLandingBtn": "Add landing",
-      "gpxDrawBtn": "Draw on map",
-      "gpxEditBtn": "Edit on map",
       "gpxDrawn": "Drawn track",
       "routeSectionLabel": "Route",
       "pointsFromTrack": "Start and end come from the track.",
@@ -737,7 +740,7 @@
       "trackFromGoal": "At the goal, where the track begins",
       "discardTitle": "Discard your changes?",
       "gpxTrackNone": "No track yet",
-      "changeRouteBtn": "Change route on the map",
+      "changeRouteBtn": "Edit on the map",
       "severalActivities": "Several activities…",
       "gradeMore": "Other grade…",
       "allContacts": "All contacts"
@@ -1494,6 +1497,15 @@
       "notifications": "Choose what alerts you, on this device and by email.",
       "calendarSync": "Your calendar marks your free days. Its contents are never stored.",
       "openCalendar": "Plan by date, share when you're free, and see when friends are."
+    },
+    "demo": {
+      "label": "Example",
+      "contact1": "Alex Example",
+      "contact2": "Sam Sample",
+      "contactsNote": "This is how your contacts appear. Add real ones with +: from your address book or by hand.",
+      "tourName": "Piz Palü",
+      "tourDetail": "Example · Ski tour · 3,900 m",
+      "toursNote": "This is how your tours appear. Plan a real one on the map."
     }
   },
   "offlineMap": {
@@ -2077,5 +2089,10 @@
     },
     "signUpNote": "Before you use TourenBuddy, you accept the {{terms}}. How we handle your data: {{privacy}}.",
     "effective": "This version takes effect on {{date}}."
+  },
+  "drafts": {
+    "restored": "Unsaved changes restored",
+    "restoredBody": "The app closed before you saved. Save to keep them.",
+    "discard": "Discard changes"
   }
 }

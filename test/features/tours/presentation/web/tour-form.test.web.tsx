@@ -84,6 +84,15 @@ describe('tour form (web): start, goal and end move in the route step only', () 
     expect(screen.getByTestId('change-route-btn')).toBeTruthy();
   });
 
+  it('should offer one way onto the map, the route step: no drawing beside it (O-7)', () => {
+    form();
+
+    expect(screen.getAllByRole('button', { name: /on (the )?map/i })).toEqual([
+      screen.getByTestId('change-route-btn'),
+    ]);
+    expect(screen.getByTestId('change-route-btn').textContent).toBe('Edit on the map');
+  });
+
   it('should open the route step with the saved track to edit, its stops on it', async () => {
     const { onEditRoute } = form();
 

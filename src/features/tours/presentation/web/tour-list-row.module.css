@@ -123,3 +123,18 @@
   color: var(--color-outline-variant);
   flex-shrink: 0;
 }
+
+/* The app tour's example row (#38): looks like a tour, answers to nothing. */
+.tour-row--demo {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .tour-row--demo:hover {
+    background-color: transparent;
+  }
+}
+
+.tour-row--demo:active {
+  background-color: transparent;
+}

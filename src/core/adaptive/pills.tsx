@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { color, radius, space, strong } from '@/core/theme/tokens';
+import { color, radius, space } from '@/core/theme/tokens';
 
 import { Icon } from './icon';
 import type { IconName } from './icons';
@@ -87,5 +87,7 @@ const styles = StyleSheet.create({
   on: { backgroundColor: color.secondaryContainer, borderColor: color.primary },
   pressed: { backgroundColor: color.secondaryContainerPressed },
   label: { color: color.onSurface },
-  labelOn: { ...strong, color: color.onSecondaryContainer },
+  // Same weight as off: a bolder label would widen the pill and move the ones after it under the
+  // finger (the fill and border tell it is on).
+  labelOn: { color: color.onSecondaryContainer },
 });

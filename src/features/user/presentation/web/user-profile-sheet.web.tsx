@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
+import { claimRestored, dropKept, useKeptDraft } from '@/core/drafts/drafts';
 import { InvalidPhoneNumberError, PhoneAlreadyRegisteredError } from '@/core/exceptions';
 import { connectivity } from '@/core/offline/online';
 import { offlineSignals } from '@/core/offline/signals';
@@ -11,6 +12,7 @@ import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
+import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { classes } from '@/core/web/classes';
 import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
 import { Transition } from '@/core/web/transition.web';
@@ -39,6 +41,9 @@ import styles from './user-profile-sheet.module.css';
 
 const c = classes(styles);
 
+/** The profile's edit as kept for a reload (#40). */
+type KeptProfile = { firstName: string; lastName: string; phone: string };
+
 /**
  * The profile (`user-profile-sheet.vue`): the overview at a glance, each section its own view (a
  * full-screen page on phones). A deep link may open straight into a section.
@@ -61,7 +66,11 @@ export function UserProfileSheet({
   const isDesktop = useIsDesktop();
   const online = useStore(connectivity, (s) => s.online);
   const full = useFullProfile();
-  const [view, setView] = useState<'overview' | ProfileSection>(initialSection ?? 'overview');
+  // After a reload before Save (#40): the edit the page was left in, with what was typed.
+  const [restored, setRestored] = useState(() => claimRestored<KeptProfile>('profile'));
+  const [view, setView] = useState<'overview' | ProfileSection>(
+    restored ? 'edit' : (initialSection ?? 'overview'),
+  );
   const isEditing = view === 'edit';
   // On phones every section takes a full-screen page; editing also moves Save to the top bar.
   const editAsPage = !isDesktop && isEditing;
@@ -74,9 +83,22 @@ export function UserProfileSheet({
     passkeys: ta('auth.passkey.title'),
   }[view];
 
-  const [editFirstName, setEditFirstName] = useState('');
-  const [editLastName, setEditLastName] = useState('');
-  const [editPhone, setEditPhone] = useState('');
+  const [editFirstName, setEditFirstName] = useState(restored?.firstName ?? '');
+  const [editLastName, setEditLastName] = useState(restored?.lastName ?? '');
+  const [editPhone, setEditPhone] = useState(restored?.phone ?? '');
+  // Saved or cancelled: a copy kept while the page was hidden is stale.
+  useEffect(() => {
+    if (!isEditing) dropKept('profile');
+  }, [isEditing]);
+  useKeptDraft('profile', (): KeptProfile | null =>
+    isEditing &&
+    (!!restored ||
+      editFirstName !== (full?.firstName ?? '') ||
+      editLastName !== (full?.lastName ?? '') ||
+      editPhone !== (full?.phoneNumber ?? ''))
+      ? { firstName: editFirstName, lastName: editLastName, phone: editPhone }
+      : null,
+  );
   const phoneInput = useAsYouTypePhone(editPhone, setEditPhone);
   const [editError, setEditError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -93,6 +115,7 @@ export function UserProfileSheet({
   const profileStore = () => useUserProfileStore.getState();
 
   function startEdit() {
+    setRestored(null);
     setEditFirstName(full?.firstName ?? '');
     setEditLastName(full?.lastName ?? '');
     setEditPhone(full?.phoneNumber ?? '');
@@ -102,6 +125,7 @@ export function UserProfileSheet({
   const openSection = (section: ProfileSection) =>
     section === 'edit' ? startEdit() : setView(section);
   function cancelEdit() {
+    setRestored(null);
     setView('overview');
     setEditError(null);
   }
@@ -127,6 +151,7 @@ export function UserProfileSheet({
         firstName: editFirstName.trim(),
         lastName: editLastName.trim(),
       });
+      setRestored(null);
       const phone = editPhone.trim();
       const phoneChanged = phone !== (full?.phoneNumber ?? '');
       // The name queued offline; the phone half needs the network (availability + OTP), so offline
@@ -221,6 +246,7 @@ export function UserProfileSheet({
 
   const editForm = (
     <form key="edit" id="profile-edit-form" className={c('edit-form')} onSubmit={handleSave}>
+      {restored && <RestoredNotice onDiscard={cancelEdit} />}
       <AvatarEditor
         name={[editFirstName, editLastName].filter(Boolean).join(' ')}
         onError={showSnackbar}

@@ -1,10 +1,11 @@
-import type { AvailabilityRow } from '@/features/calendar/data/models/availability';
+import type { AvailabilityRow, AvailableDay } from '@/features/calendar/data/models/availability';
 import type { AvailabilityRepository } from '@/features/calendar/domain/repositories/availability-repository';
 import { supabase } from '@/core/supabase';
 import { availabilityRowSchema } from '@/features/calendar/data/models/availability';
+import type { TourType } from '@/features/tours/data/models/tour-type';
 
 export class SupabaseAvailabilityRepository implements AvailabilityRepository {
-  async listOwnFrom(fromDate: string): Promise<string[]> {
+  async listOwnFrom(fromDate: string): Promise<AvailableDay[]> {
     // Filter to own rows explicitly. #244's friend-SELECT RLS makes friends' rows
     // readable too, so relying on RLS alone would fold friend availability into the
     // owner's green overlay. getSession is a local read (no network).
@@ -15,7 +16,7 @@ export class SupabaseAvailabilityRepository implements AvailabilityRepository {
 
     const { data, error } = await supabase
       .from('user_availability')
-      .select('user_id, date')
+      .select('user_id, date, tour_types')
       .eq('user_id', selfId)
       // Owner policy returns own tombstones (available = false); friends' are hidden by RLS.
       .eq('available', true)
@@ -24,7 +25,10 @@ export class SupabaseAvailabilityRepository implements AvailabilityRepository {
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => availabilityRowSchema.parse(row).date);
+    return (data ?? []).map((row) => {
+      const { date, tour_types } = availabilityRowSchema.parse(row);
+      return { date, tourTypes: tour_types };
+    });
   }
 
   async listFriendsFrom(fromDate: string): Promise<AvailabilityRow[]> {
@@ -38,7 +42,7 @@ export class SupabaseAvailabilityRepository implements AvailabilityRepository {
 
     const { data, error } = await supabase
       .from('user_availability')
-      .select('user_id, date')
+      .select('user_id, date, tour_types')
       .gte('date', fromDate)
       .neq('user_id', selfId)
       .order('date', { ascending: true });
@@ -48,10 +52,14 @@ export class SupabaseAvailabilityRepository implements AvailabilityRepository {
     return (data ?? []).map((row) => availabilityRowSchema.parse(row));
   }
 
-  async applyDiff(added: string[], removed: string[]): Promise<void> {
-    // Single transactional RPC — never two separate insert/delete calls, which
+  async save(added: string[], removed: string[], types: Record<string, TourType[]>): Promise<void> {
+    // Single transactional RPC — never separate insert/delete/update calls, which
     // could leave availability half-applied. RLS still gates writes to auth.uid().
-    const { error } = await supabase.rpc('apply_availability_diff', { added, removed });
+    const { error } = await supabase.rpc('save_availability', {
+      added,
+      removed,
+      preferences: types,
+    });
 
     if (error) throw new Error(error.message);
   }

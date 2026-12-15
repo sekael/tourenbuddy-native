@@ -185,3 +185,10 @@
   flex-direction: column;
   gap: 2px;
 }
+
+/* The phone sheet's box, as the sheet host lays the sheet out (the app tour's spotlight target). */
+.sheet-frame {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}

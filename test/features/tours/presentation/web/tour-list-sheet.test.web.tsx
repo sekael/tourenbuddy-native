@@ -80,3 +80,53 @@ describe('TourListSheet (web) order', () => {
     expect(screen.queryByTestId('tour-sort')).toBeNull();
   });
 });
+
+describe('TourListSheet (web) during the app tour (#38)', () => {
+  const demo = { id: 'demo-tour', name: 'Piz Palü', type: 'skitour' as const, detail: 'Example' };
+  const sheet = (demoTour: typeof demo | null) =>
+    render(
+      <TourListSheet
+        demoTour={demoTour}
+        onClose={jest.fn()}
+        onSelectTour={jest.fn()}
+        onSelectOuting={jest.fn()}
+        onAddTour={jest.fn()}
+      />,
+    );
+
+  it('should show the example in an empty list, framed with the tabs for the spotlight', () => {
+    useToursStore.setState({ tours: [] });
+    const { container } = sheet(demo);
+
+    expect(screen.getByText('Piz Palü')).toBeTruthy();
+    expect(screen.queryByText('No tours yet.')).toBeNull();
+    // The first `tours` anchor (the one the spotlight finds) holds the tabs and the example.
+    const anchor = container.querySelector('[data-tour="tours"]')!;
+    expect(anchor.contains(screen.getByText('Piz Palü'))).toBe(true);
+    expect(anchor.contains(screen.getByRole('tablist'))).toBe(true);
+  });
+
+  it('should show no example when the tour is not running', () => {
+    useToursStore.setState({ tours: [] });
+    const { container } = sheet(null);
+
+    expect(screen.queryByText('Piz Palü')).toBeNull();
+    expect(screen.getByText('No tours yet.')).toBeTruthy();
+    expect(container.querySelector('[data-tour="tours"]')).toBe(screen.getByRole('tablist'));
+  });
+
+  it('should show the user’s own tours instead of the example', () => {
+    sheet(demo);
+
+    expect(screen.queryByText('Piz Palü')).toBeNull();
+    expect(names().join()).toMatch(/Zinal/);
+  });
+
+  it('should show no example on the Friends tab', () => {
+    useToursStore.setState({ tours: [], friendTours: [] });
+    useTourFiltersStore.setState({ tab: 'friends' });
+    sheet(demo);
+
+    expect(screen.queryByText('Piz Palü')).toBeNull();
+  });
+});

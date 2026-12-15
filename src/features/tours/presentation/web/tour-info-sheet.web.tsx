@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { claimRestored, dropKept, useKeptDraft } from '@/core/drafts/drafts';
 import { newId } from '@/core/files';
 import { createLogger } from '@/core/logging/logger';
 import { clearOfflineWriteError } from '@/core/offline/mutate';
@@ -9,6 +10,7 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { BottomSheet } from '@/core/web/bottom-sheet.web';
 import { classes } from '@/core/web/classes';
 import { FullScreenPage } from '@/core/web/full-screen-page.web';
+import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { SideDrawer } from '@/core/web/side-drawer.web';
 import { Transition } from '@/core/web/transition.web';
 import { useFormatter } from '@/core/web/use-formatter.web';
@@ -37,7 +39,7 @@ import { TOUR_TYPE_COLORS, type TourType } from '@/features/tours/data/models/to
 import { shareOriginal } from '@/features/tours/data/services/gpx-storage-service';
 import { COLLISION_RADIUS_M, sharesActivity } from '@/features/tours/domain/collision';
 import { isSameGoal } from '@/features/tours/domain/distance';
-import type { Tour, TourDraft } from '@/features/tours/domain/entities/tour';
+import { reviveDraftDates, type Tour, type TourDraft } from '@/features/tours/domain/entities/tour';
 import type { TourAttachment } from '@/features/tours/domain/entities/tour-attachment';
 import { flight, routeOrder, type TourLegs } from '@/features/tours/domain/legs';
 import { outingKey, outingSegments } from '@/features/tours/domain/outing';
@@ -70,6 +72,15 @@ import type { StageRoute } from './creation-stages.web';
 import type { PointChange } from './use-swisstopo-fill.web';
 
 const c = classes(styles);
+
+/** A tour's edit as kept for a reload (#40): the form's values and the goal it had moved to. */
+type KeptTourEdit = {
+  tourId: string;
+  draft: TourDraft;
+  goal: { lng: number; lat: number };
+  /** The map's route step or drawing open over the form, as the map page keeps it (absent: none). */
+  step?: unknown;
+};
 const log = createLogger('tour-info-sheet');
 type Point = { lng: number; lat: number };
 type Mode = 'view' | 'edit' | 'suggest' | 'review' | 'history';
@@ -90,7 +101,6 @@ export function TourInfoSheet({
   onClose,
   onBack,
   onEditRoute,
-  onDrawTrack,
   onTrackChange,
   onPointConsumed,
   onEditModeChange,
@@ -101,6 +111,8 @@ export function TourInfoSheet({
   onOpenOuting,
   onAddSegment,
   onSplitDays,
+  keptStep,
+  onResumeStep,
 }: {
   tour: Tour;
   /** Set by map-page after the route step opened from this sheet. Reset via `onPointConsumed`. */
@@ -115,7 +127,6 @@ export function TourInfoSheet({
   onBack: () => void;
   /** The edited route in the route step (start, goal and end move only there). */
   onEditRoute: (route: StageRoute) => void;
-  onDrawTrack: (seed: DrawnTrack | null) => void;
   onTrackChange: (line: LngLat[] | null) => void;
   onPointConsumed: () => void;
   /** The sheet enters (true) or exits (false) edit mode. */
@@ -131,6 +142,10 @@ export function TourInfoSheet({
   onAddSegment: (anchorId: string) => void;
   /** Keep this multi-day tour's first day and lay out the next days (D5). */
   onSplitDays: (anchorId: string) => void;
+  /** The map's route step or drawing open over the edit, changed, for a reload to keep (#40). */
+  keptStep?: () => unknown;
+  /** After a reload: the map opens that step again on its work. */
+  onResumeStep?: (step: unknown) => void;
 }) {
   'use no memo';
   const { t, i18n } = useTranslation('web');
@@ -183,6 +198,38 @@ export function TourInfoSheet({
   const editForm = useRef<TourFormHandle>(null);
   const [formBlocked, setFormBlocked] = useState(false);
 
+  // After a reload before Save (#40): the edit the page was left in, with its values and goal.
+  const [restoredEdit, setRestoredEdit] = useState(() =>
+    claimRestored<KeptTourEdit>('tour-edit', (kept) => kept.tourId === tour.id),
+  );
+  useEffect(() => {
+    if (!restoredEdit) return;
+    enterEditMode();
+    setPendingGoal(restoredEdit.goal);
+    if (restoredEdit.step) onResumeStep?.(restoredEdit.step);
+  }, []);
+  /** The edit as it began (null while not editing): a restart keeps it only once it differs. */
+  const editBaseline = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    // Saved or cancelled: a copy kept while the page was hidden is stale.
+    if (mode !== 'edit') {
+      editBaseline.current = null;
+      dropKept('tour-edit');
+    } else if (editBaseline.current === null && editForm.current)
+      editBaseline.current = restoredEdit
+        ? ''
+        : JSON.stringify([editForm.current.snapshot(), tour.goal]);
+  }, [mode]);
+  useKeptDraft('tour-edit', (): KeptTourEdit | null => {
+    const form = editForm.current;
+    if (modeRef.current !== 'edit' || !form) return null;
+    const draft = form.snapshot();
+    const step = keptStep?.() ?? null;
+    return !step && JSON.stringify([draft, pendingGoal]) === editBaseline.current
+      ? null
+      : { tourId: tour.id, draft, goal: pendingGoal, step };
+  });
+
   function enterEditMode() {
     // A prior offline-write error never resurfaces on the next edit.
     clearOfflineWriteError();
@@ -203,6 +250,7 @@ export function TourInfoSheet({
     for (const att of current.filter((a) => !editBaseAttachmentIds.current.has(a.id)))
       await store.remove(att);
     clearOfflineWriteError();
+    setRestoredEdit(null);
     setMode('view');
     onEditModeChange(false);
   }
@@ -410,6 +458,7 @@ export function TourInfoSheet({
     setIsSaving(true);
     try {
       await useToursStore.getState().updateTour(tour.id, draft, pendingGoal, gpxRemoved);
+      setRestoredEdit(null);
       setMode('view');
       onEditModeChange(false);
     } catch (err) {
@@ -617,7 +666,6 @@ export function TourInfoSheet({
     disabled: isPicking,
     onPublic: (p: { submitBlocked: boolean }) => setFormBlocked(p.submitBlocked),
     onEditRoute,
-    onDrawTrack,
     onTrackChange,
     onTourTypesChange,
     onStartPointChange,
@@ -629,12 +677,13 @@ export function TourInfoSheet({
     body = (
       <>
         {saveError && <p className={c('save-error')}>{saveError}</p>}
+        {restoredEdit && <RestoredNotice onDiscard={() => void cancelEdit()} />}
         <TourForm
           {...formProps}
           ref={editForm}
           formId="tour-edit-form"
           submitLabel={t('tours.infoSheet.saveLabel')}
-          initialDraft={tour}
+          initialDraft={restoredEdit ? reviveDraftDates(restoredEdit.draft) : tour}
           onSubmit={(out) => void handleEditSubmit(out)}
           onCancel={() => void cancelEdit()}
         />
