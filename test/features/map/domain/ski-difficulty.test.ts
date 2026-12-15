@@ -41,7 +41,51 @@ describe('skiDifficultyGrade', () => {
     expect(skiDifficultyGrade(' zs+ ')).toBe(skiDifficultyGrade('ZS+'));
   });
 
-  it.each([null, '', 'T4', 'WS++', 'W S', 'ZS/S'])('should return null for %j', (value) => {
+  it.each([
+    ['ws-', 3],
+    ['Ws', 4],
+    ['pd+', 5],
+    ['\tAD\n', 7],
+    ['  ex  ', 19],
+  ])('should grade %j as %i whatever its case or surrounding whitespace', (value, grade) => {
+    expect(skiDifficultyGrade(value)).toBe(grade);
+  });
+
+  it('should grade the letters as a whole, never a prefix or a longer twin', () => {
+    // S, SS and AS share letters: the step comes from the exact letters, not the first match
+    expect(skiDifficultyGrade('S')).toBe(10);
+    expect(skiDifficultyGrade('SS')).toBe(13);
+    expect(skiDifficultyGrade('AS')).toBe(16);
+    // D is the alpine S, AD the alpine ZS, ED the alpine AS
+    expect(skiDifficultyGrade('D+')).toBe(11);
+    expect(skiDifficultyGrade('AD-')).toBe(6);
+    expect(skiDifficultyGrade('ED')).toBe(16);
+    // EX is the same in both scales
+    expect(skiDifficultyGrade('EX-')).toBe(18);
+  });
+
+  it.each([
+    null,
+    '',
+    '   ',
+    '+',
+    '-',
+    'T4',
+    'WS++',
+    'L+-',
+    '-L',
+    '+WS',
+    'W S',
+    'ZS +',
+    'ZS/S',
+    'S1',
+    'Z',
+    'ZSS',
+    'SSS',
+    'LL',
+    'É',
+    'II',
+  ])('should return null for %j', (value) => {
     expect(skiDifficultyGrade(value)).toBeNull();
   });
 });
