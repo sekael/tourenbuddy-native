@@ -78,6 +78,7 @@ export const emptyDraft = (): TourDraft => ({
   startPointElevation: null,
   endPointName: null,
   endPointElevation: null,
+  goalName: null,
   equipment: null,
   notes: null,
   grade: null,
@@ -303,8 +304,10 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
         endPointName: end?.name ?? null,
         endPointElevation: end?.elevation ?? null,
       };
-      // The goal names an empty tour and gives its height (the route step looked both up).
+      // The goal's place names the goal, and an empty tour; a named tour keeps its own name
+      // (owner, 2026-12-15). Its height too (the route step looked both up).
       if (goal) {
+        draft.goalName = goal.name;
         if (!draft.name?.trim() && goal.name) draft.name = goal.name;
         if (
           goal.elevation != null &&
@@ -369,11 +372,9 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
     const days = get().days();
     const last = days.at(-1)!;
     if (!last.goal) return;
-    // Starting at the goal, the day takes the goal's place name, not the tour's.
-    const place = last.route?.points.goal?.name;
     const draft: TourDraft = {
       ...emptyDraft(),
-      ...nextSegmentSeed({ ...last.draft, name: place ?? last.draft.name, goal: last.goal }),
+      ...nextSegmentSeed({ ...last.draft, goal: last.goal }),
     };
     const day: DraftDay = {
       tourId: newId(),

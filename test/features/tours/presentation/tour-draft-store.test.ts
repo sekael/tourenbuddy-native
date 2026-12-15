@@ -93,6 +93,46 @@ describe('tour draft: ways up and down', () => {
   });
 });
 
+describe("tour draft: the goal's name is apart from the tour's (owner, 2026-12-15)", () => {
+  const goalAt = (name: string | null, lng = 8.86) => ({
+    points: {
+      start: null,
+      goal: { location: { lng, lat: 46.96 }, name, elevation: 2319, loading: false },
+      end: null,
+    },
+    track: null,
+  });
+
+  it('should name the goal and an empty tour by the place', () => {
+    store().begin('create');
+    store().setRoute(goalAt('Silberen'));
+    expect(store().draft).toMatchObject({ name: 'Silberen', goalName: 'Silberen' });
+  });
+
+  it('should leave the goal named when the tour is renamed', () => {
+    store().begin('create');
+    store().setRoute(goalAt('Silberen'));
+    store().update({ name: 'Herbstwanderung' });
+    expect(store().draft).toMatchObject({ name: 'Herbstwanderung', goalName: 'Silberen' });
+  });
+
+  it('should rename the goal, not the tour, when the goal moves', () => {
+    store().begin('create', null, { name: 'Herbstwanderung' });
+    store().setRoute(goalAt('Silberen'));
+    store().setRoute(goalAt('Bös Fulen', 8.9));
+    expect(store().draft).toMatchObject({ name: 'Herbstwanderung', goalName: 'Bös Fulen' });
+    store().setRoute(goalAt(null, 8.95));
+    expect(store().draft).toMatchObject({ name: 'Herbstwanderung', goalName: null });
+  });
+
+  it("should start the next day at the goal by the goal's name, not the tour's", () => {
+    store().begin('create', null, { name: 'Herbstwanderung' });
+    store().setRoute(goalAt('Silberen'));
+    store().nextDay();
+    expect(store().draft).toMatchObject({ startPointName: 'Silberen', name: null });
+  });
+});
+
 describe('tour draft: days laid out before the first save', () => {
   const day1 = () => {
     store().begin('create', null, {

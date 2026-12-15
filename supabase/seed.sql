@@ -438,3 +438,9 @@ INSERT INTO public.tour_partners (tour_id, contact_id) VALUES
   ('cccccccc-0000-0000-0000-000000000014', 'aaaaaaaa-0000-0000-0000-000000000010'),
   ('cccccccc-0000-0000-0000-000000000014', 'aaaaaaaa-0000-0000-0000-000000000011')
 ON CONFLICT DO NOTHING;
+
+-- Every seeded tour is named by its goal (the goal's own name, 20261215120000). Triggers off, as
+-- in the migration: no `updated_at` bump or broadcast for the seed.
+ALTER TABLE public.tours DISABLE TRIGGER USER;
+UPDATE public.tours SET goal_name = name WHERE goal_name IS NULL;
+ALTER TABLE public.tours ENABLE TRIGGER USER;

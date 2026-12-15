@@ -132,7 +132,7 @@ export function outingDateConflicts(segments: readonly Pick<Tour, 'plannedDate'>
 
 /**
  * The named place a segment finishes at, with its height: its end, else its goal — named by the
- * `next` segment's start when that starts there (a goal's name is its tour's, maybe a title).
+ * `next` segment's start when that starts there and names it.
  */
 export function segmentFinishPlace(
   segment: Tour,
@@ -143,7 +143,7 @@ export function segmentFinishPlace(
     next?.startPoint && next.startPointName && isSameGoal(next.startPoint, segment.goal);
   return handover
     ? { name: next.startPointName, elevation: next.startPointElevation ?? segment.elevation }
-    : { name: segment.name, elevation: segment.elevation };
+    : { name: segment.goalName, elevation: segment.elevation };
 }
 
 /** "first start → last finish" by name; null when either is unnamed. */
@@ -186,11 +186,12 @@ export function nextSegmentSeed(prev: TourDraft & { goal: LngLat }): TourDraft {
     seasons: prev.seasons,
     startPoint: fromEnd ? prev.endPoint : prev.goal,
     endPoint: null,
-    startPointName: (fromEnd ? prev.endPointName : prev.name) || null,
+    startPointName: (fromEnd ? prev.endPointName : prev.goalName) || null,
     // The goal's elevation may carry decimals; a point elevation is whole metres.
     startPointElevation: startElevation == null ? null : Math.round(startElevation),
     endPointName: null,
     endPointElevation: null,
+    goalName: null,
     equipment: null,
     notes: null,
     visibility: prev.visibility,

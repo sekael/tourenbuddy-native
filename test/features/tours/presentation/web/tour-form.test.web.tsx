@@ -151,3 +151,65 @@ describe('tour form (web): start, goal and end move in the route step only', () 
     expect(draft.endPoint).toBeNull();
   });
 });
+
+describe("tour form (web): the goal's name is apart from the tour's (owner, 2026-12-15)", () => {
+  const goalPick = (name: string) => [
+    { type: 'goal' as const, location: { lng: B[0], lat: B[1] }, name, elevation: 2319 },
+  ];
+
+  it('should keep the goal named when the tour is renamed', () => {
+    const { ref } = form({ initialDraft: { ...(saved as object), goalName: 'Silberen' } as never });
+
+    fireEvent.change(screen.getByLabelText(/Tour Name/), { target: { value: 'Herbstwanderung' } });
+
+    // The goal's own field still reads the place.
+    expect(screen.getByDisplayValue('Silberen').id).toMatch(/-goal-name$/);
+    const draft = ref.current!.collect(false)!.draft;
+    expect(draft).toMatchObject({ name: 'Herbstwanderung', goalName: 'Silberen' });
+    expect(ref.current!.route().goal.name).toBe('Silberen');
+  });
+
+  it('should rename the goal, never a named tour, when the goal moves', async () => {
+    const { ref, rerender } = form();
+
+    await act(async () =>
+      rerender(
+        <TourForm
+          ref={ref}
+          submitLabel="Save"
+          tourId="tour-1"
+          mode="edit"
+          currentGoal={{ lng: B[0], lat: B[1] }}
+          initialDraft={saved}
+          pick={goalPick('Silberen')}
+        />,
+      ),
+    );
+
+    await waitFor(() => expect(ref.current!.collect(false)!.draft.goalName).toBe('Silberen'));
+    expect(ref.current!.collect(false)!.draft.name).toBe('Summit');
+  });
+
+  it("should give a tour without a name the goal's", async () => {
+    // A new tour: no mode, no saved draft.
+    const { ref, rerender } = form({ mode: undefined, tourId: undefined, initialDraft: undefined });
+
+    await act(async () =>
+      rerender(
+        <TourForm
+          ref={ref}
+          submitLabel="Save"
+          currentGoal={{ lng: B[0], lat: B[1] }}
+          pick={goalPick('Silberen')}
+        />,
+      ),
+    );
+
+    await waitFor(() =>
+      expect(ref.current!.collect(false)?.draft).toMatchObject({
+        name: 'Silberen',
+        goalName: 'Silberen',
+      }),
+    );
+  });
+});

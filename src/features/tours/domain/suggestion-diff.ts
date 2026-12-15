@@ -101,7 +101,11 @@ export function seedDraftFromPending(
         draft.endPointName = (obj.name as string) ?? null;
         draft.endPointElevation = (obj.elevation as number) ?? null;
         break;
-      // `goal` is controlled by the map, not the draft — the host seeds it separately.
+      // `goal`'s point is controlled by the map, not the draft — the host seeds it separately;
+      // its name is the draft's. A value from a build without goal names leaves the name.
+      case 'goal':
+        if (value && 'name' in obj) draft.goalName = (obj.name as string | null) ?? null;
+        break;
       default:
         break;
     }
@@ -207,12 +211,19 @@ export function buildSuggestionItems(
       original.legs || legs ? { types: draft.tourTypes, ...legs } : draft.tourTypes,
     );
 
-  // The goal and its elevation decide each other. A moved goal carries the freshly
-  // looked-up elevation and suppresses the standalone field — otherwise "accept the new
+  // The goal, its name and its elevation decide each other. A moved goal carries the freshly
+  // looked-up name and elevation and suppresses the standalone field — otherwise "accept the new
   // summit, decline the new altitude" is a reachable tap sequence that produces wrong data
-  // about a mountain. Elevation edited on its own is its own field.
-  if (!pointsEqual(original.goal, goal))
-    push('goal', { lng: goal.lng, lat: goal.lat, elevation: draft.elevation });
+  // about a mountain. A renamed goal is the same field, like a renamed start; elevation edited on
+  // its own is its own field.
+  const goalName = draft.goalName === undefined ? (original.goalName ?? null) : draft.goalName;
+  if (!pointsEqual(original.goal, goal) || !textEqual(original.goalName ?? null, goalName))
+    push('goal', {
+      lng: goal.lng,
+      lat: goal.lat,
+      elevation: draft.elevation,
+      name: goalName || null,
+    });
   else if (original.elevation !== draft.elevation) push('elevation', draft.elevation);
 
   // Name and elevation are DERIVED from the coordinates by the Swisstopo services, so they

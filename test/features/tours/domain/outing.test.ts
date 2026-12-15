@@ -120,7 +120,10 @@ describe('nextSegmentSeed', () => {
   });
 
   it('should start at the goal with a whole-metre elevation when the previous segment has no end point', () => {
-    const seed = nextSegmentSeed(segment('a', 0, { name: 'Hut', elevation: 2632.4 }));
+    // Named by the goal's place, never by the tour (owner, 2026-12-15).
+    const seed = nextSegmentSeed(
+      segment('a', 0, { name: 'Haute Route', goalName: 'Hut', elevation: 2632.4 }),
+    );
     expect(seed).toMatchObject({
       startPoint: { lng: 7.5, lat: 46 },
       startPointName: 'Hut',
@@ -214,7 +217,7 @@ describe('outingWay', () => {
       startPointName: 'Bergün',
       startPoint: { lng: 9.7, lat: 46.6 },
     });
-    expect(outingWay([first, segment('b', 1, { name: 'Piz Kesch' })])).toEqual({
+    expect(outingWay([first, segment('b', 1, { name: 'Tag 2', goalName: 'Piz Kesch' })])).toEqual({
       from: 'Bergün',
       to: 'Piz Kesch',
     });
@@ -265,15 +268,20 @@ describe('outingChains', () => {
 });
 
 describe('segmentFinishPlace', () => {
-  it("should name a goal-finish by the next stage's start there, not by the tour's title", () => {
-    const day1 = segment('a', 0, { name: 'Review Trek', elevation: 2928, endPoint: null });
+  it("should name a goal-finish by the next stage's start there, else by the goal, never by the tour", () => {
+    const day1 = segment('a', 0, {
+      name: 'Review Trek',
+      goalName: 'Rosablanche',
+      elevation: 2928,
+      endPoint: null,
+    });
     const day2 = segment('b', 1, {
       startPoint: day1.goal,
       startPointName: 'Cabane des Dix',
       startPointElevation: null,
     });
     expect(segmentFinishPlace(day1, day2)).toEqual({ name: 'Cabane des Dix', elevation: 2928 });
-    expect(segmentFinishPlace(day1)).toEqual({ name: 'Review Trek', elevation: 2928 });
+    expect(segmentFinishPlace(day1)).toEqual({ name: 'Rosablanche', elevation: 2928 });
   });
 });
 

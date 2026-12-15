@@ -236,6 +236,35 @@ describe('toursRepositoryImpl: p_grade / p_start_time (smarter-tour-creation D5)
   });
 });
 
+describe("toursRepositoryImpl: p_goal_name (the goal's own name, 2026-12-15)", () => {
+  const repo = new ToursRepositoryImpl();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRpc.mockResolvedValue({ data: true, error: null });
+  });
+
+  it('should send null for a draft queued by a build without goal names, so the server keeps it', async () => {
+    await repo.updateTour('id-1', baseDraft, goal);
+    await repo.createTourWithPartners('id-1', baseDraft, goal);
+    for (const [, params] of mockRpc.mock.calls) expect(params.p_goal_name).toBeNull();
+  });
+
+  it('should send an empty string for an unnamed goal, never the tour name', async () => {
+    await repo.createTourWithPartners(
+      'id-1',
+      { ...baseDraft, name: 'Herbstwanderung', goalName: null },
+      goal,
+    );
+    await repo.updateTour(
+      'id-1',
+      { ...baseDraft, name: 'Herbstwanderung', goalName: 'Silberen' },
+      goal,
+    );
+    expect(mockRpc.mock.calls.map(([, params]) => params.p_goal_name)).toEqual(['', 'Silberen']);
+  });
+});
+
 describe('toursRepositoryImpl: legs (activity-legs D2)', () => {
   const repo = new ToursRepositoryImpl();
 

@@ -1036,7 +1036,7 @@ function initialPoints(): RoutePoints {
   ): PlannedPoint | null => (location ? { location, name, elevation, loading: false } : null);
   return {
     start: planned(draft.startPoint, draft.startPointName, draft.startPointElevation),
-    goal: planned(goal, draft.name, draft.elevation),
+    goal: planned(goal, draft.goalName ?? null, draft.elevation),
     end: planned(draft.endPoint, draft.endPointName, draft.endPointElevation),
   };
 }

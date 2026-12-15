@@ -598,11 +598,8 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
           chevron={false}
         />
         <ListRow
-          title={
-            goal
-              ? draft.name?.trim() || `${goal.lat.toFixed(4)}, ${goal.lng.toFixed(4)}`
-              : t('tours.form.pointNotSet')
-          }
+          // The goal's own place name, never the tour's (owner, 2026-12-15).
+          title={goal ? point(goal, draft.goalName ?? null, null) : t('tours.form.pointNotSet')}
           subtitle={t('tours.form.goalLabel')}
           value={draft.elevation != null ? formatElevation(draft.elevation) : undefined}
           icon="landscape"

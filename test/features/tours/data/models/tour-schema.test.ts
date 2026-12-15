@@ -93,6 +93,20 @@ describe('tourRowSchema: start/end point metadata fields', () => {
   });
 });
 
+describe("tourRowSchema: the goal's own name", () => {
+  it('should read the goal name apart from the tour name, null on a view without it', () => {
+    expect(tourRowSchema.parse(baseRow).goalName).toBeNull();
+    const result = tourRowSchema.parse({
+      ...baseRow,
+      name: 'Herbstwanderung',
+      goal_name: 'Silberen',
+    });
+    expect(result).toMatchObject({ name: 'Herbstwanderung', goalName: 'Silberen' });
+    const friend = { ...baseRow, user_id: 'owner-1', goal_name: 'Silberen' };
+    expect(friendTourRowSchema.parse(friend).goalName).toBe('Silberen');
+  });
+});
+
 describe('tourRowSchema completed field', () => {
   it('should default completed to false when field is absent', () => {
     const result = tourRowSchema.parse(baseRow);

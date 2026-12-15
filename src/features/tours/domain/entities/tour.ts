@@ -27,6 +27,11 @@ export interface TourDraft {
   startPointElevation: number | null;
   endPointName: string | null;
   endPointElevation: number | null;
+  /**
+   * The goal's place name, apart from `name` (the tour's); null = unnamed. `undefined` = keep
+   * the tour's (a draft queued by a build without goal names).
+   */
+  goalName?: string | null;
   equipment: string | null;
   notes: string | null;
   /** Free text in the activity's own scale ("T4", "ZS-"); null = none. */

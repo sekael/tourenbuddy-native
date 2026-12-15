@@ -956,7 +956,7 @@ export function MapPage() {
     planStage(
       nextSegmentSeed({
         ...draft,
-        name: goal.name ?? draft.name ?? '',
+        goalName: goal.name ?? null,
         elevation: goal.elevation,
         endPoint: end?.location ?? null,
         endPointName: end?.name ?? null,
@@ -1000,11 +1000,9 @@ export function MapPage() {
     const stage = s.stages[last];
     if (!draft || !stage) return;
     if (split) s.dayCount = s.dayOffset + last + split;
-    // Starting at the goal, the day takes the goal's place name, not the tour's.
-    const place = creationRef.current?.routeOf(last)?.goal.place;
     planStage(
-      nextSegmentSeed({ ...draft, name: place ?? draft.name, goal: stage.goal }),
-      !draft.endPoint && !place,
+      nextSegmentSeed({ ...draft, goal: stage.goal }),
+      !draft.endPoint && !draft.goalName,
       s.stages.length,
     );
   }

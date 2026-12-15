@@ -104,6 +104,7 @@ export function tourFromDraft(id: string, draft: TourDraft, goal: Point, base: T
     outing: draft.outing === undefined ? (base?.outing ?? null) : draft.outing,
     // undefined = keep, like the server does for null `p_grade` / `p_start_time`.
     grade: draft.grade === undefined ? (base?.grade ?? null) : draft.grade,
+    goalName: draft.goalName === undefined ? (base?.goalName ?? null) : draft.goalName,
     startTime: !draft.plannedDate
       ? null
       : draft.startTime === undefined
@@ -138,6 +139,7 @@ export function tourToDraft(tour: Tour): TourDraft {
     startPointElevation: tour.startPointElevation,
     endPointName: tour.endPointName,
     endPointElevation: tour.endPointElevation,
+    goalName: tour.goalName ?? null,
     equipment: tour.equipment,
     notes: tour.notes,
     completed: tour.completed,
