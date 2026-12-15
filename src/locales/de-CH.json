@@ -1141,7 +1141,7 @@
     "plan": {
       "stepsLabel": "Routenpunkte",
       "hint": {
-        "start": "Wo gehst du los, z. B. Parkplatz oder Haltestelle? Auf die Karte tippen oder suchen.",
+        "start": "Wo gehst du los, z. B. an einer Haltestelle oder einem Parkplatz? Auf die Karte tippen oder suchen.",
         "goal": "Wohin? Gipfel, Hütte oder Ort deiner Tour antippen oder suchen.",
         "end": "Wo endest du? Auf die Karte tippen – oder ohne Endpunkt weiter.",
         "move": "Tippe jetzt auf die Karte, wohin der Punkt soll.",
@@ -1201,8 +1201,8 @@
       },
       "flightApart": "Dazu {{distance}} Flug in Luftlinie, nicht in der Distanz",
       "intro": {
-        "title": "So entsteht eine Tour",
-        "body": "Start (optional): wo du losgehst, z. B. ein Parkplatz.\nZiel (erforderlich): der Gipfel oder die Hütte deiner Tour.\nEnde (optional): wo du ankommst – oder «Rundtour».\n\nTourenBuddy verbindet die Punkte entlang der Wege: Diese Linie ist dein Track, mit Distanz, Höhenmetern und Zeit nach deinem Tempo.\n\nDann «Weiter»: Name, Datum, Freunde.",
+        "title": "So planst du eine Tour",
+        "body": "Tippe auf die Karte für Start, Ziel und Ende. Nötig ist nur das Ziel – der Gipfel oder die Hütte, auf die du willst.\n\nAm besten startest du an einer Haltestelle, such sie einfach. Mit Zug und Postauto musst du nicht zurück zum Auto und kannst auch mal auf der anderen Seite absteigen.\n\nDie Linie folgt Wanderwegen und Skirouten, so hat das Wild daneben seine Ruhe. Distanz, Höhenmeter und Zeit nach deinem Tempo rechnet TourenBuddy dir aus.\n\nMit «Weiter» geht es zu Name, Datum und Freunden.",
         "ok": "Verstanden",
         "open": "Wie funktioniert die Planung?"
       }

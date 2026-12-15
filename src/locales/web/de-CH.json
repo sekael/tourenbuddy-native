@@ -923,7 +923,7 @@
     "plan": {
       "stepsLabel": "Routenpunkte",
       "hint": {
-        "start": "Wo gehst du los, z. B. Parkplatz oder Haltestelle? Auf die Karte tippen oder suchen.",
+        "start": "Wo gehst du los, z. B. an einer Haltestelle oder einem Parkplatz? Auf die Karte tippen oder suchen.",
         "goal": "Wohin? Gipfel, Hütte oder Ort deiner Tour antippen oder suchen.",
         "end": "Wo endest du? Auf die Karte tippen – oder ohne Endpunkt weiter.",
         "move": "Setze oder ziehe den Punkt auf der Karte.",

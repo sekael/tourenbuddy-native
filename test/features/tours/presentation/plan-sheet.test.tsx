@@ -374,7 +374,7 @@ describe('plan sheet: the card', () => {
 });
 
 describe('plan sheet: how planning works', () => {
-  const INTRO = 'How a tour comes together';
+  const INTRO = 'How to plan a tour';
   afterEach(() => jest.restoreAllMocks());
 
   function newTour() {
@@ -398,7 +398,7 @@ describe('plan sheet: how planning works', () => {
       () =>
         expect(alert).toHaveBeenCalledWith(
           INTRO,
-          expect.stringMatching(/Goal \(required\).*\n.*End \(optional\)/s),
+          expect.stringMatching(/Only the goal is needed.*bus or train stop/s),
           expect.anything(),
         ),
       { timeout: 2000 },

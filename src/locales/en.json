@@ -1141,7 +1141,7 @@
     "plan": {
       "stepsLabel": "Route points",
       "hint": {
-        "start": "Where do you set off, e.g. a car park or a stop? Tap the map or search.",
+        "start": "Where do you set off, e.g. a bus or train stop, or a car park? Tap the map or search.",
         "goal": "Where to? Tap the summit, hut or place your tour is about, or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Now tap the map where the point should go.",
@@ -1201,8 +1201,8 @@
       },
       "flightApart": "Plus {{distance}} flown in a straight line, not in the distance",
       "intro": {
-        "title": "How a tour comes together",
-        "body": "Start (optional): where you set off, e.g. a car park.\nGoal (required): the summit or hut your tour is about.\nEnd (optional): where you finish – or “Round trip”.\n\nTourenBuddy joins the points along the trails: that line is your track, with distance, climb and time at your pace.\n\nThen “Continue”: name, date, friends.",
+        "title": "How to plan a tour",
+        "body": "Tap the map for your start, goal and end. Only the goal is needed – the summit or hut you're heading for.\n\nStarting at a bus or train stop works best – just search for it. With no car waiting, you're free to come down the other side.\n\nThe line follows hiking trails and ski routes, so wildlife off them is left in peace. TourenBuddy works out the distance, climb and time at your pace.\n\nThen “Continue”: name, date and friends.",
         "ok": "Got it",
         "open": "How does planning work?"
       }

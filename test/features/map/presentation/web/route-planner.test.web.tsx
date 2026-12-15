@@ -305,7 +305,7 @@ describe('route planner (web): how planning works (#91)', () => {
 
   it('should explain the points and the track the first time, then only on request', () => {
     const first = planner();
-    expect(screen.getByTestId('planner-intro').textContent).toMatch(/Goal \(required\)/);
+    expect(screen.getByTestId('planner-intro').textContent).toMatch(/Only the goal is needed/);
     fireEvent.click(first.button('intro-ok')!);
     expect(screen.queryByTestId('planner-intro')).toBeNull();
     cleanup();

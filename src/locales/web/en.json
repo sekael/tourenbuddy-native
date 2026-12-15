@@ -923,7 +923,7 @@
     "plan": {
       "stepsLabel": "Route points",
       "hint": {
-        "start": "Where do you set off, e.g. a car park or a stop? Tap the map or search.",
+        "start": "Where do you set off, e.g. a bus or train stop, or a car park? Tap the map or search.",
         "goal": "Where to? Tap the summit, hut or place your tour is about, or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Tap or drag point on the map.",
