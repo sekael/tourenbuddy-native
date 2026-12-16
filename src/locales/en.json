@@ -1072,7 +1072,7 @@
       "skiRoute": "Ski route",
       "listTitle": "{{count}} ski routes",
       "target": "{{name}} · {{altitude}}m",
-      "metres": "{{value}}\u00a0m",
+      "metres": "{{value}} m",
       "more": "+{{count}} more — zoom in",
       "backToList": "Ski routes",
       "openSac": "Open in SAC route portal",
@@ -1775,6 +1775,28 @@
         "start": {
           "title": "Easier to get started",
           "body": "Your pace explains itself with an example time. Planning a tour explains start, goal, end and the track (tap “?” to see it again). Feedback goes by email, no GitHub account needed."
+        }
+      }
+    },
+    "2026-12-free-days-drafts": {
+      "title": "Say what you’re up for, and keep what you typed",
+      "intro": "Tell your friends what you’d like to do on a free day, get back changes you hadn’t saved, and change a tour’s route in one place.",
+      "features": {
+        "upFor": {
+          "title": "Up for a ski tour?",
+          "body": "On a day you mark as free, pick what you’d like to do: ski tour, hike, … Your friends see it with that day."
+        },
+        "drafts": {
+          "title": "Unsaved changes come back",
+          "body": "If the app or page closes before you save, the tour, contact or profile you were editing comes back with your changes, a route or track you were drawing on the map included."
+        },
+        "route": {
+          "title": "One way to change the route",
+          "body": "“Edit on the map” in the tour form opens the route step, just like planning a new tour. A tour’s goal keeps its own name: renaming the tour no longer renames the summit, and moving the goal no longer renames the tour."
+        },
+        "start": {
+          "title": "A friendlier start",
+          "body": "While your lists are empty, the app tour shows an example contact and tour. Skipping a step at sign-in now stays skipped on that device. The planning help is shorter and suggests starting at a bus or train stop."
         }
       }
     }
