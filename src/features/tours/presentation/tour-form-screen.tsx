@@ -18,6 +18,7 @@ import {
 } from '@/core/adaptive/list';
 import { Pills } from '@/core/adaptive/pills';
 import { Page, Screen } from '@/core/adaptive/screen';
+import { RestoredNotice } from '@/core/drafts/restored-notice';
 import { sessionUser } from '@/core/auth/session-user';
 import { newId, readText } from '@/core/files';
 import { useFormatter } from '@/core/i18n/format';
@@ -54,7 +55,7 @@ import { buildSuggestionItems } from '@/features/tours/domain/suggestion-diff';
 
 import { AttachmentsSection, usePickActions } from './attachments-section';
 import { useTourAttachmentsStore } from './stores/tour-attachments-store';
-import { savedLine, useReplannedTrack } from './replan-track';
+import { useReplannedTrack } from './replan-track';
 import { firstUnsavableDay, useTourDraftStore } from './stores/tour-draft-store';
 import { useTourSuggestionsStore } from './stores/tour-suggestions-store';
 import { useToursStore } from './stores/tours-store';
@@ -76,8 +77,8 @@ const typeLabel = (t: TFunction, type: TourType) =>
 /**
  * The tour form (tour-form-extended "Form order"), a full-screen system form with Cancel and Save:
  * name and the goal's height; activities (and, with several, which way each goes) and grade; the
- * route (its points, "Round trip", "Change route" and "Draw on map" opening the step over the live
- * map and coming back here with every field kept, the track: import a GPX file, remove); dates,
+ * route (its points, "Round trip", "Edit on the map" opening the route step over the live map and
+ * coming back here with every field kept, the track: import a GPX file, remove); dates,
  * start time and seasons; partners; visibility; texts and attachments. Create, edit and (a partner
  * on a friend's tour) suggest changes.
  */
@@ -104,6 +105,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
   const draftId = useTourDraftStore((s) => s.draftId);
   const draft = useTourDraftStore((s) => s.draft);
   const goal = useTourDraftStore((s) => s.goal);
+  const restored = useTourDraftStore((s) => s.restored);
   // A planned track follows the ways as the activities now say (a hike made a hike & fly).
   const replanning = useReplannedTrack();
   /**
@@ -178,11 +180,13 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
         : t('tours.infoSheet.editTitle');
 
   /**
-   * To the map for the route or the track. A new tour's form sits right on the map; an edited
-   * tour's sits on its sheet, perhaps on another tab: those close first, so the map is free, and
-   * the tour's sheet comes back when the form is done.
+   * To the map's route step, the one way to change the route and its track on the map (owner,
+   * 2026-12-15: no second, freehand drawing beside it). A new tour's form sits right on the map; an
+   * edited tour's sits on its sheet, perhaps on another tab: those close first, so the map is free,
+   * and the tour's sheet comes back when the form is done.
    */
-  function editOnMap(pathname: '/plan' | '/draw') {
+  function editOnMap() {
+    const pathname = '/plan';
     const params = { back: '1' };
     if (Platform.OS === 'android') {
       // The form slides away first; the step opens over the map once it is gone (`settle`), as it
@@ -212,15 +216,6 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
   }
 
   /**
-   * "Edit on map": a saved track opens with its turning points, so it is loaded first (at once
-   * when the map has shown it); without it the drawing would start from the route's stops.
-   */
-  async function drawOnMap() {
-    if (!track && hasTrack) await savedLine();
-    editOnMap('/draw');
-  }
-
-  /**
    * Closes the form; `open` (a new tour), or the tour edited on the map, opens on the map. The draft
    * clears once the form is gone, so it slides away as it was, not as an empty new tour.
    */
@@ -240,16 +235,19 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
     router.back();
   }
 
+  /** Closes the form, dropping what it holds; every day's uploads go too. */
+  function discard() {
+    // Cancelling a trip's layout creates nothing.
+    for (const day of useTourDraftStore.getState().days()) {
+      void useTourAttachmentsStore
+        .getState()
+        .discardDraft(day.draftId, mode === 'create' ? day.tourId : null);
+    }
+    leaveForm();
+  }
+
   function close() {
-    const finish = () => {
-      // Every day's uploads go: cancelling a trip's layout creates nothing.
-      for (const day of useTourDraftStore.getState().days()) {
-        void useTourAttachmentsStore
-          .getState()
-          .discardDraft(day.draftId, mode === 'create' ? day.tourId : null);
-      }
-      leaveForm();
-    };
+    const finish = discard;
     if (!unsaved) {
       finish();
       return;
@@ -495,6 +493,8 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
         disabled: saving || uploading || replanning || (days < 2 && (!goal || !draft.name?.trim())),
       }}
     >
+      {/* Brought back after the app was closed before Save (#40). */}
+      {restored ? <RestoredNotice onDiscard={discard} /> : null}
       <DayPills onSelect={(i) => store.selectDay(i)} />
       {missingDay ? (
         <ListSection>
@@ -598,11 +598,8 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
           chevron={false}
         />
         <ListRow
-          title={
-            goal
-              ? draft.name?.trim() || `${goal.lat.toFixed(4)}, ${goal.lng.toFixed(4)}`
-              : t('tours.form.pointNotSet')
-          }
+          // The goal's own place name, never the tour's (owner, 2026-12-15).
+          title={goal ? point(goal, draft.goalName ?? null, null) : t('tours.form.pointNotSet')}
           subtitle={t('tours.form.goalLabel')}
           value={draft.elevation != null ? formatElevation(draft.elevation) : undefined}
           icon="landscape"
@@ -627,11 +624,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
             onPress={nextDay}
           />
         ) : null}
-        <ListRow
-          title={t('tours.form.changeRouteBtn')}
-          icon="edit"
-          onPress={() => editOnMap('/plan')}
-        />
+        <ListRow title={t('tours.form.changeRouteBtn')} icon="edit" onPress={editOnMap} />
         <ListRow
           title={trackLabel}
           subtitle={
@@ -643,11 +636,6 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
           }
           icon="route"
           menu={[
-            {
-              label: hasTrack ? t('tours.form.gpxEditBtn') : t('tours.form.gpxDrawBtn'),
-              icon: 'draw',
-              onPress: () => void drawOnMap(),
-            },
             {
               label: hasTrack ? t('tours.form.gpxReplaceTooltip') : t('tours.form.gpxUploadBtn'),
               icon: 'upload_file',

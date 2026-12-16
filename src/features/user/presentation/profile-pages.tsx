@@ -20,6 +20,8 @@ import {
 } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
 import { Text } from '@/core/adaptive/text';
+import { claimRestored, useKeptDraft } from '@/core/drafts/drafts';
+import { RestoredNotice } from '@/core/drafts/restored-notice';
 import { PhoneAlreadyRegisteredError } from '@/core/exceptions';
 import { env } from '@/core/env';
 import { setAppLanguage } from '@/core/i18n';
@@ -345,6 +347,9 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
  * Who the user is (user-profile): the name their friends see, and their phone (verify it or
  * remove it, or add one), as the PWA's edit form.
  */
+/** The names as kept across a restart (#40). */
+export type KeptProfile = { first: string; last: string };
+
 export function EditProfilePage({
   onDone,
   onPush,
@@ -355,8 +360,15 @@ export function EditProfilePage({
   const { t } = useTranslation();
   const profile = useUserProfileStore((s) => s.profile);
   const { phone, verified } = usePhone();
-  const [first, setFirst] = useState(profile?.firstName ?? '');
-  const [last, setLast] = useState(profile?.lastName ?? '');
+  // Opened again after the app was closed before Save (#40): the names it had.
+  const [restored] = useState(() => claimRestored<KeptProfile>('profile'));
+  const [first, setFirst] = useState(restored?.first ?? profile?.firstName ?? '');
+  const [last, setLast] = useState(restored?.last ?? profile?.lastName ?? '');
+  useKeptDraft('profile', (): KeptProfile | null =>
+    first !== (profile?.firstName ?? '') || last !== (profile?.lastName ?? '')
+      ? { first, last }
+      : null,
+  );
   const [saving, setSaving] = useState(false);
   const email = useAuthStore((s) => s.user?.email);
   const avatar = useAvatar(profile?.id);
@@ -457,6 +469,7 @@ export function EditProfilePage({
         </View>
       }
     >
+      {restored ? <RestoredNotice onDiscard={onDone} /> : null}
       <ListSection title={t('user.avatar.section')} footer={t('user.avatar.hint')}>
         <ListRow
           title={uploading ? t('user.avatar.uploading') : t('user.avatar.photoBtn')}

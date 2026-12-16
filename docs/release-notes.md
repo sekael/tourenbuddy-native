@@ -37,6 +37,15 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
+- 2026-12-15 · #34 · iOS, Android, web · On a day you mark as free, pick what you'd like to do (ski tour, hike, …); your friends see it with that day. [event_available]
+- 2026-12-15 · #38 · iOS, Android, web · The app tour shows example contacts and an example tour while your lists are still empty. [help]
+- 2026-12-15 · #38 · iOS, Android, web · «Later» on the name step and skipping the app tour at sign-in now hold on that device: they no longer come back at every start. [help]
+- 2026-12-15 · #40 · iOS, Android, web · A tour, contact or profile you were editing comes back with your changes after the app or page closed before you saved, a route or track you were drawing on the map included. [history]
+- 2026-12-15 · iOS, Android, web · One way to change a tour's route on the map: «Edit on the map» in the tour form opens the route step (no separate drawing any more); on the web, «Next day» in the route step is a row with its explanation, readable on small phones. [route]
+- 2026-12-15 · iOS, Android, web · A tour's goal keeps its own name: renaming the tour no longer renames the summit, and moving the goal no longer renames the tour; on the web you can also type the goal's name. [landscape]
+- 2026-12-15 · iOS, Android, web · «How does planning work?» in the route step is shorter and friendlier, and suggests starting at a bus or train stop. [help]
+- 2026-12-16 · web · With a mouse, the bin that deletes an inbox entry now appears inside the entry, in place of its unread dot, with its label inside the inbox; deleting with the keyboard keeps your place in the list.
+
 ## Released
 
 ### `2026-12-slope-avatars`

@@ -16,6 +16,7 @@ export const TOUR_FILL = {
   updatedAt: null,
   outing: null,
   grade: null,
+  goalName: null,
   startTime: null,
   legs: null,
   isFriendTour: false,

@@ -31,9 +31,10 @@ const outingColumns = {
   outing_position: z.number().int().nullable().default(null),
 };
 
-/** Grade, start time ("HH:MM", the views format it) and the legs, shared by both views. */
+/** Grade, start time ("HH:MM", the views format it), the legs and the goal's name, shared by both views. */
 const planColumns = {
   grade: z.string().nullable().default(null),
+  goal_name: z.string().nullable().default(null),
   start_time: z.string().nullable().default(null),
   ascent_types: z.array(tourTypeSchema).nullable().default(null),
   descent_types: z.array(tourTypeSchema).nullable().default(null),
@@ -109,6 +110,7 @@ export const tourRowSchema = z
     startPointName: row.start_point_name,
     startPointElevation: row.start_point_elevation,
     endPointName: row.end_point_name,
+    goalName: row.goal_name,
     endPointElevation: row.end_point_elevation,
     equipment: row.equipment,
     notes: row.notes,
@@ -140,7 +142,13 @@ export const tourSchema = z.object({
    */
   endDate: z.coerce.date().nullable().default(null),
   goal: pointSchema,
+  /** The tour's own name ("Herbstwanderung"); the goal's place has its own, `goalName`. */
   name: z.string().nullable(),
+  /**
+   * The goal's place name ("Silberen": Swisstopo, a search result, or typed on the web); null =
+   * unnamed, shown as coordinates. Never kept in step with `name` (owner, 2026-12-15).
+   */
+  goalName: z.string().nullable().default(null),
   partnerIds: z.array(z.string()),
   /** Activity types in `TOUR_TYPE_VALUES` order; empty = untyped. The first is the primary type. */
   tourTypes: z.array(tourTypeSchema),
@@ -249,6 +257,7 @@ export const friendTourRowSchema = z
     startPointName: row.start_point_name,
     startPointElevation: row.start_point_elevation,
     endPointName: row.end_point_name,
+    goalName: row.goal_name,
     endPointElevation: row.end_point_elevation,
     equipment: row.equipment,
     notes: row.notes,

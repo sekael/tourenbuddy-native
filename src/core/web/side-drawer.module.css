@@ -16,17 +16,24 @@
   /* Restore pointer events — parent sheet-host sets pointer-events: none */
   pointer-events: auto;
   transition:
-    max-height var(--motion-duration-medium) var(--motion-ease-emphasized),
-    border-bottom-left-radius var(--motion-duration-medium) var(--motion-ease-emphasized);
+    transform var(--motion-duration-medium) var(--motion-ease-emphasized),
+    visibility var(--motion-duration-medium);
   overflow: hidden;
 }
 
 .side-drawer--collapsed {
-  /* Collapse vertically to header-only; width unchanged */
-  max-height: 4.5rem;
-  border-bottom-left-radius: var(--radius-lg);
-  border-top-left-radius: 0;
+  /* A step on the map (route, drawing) shows its own panel and title: the drawer steps aside,
+     its form kept, instead of leaving an empty header bar over the map. Back as the step ends. */
+  transform: translateX(100%);
+  visibility: hidden;
   /* Keep the same animation-name so toggling collapsed off doesn't restart slide-in-right */
+}
+
+/* Reduce Motion: it steps aside without travel. */
+@media (prefers-reduced-motion: reduce) {
+  .side-drawer {
+    transition: none;
+  }
 }
 
 .side-drawer--collapsed .drawer-header {

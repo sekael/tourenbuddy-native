@@ -170,7 +170,6 @@ export function TourForm({
   onSubmit,
   onCancel,
   onEditRoute,
-  onDrawTrack,
   onTrackChange,
   onTourTypesChange,
   onStartPointChange,
@@ -213,12 +212,12 @@ export function TourForm({
   onSubmit?: (out: TourFormOutput) => void;
   onCancel?: () => void;
   /**
-   * "Change route on the map": the route step, the one way to move start, goal and end, so they stay
-   * on the track (owner, 2026-11-30). The route comes with its track to edit, a saved one loaded.
+   * "Edit on the map": the route step, the one way to move start, goal and end, so they stay on the
+   * track (owner, 2026-11-30), and the one way to change the track on the map (owner, 2026-12-15:
+   * no second, freehand drawing beside it). The route comes with its track to edit, a saved one
+   * loaded.
    */
   onEditRoute?: (route: StageRoute) => void;
-  /** Draw the track on the map, going on from the current one (null: none yet). */
-  onDrawTrack?: (seed: DrawnTrack | null) => void;
   /** The unsaved track for the map: null = the saved one stands, [] = removed. */
   onTrackChange?: (line: LngLat[] | null) => void;
   /** The activities and their ways (up, down, both): the drawing's profile wears them. */
@@ -276,6 +275,8 @@ export function TourForm({
       selectedSeasons: seasons,
       /** Free text, one part per activity scale (design D3). */
       grade: init?.grade ?? '',
+      /** The goal's place ("Silberen"), apart from the tour's name ("Herbstwanderung"). */
+      goalName: init?.goalName ?? '',
       startPoint: (init?.startPoint ?? null) as Point | null,
       endPoint: (init?.endPoint ?? null) as Point | null,
       startPointName: init?.startPointName ?? '',
@@ -303,8 +304,6 @@ export function TourForm({
       /** Live only while a GPX upload is in flight, so the tile's Cancel can abort it. */
       gpxAbort: null as AbortController | null,
       proposedRemovals: new Set<string>(),
-      /** The goal's place, apart from the tour's name (which may be typed). */
-      goalPlace: '',
       // Way up, way down (activity-legs D3): a tapped line is the user's, the rest follow the default.
       legChoices: (types.length > 1
         ? Object.fromEntries(types.map((type) => [type, directionOf(init?.legs ?? null, type)]))
@@ -486,12 +485,12 @@ export function TourForm({
   // ── Swisstopo lookups ──────────────────────────────────────────────────────
   // Name and elevation fill in independently as each answer lands: the form never waits.
   const field = (
-    key: 'tourName' | 'elevation' | `${'start' | 'end'}Point${'Name' | 'Elevation'}`,
+    key: 'goalName' | 'elevation' | `${'start' | 'end'}Point${'Name' | 'Elevation'}`,
   ) => ({
     get: () => s[key],
     set: (value: string) => (s[key] = value),
   });
-  const goalName = useSwisstopoFill(field('tourName'));
+  const goalName = useSwisstopoFill(field('goalName'));
   const goalElevation = useSwisstopoFill(field('elevation'));
   const startName = useSwisstopoFill(field('startPointName'));
   const startElevation = useSwisstopoFill(field('startPointElevation'));
@@ -510,17 +509,14 @@ export function TourForm({
   function applyPick(p: PointPick) {
     if (p.type === 'start') s.startPoint = p.location;
     else if (p.type === 'end') s.endPoint = p.location;
-    else s.goalPlace = p.name ?? '';
     const [nameFill, elevationFill] = fills[p.type];
-    // A place chosen in the picker's search names the point; otherwise look one up nearby.
-    void nameFill.fill(
-      (signal) =>
-        p.name ??
-        suggestTourName(p.location, signal).then((name) => {
-          if (p.type === 'goal' && !signal.aborted) s.goalPlace = name ?? '';
-          return name;
-        }),
-    );
+    // A place chosen in the picker's search names the point; otherwise look one up nearby. The
+    // goal's name gives a tour without one its name, and never renames it (owner, 2026-12-15).
+    void nameFill
+      .fill((signal) => p.name ?? suggestTourName(p.location, signal))
+      .then(() => {
+        if (p.type === 'goal' && !s.tourName.trim()) s.tourName = s.goalName.trim();
+      });
     void elevationFill.fill((signal) =>
       p.elevation !== undefined ? p.elevation : getElevation(p.location, signal),
     );
@@ -801,24 +797,10 @@ export function TourForm({
     );
   }
 
-  /** Draw the track on the map, going on from the current one. */
-  async function startDrawing() {
-    onDrawTrack?.((await currentTrack()) ?? routeSeed());
-  }
-
   /** The route step on the form's points and track (`onEditRoute`). */
   async function editRoute() {
     const drawing = files.pendingDrawing ?? (await currentTrack());
     onEditRoute?.({ ...route(), drawing, fixedLine: null });
-  }
-
-  /** No track yet: the drawing starts as the route's start, goal and end, joined along the ways (D9). */
-  function routeSeed(): DrawnTrack | null {
-    const goal = live.current.currentGoal;
-    if (!goal) return null;
-    const ll = (p: Point): LngLat => [p.lng, p.lat];
-    const points = [s.startPoint, goal, s.endPoint].filter((p) => p !== null).map(ll);
-    return { points, legs: [], goal: s.startPoint ? 1 : 0 };
   }
 
   /**
@@ -913,6 +895,7 @@ export function TourForm({
       startPointElevation: s.startPointElevation ? Number(s.startPointElevation) : null,
       endPointName: s.endPointName.trim() || null,
       endPointElevation: s.endPointElevation ? Number(s.endPointElevation) : null,
+      goalName: s.goalName.trim() || null,
       equipment: s.equipment.trim() || null,
       notes: s.notes.trim() || null,
       grade: normalizeGrade(s.grade) || null,
@@ -960,11 +943,7 @@ export function TourForm({
     const file = s.gpxRemoved ? null : s.gpxFile;
     const drawing = files.pendingDrawing ?? (file && files.drawings.get(file)) ?? null;
     return {
-      goal: {
-        name: s.goalPlace || s.tourName.trim(),
-        place: s.goalPlace || null,
-        elevation: height(s.elevation),
-      },
+      goal: { name: s.goalName.trim() || null, elevation: height(s.elevation) },
       start: s.startPoint && {
         location: s.startPoint,
         name: s.startPointName.trim(),
@@ -989,7 +968,7 @@ export function TourForm({
     : currentGoal
       ? {
           location: currentGoal,
-          name: s.goalPlace || s.tourName.trim(),
+          name: s.goalName.trim(),
           elevation: height(s.elevation),
         }
       : null;
@@ -1040,7 +1019,7 @@ export function TourForm({
   const id = (name: string) => `${idPrefix}-${name}`;
   const lookupInput = (
     name: string,
-    key: 'tourName' | 'elevation' | `${'start' | 'end'}Point${'Name' | 'Elevation'}`,
+    key: 'goalName' | 'elevation' | `${'start' | 'end'}Point${'Name' | 'Elevation'}`,
     point: keyof typeof fills,
     fill: SwisstopoFill,
     opts: { number?: boolean; compact?: boolean; error?: boolean; required?: boolean },
@@ -1114,21 +1093,25 @@ export function TourForm({
               <label className={c('label')} htmlFor={id('tourName')}>
                 {t('tours.form.nameLabel')} <span className={c('required-mark')}>*</span>
               </label>
-              {lookupInput(
-                'tourName',
-                'tourName',
-                'goal',
-                goalName,
-                { error: s.nameError, required: true },
-                () => {
+              {/* The tour's own name: the goal's fills it while empty, then it is apart. */}
+              <input
+                id={id('tourName')}
+                value={s.tourName}
+                className={c('input', { 'input--error': s.nameError })}
+                type="text"
+                maxLength={100}
+                placeholder={t('tours.form.namePlaceholder')}
+                aria-required
+                aria-invalid={s.nameError}
+                onChange={(e) => {
+                  s.tourName = e.target.value;
                   s.nameError = false;
-                  goalName.input();
-                },
-              )}
+                }}
+              />
               {s.nameError && <p className={c('field-error')}>{t('tours.form.nameRequired')}</p>}
             </div>
 
-            {/* Goal: title, coordinates and change on one line, its height beside its label. */}
+            {/* Goal: title and coordinates on one line, its place name, its height beside its label. */}
             {currentGoal && (
               <div className={c('point-section point-section--goal')}>
                 <div className={c('goal-head')}>
@@ -1137,6 +1120,14 @@ export function TourForm({
                     <span className={c('point-section-title')}>{t('tours.form.goalLabel')}</span>
                     <span className={c('point-coords')}>{formatPoint(currentGoal)}</span>
                   </span>
+                </div>
+                <div className={c('field')}>
+                  <label className={c('label')} htmlFor={id('goal-name')}>
+                    {t('tours.form.pointNameLabel')}
+                  </label>
+                  {lookupInput('goal-name', 'goalName', 'goal', goalName, {}, () =>
+                    goalName.input(),
+                  )}
                 </div>
                 <div className={c('field field--inline')}>
                   <label className={c('label')} htmlFor={id('elevation')}>
@@ -1279,16 +1270,6 @@ export function TourForm({
               <div className={c('gpx-empty-row')}>
                 <BaseButton
                   type="button"
-                  variant="primary"
-                  size="sm"
-                  data-testid="gpx-draw-btn"
-                  onClick={() => void startDrawing()}
-                >
-                  <BaseIcon name="draw" />
-                  {t('tours.form.gpxDrawBtn')}
-                </BaseButton>
-                <BaseButton
-                  type="button"
                   variant="secondary"
                   size="sm"
                   data-testid="gpx-upload-btn"
@@ -1301,17 +1282,6 @@ export function TourForm({
             )}
             {gpxShown && !s.preparingTrack && !s.isUploadingGpx && (
               <div className={c('gpx-empty-row')}>
-                <BaseButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={s.loadingSeed}
-                  data-testid="gpx-edit-btn"
-                  onClick={() => void startDrawing()}
-                >
-                  <BaseIcon name="draw" />
-                  {t('tours.form.gpxEditBtn')}
-                </BaseButton>
                 <BaseButton
                   type="button"
                   variant="secondary"

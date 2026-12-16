@@ -131,6 +131,8 @@ export function PlanSheet({ back }: { back: boolean }) {
   const dayLabel = useDayLabel();
 
   const [placed, setPoints] = useState<RoutePoints>(() => initialPoints());
+  /** The work a restart interrupted (#40): the step goes on with it. */
+  const [resumed] = useState(resumedPlan);
 
   // A first tour on this device: how planning works, once the sheet has settled over the map.
   useEffect(() => {
@@ -157,10 +159,12 @@ export function PlanSheet({ back }: { back: boolean }) {
    * «Rundtour»: the end is the start and the way back the way up reversed, its points and legs, as
    * the way up is shaped. An end of its own, or the start or end removed, ends it.
    */
-  const [backSame, setBackSame] = useState(() => !!useTourDraftStore.getState().route?.backSame);
+  const [backSame, setBackSame] = useState(
+    () => !!(resumedPlan()?.plan ?? useTourDraftStore.getState().route)?.backSame,
+  );
   const points: RoutePoints = backSame && placed.start ? { ...placed, end: placed.start } : placed;
-  const [active, setActive] = useState<RouteStep>(() =>
-    points.goal ? 'goal' : points.start ? 'goal' : 'start',
+  const [active, setActive] = useState<RouteStep>(
+    () => resumedPlan()?.active ?? (points.goal ? 'goal' : points.start ? 'goal' : 'start'),
   );
   /** It opened on a tour with a track: Done without a change keeps that one as it is. */
   const [hadTrack] = useState(() => {
@@ -174,7 +178,7 @@ export function PlanSheet({ back }: { back: boolean }) {
    */
   const [following, setFollowing] = useState(() => {
     const { mode, route } = useTourDraftStore.getState();
-    return hadTrack || (mode === 'create' && !route);
+    return resumedPlan()?.following ?? (hadTrack || (mode === 'create' && !route));
   });
   /** The end is back at the start: its row says so, and the map marks the place once. */
   const roundTripSet =
@@ -450,6 +454,21 @@ export function PlanSheet({ back }: { back: boolean }) {
   // (start → goal) follows its activities' network, the way down its own, a flown way straight.
   const route = stopsOf(points, vias);
   const pairs = route ? route.stops.slice(1).map((b, i) => [route.stops[i]!, b] as const) : [];
+
+  // What a restart would lose (#40): the points so far, once they changed; the legs route anew.
+  // Closed (Done, back, cancelled), the step leaves nothing behind.
+  const changed = history.canUndo || !!resumed;
+  useEffect(() => {
+    const track = route ? { points: route.stops, legs: [], goal: route.goal } : null;
+    useTourDraftStore.setState({
+      stepWork: changed
+        ? { at: 'plan', back, following, active, plan: { points, track, backSame } }
+        : null,
+    });
+    // The points' own state: what's derived from it changes with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changed, placed, drawnVias, backSame, following, active]);
+  useEffect(() => () => useTourDraftStore.setState({ stepWork: null }), []);
   const followOf = (i: number): Follow => ways[route && i < route.goal ? 'up' : 'down'];
   /** A round trip's leg back: the way up's leg it retraces, else null. */
   const mirrorOf = (i: number) =>
@@ -709,7 +728,7 @@ export function PlanSheet({ back }: { back: boolean }) {
 
   /** Back to the form with the route; nothing changed, the track it had stays as it is. */
   async function finish() {
-    if (back && hadTrack && following && !history.canUndo) {
+    if (back && hadTrack && following && !history.canUndo && !resumed) {
       router.replace('/tour/edit');
       return;
     }
@@ -977,9 +996,15 @@ function activeIndex(route: { stops: LngLat[]; goal: number }, step: RouteStep):
   return step === 'start' ? 0 : route.stops.length - 1;
 }
 
+/** The route step's work a restart interrupted (#40), if that's where the app was closed. */
+function resumedPlan() {
+  const work = useTourDraftStore.getState().stepWork;
+  return work?.at === 'plan' ? work : null;
+}
+
 /** The points between from a route planned before (back from the form), else none. */
 function initialVias(): Vias {
-  const { route } = useTourDraftStore.getState();
+  const route = resumedPlan()?.plan ?? useTourDraftStore.getState().route;
   const track = route?.track;
   if (!track || track.goal == null) return NO_VIAS;
   const first = route.points.start ? 1 : 0;
@@ -991,11 +1016,19 @@ function initialVias(): Vias {
   };
 }
 
-/** The points to start from: the draft's (from the form), else none. */
+/** The points to start from: the work a restart interrupted, the draft's (from the form), or none. */
 function initialPoints(): RoutePoints {
-  const { draft, goal, route } = useTourDraftStore.getState();
+  const { draft, goal, route: before } = useTourDraftStore.getState();
+  const resumed = resumedPlan()?.plan;
+  const route = resumed ?? before;
   // A round trip's end is its start (`backSame`), not a point of its own.
-  if (route) return route.backSame ? { ...route.points, end: null } : route.points;
+  if (route) {
+    const points = route.backSame ? { ...route.points, end: null } : route.points;
+    if (!resumed) return points;
+    // A name still being looked up when the app closed stays unknown, not loading for ever.
+    const settled = (p: PlannedPoint | null) => (p ? { ...p, loading: false } : null);
+    return { start: settled(points.start), goal: settled(points.goal), end: settled(points.end) };
+  }
   const planned = (
     location: { lng: number; lat: number } | null,
     name: string | null,
@@ -1003,7 +1036,7 @@ function initialPoints(): RoutePoints {
   ): PlannedPoint | null => (location ? { location, name, elevation, loading: false } : null);
   return {
     start: planned(draft.startPoint, draft.startPointName, draft.startPointElevation),
-    goal: planned(goal, draft.name, draft.elevation),
+    goal: planned(goal, draft.goalName ?? null, draft.elevation),
     end: planned(draft.endPoint, draft.endPointName, draft.endPointElevation),
   };
 }

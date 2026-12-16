@@ -14,6 +14,7 @@ const tour: Tour = {
   endDate: null,
   goal: GOAL,
   name: 'Gfroren Hora',
+  goalName: 'Gfroren Horn',
   partnerIds: [],
   tourTypes: ['skitour'],
   legs: null,
@@ -41,6 +42,7 @@ const tour: Tour = {
 
 const draft: TourDraft = {
   name: tour.name,
+  goalName: tour.goalName,
   plannedDate: tour.plannedDate,
   endDate: tour.endDate,
   partnerIds: [],
@@ -108,7 +110,26 @@ describe('buildSuggestionItems', () => {
       { lng: 8.25, lat: 46.81 },
     );
     expect(fieldsOf(items)).toEqual(['goal']);
-    expect(itemFor(items, 'goal')!.value).toEqual({ lng: 8.25, lat: 46.81, elevation: 2450 });
+    expect(itemFor(items, 'goal')!.value).toEqual({
+      lng: 8.25,
+      lat: 46.81,
+      elevation: 2450,
+      name: 'Gfroren Horn',
+    });
+  });
+
+  it('should propose a renamed goal as the goal, and never from a renamed tour', () => {
+    // The tour's name and the goal's are apart (owner, 2026-12-15).
+    const renamed = buildSuggestionItems(tour, { ...draft, name: 'Frühlingstour' }, GOAL);
+    expect(fieldsOf(renamed)).toEqual(['name']);
+    const items = buildSuggestionItems(tour, { ...draft, goalName: 'Chüealphorn' }, GOAL);
+    expect(fieldsOf(items)).toEqual(['goal']);
+    expect(itemFor(items, 'goal')!.value).toMatchObject({ lng: 8.2, name: 'Chüealphorn' });
+  });
+
+  it('should keep the goal name of a draft from a build without goal names', () => {
+    const { goalName: _, ...stale } = draft;
+    expect(buildSuggestionItems(tour, stale, GOAL)).toEqual([]);
   });
 
   it('should emit elevation on its own when it was edited without moving the goal', () => {
@@ -309,6 +330,16 @@ describe('grade and start time (smarter-tour-creation D3/D4)', () => {
       startTime: '05:45',
       plannedDate: new Date('2026-02-03'),
     });
+  });
+
+  it('should seed a revision with the pending goal name, and keep it for a value without one', () => {
+    const goal = { lng: 8.25, lat: 46.81, elevation: 2450 };
+    expect(
+      seedDraftFromPending(tour, [{ field: 'goal', value: { ...goal, name: null } }]).goalName,
+    ).toBeNull();
+    expect(seedDraftFromPending(tour, [{ field: 'goal', value: goal }]).goalName).toBe(
+      'Gfroren Horn',
+    );
   });
 });
 

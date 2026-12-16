@@ -43,9 +43,20 @@ import { FLOWN_NOTE_M, gpxOf } from './replan-track';
 import { StepCard, StepSearchResults, searching, useStepSheetInset } from './step-sheet';
 import { useTourDraftStore } from './stores/tour-draft-store';
 
-/** Where the drawing starts: the draft's drawing or track, else its start, goal and end. */
+/** The drawing a restart interrupted (#40), if that's where the app was closed. */
+function resumedDrawing() {
+  const work = useTourDraftStore.getState().stepWork;
+  return work?.at === 'draw' ? work : null;
+}
+
+/**
+ * Where the drawing starts: the one a restart interrupted, the draft's drawing or track, else its
+ * start, goal and end.
+ */
 function seedTrack(): DrawnTrack | null {
   const { track, draft, goal, gpxRemoved } = useTourDraftStore.getState();
+  const resumed = resumedDrawing();
+  if (resumed) return resumed.drawing;
   if (track?.drawing) return track.drawing;
   // A track from a file, or the saved one (the form loaded it before it opened the map): its
   // turning points, the goal among them when the line passes it.
@@ -87,7 +98,9 @@ export function DrawSheet() {
   const pace = usePace();
   const { draft, goal: tourGoal } = useTourDraftStore.getState();
   /** The legs follow the ways (the PWA's switch); off, straight lines between the points. */
-  const [following, setFollowing] = useState(true);
+  const [following, setFollowing] = useState(() => resumedDrawing()?.following ?? true);
+  /** The drawing a restart interrupted (#40): Done takes it even without a change since. */
+  const [resumed] = useState(() => !!resumedDrawing());
   /** Each way follows its own activities' network, a flown way straight (activity-legs). */
   const ways: Record<Way, Follow> = {
     up: following ? wayFollow(overlays, draft, 'up') : 'straight',
@@ -101,6 +114,31 @@ export function DrawSheet() {
   });
   const [heights] = useState(seedProfile);
   const drawing = useTrackDrawing(seed, ways, heights);
+  // What a restart would lose (#40): the drawing, once it changed. Closed, nothing is left behind.
+  const changed = drawing.edited || resumed;
+  useEffect(() => {
+    useTourDraftStore.setState({
+      stepWork: changed ? { at: 'draw', drawing: drawing.track, following } : null,
+    });
+  }, [changed, drawing.track, following]);
+  useEffect(() => () => useTourDraftStore.setState({ stepWork: null }), []);
+  // Back after a restart, the map starts wide: it frames the drawing once (a drawing in view
+  // otherwise leaves the map be).
+  useEffect(() => {
+    const line = resumed ? trackLine(drawing.track) : [];
+    if (line.length < 2) return;
+    const lngs = line.map((p) => p[0]);
+    const lats = line.map((p) => p[1]);
+    useMapStore.getState().requestCamera({
+      kind: 'fit',
+      bounds: [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+    });
+    // Once, as the sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [saving, setSaving] = useState(false);
   const drawingRef = useLatest(drawing);
   /** A point or leg's dot selected by a tap: dragged, or the next map tap moves it there. */
@@ -212,7 +250,7 @@ export function DrawSheet() {
   async function done() {
     const line = trackLine(track);
     const store = useTourDraftStore.getState();
-    if (fromTrack && !drawing.edited) {
+    if (fromTrack && !drawing.edited && !resumed) {
       router.replace('/tour/edit');
       return;
     }

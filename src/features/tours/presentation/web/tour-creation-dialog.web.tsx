@@ -6,11 +6,11 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { classes } from '@/core/web/classes';
 import { FullScreenPage } from '@/core/web/full-screen-page.web';
+import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { SideDrawer } from '@/core/web/side-drawer.web';
 import { useFormatter } from '@/core/web/use-formatter.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useReactive } from '@/core/web/use-reactive.web';
-import type { DrawnTrack } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
 import { useMapStore } from '@/features/map/presentation/web/map-store.web';
 import type { TourType } from '@/features/tours/data/models/tour-type';
@@ -79,10 +79,10 @@ export function TourCreationDialog({
   onSelect,
   onRemove,
   onEditRoute,
-  onDrawTrack,
   onNextDay,
   onHandoverMoved,
   onStageChange,
+  restored = false,
   ref,
 }: {
   stages: CreationStage[];
@@ -100,12 +100,13 @@ export function TourCreationDialog({
   onRemove: (index: number) => void;
   /** The active stage's route step, on its points and track. */
   onEditRoute: () => void;
-  onDrawTrack: (seed: DrawnTrack | null) => void;
   onNextDay: (split?: number) => void;
   /** The day before stage `index` now ends elsewhere, and the stage still starts where it ended. */
   onHandoverMoved: (index: number, point: Handover) => void;
   /** A stage's form changed what the map draws. */
   onStageChange: (index: number, change: StageChange) => void;
+  /** Brought back after a reload before Save (#40): the dialog says so and offers to drop it. */
+  restored?: boolean;
   ref?: React.Ref<TourCreationHandle>;
 }) {
   'use no memo';
@@ -381,6 +382,8 @@ export function TourCreationDialog({
         </div>
       )}
 
+      {restored && <RestoredNotice onDiscard={discardAll} />}
+
       {stages.map((stage, i) => (
         <TourForm
           key={stage.key}
@@ -419,7 +422,6 @@ export function TourCreationDialog({
           onSubmit={handleSubmit}
           onCancel={() => setConfirmingClose(true)}
           onEditRoute={onEditRoute}
-          onDrawTrack={onDrawTrack}
           onNextDay={onNextDay}
           onTrackChange={(track) => onStageChange(i, { track })}
           onTourTypesChange={(tourTypes, legs) => onStageChange(i, { tourTypes, legs })}

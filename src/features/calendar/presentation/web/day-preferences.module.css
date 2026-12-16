@@ -1,0 +1,93 @@
+/* ── A free day's activities while editing (#34) ─────────────────────────── */
+.pref-button {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  min-height: 32px;
+  padding: 0 var(--spacing-sm);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-background);
+  font-size: var(--font-size-sm);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .pref-button:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+.pref-button-label {
+  white-space: nowrap;
+}
+
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+}
+
+.hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+/* The tour form's activity chips (tour-form.module.css), each in its own colour. */
+.type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.type-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--chip-padding);
+  border: 1.5px solid var(--color-outline-variant);
+  border-radius: var(--chip-radius);
+  font-size: var(--chip-font-size);
+  color: var(--chip-color);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.type-chip .type-icon {
+  color: var(--chip-type);
+}
+
+@media (hover: hover) {
+  .type-chip:hover {
+    border-color: var(--chip-type);
+  }
+}
+
+.type-chip.selected {
+  background-color: color-mix(in srgb, var(--chip-type) 14%, var(--color-background));
+  border-color: var(--chip-type);
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ── Read only: a friend's (or the user's own) activities for a day ──────── */
+.pref-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.pref-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+}

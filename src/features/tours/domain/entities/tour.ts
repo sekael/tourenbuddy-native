@@ -27,6 +27,11 @@ export interface TourDraft {
   startPointElevation: number | null;
   endPointName: string | null;
   endPointElevation: number | null;
+  /**
+   * The goal's place name, apart from `name` (the tour's); null = unnamed. `undefined` = keep
+   * the tour's (a draft queued by a build without goal names).
+   */
+  goalName?: string | null;
   equipment: string | null;
   notes: string | null;
   /** Free text in the activity's own scale ("T4", "ZS-"); null = none. */
@@ -59,6 +64,12 @@ export function withTourTypes<T extends { tourTypes: TourType[] }>(value: T): T 
   if (legacy.tourTypes) return value;
   const { tourType, ...rest } = legacy;
   return { ...rest, tourTypes: tourType ? [tourType] : [] } as unknown as T;
+}
+
+/** A draft kept as JSON (its dates ISO strings, #40), with its dates as `Date`s again. */
+export function reviveDraftDates(draft: TourDraft): TourDraft {
+  const dateOf = (value: unknown) => (value ? new Date(value as string) : null);
+  return { ...draft, plannedDate: dateOf(draft.plannedDate), endDate: dateOf(draft.endDate) };
 }
 
 /** Converts a tour to a GeoJSON Feature for MapLibre rendering. */

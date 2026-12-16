@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isRestoring } from '@/core/drafts/drafts';
 import { DuplicateContactAcrossContactsError, VCardImportError } from '@/core/exceptions';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { AdaptiveOverlay } from '@/core/web/adaptive-overlay.web';
@@ -53,12 +54,15 @@ type ViewState = 'list' | 'detail' | 'add';
 /** Contacts: the list, one contact (view/edit), and adding (form or import). */
 export function ContactsListSheet({
   initialContactId,
+  demoContacts = null,
   onClose,
   onOpenFriendRequests,
   onShowFriendTours,
 }: {
   /** When given, opens that contact's detail. */
   initialContactId?: string | null;
+  /** The app tour's examples for an empty list (#38): non-null only while the tour runs. */
+  demoContacts?: { id: string; name: string; phone: string }[] | null;
   onClose: () => void;
   onOpenFriendRequests: () => void;
   onShowFriendTours: (userId: string) => void;
@@ -98,6 +102,11 @@ export function ContactsListSheet({
   const [phoneToUserIdMap, setPhoneToUserIdMap] = usePhoneDirectory(contacts, callerPhoneVerified);
   const { isDismissed, dismiss } = useDismissedConnectPrompts();
 
+  // A new contact left by a reload (#40): its form opens again (it takes its values itself).
+  useEffect(() => {
+    if (isRestoring('contact-new')) openAdd();
+  }, []);
+
   // Opens the given contact once it is loaded.
   useEffect(() => {
     if (
@@ -106,14 +115,17 @@ export function ContactsListSheet({
       contacts.some((x) => x.id === initialContactId)
     ) {
       s.selectedId = initialContactId;
+      // A contact's edit left by a reload (#40) opens as that edit, never as its page first.
+      if (isRestoring('contact-edit')) s.detailEditMode = 'edit';
       s.viewState = 'detail';
     }
   }, [initialContactId, contacts]);
 
   const liveContact = s.selectedId ? (contacts.find((x) => x.id === s.selectedId) ?? null) : null;
-  // A contact deleted meanwhile returns to the list.
+  // A contact deleted meanwhile returns to the list (the one selected now: opened on mount above,
+  // it is not this render's).
   useEffect(() => {
-    if (s.viewState === 'detail' && !liveContact) {
+    if (s.viewState === 'detail' && !contacts.some((x) => x.id === s.selectedId)) {
       s.viewState = 'list';
       s.selectedId = null;
     }
@@ -375,8 +387,11 @@ export function ContactsListSheet({
     [],
   );
 
+  // An empty list during the app tour shows examples; the tour's spotlight takes them in with the
+  // add button (the first `add-contact` anchor in the page).
+  const demo = !isLoading && contacts.length === 0 ? demoContacts : null;
   const listView = (
-    <div key="list" className={c('list-view')}>
+    <div key="list" className={c('list-view')} data-tour={demo ? 'add-contact' : undefined}>
       <div className={c('list-actions-row')}>
         <BaseButton
           variant="secondary"
@@ -408,6 +423,24 @@ export function ContactsListSheet({
       <div className={c('contacts-content')} data-tour="contacts">
         {isLoading ? (
           <div className={c('loading-text')}>{t('contacts.list.loading')}</div>
+        ) : demo ? (
+          <>
+            <ul className={c('contacts-list')} aria-label={t('onboarding.demo.label')}>
+              {demo.map((row) => (
+                <li key={row.id} className={c('contact-row contact-row--demo')}>
+                  <div className={c('contact-avatar')}>{row.name[0]?.toUpperCase()}</div>
+                  <div className={c('contact-info')}>
+                    <span className={c('contact-name-row')}>
+                      <span className={c('contact-name')}>{row.name}</span>
+                      <span className={c('demo-badge')}>{t('onboarding.demo.label')}</span>
+                    </span>
+                    <span className={c('contact-subtitle')}>{row.phone}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p className={c('demo-note')}>{t('onboarding.demo.contactsNote')}</p>
+          </>
         ) : contacts.length === 0 ? (
           <div className={c('empty-state')}>
             <BaseIcon name="group" className={c('empty-icon')} size="xl" />

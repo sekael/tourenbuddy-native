@@ -4,25 +4,40 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
-import { EmptyState, ListRow, ListSection } from '@/core/adaptive/list';
+import type { IconName } from '@/core/adaptive/icons';
+import { ContentRow, EmptyState, ListRow, ListSection } from '@/core/adaptive/list';
+import { Pills } from '@/core/adaptive/pills';
 import { Page } from '@/core/adaptive/screen';
 import { useFormatter } from '@/core/i18n/format';
 import { dayKey, spanDayKeys, type DayEntry } from '@/features/calendar/domain/calendar-dates';
 import { resolveContactName } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
+import {
+  TOUR_TYPE_COLORS,
+  TOUR_TYPE_I18N_KEYS,
+  TOUR_TYPE_ICONS,
+  TOUR_TYPE_VALUES,
+  type TourType,
+} from '@/features/tours/data/models/tour-type';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 import { openTour } from '@/features/map/presentation/open-tour';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 import { TourRow } from '@/features/tours/presentation/tour-rows';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
+import { ActivityChips } from './activity-chips';
 import { MonthGrid } from './month-grid';
 import { SeasonsChart } from './seasons-chart';
 import { useAvailabilityStore } from './stores/availability-store';
 import { useCalendarFeedStore } from './stores/calendar-feed-store';
 
 type View = 'planned' | 'seasons';
+
+const dateOf = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y!, m! - 1, d!);
+};
 
 /** Who a friend is to the user: their contact, else the name they gave. */
 function useFriendNames() {
@@ -79,6 +94,10 @@ export function CalendarScreen() {
   const savedDays = useAvailabilityStore((s) => s.savedDays);
   const workingDays = useAvailabilityStore((s) => s.workingDays);
   const friendDays = useAvailabilityStore((s) => s.friendDays);
+  const savedTypes = useAvailabilityStore((s) => s.savedTypes);
+  const workingTypes = useAvailabilityStore((s) => s.workingTypes);
+  // The free day whose activities the edit shows: the one last marked or picked (#34).
+  const [focus, setFocus] = useState<string | null>(null);
   const hasFeeds = useCalendarFeedStore((s) => s.feeds.length > 0);
   const friendName = useFriendNames();
   const showTip = useUserProfileStore((s) => !!s.profile?.calendarTourShowOnFirstOpen);
@@ -115,12 +134,38 @@ export function CalendarScreen() {
     for (const row of friendDays) map.set(row.date, [...(map.get(row.date) ?? []), row.user_id]);
     return map;
   }, [friendDays]);
+  const friendTypes = useMemo(
+    () => new Map(friendDays.map((row) => [`${row.date}|${row.user_id}`, row.tour_types])),
+    [friendDays],
+  );
 
   const dayEntries = entriesByDay.get(selected) ?? [];
   const dayFriends = friendsByDay.get(selected) ?? [];
   const [y, m, d] = selected.split('-').map(Number);
   const selectedDate = new Date(y!, m! - 1, d!);
   const store = useAvailabilityStore.getState();
+
+  const typeLabel = (type: TourType) =>
+    t(`tours.type.${TOUR_TYPE_I18N_KEYS[type]}` as 'tours.type.hiking');
+
+  function enterEdit(day: string | null = null) {
+    store.enterEdit();
+    setFocus(day);
+  }
+
+  /**
+   * A tap while editing: a day not free becomes free and shows its activities; a free day shows
+   * its activities first, and a second tap clears it.
+   */
+  function tapDay(key: string) {
+    const free = useAvailabilityStore.getState().workingDays.has(key);
+    if (free && focus !== key) {
+      setFocus(key);
+      return;
+    }
+    store.toggleDay(key);
+    setFocus(free ? null : key);
+  }
 
   async function save() {
     const ok = await store.save();
@@ -151,7 +196,15 @@ export function CalendarScreen() {
       title={editing ? t('calendar.availability.editTitle') : t('shell.tabs.calendar')}
       titleControl={editing ? undefined : viewSwitch}
       cancel={
-        editing ? { label: t('calendar.availability.cancel'), onPress: store.cancel } : undefined
+        editing
+          ? {
+              label: t('calendar.availability.cancel'),
+              onPress: () => {
+                store.cancel();
+                setFocus(null);
+              },
+            }
+          : undefined
       }
       confirm={
         editing
@@ -168,13 +221,13 @@ export function CalendarScreen() {
           <MonthGrid
             month={month}
             onMonth={setMonth}
-            selected={selected}
+            selected={editing ? (focus ?? '') : selected}
             onSelect={setSelected}
             entriesByDay={entriesByDay}
             friendsByDay={friendsByDay}
             availableDays={editing ? workingDays : savedDays}
             editing={editing}
-            onToggle={store.toggleDay}
+            onToggle={tapDay}
             onToday={editing ? undefined : goToday}
           />
         )
@@ -183,20 +236,45 @@ export function CalendarScreen() {
       {view === 'seasons' ? (
         <EmptyState icon="wb_sunny" title={t('calendar.seasons.emptyState')} />
       ) : editing ? (
-        <ListSection
-          footer={[
-            t('calendar.availability.disclaimer'),
-            hasFeeds ? t('calendar.availability.calendarNote') : null,
-          ]
-            .filter(Boolean)
-            .join('\n\n')}
-        >
-          <ListRow
-            title={t('calendar.availability.markHint')}
-            icon="event_available"
-            chevron={false}
-          />
-        </ListSection>
+        focus && workingDays.has(focus) ? (
+          // The picked day's activities, under the month where the tap looked (#34).
+          <ListSection
+            title={formatDate(dateOf(focus), { weekday: 'long', day: 'numeric', month: 'long' })}
+            footer={[
+              t('calendar.availability.preferencesHint'),
+              t('calendar.availability.disclaimer'),
+            ].join('\n\n')}
+          >
+            <ContentRow>
+              <Pills
+                accessibilityLabel={t('calendar.availability.preferencesLabel')}
+                options={TOUR_TYPE_VALUES.map((type) => ({
+                  value: type,
+                  label: typeLabel(type),
+                  icon: TOUR_TYPE_ICONS[type] as IconName,
+                  iconColor: TOUR_TYPE_COLORS[type],
+                }))}
+                selected={workingTypes[focus] ?? []}
+                onToggle={(type) => store.toggleType(focus, type)}
+              />
+            </ContentRow>
+          </ListSection>
+        ) : (
+          <ListSection
+            footer={[
+              t('calendar.availability.disclaimer'),
+              hasFeeds ? t('calendar.availability.calendarNote') : null,
+            ]
+              .filter(Boolean)
+              .join('\n\n')}
+          >
+            <ListRow
+              title={t('calendar.availability.markHint')}
+              icon="event_available"
+              chevron={false}
+            />
+          </ListSection>
+        )
       ) : (
         <>
           {showTip ? <CalendarTip /> : null}
@@ -221,9 +299,10 @@ export function CalendarScreen() {
           </ListSection>
           {dayFriends.length ? (
             <ListSection title={t('calendar.planned.friendsHeading')}>
-              {dayFriends.map((userId) => {
+              {dayFriends.flatMap((userId) => {
                 const friend = friendName(userId);
-                return (
+                const types = friendTypes.get(`${selected}|${userId}`) ?? [];
+                const row = (
                   <ListRow
                     key={userId}
                     title={friend.name ?? ' '}
@@ -239,15 +318,41 @@ export function CalendarScreen() {
                     }
                   />
                 );
+                // What they'd like to do that day, right under their name (#34).
+                return types.length
+                  ? [
+                      row,
+                      <ContentRow key={`${userId}-types`}>
+                        <ActivityChips types={types} />
+                      </ContentRow>,
+                    ]
+                  : [row];
               })}
             </ListSection>
           ) : null}
           <ListSection>
-            <ListRow
-              title={t('calendar.availability.edit')}
-              icon="event_available"
-              onPress={store.enterEdit}
-            />
+            {savedDays.has(selected) ? (
+              // The user's own free day, as friends see it; a tap opens the same editor as
+              // «Verfügbarkeit angeben» (one row: the day's panel fits under the month).
+              <ListRow
+                title={t('calendar.availability.youAreFree')}
+                subtitle={
+                  savedTypes[selected]?.length
+                    ? t('calendar.availability.wouldLike', {
+                        types: savedTypes[selected].map(typeLabel).join(', '),
+                      })
+                    : t('calendar.availability.noPreference')
+                }
+                icon="event_available"
+                onPress={() => enterEdit(selected)}
+              />
+            ) : (
+              <ListRow
+                title={t('calendar.availability.edit')}
+                icon="edit"
+                onPress={() => enterEdit()}
+              />
+            )}
           </ListSection>
         </>
       )}
@@ -273,7 +378,7 @@ function CalendarTip() {
         title={t('calendar.tour.availability.title')}
         subtitle={t('calendar.tour.availability.body')}
         icon="event_available"
-        onPress={useAvailabilityStore.getState().enterEdit}
+        onPress={() => useAvailabilityStore.getState().enterEdit()}
       />
       <ListRow
         title={t('calendar.tour.seasons.title')}

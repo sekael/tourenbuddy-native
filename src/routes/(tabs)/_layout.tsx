@@ -1,6 +1,7 @@
 import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { icons } from '@/core/adaptive/icons';
@@ -26,12 +27,14 @@ export default function TabsLayout() {
   useEffect(() => setAppBadge(attention), [attention]);
   // Only on the tab the tour's row opened: a sheet it opened over the map has its own row.
   const touring = useTourOnTab(usePathname());
+  // Android has no tab bar accessory: the tab's page takes the root's way back as its first row.
+  const wayBack = useContext(PageReturn);
   // expo-router shows any text it is given, `hidden` or not: a zero gets none.
   const badge = (count: number) => (count > 9 ? '9+' : String(count));
 
-  // The tabs' way back is their accessory, not each page's bottom bar.
+  // iOS: the tabs' way back is their accessory, not each page's first row.
   return (
-    <PageReturn.Provider value={null}>
+    <PageReturn.Provider value={touring && Platform.OS !== 'ios' ? wayBack : null}>
       <NativeTabs
         tintColor={color.primary}
         // Android only: iOS draws its own selection and uses the system font.
@@ -42,7 +45,7 @@ export default function TabsLayout() {
       >
         {/* Each tab's spoken name set with its label: left to the label, iOS kept the language the
             app launched in after a switch in Profile › Language (#79 review). */}
-        {/* iOS 26: after a feature opened from the guided tour, the way back to it (Android: none yet). */}
+        {/* iOS 26: after a feature opened from the guided tour, the way back to it. */}
         {touring ? (
           <NativeTabs.BottomAccessory>
             <TourReturn />

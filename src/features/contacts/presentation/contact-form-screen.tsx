@@ -7,6 +7,8 @@ import { Alert } from 'react-native';
 import { ListRow, ListSection, TextRow } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
 import { sessionUser } from '@/core/auth/session-user';
+import { claimRestored, useKeptDraft } from '@/core/drafts/drafts';
+import { RestoredNotice } from '@/core/drafts/restored-notice';
 import { DuplicateContactAcrossContactsError } from '@/core/exceptions';
 import { newId } from '@/core/files';
 import { createLogger } from '@/core/logging/logger';
@@ -27,6 +29,17 @@ import { useContactsStore } from './stores/contacts-store';
 const log = createLogger('ContactForm');
 
 type Row = { id: string; value: string; label: string };
+
+/** The form's values as kept across a restart (#40). */
+export type KeptContact = {
+  id: string | null;
+  first: string;
+  last: string;
+  display: string;
+  phones: Row[];
+  primaryId: string;
+  emails: Row[];
+};
 
 const rowOf = (m: ContactMethod): Row => ({
   id: m.id,
@@ -51,10 +64,13 @@ export function ContactFormScreen({
 }) {
   const { t } = useTranslation();
   const existing = useContactsStore((s) => (id ? s.contacts.find((c) => c.id === id) : undefined));
-  const [first, setFirst] = useState(existing?.firstName ?? draft?.first ?? '');
-  const [last, setLast] = useState(existing?.lastName ?? draft?.last ?? '');
-  const [display, setDisplay] = useState(existing?.displayName ?? '');
+  // Opened again after the app was closed before Save (#40): the values it had.
+  const [restored] = useState(() => claimRestored<KeptContact>('contact', (v) => v.id === id));
+  const [first, setFirst] = useState(restored?.first ?? existing?.firstName ?? draft?.first ?? '');
+  const [last, setLast] = useState(restored?.last ?? existing?.lastName ?? draft?.last ?? '');
+  const [display, setDisplay] = useState(restored?.display ?? existing?.displayName ?? '');
   const [phones, setPhones] = useState<Row[]>(() => {
+    if (restored?.phones.length) return restored.phones;
     const rows = existing
       ? orderedPhoneMethods(existing).map(rowOf)
       : (draft?.phones ?? []).map((value) => ({ ...blankRow(), value }));
@@ -62,11 +78,15 @@ export function ContactFormScreen({
   });
   const [primaryId, setPrimaryId] = useState<string>(
     () =>
+      restored?.primaryId ??
       existing?.contactMethods.find((m) => m.methodType === 'phone' && m.isPrimary)?.id ??
       phones[0]!.id,
   );
   const [emails, setEmails] = useState<Row[]>(
-    () => existing?.contactMethods.filter((m) => m.methodType === 'email').map(rowOf) ?? [],
+    () =>
+      restored?.emails ??
+      existing?.contactMethods.filter((m) => m.methodType === 'email').map(rowOf) ??
+      [],
   );
   // A draft's numbers that aren't phone numbers say so at once, where they're to be fixed.
   const [errors, setErrors] = useState<Record<string, string>>(() =>
@@ -78,11 +98,21 @@ export function ContactFormScreen({
         )
       : {},
   );
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirty] = useState(!!restored);
+  useKeptDraft('contact', (): KeptContact | null =>
+    dirty ? { id, first, last, display, phones, primaryId, emails } : null,
+  );
   // Unsaved, the form can't be swiped away: Cancel asks first.
   const navigation = useNavigation();
   useEffect(() => navigation.setOptions({ gestureEnabled: !dirty }), [navigation, dirty]);
   const [saving, setSaving] = useState(false);
+  /** The row just added: focused, so it comes into view above the keyboard. */
+  const [added, setAdded] = useState<string | null>(null);
+  const addRow = (set: typeof setPhones) => {
+    const row = blankRow();
+    setAdded(row.id);
+    set((rows) => [...rows, row]);
+  };
 
   const edit =
     <T,>(setter: (v: T) => void) =>
@@ -255,6 +285,7 @@ export function ContactFormScreen({
         disabled: saving || !first.trim(),
       }}
     >
+      {restored ? <RestoredNotice onDiscard={() => router.back()} /> : null}
       <ListSection>
         <TextRow
           label={t('contacts.form.firstNameLabel')}
@@ -297,6 +328,7 @@ export function ContactFormScreen({
               keyboardType="phone-pad"
               textContentType="telephoneNumber"
               error={errors[row.id] || undefined}
+              autoFocus={row.id === added}
             />
             <TextRow
               label={t('contacts.detailView.labelPlaceholder')}
@@ -305,7 +337,9 @@ export function ContactFormScreen({
               onChangeText={editRow(setPhones, row.id, 'label')}
               autoCapitalize="words"
             />
-            {filledPhones.length > 1 && row.value.trim() ? (
+            {/* From the second row on, not its first digit: a row appearing then, above the new
+                number being typed, pushed it under the keyboard (O-1). */}
+            {phones.length > 1 && row.value.trim() ? (
               <ListRow
                 title={
                   main
@@ -341,7 +375,7 @@ export function ContactFormScreen({
           title={t('contacts.form.addPhoneBtn')}
           icon="add"
           chevron={false}
-          onPress={() => setPhones((rows) => [...rows, blankRow()])}
+          onPress={() => addRow(setPhones)}
         />
       </ListSection>
       <ListSection title={t('contacts.detailView.emailTypeBtn')}>
@@ -355,13 +389,14 @@ export function ContactFormScreen({
             keyboardType="email-address"
             autoCapitalize="none"
             textContentType="emailAddress"
+            autoFocus={row.id === added}
           />
         ))}
         <ListRow
           title={t('contacts.form.addEmailBtn')}
           icon="add"
           chevron={false}
-          onPress={() => setEmails((rows) => [...rows, blankRow()])}
+          onPress={() => addRow(setEmails)}
         />
       </ListSection>
     </Page>

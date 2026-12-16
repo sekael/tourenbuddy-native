@@ -471,7 +471,7 @@ export function TourDetailPage({
           {tour.startPoint || tour.endPoint ? (
             // The route as planned: Start, Ziel, Ende; a one-way tour simply ends at the goal.
             <ListRow
-              title={name}
+              title={tour.goalName ?? coords(tour.goal)}
               subtitle={t('tours.form.goalLabel')}
               value={tour.elevation != null ? formatElevation(tour.elevation) : undefined}
               // A peak, not a flag: the end's chequered flag read the same (owner, 2026-12-03).

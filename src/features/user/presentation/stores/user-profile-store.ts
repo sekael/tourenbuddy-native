@@ -17,6 +17,8 @@ import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { UserProfileRepositoryImpl } from '@/features/user/data/repositories/user-profile-repository-impl';
 import type { UserProfile } from '@/features/user/domain/entities/user-profile';
 
+import { isLater, rememberLater } from './onboarding-later';
+
 /**
  * The signed-in user's profile (user-profile), ported from the PWA's store: hydrate from the
  * cache, create the row on first load, every edit through `mutate()` (queued offline, last write
@@ -31,8 +33,10 @@ type State = {
   profile: UserProfile | null;
   isLoading: boolean;
   error: string | null;
-  /** The name step was skipped for this launch. */
-  sessionSkipped: boolean;
+  /** The name step was put off («Später») on this device: not asked again at sign-in. */
+  nameSkipped: boolean;
+  /** The welcome's tour was put off («Überspringen») on this device: not offered at sign-in. */
+  welcomeSkipped: boolean;
   start: () => void;
   clear: () => void;
   loadProfile: () => Promise<void>;
@@ -51,6 +55,7 @@ type State = {
   /** Back to the initials. */
   removeAvatar: () => Promise<void>;
   skipOnboarding: () => void;
+  skipTourAtSignIn: () => void;
   dismissTourAtSignIn: () => Promise<void>;
   saveTourStep: (n: number) => Promise<void>;
   dismissCalendarTour: () => Promise<void>;
@@ -91,11 +96,13 @@ export const useUserProfileStore = create<State>()((set, get) => {
     profile: null,
     isLoading: false,
     error: null,
-    sessionSkipped: false,
+    nameSkipped: false,
+    welcomeSkipped: false,
 
     start: () => {
       const me = uid();
       if (!me || unsubscribe) return;
+      set({ nameSkipped: isLater(me, 'name'), welcomeSkipped: isLater(me, 'welcome') });
       unsubscribe = subscribeRealtime({
         topic: `user-profile:${me}`,
         postgres: [{ event: '*', table: 'user_profile', filter: `id=eq.${me}` }],
@@ -108,7 +115,13 @@ export const useUserProfileStore = create<State>()((set, get) => {
     clear: () => {
       unsubscribe?.();
       unsubscribe = null;
-      set({ profile: null, error: null, isLoading: false, sessionSkipped: false });
+      set({
+        profile: null,
+        error: null,
+        isLoading: false,
+        nameSkipped: false,
+        welcomeSkipped: false,
+      });
     },
 
     loadProfile: async () => {
@@ -263,7 +276,16 @@ export const useUserProfileStore = create<State>()((set, get) => {
       if (old) void repository.deleteAvatarFile(old);
     },
 
-    skipOnboarding: () => set({ sessionSkipped: true }),
+    skipOnboarding: () => {
+      const me = uid();
+      if (me) rememberLater(me, 'name');
+      set({ nameSkipped: true });
+    },
+    skipTourAtSignIn: () => {
+      const me = uid();
+      if (me) rememberLater(me, 'welcome');
+      set({ welcomeSkipped: true });
+    },
     dismissTourAtSignIn: () =>
       persist({ onboardingTourShowAtSignIn: false }).catch((e) =>
         log.error('Failed to dismiss the guided tour at sign-in', e),

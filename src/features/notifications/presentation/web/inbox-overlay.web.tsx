@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AdaptiveOverlay } from '@/core/web/adaptive-overlay.web';
@@ -43,6 +43,23 @@ export function InboxOverlay({
   const [confirmingClear, setConfirmingClear] = useState(false);
   /** A release note being read, shown in place of the list (back returns to it). */
   const [note, setNote] = useState<ReleaseNote | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const emptyNote = useRef<HTMLParagraphElement>(null);
+  /** Where a deleted row held the focus: it moves on to the row there now, never to the page. */
+  const refocusAt = useRef<number | null>(null);
+
+  function remove(index: number, id: string) {
+    if (list.current?.contains(document.activeElement)) refocusAt.current = index;
+    void store.remove(id);
+  }
+
+  useEffect(() => {
+    const index = refocusAt.current;
+    if (index === null) return;
+    refocusAt.current = null;
+    const rows = list.current?.querySelectorAll<HTMLElement>('[data-testid="inbox-item"]') ?? [];
+    (rows[Math.min(index, rows.length - 1)] ?? emptyNote.current)?.focus();
+  }, [entries]);
 
   function open(entry: InboxNotification) {
     void store.markRead(entry.id);
@@ -82,19 +99,19 @@ export function InboxOverlay({
           {loadFailed && entries.length === 0 ? (
             <p className={c('empty')}>{t('inbox.loadError')}</p>
           ) : !isLoading && entries.length === 0 ? (
-            <p className={c('empty')} data-testid="inbox-empty">
+            <p ref={emptyNote} tabIndex={-1} className={c('empty')} data-testid="inbox-empty">
               <BaseIcon name="notifications" size="xl" className={c('empty-icon')} />
               {t('inbox.empty')}
             </p>
           ) : (
-            <ul className={c('list')}>
-              {entries.map((entry) => (
+            <ul ref={list} className={c('list')}>
+              {entries.map((entry, index) => (
                 <InboxItem
                   key={entry.id}
                   entry={entry}
                   stale={staleReason(entry)}
                   onOpen={() => open(entry)}
-                  onDelete={() => void store.remove(entry.id)}
+                  onDelete={() => remove(index, entry.id)}
                 />
               ))}
             </ul>

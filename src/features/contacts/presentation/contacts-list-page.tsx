@@ -56,14 +56,19 @@ function matches(contact: Contact, query: string) {
  * friend marked as such and a blocked one in red; search by name or number; "+" adds one by hand,
  * picks one from the phone's contacts or imports a vCard file.
  */
+/** An example contact (#38): shown in an empty list while the app tour is here. */
+export type DemoContactRow = { id: string; name: string; phone: string };
+
 export function ContactsListPage({
   onOpen,
   onRequests,
   onImported,
+  demo = null,
 }: {
   onOpen: (id: string) => void;
   onRequests: () => void;
   onImported: (results: ImportResult[]) => void;
+  demo?: DemoContactRow[] | null;
 }) {
   const { t } = useTranslation();
   const contacts = useContactsStore((s) => s.contacts);
@@ -160,7 +165,21 @@ export function ContactsListPage({
           />
         </ListSection>
       ) : null}
-      {hasLoaded && contacts.length === 0 ? (
+      {hasLoaded && contacts.length === 0 && demo ? (
+        // The app tour shows what contacts look like here; never tappable, gone with the tour.
+        <ListSection title={t('onboarding.demo.label')} footer={t('onboarding.demo.contactsNote')}>
+          {demo.map((row) => (
+            <ListRow
+              key={row.id}
+              title={row.name}
+              subtitle={row.phone}
+              icon="person"
+              iconColor={color.onSurfaceVariant}
+              chevron={false}
+            />
+          ))}
+        </ListSection>
+      ) : hasLoaded && contacts.length === 0 ? (
         <EmptyState
           icon="contacts"
           title={t('contacts.list.emptyTitle')}

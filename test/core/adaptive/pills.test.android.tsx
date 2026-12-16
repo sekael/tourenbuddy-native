@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { StyleSheet } from 'react-native';
+
 import { Pills } from '@/core/adaptive/pills';
 
 const options = [
@@ -24,5 +26,13 @@ describe('Pills', () => {
 
     expect(screen.getAllByRole('radio')).toHaveLength(2);
     expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('should keep a pill’s label the same weight when picked, so the pills after it stay put', async () => {
+    await render(<Pills options={[...options]} selected={['skitour']} onToggle={jest.fn()} />);
+
+    const weight = (label: string) =>
+      StyleSheet.flatten(screen.getByText(label).props.style).fontWeight;
+    expect(weight('Ski touring')).toBe(weight('Hiking'));
   });
 });

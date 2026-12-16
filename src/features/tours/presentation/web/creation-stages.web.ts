@@ -34,8 +34,8 @@ export type RoutePoint = {
 
 /** One stage's points as its form holds them, for the route planner (map-first-tour-creation D3). */
 export type StageRoute = {
-  /** Named by its place where the form knows it (`place`), else by the tour. */
-  goal: { name: string | null; elevation: number | null; place?: string | null };
+  /** Named by its place ("Silberen"), never by the tour; null = unnamed. */
+  goal: { name: string | null; elevation: number | null };
   start: RoutePoint | null;
   end: RoutePoint | null;
   /** The drawn track (or a planned route's line), to go on from. */

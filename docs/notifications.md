@@ -81,7 +81,7 @@ Recipients = **friend partners** (registered partner users who are the owner's f
 | Owner deletes a shared tour                              | `BEFORE DELETE` trigger `fn_notify_tour_deleted` | `deleted`                               | Shared tour removed / Geteilte Tour entfernt     | {actor} removed "{tour}". / {actor} hat «{tour}» entfernt.                |
 
 **Meaningful-edit filter** (`fn_is_meaningful_tour_change`, evaluated on the before/after
-rows): name, planned date or end date, goal location, tour type, partner set, GPX track,
+rows): name, planned date or end date, goal location or name, tour type, partner set, GPX track,
 description, equipment, seasons, start / end point (location or name). Notes, tour elevation
 and point elevations are silent; a visibility flip is silent.
 

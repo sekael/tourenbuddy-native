@@ -149,6 +149,7 @@ export async function planFromRoute(
     track: trackFromLine(routeLine(lines, start, [goal.lng, goal.lat], end)),
     seed: {
       name: route.targetName,
+      goalName: route.targetName,
       plannedDate: null,
       endDate: null,
       partnerIds: [],

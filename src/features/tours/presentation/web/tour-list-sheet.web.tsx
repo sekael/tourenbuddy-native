@@ -21,12 +21,13 @@ import {
   useTourFiltersStore,
   type TourSort,
 } from '@/features/tours/presentation/stores/tour-filters-store';
+import type { TourType } from '@/features/tours/data/models/tour-type';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
 import { OutingListRow } from './outing-list-row.web';
 import { TourFiltersPanel } from './tour-filters-panel.web';
 import styles from './tour-list-sheet.module.css';
-import { TourListRow } from './tour-list-row.web';
+import { DemoTourListRow, TourListRow } from './tour-list-row.web';
 import { useActiveTourTab, useListedTourIds, useTourFilters } from './use-tour-filters.web';
 
 const c = classes(styles);
@@ -36,11 +37,14 @@ const SORT_LABELS = { upcoming: 'tours.list.sortUpcoming', name: 'tours.list.sor
 const FILTERS_PANEL_ID = 'tour-filters-panel';
 
 export function TourListSheet({
+  demoTour = null,
   onClose,
   onSelectTour,
   onSelectOuting,
   onAddTour,
 }: {
+  /** The app tour's example for an empty My Tours (#38): non-null only while the tour runs. */
+  demoTour?: { id: string; name: string; type: TourType; detail: string } | null;
   onClose: () => void;
   onSelectTour: (id: string) => void;
   onSelectOuting: (outingKey: string) => void;
@@ -177,10 +181,20 @@ export function TourListSheet({
     ) : undefined;
 
   const sourceCount = source.length;
+  // An empty My Tours during the app tour shows an example; the spotlight takes it in with the tabs
+  // (the first `tours` anchor in the page): the drawer's list on a desktop, the whole sheet on a
+  // phone, so the tooltip sits above the sheet rather than over its title.
+  const demo =
+    activeTab === 'owned' && sourceCount === 0 && !(isLoading && tours.length === 0)
+      ? demoTour
+      : null;
   const body = showBackfill ? (
     <BackfillCollisionsPage mode="all" onBack={() => setShowBackfill(false)} />
   ) : (
-    <div className={c('list-view', { 'list-view--drawer': isDesktop })}>
+    <div
+      className={c('list-view', { 'list-view--drawer': isDesktop })}
+      data-tour={demo && isDesktop ? 'tours' : undefined}
+    >
       <div className={c('list-header')}>
         <div
           className={c('tabs')}
@@ -267,6 +281,13 @@ export function TourListSheet({
             <div key={activeTab}>
               {activeTab === 'owned' && isLoading && tours.length === 0 ? (
                 <div className={c('loading-text')}>{t('tours.list.loading')}</div>
+              ) : demo ? (
+                <>
+                  <ul className={c('tours-list')} aria-label={t('onboarding.demo.label')}>
+                    <DemoTourListRow name={demo.name} type={demo.type} detail={demo.detail} />
+                  </ul>
+                  <p className={c('map-note')}>{t('onboarding.demo.toursNote')}</p>
+                </>
               ) : sourceCount === 0 ? (
                 <div className={c('empty-state')}>
                   <BaseIcon
@@ -359,17 +380,19 @@ export function TourListSheet({
       {body}
     </SideDrawer>
   ) : (
-    <BottomSheet
-      title={t('tours.list.title')}
-      fitContent
-      resizable={!filtersExpanded}
-      holdHeight={!!searchQuery.trim() || activeFilterCount > 0 || filtersExpanded}
-      headerActions={headerActions}
-      footer={footer}
-      onClose={onClose}
-      onKeyDown={onListEscape}
-    >
-      {body}
-    </BottomSheet>
+    <div className={c('sheet-frame')} data-tour={demo ? 'tours' : undefined}>
+      <BottomSheet
+        title={t('tours.list.title')}
+        fitContent
+        resizable={!filtersExpanded}
+        holdHeight={!!searchQuery.trim() || activeFilterCount > 0 || filtersExpanded}
+        headerActions={headerActions}
+        footer={footer}
+        onClose={onClose}
+        onKeyDown={onListEscape}
+      >
+        {body}
+      </BottomSheet>
+    </div>
   );
 }

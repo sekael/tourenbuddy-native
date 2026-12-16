@@ -34,7 +34,12 @@
       "freeLabel": "free",
       "saveFailed": "Couldn't save your availability. Try again.",
       "markHint": "Tap the days you're free.",
-      "editTitle": "Availability"
+      "editTitle": "Availability",
+      "preferencesHint": "Pick what you would like to do that day: your friends see it. Tap the day again to clear it.",
+      "preferencesLabel": "Up for",
+      "wouldLike": "Up for {{types}}",
+      "youAreFree": "You are free",
+      "noPreference": "Tap to say what you would like to do"
     },
     "seasons": {
       "title": "Seasonal Planner",
@@ -722,8 +727,6 @@
       "fromGoal": "{{distance}} from the goal",
       "farFromGoal": "{{distance}} from the goal – right place?",
       "addLandingBtn": "Add landing",
-      "gpxDrawBtn": "Draw on map",
-      "gpxEditBtn": "Edit on map",
       "gpxDrawn": "Drawn track",
       "routeSectionLabel": "Route",
       "pointsFromTrack": "Start and end come from the track.",
@@ -737,7 +740,7 @@
       "trackFromGoal": "At the goal, where the track begins",
       "discardTitle": "Discard your changes?",
       "gpxTrackNone": "No track yet",
-      "changeRouteBtn": "Change route on the map",
+      "changeRouteBtn": "Edit on the map",
       "severalActivities": "Several activities…",
       "gradeMore": "Other grade…",
       "allContacts": "All contacts"
@@ -1138,7 +1141,7 @@
     "plan": {
       "stepsLabel": "Route points",
       "hint": {
-        "start": "Where do you set off, e.g. a car park or a stop? Tap the map or search.",
+        "start": "Where do you set off, e.g. a bus or train stop, or a car park? Tap the map or search.",
         "goal": "Where to? Tap the summit, hut or place your tour is about, or search.",
         "end": "Where do you finish? Tap the map – or continue without.",
         "move": "Now tap the map where the point should go.",
@@ -1198,8 +1201,8 @@
       },
       "flightApart": "Plus {{distance}} flown in a straight line, not in the distance",
       "intro": {
-        "title": "How a tour comes together",
-        "body": "Start (optional): where you set off, e.g. a car park.\nGoal (required): the summit or hut your tour is about.\nEnd (optional): where you finish – or “Round trip”.\n\nTourenBuddy joins the points along the trails: that line is your track, with distance, climb and time at your pace.\n\nThen “Continue”: name, date, friends.",
+        "title": "How to plan a tour",
+        "body": "Tap the map for your start, goal and end. Only the goal is needed – the summit or hut you're heading for.\n\nStarting at a bus or train stop works best – just search for it. With no car waiting, you're free to come down the other side.\n\nThe line follows hiking trails and ski routes, so wildlife off them is left in peace. TourenBuddy works out the distance, climb and time at your pace.\n\nThen “Continue”: name, date and friends.",
         "ok": "Got it",
         "open": "How does planning work?"
       }
@@ -1494,6 +1497,15 @@
       "notifications": "Choose what alerts you, on this device and by email.",
       "calendarSync": "Your calendar marks your free days. Its contents are never stored.",
       "openCalendar": "Plan by date, share when you're free, and see when friends are."
+    },
+    "demo": {
+      "label": "Example",
+      "contact1": "Alex Example",
+      "contact2": "Sam Sample",
+      "contactsNote": "This is how your contacts appear. Add real ones with +: from your address book or by hand.",
+      "tourName": "Piz Palü",
+      "tourDetail": "Example · Ski tour · 3,900 m",
+      "toursNote": "This is how your tours appear. Plan a real one on the map."
     }
   },
   "offlineMap": {
@@ -2077,5 +2089,10 @@
     },
     "signUpNote": "Before you use TourenBuddy, you accept the {{terms}}. How we handle your data: {{privacy}}.",
     "effective": "This version takes effect on {{date}}."
+  },
+  "drafts": {
+    "restored": "Unsaved changes restored",
+    "restoredBody": "The app closed before you saved. Save to keep them.",
+    "discard": "Discard changes"
   }
 }

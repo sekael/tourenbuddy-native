@@ -342,7 +342,7 @@ export function CalendarPage() {
 
         <Transition name="sheet">
           {editContactId !== null && (
-            <div key="contact" className="sheet-host">
+            <div key="contact" className="sheet-host sheet-host--above-nav">
               <ContactsListSheet
                 initialContactId={editContactId}
                 onClose={() => setEditContactId(null)}

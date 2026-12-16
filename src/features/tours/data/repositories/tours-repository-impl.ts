@@ -10,7 +10,10 @@ function outingParam(outing: TourOuting | null | undefined) {
   return outing ? { id: outing.id, name: outing.name, position: outing.position } : {};
 }
 
-/** `p_grade` / `p_start_time` (design D5): undefined keeps (null), null clears (''), else set. */
+/**
+ * `p_grade` / `p_start_time` (design D5) and `p_goal_name`: undefined keeps (null), null clears
+ * (''), else set.
+ */
 function keepOrClear(value: string | null | undefined) {
   return value === undefined ? null : (value ?? '');
 }
@@ -70,6 +73,7 @@ export class ToursRepositoryImpl implements ToursRepository {
       p_outing: outingParam(draft.outing),
       p_grade: keepOrClear(draft.grade),
       p_start_time: keepOrClear(draft.startTime),
+      p_goal_name: keepOrClear(draft.goalName),
       p_ascent_types: legParam(draft.legs, 'ascent'),
       p_descent_types: legParam(draft.legs, 'descent'),
     });
@@ -109,6 +113,7 @@ export class ToursRepositoryImpl implements ToursRepository {
       p_outing: outingParam(draft.outing),
       p_grade: keepOrClear(draft.grade),
       p_start_time: keepOrClear(draft.startTime),
+      p_goal_name: keepOrClear(draft.goalName),
       p_ascent_types: legParam(draft.legs, 'ascent'),
       p_descent_types: legParam(draft.legs, 'descent'),
     });

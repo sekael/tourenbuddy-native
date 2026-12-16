@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/core/adaptive/screen';
 import { ContactDetailPage } from '@/features/contacts/presentation/contact-detail-page';
@@ -9,6 +10,8 @@ import {
   ImportResultsPage,
 } from '@/features/contacts/presentation/contacts-list-page';
 import { FriendRequestsPage } from '@/features/friendships/presentation/friend-requests-page';
+import { demoContacts } from '@/features/onboarding/presentation/demo-entries';
+import { useTourHere } from '@/features/onboarding/presentation/tour-return';
 import {
   AvatarEmojiPage,
   EditProfilePage,
@@ -21,6 +24,9 @@ import {
  * returns to the requests.
  */
 export default function ContactsTab() {
+  const { t } = useTranslation();
+  // The app tour stands here: an empty list shows examples (#38).
+  const tour = useTourHere('/contacts');
   const [path, setPath] = useState<string[]>([]);
   const [results, setResults] = useState<ImportResult[]>([]);
   const push = (value: string) => setPath((p) => [...p, value]);
@@ -64,6 +70,7 @@ export default function ContactsTab() {
       }}
     >
       <ContactsListPage
+        demo={tour ? demoContacts(t as unknown as (key: string) => string) : null}
         onOpen={(id) => push(`contact:${id}`)}
         onRequests={() => push('requests')}
         onImported={(next) => {
