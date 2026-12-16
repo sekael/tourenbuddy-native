@@ -1,8 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 
 import '@/core/i18n';
+import { handOver } from '@/core/drafts/drafts';
 import type { Contact } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
+import { ContactDetailActions } from '@/features/contacts/presentation/web/contact-detail-actions.web';
 import { ContactsListSheet } from '@/features/contacts/presentation/web/contacts-list-sheet.web';
 
 import { signIn } from '../../../../support/auth';
@@ -14,6 +16,10 @@ jest.mock('@/core/web/bottom-sheet.web', () => ({
 }));
 jest.mock('@/core/web/side-drawer.web', () => ({
   SideDrawer: ({ children }: { children: unknown }) => children,
+}));
+// A contact's page (not its edit) shows these: whether they ever showed is what is under test.
+jest.mock('@/features/contacts/presentation/web/contact-detail-actions.web', () => ({
+  ContactDetailActions: jest.fn(() => null),
 }));
 
 const demo = [{ id: 'demo-contact-1', name: 'Alex Example', phone: '+41 79 123 45 67' }];
@@ -72,5 +78,46 @@ describe('ContactsListSheet (web) during the app tour', () => {
 
     expect(screen.getByText('Lena')).toBeTruthy();
     expect(screen.queryByText('Alex Example')).toBeNull();
+  });
+});
+
+// A contact's edit left by a reload (#40).
+describe('ContactsListSheet (web) after a reload', () => {
+  afterEach(() => handOver(null));
+
+  it('should open the contact as the edit it was left in, never as its page first', async () => {
+    useContactsStore.setState({
+      contacts: [
+        {
+          id: 'c1',
+          userId: 'user-1',
+          firstName: 'Lena',
+          lastName: null,
+          displayName: null,
+          updatedAt: null,
+          contactMethods: [],
+        } as Contact,
+      ],
+    });
+    handOver({
+      kind: 'contact-edit',
+      userId: 'user-1',
+      savedAt: 0,
+      value: { contactId: 'c1', firstName: 'Lea', lastName: '', displayName: '', methods: {} },
+    });
+    render(
+      <ContactsListSheet
+        initialContactId="c1"
+        onClose={jest.fn()}
+        onOpenFriendRequests={jest.fn()}
+        onShowFriendTours={jest.fn()}
+      />,
+    );
+
+    await act(() => jest.advanceTimersByTimeAsync(1000)); // the list leaves first
+
+    expect(screen.getByDisplayValue('Lea')).toBeTruthy();
+    expect(screen.getByText('Unsaved changes restored')).toBeTruthy();
+    expect(ContactDetailActions).not.toHaveBeenCalled();
   });
 });

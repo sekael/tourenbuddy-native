@@ -292,6 +292,7 @@
   "contacts": {
     "errors": {
       "duplicateMethod": "Diese Telefonnummer ist für diesen Kontakt bereits gespeichert.",
+      "duplicateEmail": "Diese E-Mail-Adresse ist für diesen Kontakt bereits gespeichert.",
       "duplicateAcrossContacts": "Dieser Wert existiert bereits bei einem anderen Kontakt."
     },
     "list": {

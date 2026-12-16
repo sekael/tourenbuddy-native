@@ -115,14 +115,17 @@ export function ContactsListSheet({
       contacts.some((x) => x.id === initialContactId)
     ) {
       s.selectedId = initialContactId;
+      // A contact's edit left by a reload (#40) opens as that edit, never as its page first.
+      if (isRestoring('contact-edit')) s.detailEditMode = 'edit';
       s.viewState = 'detail';
     }
   }, [initialContactId, contacts]);
 
   const liveContact = s.selectedId ? (contacts.find((x) => x.id === s.selectedId) ?? null) : null;
-  // A contact deleted meanwhile returns to the list.
+  // A contact deleted meanwhile returns to the list (the one selected now: opened on mount above,
+  // it is not this render's).
   useEffect(() => {
-    if (s.viewState === 'detail' && !liveContact) {
+    if (s.viewState === 'detail' && !contacts.some((x) => x.id === s.selectedId)) {
       s.viewState = 'list';
       s.selectedId = null;
     }

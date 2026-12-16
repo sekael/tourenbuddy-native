@@ -1,8 +1,18 @@
-import { useEffect, useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type Ref,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { claimRestored, dropKept, useKeptDraft } from '@/core/drafts/drafts';
-import { DuplicateContactAcrossContactsError } from '@/core/exceptions';
+import {
+  DuplicateContactAcrossContactsError,
+  DuplicateContactMethodError,
+} from '@/core/exceptions';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
@@ -46,13 +56,18 @@ export type ContactDetailHandle = {
 };
 
 type MethodEdit = { value: string; label: string; saving: boolean; error: string | null };
-/** A contact's edit as kept for a reload (#40): names and each method's value and label as typed. */
+type NewMethodType = 'phone' | 'email';
+/**
+ * A contact's edit as kept for a reload (#40): names, each method's value and label as typed, and a
+ * method being added but not yet added (absent in drafts kept before it was).
+ */
 type KeptContactEdit = {
   contactId: string;
   firstName: string;
   lastName: string;
   displayName: string;
   methods: Record<string, { value: string; label: string }>;
+  adding?: { type: NewMethodType; value: string; label: string } | null;
 };
 type Relationship = { hasFriendship: boolean; hasPending: boolean };
 type Conflict = Contact | 'generic';
@@ -138,35 +153,49 @@ export function ContactDetailView({
   const hasIdentity = !!heroSubtitle || isContactBlocked || isFriend;
   const hasQuickActions = isFriend || !!reach;
 
-  const s = useReactive(() => ({
-    pendingPrimaryId: null as string | null,
-    setPrimaryError: null as string | null,
-    isSaving: false,
-    saveError: null as string | null,
-    firstName: contact.firstName,
-    lastName: contact.lastName ?? '',
-    displayName: contact.displayName ?? '',
-    nameError: null as string | null,
-    methodEdits: {} as Record<string, MethodEdit>,
-    methodEvictConfirm: null as ({ methodId: string; linkedUserId: string } & Relationship) | null,
-    methodEditDuplicate: null as { methodId: string; contact: Conflict } | null,
-    methodDeleteConfirm: null as
-      ({ methodId: string; linkedUserId: string | null } & Relationship) | null,
-    isRemovingMethod: false,
-    removeMethodError: null as string | null,
-    showAddMethod: false,
-    newMethodType: 'phone' as 'phone' | 'email',
-    newMethodValue: '',
-    newMethodLabel: '',
-    isAddingMethod: false,
-    addMethodError: null as string | null,
-    addMethodDuplicateConflict: null as Conflict | null,
-    // After a reload before Save (#40): the edit the page was left in, with what was typed.
-    restored: claimRestored<KeptContactEdit>(
+  const s = useReactive(() => {
+    // After a reload before Save (#40): the edit the page was left in, with what was typed, shown
+    // as it opens.
+    const restored = claimRestored<KeptContactEdit>(
       'contact-edit',
       (kept) => kept.contactId === contact.id,
-    ),
-  }));
+    );
+    return {
+      pendingPrimaryId: null as string | null,
+      setPrimaryError: null as string | null,
+      isSaving: false,
+      saveError: null as string | null,
+      firstName: restored?.firstName ?? contact.firstName,
+      lastName: restored?.lastName ?? contact.lastName ?? '',
+      displayName: restored?.displayName ?? contact.displayName ?? '',
+      nameError: null as string | null,
+      methodEdits: (restored
+        ? Object.fromEntries(
+            contact.contactMethods.map((m) => [
+              m.id,
+              { ...freshEdit(m), ...restored.methods[m.id] },
+            ]),
+          )
+        : {}) as Record<string, MethodEdit>,
+      methodEvictConfirm: null as
+        ({ methodId: string; linkedUserId: string } & Relationship) | null,
+      methodEditDuplicate: null as { methodId: string; contact: Conflict } | null,
+      methodDeleteConfirm: null as
+        ({ methodId: string; linkedUserId: string | null } & Relationship) | null,
+      isRemovingMethod: false,
+      removeMethodError: null as string | null,
+      showAddMethod: !!restored?.adding,
+      newMethodType: restored?.adding?.type ?? ('phone' as NewMethodType),
+      newMethodValue: restored?.adding?.value ?? '',
+      newMethodLabel: restored?.adding?.label ?? '',
+      /** The add row open now is the one brought back (until it closes or another opens). */
+      addRestored: !!restored?.adding,
+      isAddingMethod: false,
+      addMethodError: null as string | null,
+      addMethodDuplicateConflict: null as Conflict | null,
+      restored,
+    };
+  });
   const evictResolve = useRef<((confirmed: boolean) => void) | null>(null);
 
   const setMode = (next: DetailMode) => {
@@ -212,9 +241,9 @@ export function ContactDetailView({
       : [],
   );
 
-  // Names follow the store while reading; edits keep what the user typed.
+  // Names follow the store while reading; edits keep what the user typed (a restored one too).
   useEffect(() => {
-    if (mode !== 'view') return;
+    if (mode !== 'view' || s.restored) return;
     s.firstName = contact.firstName;
     s.lastName = contact.lastName ?? '';
     s.displayName = contact.displayName ?? '';
@@ -229,21 +258,25 @@ export function ContactDetailView({
       };
   }, [contact.contactMethods]);
 
-  // The restored edit's values over the fresh ones, then edit mode (after the two effects above).
+  // A restored edit is an edit, also where the host opened the contact to read.
   useEffect(() => {
-    const kept = s.restored;
-    if (!kept) return;
-    s.firstName = kept.firstName;
-    s.lastName = kept.lastName;
-    s.displayName = kept.displayName;
-    s.methodEdits = Object.fromEntries(
-      contact.contactMethods.map((m) => [m.id, { ...freshEdit(m), ...kept.methods[m.id] }]),
-    );
-    enterEditMode();
+    if (s.restored && mode !== 'edit') enterEditMode();
   }, []);
-  // What a reload would lose: the names and methods as typed, once they differ from the contact.
-  useKeptDraft('contact-edit', (): KeptContactEdit | null => {
+  // A method being added when the page went is where the user was: the notice goes with it, and
+  // both are in view as the edit opens (below the contact's methods, it is often under the fold).
+  const noticeAtAdd = !!s.restored && s.addRestored && s.showAddMethod;
+  const addRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (noticeAtAdd) addRef.current?.scrollIntoView?.({ behavior: 'instant', block: 'nearest' });
+  }, []);
+  // What a reload would lose: the names and methods as typed, once they differ from the contact,
+  // and a method typed into the add row but not yet added.
+  function pendingEdit(): KeptContactEdit | null {
     if (mode !== 'edit') return null;
+    const adding =
+      s.showAddMethod && (s.newMethodValue.trim() || s.newMethodLabel.trim())
+        ? { type: s.newMethodType, value: s.newMethodValue, label: s.newMethodLabel }
+        : null;
     const methods = Object.fromEntries(
       contact.contactMethods.map((m) => {
         const edit = s.methodEdits[m.id] ?? freshEdit(m);
@@ -251,7 +284,7 @@ export function ContactDetailView({
       }),
     );
     const changed =
-      !!s.restored ||
+      !!adding ||
       s.firstName !== contact.firstName ||
       s.lastName !== (contact.lastName ?? '') ||
       s.displayName !== (contact.displayName ?? '') ||
@@ -267,9 +300,21 @@ export function ContactDetailView({
           lastName: s.lastName,
           displayName: s.displayName,
           methods,
+          adding,
         }
       : null;
-  });
+  }
+  useKeptDraft('contact-edit', pendingEdit);
+  // What was brought back is said while some of it is still unsaved (a method added since is saved).
+  const showRestored = !!s.restored && !!pendingEdit();
+
+  /** A failed method write as the user reads it: already on this contact, or what the server said. */
+  const errorText = (err: unknown, type: NewMethodType, fallback: string) =>
+    err instanceof DuplicateContactMethodError
+      ? t(type === 'phone' ? 'contacts.errors.duplicateMethod' : 'contacts.errors.duplicateEmail')
+      : err instanceof Error
+        ? err.message
+        : fallback;
 
   const editOf = (m: ContactMethod) => s.methodEdits[m.id] ?? freshEdit(m);
   const patchEdit = (m: ContactMethod, patch: Partial<MethodEdit>) =>
@@ -369,7 +414,7 @@ export function ContactDetailView({
     } catch (err) {
       if (err instanceof DuplicateContactAcrossContactsError)
         s.methodEditDuplicate = { methodId: method.id, contact: 'generic' };
-      else patchEdit(method, { error: err instanceof Error ? err.message : 'Failed to save' });
+      else patchEdit(method, { error: errorText(err, method.methodType, 'Failed to save') });
       return false;
     } finally {
       patchEdit(method, { saving: false });
@@ -433,6 +478,7 @@ export function ContactDetailView({
 
   // ── Add method
   function openAddMethod() {
+    s.addRestored = false;
     s.showAddMethod = true;
     s.newMethodType = 'phone';
     s.newMethodValue = '';
@@ -475,8 +521,7 @@ export function ContactDetailView({
     } catch (err) {
       if (err instanceof DuplicateContactAcrossContactsError)
         s.addMethodDuplicateConflict = 'generic';
-      else
-        s.addMethodError = err instanceof Error ? err.message : t('contacts.detailView.addError');
+      else s.addMethodError = errorText(err, s.newMethodType, t('contacts.detailView.addError'));
     } finally {
       s.isAddingMethod = false;
     }
@@ -688,7 +733,7 @@ export function ContactDetailView({
         </section>
       )}
 
-      {mode === 'edit' && s.restored && <RestoredNotice onDiscard={cancelEdit} />}
+      {mode === 'edit' && showRestored && !noticeAtAdd && <RestoredNotice onDiscard={cancelEdit} />}
       {mode === 'edit' && (
         <section className={c('section')}>
           <h3 className={c('section-label')}>{t('contacts.detailView.nameSection')}</h3>
@@ -919,70 +964,73 @@ export function ContactDetailView({
                 }),
             )
           ) : s.showAddMethod ? (
-            <div className={c('add-method-form')}>
-              <div className={c('type-selector')}>
-                {(['phone', 'email'] as const).map((type) => (
-                  <button
-                    key={type}
-                    type="button"
-                    className={c('type-btn', { 'type-btn--active': s.newMethodType === type })}
-                    onClick={() => (s.newMethodType = type)}
-                  >
-                    <BaseIcon name={type === 'phone' ? 'phone' : 'mail'} />
-                    {type === 'phone'
-                      ? t('contacts.detailView.phoneTypeBtn')
-                      : t('contacts.detailView.emailTypeBtn')}
-                  </button>
-                ))}
-              </div>
-              {s.newMethodType === 'phone' ? (
-                <PhoneField
-                  value={s.newMethodValue}
-                  className={c('input')}
-                  placeholder={t('contacts.detailView.phonePlaceholder')}
-                  onChange={(value) => (s.newMethodValue = value)}
-                />
-              ) : (
+            <div ref={addRef}>
+              {noticeAtAdd && showRestored && <RestoredNotice onDiscard={cancelEdit} />}
+              <div className={c('add-method-form')}>
+                <div className={c('type-selector')}>
+                  {(['phone', 'email'] as const).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      className={c('type-btn', { 'type-btn--active': s.newMethodType === type })}
+                      onClick={() => (s.newMethodType = type)}
+                    >
+                      <BaseIcon name={type === 'phone' ? 'phone' : 'mail'} />
+                      {type === 'phone'
+                        ? t('contacts.detailView.phoneTypeBtn')
+                        : t('contacts.detailView.emailTypeBtn')}
+                    </button>
+                  ))}
+                </div>
+                {s.newMethodType === 'phone' ? (
+                  <PhoneField
+                    value={s.newMethodValue}
+                    className={c('input')}
+                    placeholder={t('contacts.detailView.phonePlaceholder')}
+                    onChange={(value) => (s.newMethodValue = value)}
+                  />
+                ) : (
+                  <input
+                    value={s.newMethodValue}
+                    className={c('input')}
+                    type="email"
+                    placeholder={t('contacts.detailView.emailPlaceholder')}
+                    onChange={(e) => (s.newMethodValue = e.target.value)}
+                  />
+                )}
                 <input
-                  value={s.newMethodValue}
+                  value={s.newMethodLabel}
                   className={c('input')}
-                  type="email"
-                  placeholder={t('contacts.detailView.emailPlaceholder')}
-                  onChange={(e) => (s.newMethodValue = e.target.value)}
+                  type="text"
+                  placeholder={t('contacts.detailView.labelExamplePlaceholder')}
+                  onChange={(e) => (s.newMethodLabel = e.target.value)}
                 />
-              )}
-              <input
-                value={s.newMethodLabel}
-                className={c('input')}
-                type="text"
-                placeholder={t('contacts.detailView.labelExamplePlaceholder')}
-                onChange={(e) => (s.newMethodLabel = e.target.value)}
-              />
-              {s.addMethodError && <p className={c('error-text')}>{s.addMethodError}</p>}
-              <div className={c('add-method-actions')}>
-                <BaseButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    s.showAddMethod = false;
-                    s.addMethodError = null;
-                    s.addMethodDuplicateConflict = null;
-                  }}
-                >
-                  {t('contacts.shared.cancelBtn')}
-                </BaseButton>
-                <BaseButton
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={s.isAddingMethod}
-                  onClick={() => void confirmAddMethod()}
-                >
-                  {s.isAddingMethod
-                    ? t('contacts.detailView.addingBtn')
-                    : t('contacts.detailView.addBtn')}
-                </BaseButton>
+                {s.addMethodError && <p className={c('error-text')}>{s.addMethodError}</p>}
+                <div className={c('add-method-actions')}>
+                  <BaseButton
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      s.showAddMethod = false;
+                      s.addMethodError = null;
+                      s.addMethodDuplicateConflict = null;
+                    }}
+                  >
+                    {t('contacts.shared.cancelBtn')}
+                  </BaseButton>
+                  <BaseButton
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    disabled={s.isAddingMethod}
+                    onClick={() => void confirmAddMethod()}
+                  >
+                    {s.isAddingMethod
+                      ? t('contacts.detailView.addingBtn')
+                      : t('contacts.detailView.addBtn')}
+                  </BaseButton>
+                </div>
               </div>
             </div>
           ) : (
