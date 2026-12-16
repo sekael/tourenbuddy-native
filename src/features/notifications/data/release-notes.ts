@@ -78,6 +78,16 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { key: 'start', icon: 'help' },
     ],
   },
+  {
+    id: '2026-12-free-days-drafts',
+    since: '2026-12-16',
+    features: [
+      { key: 'upFor', icon: 'event_available' },
+      { key: 'drafts', icon: 'history' },
+      { key: 'route', icon: 'route' },
+      { key: 'start', icon: 'help' },
+    ],
+  },
 ];
 
 export function currentReleaseNote(

@@ -1072,7 +1072,7 @@
       "skiRoute": "Skitour",
       "listTitle": "{{count}} Skitouren",
       "target": "{{name}} · {{altitude}}m",
-      "metres": "{{value}}\u00a0m",
+      "metres": "{{value}} m",
       "more": "+{{count}} weitere – hineinzoomen",
       "backToList": "Skitouren",
       "openSac": "Im SAC-Tourenportal öffnen",
@@ -1775,6 +1775,28 @@
         "start": {
           "title": "Leichter loslegen",
           "body": "Dein Tempo erklärt sich mit einer Beispielzeit. Die Tourenplanung erklärt Start, Ziel, Ende und den Track (mit «?» jederzeit wieder). Feedback geht per E-Mail, ganz ohne GitHub-Konto."
+        }
+      }
+    },
+    "2026-12-free-days-drafts": {
+      "title": "Sag, worauf du Lust hast, und nichts geht verloren",
+      "intro": "Zeig deinen Freunden, was du an einem freien Tag machen möchtest, hol dir ungespeicherte Änderungen zurück und ändere die Route einer Tour an einem Ort.",
+      "features": {
+        "upFor": {
+          "title": "Lust auf eine Skitour?",
+          "body": "An einem Tag, den du als frei markierst, wählst du, worauf du Lust hast: Skitour, Wanderung, … Deine Freunde sehen es bei diesem Tag."
+        },
+        "drafts": {
+          "title": "Ungespeicherte Änderungen kommen zurück",
+          "body": "Schliesst sich die App oder Seite, bevor du speicherst, kommt die Tour, der Kontakt oder das Profil, das du bearbeitet hast, mit deinen Änderungen zurück, auch eine Route oder ein Track, den du auf der Karte gezeichnet hast."
+        },
+        "route": {
+          "title": "Ein Weg, die Route zu ändern",
+          "body": "«Auf der Karte bearbeiten» im Tourenformular öffnet den Routenschritt, wie beim Planen einer neuen Tour. Das Ziel einer Tour behält seinen eigenen Namen: Benennst du die Tour um, bleibt der Gipfel, wie er ist, und verschiebst du das Ziel, behält die Tour ihren Namen."
+        },
+        "start": {
+          "title": "Freundlicher loslegen",
+          "body": "Solange deine Listen leer sind, zeigt die App-Tour einen Beispielkontakt und eine Beispieltour. Überspringst du bei der Anmeldung einen Schritt, bleibt er auf diesem Gerät übersprungen. Die Planungshilfe ist kürzer und schlägt vor, bei einer Bus- oder Bahnhaltestelle zu starten."
         }
       }
     }
