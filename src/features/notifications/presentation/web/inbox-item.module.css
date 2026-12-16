@@ -42,9 +42,15 @@
   font-weight: var(--font-weight-regular);
 }
 
+/* The row clips what lies outside it (the swipe), the global focus ring included: draw it inside. */
+.item:focus-visible {
+  box-shadow: inset var(--focus-ring);
+}
+
+/* On the row, not the button: the bin lies over the row and keeps it lit. */
 @media (hover: hover) {
-  .item--read:hover,
-  .item--stale:hover {
+  .item-wrap:hover .item--read,
+  .item-wrap:hover .item--stale {
     background-color: var(--color-surface-variant);
   }
 }
@@ -111,19 +117,36 @@
   flex-shrink: 0;
 }
 
-/* Touch: the swipe deletes. Pointer devices get the button on hover/focus. */
+/* Touch: the swipe deletes. A mouse or keyboard gets the bin in the row's trailing slot, kept on
+   every row so the text never reflows: there it takes the unread dot's place on hover or focus. */
 .delete {
   display: none;
 }
 
 @media (hover: hover) {
+  .item {
+    padding-inline-end: calc(var(--icon-button-size-sm) + var(--spacing-xs));
+  }
+  .dot {
+    position: absolute;
+    top: var(--spacing-sm);
+    inset-inline-end: var(--spacing-md);
+    transition: opacity var(--motion-duration-short) var(--motion-ease-standard);
+  }
   .delete {
     display: flex;
+    position: absolute;
+    top: var(--spacing-xs);
+    inset-inline-end: var(--spacing-xxs);
     opacity: 0;
     transition: opacity var(--motion-duration-short) var(--motion-ease-standard);
   }
   .item-wrap:hover .delete,
-  .delete:focus-visible {
+  .item-wrap:has(:focus-visible) .delete {
     opacity: 1;
+  }
+  .item-wrap:hover .dot,
+  .item-wrap:has(:focus-visible) .dot {
+    opacity: 0;
   }
 }

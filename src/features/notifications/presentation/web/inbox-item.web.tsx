@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
+import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { classes } from '@/core/web/classes';
 import { useFriendDisplayName } from '@/features/friendships/presentation/web/use-friend-display-name.web';
 import type {
@@ -124,14 +125,20 @@ export function InboxItem({
           <span className={c('dot')} data-testid="unread-dot" aria-hidden="true" />
         )}
       </button>
-      <BaseIconButton
-        className={c('delete')}
-        name="delete"
-        size="sm"
-        tone="danger"
-        label={t('inbox.delete')}
-        onClick={onDelete}
-      />
+      {/* Mouse and keyboard: the bin, in the row's trailing slot (the unread dot's place). */}
+      <span className={c('delete')}>
+        <BaseTooltip text={t('inbox.delete')}>
+          <BaseIconButton
+            name="delete"
+            size="sm"
+            tone="danger"
+            label={t('inbox.delete')}
+            // The app's tooltip stays over the panel; the browser's drifted past it onto the map.
+            title={undefined}
+            onClick={onDelete}
+          />
+        </BaseTooltip>
+      </span>
     </li>
   );
 }

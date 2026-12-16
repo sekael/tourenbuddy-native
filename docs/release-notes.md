@@ -44,6 +44,7 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 - 2026-12-15 · iOS, Android, web · One way to change a tour's route on the map: «Edit on the map» in the tour form opens the route step (no separate drawing any more); on the web, «Next day» in the route step is a row with its explanation, readable on small phones. [route]
 - 2026-12-15 · iOS, Android, web · A tour's goal keeps its own name: renaming the tour no longer renames the summit, and moving the goal no longer renames the tour; on the web you can also type the goal's name. [landscape]
 - 2026-12-15 · iOS, Android, web · «How does planning work?» in the route step is shorter and friendlier, and suggests starting at a bus or train stop. [help]
+- 2026-12-16 · web · With a mouse, the bin that deletes an inbox entry now appears inside the entry, in place of its unread dot, with its label inside the inbox; deleting with the keyboard keeps your place in the list.
 
 ## Released
 
