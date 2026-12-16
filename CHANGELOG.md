@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.6.0...tourenbuddy-native-v1.7.0) (2026-12-16)
+
+
+### Features
+
+* Usability improvements ([#96](https://github.com/sekael/tourenbuddy-native/issues/96)) ([a08c98e](https://github.com/sekael/tourenbuddy-native/commit/a08c98e6b9fce46d79e5200a294dc8a5f698ad4a))
+
 ## [1.6.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.5.0...tourenbuddy-native-v1.6.0) (2026-12-14)
 
 
