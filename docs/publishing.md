@@ -469,3 +469,10 @@ On either, what only a phone shows:
    rollout percentage, then Send for review. Google reviews every release; the first one takes
    longest. Raise the rollout to 100 % in the Play Console once no crash reports or feedback come
    in.
+
+The release overview's "Your app uses deprecated APIs or parameters for edge-to-edge"
+(`setStatusBarColor`, `setNavigationBarColor`, `LAYOUT_IN_DISPLAY_CUTOUT_MODE_*`) is expected and
+blocks nothing: React Native's `WindowUtilKt.enableEdgeToEdge`, expo-image-picker's crop screen and
+androidx's own edge-to-edge helper (the frames R8 renamed) make these calls for Android 14 and
+older, and Android 15+ ignores them (triaged 2026-12-18, release 8 (1.5.0)). Look again only when a
+frame names the app's own code.
