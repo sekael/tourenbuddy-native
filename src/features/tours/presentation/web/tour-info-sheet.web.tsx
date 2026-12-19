@@ -61,6 +61,7 @@ import { OutingNavigator } from './outing-navigator.web';
 import { RouteNumbers } from './route-numbers.web';
 import { SegmentAddView } from './segment-add-view.web';
 import { TourAttachmentViewer } from './tour-attachment-viewer.web';
+import { ConditionsPanel } from '@/features/conditions/presentation/web/conditions.web';
 import { TourAttachmentsStrip } from './tour-attachments-strip.web';
 import { TourFactRows } from './tour-fact-rows.web';
 import { TourForm, type TourFormHandle, type TourFormOutput } from './tour-form.web';
@@ -878,6 +879,8 @@ export function TourInfoSheet({
             </button>
           </div>
         )}
+
+        <ConditionsPanel tour={tour} />
 
         <TourFactRows
           tour={tour}

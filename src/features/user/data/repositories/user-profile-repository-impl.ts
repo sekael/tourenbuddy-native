@@ -44,6 +44,10 @@ export class UserProfileRepositoryImpl implements UserProfileRepository {
         pace: profile.pace,
         avatar_path: profile.avatarPath,
         avatar_emoji: profile.avatarEmoji,
+        // Only once set: a database without the column (before its migration) still saves the rest.
+        ...(profile.recommendationLimits != null
+          ? { recommendation_limits: profile.recommendationLimits }
+          : {}),
       })
       .select()
       .single();

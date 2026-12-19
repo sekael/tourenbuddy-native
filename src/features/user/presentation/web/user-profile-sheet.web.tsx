@@ -25,6 +25,7 @@ import {
 } from '@/features/auth/presentation/web/account-sections.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { CalendarSyncSettings } from '@/features/calendar/presentation/web/calendar-sync-settings.web';
+import { RecommendationLimitsSection } from '@/features/conditions/presentation/web/limits-section.web';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { PhoneVerificationNotice } from '@/features/friendships/presentation/web/phone-verification-notice.web';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
@@ -79,6 +80,7 @@ export function UserProfileSheet({
     edit: t('user.profile.editBtn'),
     notifications: t('notifications.sectionTitle'),
     calendar: t('calendar.sync.title'),
+    recommendations: ta('conditions.limits.title'),
     password: t('account.password.title'),
     passkeys: ta('auth.passkey.title'),
   }[view];
@@ -416,6 +418,10 @@ export function UserProfileSheet({
           ) : view === 'calendar' ? (
             <div key="calendar">
               <CalendarSyncSettings />
+            </div>
+          ) : view === 'recommendations' ? (
+            <div key="recommendations">
+              <RecommendationLimitsSection />
             </div>
           ) : view === 'password' ? (
             <div key="password">

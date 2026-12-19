@@ -1,0 +1,424 @@
+# How the recommendation engine works
+
+A walk through the engine behind "Where to go today and tomorrow" (#88), for people who want to
+understand or change a verdict: what it looks at, how it judges each activity, and where each part
+lives in the code. The architecture, the data sources' terms and the decisions behind them are in
+`docs/recommendations.md`; this page follows one tour from its places to the dot in My Tours.
+
+All paths are under `src/features/conditions/` unless they say otherwise.
+
+## The pipeline in one picture
+
+```text
+the user's open tours ──► places per tour ──► Open-Meteo forecast per place ─┐
+                          (goal, start, end)   (MeteoSwiss ICON-CH first)    │
+                                                                             ├─► assessDay(tour, day)
+the goal's SLF region ◄── bundled outlines ◄── SLF avalanche bulletin ───────┘     │
+                                                                                   ▼
+                                     factors (sky, wind, snow, avalanche, …), each good / info /
+                                     caution / bad, judged against the user's limits
+                                                                                   │
+                                     verdict = the worst factor: good · mixed · poor
+                                                                                   │
+           ┌─────────────────────────────┬─────────────────────────────┬──────────┘
+           ▼                             ▼                             ▼
+   My Tours: every tour's dot    Recommendations: up to five     Tour detail: every
+   (its planned day, else today) good/mixed tours per day        factor in words, with links
+```
+
+Everything runs on the device: the app asks Open-Meteo and the SLF directly, nothing goes through
+our servers (`docs/recommendations.md`, "Where it runs").
+
+## Where the code lives
+
+| Part | File |
+| --- | --- |
+| The rules: places, factors, verdict, ranking | `domain/conditions.ts` |
+| The thresholds, the user's own, merging | `domain/limits.ts` |
+| Forecasts (Open-Meteo, MeteoSwiss's model first) | `data/forecast-service.ts` |
+| Avalanche bulletin (SLF) | `data/bulletin-service.ts` |
+| SLF regions (bundled outlines) | `data/regions.ts`, `data/slf-regions.json` |
+| Report links, the local forecast's place and height | `data/report-links.ts`, `data/meteoswiss-heights.json` |
+| Reading the user's stored limits | `data/limits-schema.ts` |
+| Fetching, caching, refreshing | `presentation/stores/conditions-store.ts` |
+| Every tour's conditions and status for the screens | `presentation/use-recommendations.ts` |
+| Words for each factor, the reason line, the overview | `presentation/factor-text.ts` |
+| Screens (native) | `presentation/conditions-section.tsx`, `presentation/recommendations-page.tsx`, `presentation/limits-pages.tsx` |
+| Screens (web) | `presentation/web/conditions.web.tsx`, `presentation/web/limits-section.web.tsx` |
+| Status colours | `src/core/theme/tokens.ts` (`statusGood/Mixed/Poor`), `src/core/web/theme/tokens.css` |
+| Tests | `test/features/conditions/` |
+
+## Step 1: where a tour needs the weather
+
+A tour is judged where it matters: always at its goal, at the goal's height; at its start when it
+has one (the valley it sets off from: snow for skis, heat for boots); and for a ski tour also at its
+end, when that is in yet another place, because snow differs from valley to valley.
+
+```ts
+// domain/conditions.ts
+export function forecastPlaces(tour: Tour): ForecastPlace[] {
+  const places: ForecastPlace[] = [
+    { role: 'goal', lat: tour.goal.lat, lng: tour.goal.lng, elevation: tour.elevation },
+  ];
+  const { startPoint: start, endPoint: end } = tour;
+  if (start && (skis(tour) || !isSameGoal(start, tour.goal)))
+    places.push({ role: 'start', ...start, elevation: tour.startPointElevation ?? null });
+  if (skis(tour) && end && !(start && isSameGoal(start, end)) && !isSameGoal(end, tour.goal))
+    places.push({ role: 'end', ...end, elevation: tour.endPointElevation ?? null });
+  return places;
+}
+```
+
+Each place goes out to about 10 m (`pointKey` in `data/forecast-service.ts`), so the model
+answers for the tour's own grid cell; rounded to 1 km, a summit could land in the neighbouring cell.
+The forecast is asked for at the place's own height, so the temperatures fit the height.
+
+## Step 2: the data
+
+### The forecast
+
+One request covers up to 50 places: 7 days ahead and the 3 days before (the rain and snow before a
+day count). Each day comes from the most reliable model that has it whole: MeteoSwiss's ICON-CH1/CH2
+for about 5 days, then Open-Meteo's `best_match` for the rest.
+
+```ts
+// data/forecast-service.ts
+const MODELS = ['meteoswiss_icon_seamless', 'best_match'] as const;
+…
+const source = SOURCES.find((s) => NEEDED.every((name) => at(daily, name, s, i) != null));
+```
+
+`best_match` on its own stitches models whose snowpacks disagree (one place read 15, 0, then 76 cm
+in a week: finding HE-8), so past MeteoSwiss's reach the snow depth carries on from MeteoSwiss's
+last day plus the new snow, rather than jumping to another model's snowpack:
+
+```ts
+const snowDepth =
+  carried && carried.source !== source ? carried.cm + Math.round(snowfall) : ownDepth;
+```
+
+Per day the engine gets: the weather code, min and max temperature, precipitation (mm), snowfall
+(cm), the strongest gusts and mean wind with its direction, and at noon the snow depth and the
+freezing level (`DayWeather` in `domain/conditions.ts`).
+
+### The avalanche bulletin and the region
+
+`data/bulletin-service.ts` reads SLF's bulletin as GeoJSON: per warning region the danger level,
+its subdivision (3−, 3=, 3+), the avalanche problems and the core zone in SLF's words. The goal's
+region comes from the bundled outlines (`regionAt`); the area shown in the overview is SLF's own
+grouping one level up (`CH-4232` Südliches Simplon Gebiet → `CH-423` Simplon).
+
+The bulletin is published at 17:00 for the next day and updated at 08:00. A day it doesn't cover
+yet takes the newest bulletin's rating, marked "from the bulletin for …"; a bulletin whose day has
+passed (summer, last season) counts as none.
+
+### Refresh
+
+`presentation/stores/conditions-store.ts` keeps the data per account on the device. Forecasts older
+than 6 hours are fetched again when the app comes to the front (`STALE_MS`), the bulletin as soon
+as SLF has published since (`bulletinDue`: its own next update, else 08:00 and 17:00). Offline,
+the stored data shows, marked as not current once it is older than those 6 hours (a failed load of
+another place, such as a friend's tour, leaves fresh data unmarked).
+
+## Step 3: judging one tour on one day
+
+`assessDay` in `domain/conditions.ts` turns a day's weather at the tour's places into **factors**.
+Each factor has a severity:
+
+| Severity | Means | Colour of its icon |
+| --- | --- | --- |
+| good | fine for this activity | green |
+| info | worth saying, no reason against the day | green |
+| caution | not ideal: the day turns **mixed** | amber |
+| bad | unsuited: the day turns **poor** | red |
+
+The day's verdict is simply the worst factor: any bad → poor, any caution → mixed, else good.
+
+```ts
+const worst = Math.max(...factors.map((f) => SEVERITY_RANK[f.severity]));
+return { day: goal.day, verdict: VERDICTS[worst]!, factors };
+```
+
+No points, no weights: every verdict can name the factor behind it, and the list row and the
+detail say it in words (`presentation/factor-text.ts`).
+
+### Limits: most numbers are the user's to change
+
+Most factors compare a number with a **limit**: from `caution` the day is mixed, from `bad` poor;
+for a ski base the other way round (under 30 cm mixed, under 10 cm poor). Either end can be
+`null`, "never".
+
+```ts
+// domain/conditions.ts
+const tiered = (value: number, { caution, bad }: Limit): Severity =>
+  bad != null && value >= bad ? 'bad' : caution != null && value >= caution ? 'caution' : 'good';
+const under = (value: number, { caution, bad }: Limit): Severity =>
+  bad != null && value < bad ? 'bad' : caution != null && value < caution ? 'caution' : 'good';
+```
+
+The defaults per activity are in `DEFAULT_LIMITS` (`domain/limits.ts`), set with the expert panel
+and the owner. The user can change them in Profile → Recommendations; their own values replace a
+default factor by factor (below, "The user's own limits"). A tour with several activities takes,
+per factor, the strictest value among the activities the factor is for (`strictest`).
+
+Some rules are fixed, not limits: a thunderstorm, fog for flying, showers for climbing and
+mountaineering, ice on wet ground, the freezing level above a climb, and the tour's seasons.
+
+### The activity groups
+
+The rules know each activity by the group it belongs to:
+
+```ts
+// domain/conditions.ts
+const SNOW_ACTIVITIES = new Set<TourType>(['skiing', 'snowboarding', 'skitour', 'splitboarding', 'ski-mountaineering']);
+const DRY_ACTIVITIES = new Set<TourType>(['hiking', 'trailrunning', 'mountain-biking', 'climbing']);
+const AVALANCHE_TERRAIN = new Set<TourType>(['skitour', 'splitboarding', 'ski-mountaineering', 'mountaineering']);
+const NOT_AVALANCHE_TERRAIN = new Set<TourType>(['skiing', 'snowboarding', 'paragliding', 'mountain-biking']);
+const RIDGE_ACTIVITIES = new Set<TourType>([...SNOW_ACTIVITIES, 'trailrunning', 'climbing', 'mountaineering']);
+```
+
+(shortened to one line each here). A tour without an activity is judged as a hike, and says so.
+
+## The factors, activity by activity
+
+The defaults below are those of `DEFAULT_LIMITS` in `domain/limits.ts`; "mixed / poor" gives the
+two ends. Everything happens at the goal unless it says otherwise.
+
+### Every activity
+
+- **Sky.** A thunderstorm (WMO 95, 96, 99) is poor for everyone. Clear or partly cloudy is good;
+  anything else is said (info), with the freezing level.
+- **Season.** An undated tour saved for certain seasons is poor on a day outside them; a dated tour
+  follows its date.
+
+### Ski activities: piste skiing, snowboarding, ski touring, splitboarding, ski mountaineering
+
+| Factor | Where | Mixed / poor (default) |
+| --- | --- | --- |
+| Wind, gusts | goal | 40 / 60 km/h |
+| Rain (the precipitation that isn't snow) | goal | 2 / 10 mm |
+| Snowfall (the water in the snow) | goal | 10 mm (about 7 cm) / never |
+| Snow depth | start, goal and end, each | under 30 / under 10 cm |
+| Thaw | the warmest of those places | from 5 °C (mixed only) |
+| New snow, the day before and the day | goal | 30 cm / never; said from 10 cm |
+| Snowfall in wind | goal | poor from 40 km/h gusts while ≥ 1 cm falls |
+| Avalanche danger | goal's SLF region | level 3 / 4; ski touring, splitboarding and ski mountaineering only |
+
+**Rain and snowfall are judged apart** (owner, 2026-12-18, O-4 and O-12): you can tour and ski in
+snowfall, so on its own it makes a day mixed at most, and stays good up to 10 mm; rain soaks skins
+and snow. Open-Meteo counts 0.7 cm of snow per mm of water, so the snow's share of the day's
+precipitation is:
+
+```ts
+// domain/conditions.ts, assessDay
+const snowMm = needsSnow ? Math.min(goal.precipitation, goal.snowfall / SNOW_CM_PER_MM) : 0;
+const byRain: Severity = needsSnow
+  ? tiered(goal.precipitation - snowMm, rain)
+  : /* on foot, below */;
+const bySnow: Severity = needsSnow ? tiered(snowMm, limit('snowfall', skiTypes)) : 'good';
+```
+
+The precipitation factor takes the worse of the two, and remembers which one it was (`snowy`), so
+the detail says "Snowfall: less sight, not ideal" or "Some precipitation".
+
+**Snow underfoot is judged at every place of the tour**: start, goal and end, each in its own
+valley; the lowest decides, since the verdict is the worst factor (O-8). A one-way tour without an
+end ends at its goal; a round trip starts and ends at one place.
+
+```ts
+function snowRoles(tour: Tour, places: readonly ForecastPlace[]): PlaceRole[] {
+  if (!skis(tour)) return ['goal'];
+  return (['start', 'goal', 'end'] as const).filter((role) => places.some((p) => p.role === role));
+}
+```
+
+**New snow** (the day and the day before) is powder and the classic avalanche trigger the bulletin
+lags a day behind: said from 10 cm, mixed from 30 cm, never poor by default. Set its mixed end to
+"never" and a powder day stays good. **Snowfall in strong wind** is different: no sight, fresh wind
+slab, biting cold, so it makes the day poor.
+
+**Piste skiing and snowboarding** follow the same snow and weather rules, but the bulletin is not
+theirs to judge by: the pistes are secured.
+
+### Hiking
+
+| Factor | Where | Mixed / poor (default) |
+| --- | --- | --- |
+| Wind, gusts | goal | 50 / 70 km/h |
+| Precipitation | goal | 2 / 10 mm; on a day that stays at or below 5 °C mixed from 1 mm (cold rain) |
+| Snow on the ground | goal | 5 / 20 cm |
+| New snow, the day before and the day | goal | 2 / 10 cm |
+| Ice | goal | mixed when it freezes on wet ground (≥ 1 mm that day or ≥ 2 mm the day before) |
+| Heat | the warmer of start and goal | 25 / 30 °C |
+| Avalanche danger | goal's region | level 3 / 4, once 30 cm of snow lie at the goal |
+
+### Trail running
+
+As hiking, with the ridge limits for wind and less tolerance for snow: gusts 40 / 60 km/h, snow on
+the ground 5 / 10 cm.
+
+### Mountain biking
+
+| Factor | Where | Mixed / poor (default) |
+| --- | --- | --- |
+| Wind, gusts | goal | 50 / 70 km/h |
+| Precipitation | goal | 2 / 10 mm (cold rain from 1 mm) |
+| Snow on the ground | goal | 3 / 10 cm |
+| New snow | goal | 2 / 10 cm |
+| Rain the day before | goal | 10 / 30 mm |
+| Rain over the 3 days before | goal | 40 / 80 mm |
+| Ice, heat | as hiking | 25 / 30 °C |
+
+The bulletin never judges a bike tour: snowed in, it is already poor for the snow (MTB-3). Of the
+two rain rules the worse one is shown:
+
+```ts
+const one = tiered(dayBefore, limit('rainDayBefore', ['mountain-biking']));
+const three =
+  before.length >= 3 ? tiered(threeDays, limit('rainThreeDays', ['mountain-biking'])) : 'good';
+```
+
+### Climbing
+
+Hiking's rules with ridge wind (40 / 60 km/h) and two of its own: **any new snow is poor** (rock
+wants none at all: new snow never / 1 cm), and **showers** (WMO 80–82, 85–86) make the day mixed.
+A freezing level above the goal is said as a caution (wet rock, rockfall). Once 30 cm of snow
+lie, the bulletin counts as for a hike.
+
+### Mountaineering
+
+| Factor | Where | Mixed / poor (default) |
+| --- | --- | --- |
+| Wind, gusts | goal | 40 / 60 km/h |
+| Precipitation | goal | 2 / 10 mm |
+| New snow | goal | 10 / 30 cm |
+| Showers | goal | mixed (fixed) |
+| Freezing level above the goal | goal | mixed (fixed) |
+| Avalanche danger | goal's region | level 3 / 4, always |
+
+Snow on the ground doesn't count: crampons go where boots can't.
+
+### Paragliding
+
+Only the air counts: gusts 15 / 25 km/h, precipitation 2 / 10 mm, and **fog** (WMO 45, 48) is
+poor (no sight at take-off). No snow rules, no bulletin.
+
+### A tour with several activities
+
+Each factor goes by the strictest of the activities it is for: the snow of skis by the ski
+activities, the trail's by the others, wind and precipitation by all of them. A ski tour that is
+also a hike takes the ski rules for snow.
+
+```ts
+// domain/limits.ts
+export function strictest(types, key, overrides): Limit {
+  // the lowest "from" value, the highest "under" value; null where all say never
+}
+```
+
+### The avalanche danger
+
+The bulletin concerns a tour when it is in avalanche terrain:
+
+```ts
+export function inAvalancheTerrain(tour: Tour, snowCm: number): boolean {
+  const types = tour.tourTypes;
+  if (types.some((type) => AVALANCHE_TERRAIN.has(type))) return true;
+  const offPiste = types.length === 0 || types.some((type) => !NOT_AVALANCHE_TERRAIN.has(type));
+  return snowCm >= AVALANCHE_SNOW_CM && offPiste;
+}
+```
+
+For skis the snow at any of the tour's places counts, for the others the goal's. There, the goal
+region's level is judged against the activity's limit (3 mixed, 4 poor by default).
+Level 2 (moderate) is said but leaves the day good: most tours happen at 2, and SLF's core zone
+text says where it applies. A bulletin that could not be loaded is a caution; a place SLF doesn't
+rate is said (info). The engine never lowers SLF's level for a place below the core zone: the core
+zone text is shown in full for the user to compare (`avalancheFactor`).
+
+## Step 4: from verdicts to recommendations
+
+`tourConditions` judges every open tour on every forecast day from today, wherever its planned
+date lies: a saved tour is a candidate on any day. From those:
+
+- **The dot in My Tours** is the verdict on the tour's planned day when that lies in the forecast,
+  else today (`statusDay`).
+- **The recommendations for a day** are the good tours, then the mixed ones, best suited first, at
+  most five; poor tours are never recommended. A day with none shows no list, only that conditions
+  don't suit outdoor activities.
+
+```ts
+// domain/conditions.ts, recommendedOnDay
+.sort(
+  (a, b) =>
+    verdictRank(a.assessment.verdict) - verdictRank(b.assessment.verdict) ||
+    cautions(a.assessment) - cautions(b.assessment) ||
+    dangerOf(a.assessment) - dangerOf(b.assessment) ||
+    (a.tour.name ?? '').localeCompare(b.tour.name ?? ''),
+)
+.slice(0, limit);
+```
+
+  Among equally good tours, fewer cautions come first, then the lower avalanche danger (from
+  moderate up), then the name.
+- **The overview** ("Where to go today and tomorrow") names the area of each day's best
+  recommendation, how many of the day's recommendations lie there and for which activities
+  (`overviewRow` in `presentation/factor-text.ts`). It follows My Tours' search and filters:
+  filtering "Trail running" answers "where can I run".
+
+Only the user's own tours are recommended and carry a dot. A friend's tour shows its conditions on
+its own page, but is not recommended.
+
+## Step 5: what the user sees
+
+- **Words:** `factorLines` (`presentation/factor-text.ts`) turns each factor into a title and a
+  hint ("Wind 48 km/h from SE, gusts up to 94 km/h · Stormy on ridges and summits"); `reasonLine`
+  picks the sky, the danger level and the worst factor for a list row.
+- **Colours:** the verdict's dot and each factor's icon use the status colours
+  (`verdictColor` and `severityColor` in `presentation/conditions-section.tsx`): dark green, bright
+  amber and red, apart in lightness as well as hue so mixed never reads as poor (O-6). The danger
+  level keeps SLF's own colours.
+- **Reports:** MeteoSwiss's local forecast, named as MeteoSwiss names the place ("Local forecast
+  for Lütschental (712 m)": the postal locality from swisstopo, its height from MeteoSwiss's list
+  of forecast places, bundled by `scripts/meteoswiss-heights.mjs`), the SLF bulletin naming the
+  region, SLF's snow maps and Open-Meteo.
+- **Disclaimer:** every verdict carries it: an automatic estimate from forecasts, no advice, no
+  guarantee of a safe or successful tour.
+
+## The user's own limits
+
+Profile → Recommendations → an activity shows each factor it is judged by, with "Mixed from" and
+"Poor from" (a ski base: "under"), each on a slider in the colour of the status it sets, its far
+end "never"; a tap on the value types it in (iOS asks in the system's prompt, with "Never" as a
+button of its own; Android, on Material 3's slider, types in place; the web has a field, emptied
+for never). A typed value
+is clamped to the slider's range.
+
+```ts
+// presentation/limits-text.ts
+export function parseLimit(spec, under, text): number | null | undefined {
+  const trimmed = text.trim().replace(',', '.').replace('−', '-');
+  if (trimmed === '') return null;
+  if (!/^-?\d+(\.\d*)?$/.test(trimmed)) return undefined;
+  const value = Math.round(Number(trimmed));
+  if (under && value <= 0) return null;
+  return Math.min(spec.max, Math.max(spec.min, value));
+}
+```
+
+Moving one end past the other moves the other along, so mixed never comes after poor (`withEnd` in
+`domain/limits.ts`). Only the values that differ from the defaults are stored, on the profile
+(`user_profile.recommendation_limits`), so later, better defaults still reach everything the user
+never changed; they sync to every device like the pace (`presentation/use-limits.ts`). Anything the
+app can't read counts as unset (`data/limits-schema.ts`).
+
+## Changing a rule
+
+1. Change the default in `domain/limits.ts`, or the rule in `assessDay` (`domain/conditions.ts`).
+2. A new limit: add its key to `LIMIT_KEYS`, its range and unit to `specOf`
+   (`presentation/limits-text.ts`) and its title and hint to the catalogs
+   (`conditions.limits.factor.*`, `conditions.limits.hint.*`).
+3. A new factor: its type in `Factor`, its words in `factorLines`, both catalogs.
+4. Test the edge in `test/features/conditions/domain/conditions.test.ts` (each rule has a test at
+   its threshold).
+5. Update the rules table in `docs/recommendations.md` and this page.

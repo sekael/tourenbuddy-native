@@ -1,5 +1,6 @@
 import {
   Button,
+  Circle,
   ContextMenu,
   DatePicker,
   Form,
@@ -63,7 +64,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { create } from 'zustand';
 
 import { useFormatter } from '@/core/i18n/format';
@@ -212,6 +214,7 @@ export function ListRow({
   leadingSwipeActions,
   contextActions,
   menu,
+  accent,
   accessory,
   accessibilityLabel,
 }: ListRowProps) {
@@ -234,6 +237,10 @@ export function ListRow({
         opacity(destructive && disabled ? DISABLED_OPACITY : 1),
       ]}
     >
+      {accent ? (
+        // A status dot at the leading edge (owner, 2026-12-18: dots over bars).
+        <Circle modifiers={[foregroundStyle(accent), frame({ width: 10, height: 10 })]} />
+      ) : null}
       {avatar ? (
         // In place of an icon (a friend among contacts), the avatar keeps the icon's column, so
         // titles line up; alone (who the user is), it takes its own width.
@@ -672,7 +679,10 @@ export function SliderRow({
   format,
   minIcon,
   maxIcon,
+  tint: tintColor = color.primary,
+  entry,
 }: SliderRowProps) {
+  const { t } = useTranslation();
   // While dragging, and once let go until the caller's save is done, the row shows the slider's own
   // value: the caller's (a store written when the server answers) is still the old one meanwhile,
   // and showing it flicked the slider back before it jumped to the new value.
@@ -688,7 +698,47 @@ export function SliderRow({
         {icon ? <RowIcon name={icon} tint={color.primary} /> : null}
         <SwiftText modifiers={[wraps]}>{title}</SwiftText>
         <Spacer />
-        <SwiftText modifiers={[secondary, monospacedDigit()]}>{label}</SwiftText>
+        {entry ? (
+          // Typed instead: the system's prompt on a number pad, its field empty (a prefilled one
+          // can't be selected, so typing added to the old value: "5035"); the message names the
+          // value now, unset is a button of its own. Borderless, so only the value opens it, not
+          // a tap anywhere in the row.
+          <Button
+            label={label}
+            onPress={() =>
+              Alert.prompt(
+                entry.title ?? title,
+                entry.hint,
+                [
+                  {
+                    text: t('common.done'),
+                    onPress: (text?: string) => {
+                      if (text?.trim()) entry.onSubmit(text);
+                    },
+                  },
+                  ...(entry.never
+                    ? [{ text: entry.never, onPress: () => entry.onSubmit('') }]
+                    : []),
+                  { text: t('common.cancel'), style: 'cancel' },
+                ],
+                'plain-text',
+                '',
+                entry.decimal
+                  ? 'decimal-pad'
+                  : entry.signed
+                    ? 'numbers-and-punctuation'
+                    : 'number-pad',
+              )
+            }
+            modifiers={[
+              buttonStyle('borderless'),
+              monospacedDigit(),
+              a11yLabel(`${title}: ${label}`),
+            ]}
+          />
+        ) : (
+          <SwiftText modifiers={[secondary, monospacedDigit()]}>{label}</SwiftText>
+        )}
       </HStack>
       <Slider
         value={shown}
@@ -712,9 +762,13 @@ export function SliderRow({
           // A failed save lets go too: the row shows the caller's value, the old one, again.
           void Promise.resolve(onChange(draft.current)).then(letGo, letGo);
         }}
-        minimumValueLabel={<Image systemName={icons[minIcon].sf} modifiers={[secondary]} />}
-        maximumValueLabel={<Image systemName={icons[maxIcon].sf} modifiers={[secondary]} />}
-        modifiers={[tint(color.primary), a11yLabel(title), accessibilityValue(label)]}
+        minimumValueLabel={
+          minIcon ? <Image systemName={icons[minIcon].sf} modifiers={[secondary]} /> : undefined
+        }
+        maximumValueLabel={
+          maxIcon ? <Image systemName={icons[maxIcon].sf} modifiers={[secondary]} /> : undefined
+        }
+        modifiers={[tint(tintColor), a11yLabel(title), accessibilityValue(label)]}
       />
     </VStack>
   );

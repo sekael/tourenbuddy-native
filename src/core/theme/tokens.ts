@@ -24,7 +24,14 @@ const palette = {
   gray800: '#1f2937',
   green300: '#86efac',
   green800: '#166534',
+  amber500: '#f59e0b',
   amber700: '#b45309',
+  // The SLF avalanche danger scale (European Avalanche Warning Services' colours).
+  slfLow: '#ccff66',
+  slfModerate: '#ffff00',
+  slfConsiderable: '#ff9900',
+  slfHigh: '#ff0000',
+  black: '#000000',
 } as const;
 
 const IOS = Platform.OS === 'ios';
@@ -81,6 +88,25 @@ export const color = {
   success: palette.green800,
   /** Needs the user's eye, nothing broke (a number an import couldn't add); 4.5:1 on white. */
   warning: palette.amber700,
+  /**
+   * A day's status for a tour (#88): its dot, the icons of the conditions behind it, the limits'
+   * sliders. Dark green, bright amber and red stand apart in lightness as well as hue, so mixed
+   * never reads as poor, even on a small dot (owner, 2026-12-18, O-6).
+   */
+  statusGood: palette.green800,
+  statusMixed: palette.amber500,
+  statusPoor: palette.red600,
+  /**
+   * Avalanche danger levels 1–5 as SLF colours them, and the text on each (#88). Level 5 is SLF's
+   * red/black chequer: red with a dark edge here.
+   */
+  danger1: palette.slfLow,
+  danger2: palette.slfModerate,
+  danger3: palette.slfConsiderable,
+  danger4: palette.slfHigh,
+  danger5: palette.slfHigh,
+  /** Text on every level: black holds 4.5:1 on all five (white or slate on SLF red would not). */
+  onDanger: palette.black,
   /** Text over photos, under `scrim`. */
   onContrast: palette.white,
   /** Secondary text over a photo (a tagline under its heading). */

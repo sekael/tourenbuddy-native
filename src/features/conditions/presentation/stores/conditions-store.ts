@@ -1,0 +1,336 @@
+import { useEffect, useMemo } from 'react';
+import { AppState } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { create } from 'zustand';
+
+import { sessionUser } from '@/core/auth/session-user';
+import i18n from '@/core/i18n';
+import { createLogger } from '@/core/logging/logger';
+import { getCached, putCached } from '@/core/offline/entity-cache';
+import type { Tour } from '@/features/tours/domain/entities/tour';
+import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
+
+import { fetchBulletin, type BulletinLanguage } from '../../data/bulletin-service';
+import { fetchForecasts, pointKey, type ForecastPoint } from '../../data/forecast-service';
+import { REGION_OUTLINES } from '../../data/regions';
+import { useLimitOverrides } from '../use-limits';
+import {
+  areaOfRegion,
+  forecastPlaces,
+  localDayKey,
+  regionAt,
+  tourConditions,
+  type Bulletin,
+  type Forecast,
+  type PlaceRole,
+  type TourConditions,
+} from '../../domain/conditions';
+
+const log = createLogger('Conditions');
+
+/** Data older than this is fetched again when the app opens (owner, 2026-12-17). */
+export const STALE_MS = 6 * 60 * 60 * 1000;
+/** SLF publishes at 08:00 and 17:00; used when a bulletin names no next update. */
+const PUBLICATION_HOURS = [8, 17];
+
+type Stored = {
+  /** By `pointKey`, with when each was fetched. */
+  forecasts: Record<string, { forecast: Forecast; at: number }>;
+  bulletin: { bulletin: Bulletin; language: BulletinLanguage; at: number } | null;
+};
+
+type ConditionsState = Stored & {
+  /** The day a tour was opened for from the day view: its detail opens on it (once). */
+  focusDay: string | null;
+  loading: boolean;
+  /** When the last forecast load failed (offline, the service down); null when it succeeded. */
+  forecastFailedAt: number | null;
+  bulletinFailed: boolean;
+  /** Restores the stored data and keeps it current while signed in (app open, tours changed). */
+  start: () => void;
+  /** Fetches what the user's open tours lack or what has gone stale; `force` fetches it all. */
+  refresh: (force?: boolean) => Promise<void>;
+  /** Fetches what `points` lack (a friend's tour opened); never refetches. */
+  ensure: (points: ForecastPoint[]) => Promise<void>;
+  clear: () => void;
+};
+
+const initial = {
+  focusDay: null,
+  forecasts: {},
+  bulletin: null,
+  loading: false,
+  forecastFailedAt: null,
+  bulletinFailed: false,
+};
+
+// Places and the bulletin on their way: a second caller waits for nothing twice.
+const inFlight = new Set<string>();
+let generation = 0;
+let stop: (() => void) | null = null;
+
+// 2: MeteoSwiss's model first (HE-8); a cache from before holds another model's snowpack. It ends in
+// `:<uid>`, so sign-out clears it with the user's other snapshots.
+// ponytail: the old `conditions:<uid>` entry stays until sign-out (a few kB).
+const cacheKey = (uid: string) => `conditions-2:${uid}`;
+const language = (): BulletinLanguage => (i18n.language.startsWith('de') ? 'de' : 'en');
+
+/** Whether SLF has published since `at`: its own next update, else 08:00 or 17:00 local. */
+export function bulletinDue(entry: { bulletin: Bulletin; at: number }, now: number): boolean {
+  const next = entry.bulletin.nextUpdate ? Date.parse(entry.bulletin.nextUpdate) : NaN;
+  if (Number.isFinite(next)) return now >= next;
+  const day = new Date(entry.at);
+  day.setHours(0, 0, 0, 0);
+  for (let d = 0; d < 3; d++)
+    for (const hour of PUBLICATION_HOURS) {
+      const time = new Date(day);
+      time.setDate(day.getDate() + d);
+      time.setHours(hour);
+      if (time.getTime() > entry.at && time.getTime() <= now) return true;
+    }
+  return false;
+}
+
+/** Every place the user's open tours need a forecast for. */
+function ownPlaces(): ForecastPoint[] {
+  return useToursStore
+    .getState()
+    .tours.filter((tour) => !tour.completed)
+    .flatMap((tour) => forecastPlaces(tour));
+}
+
+/**
+ * Forecasts and the avalanche bulletin for the user's tours (#88), kept on the device per user
+ * (`conditions-2:<uid>`, gone at sign-out with the user's other snapshots). Fetched again when the app
+ * opens and the data is older than 6 hours, the bulletin also once SLF has published a new one.
+ */
+export const useConditionsStore = create<ConditionsState>()((set, get) => {
+  async function load(points: ForecastPoint[], needBulletin: boolean) {
+    const wanted = new Map<string, ForecastPoint>();
+    for (const point of points) {
+      const key = pointKey(point);
+      if (!inFlight.has(key)) wanted.set(key, point);
+    }
+    const lang = language();
+    const bulletinKey = `bulletin:${lang}`;
+    const bulletinWanted = needBulletin && !inFlight.has(bulletinKey);
+    if (wanted.size === 0 && !bulletinWanted) return;
+
+    const run = generation;
+    const keys = [...wanted.keys(), ...(bulletinWanted ? [bulletinKey] : [])];
+    keys.forEach((key) => inFlight.add(key));
+    set({ loading: true });
+    const [forecasts, bulletin] = await Promise.allSettled([
+      wanted.size > 0 ? fetchForecasts([...wanted.values()]) : Promise.resolve([]),
+      bulletinWanted ? fetchBulletin(lang) : Promise.resolve(null),
+    ]);
+    keys.forEach((key) => inFlight.delete(key));
+    // Signed out meanwhile: the answer is for someone else's places.
+    if (run !== generation) return;
+
+    const at = Date.now();
+    const patch: Partial<ConditionsState> = { loading: inFlight.size > 0 };
+    if (forecasts.status === 'fulfilled') {
+      const added = Object.fromEntries(
+        [...wanted.keys()].map((key, i) => [key, { forecast: forecasts.value[i]!, at }]),
+      );
+      patch.forecasts = { ...get().forecasts, ...added };
+      if (wanted.size > 0) patch.forecastFailedAt = null;
+    } else {
+      log.warn('Forecast unavailable', forecasts.reason);
+      patch.forecastFailedAt = at;
+    }
+    if (bulletin.status === 'fulfilled') {
+      if (bulletin.value) {
+        patch.bulletin = { bulletin: bulletin.value, language: lang, at };
+        patch.bulletinFailed = false;
+      }
+    } else {
+      log.warn('Avalanche bulletin unavailable', bulletin.reason);
+      patch.bulletinFailed = true;
+    }
+    set(patch);
+    const uid = sessionUser.getState().id;
+    if (uid && (forecasts.status === 'fulfilled' || bulletin.status === 'fulfilled')) {
+      const { forecasts: stored, bulletin: storedBulletin } = get();
+      await putCached<Stored>(cacheKey(uid), { forecasts: stored, bulletin: storedBulletin }).catch(
+        (error) => log.warn('Could not keep conditions', error),
+      );
+    }
+  }
+
+  return {
+    ...initial,
+
+    start: () => {
+      if (stop) return;
+      const run = generation;
+      const uid = sessionUser.getState().id;
+      void (async () => {
+        const stored = uid
+          ? await getCached<Stored>(cacheKey(uid)).catch(() => undefined)
+          : undefined;
+        if (stored && run === generation)
+          set((s) => ({
+            forecasts: { ...stored.forecasts, ...s.forecasts },
+            bulletin: s.bulletin ?? stored.bulletin,
+          }));
+        if (run === generation) await get().refresh();
+      })();
+      const app = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void get().refresh();
+      });
+      // A new or moved tour fetches what it lacks; the rest waits for its 6 hours.
+      const tours = useToursStore.subscribe((state, previous) => {
+        if (state.tours !== previous.tours) void get().refresh();
+      });
+      stop = () => {
+        app.remove();
+        tours();
+      };
+    },
+
+    refresh: async (force = false) => {
+      const now = Date.now();
+      const points = ownPlaces();
+      const { forecasts, bulletin } = get();
+      const entries = points.map((p) => forecasts[pointKey(p)]);
+      const old = entries.some((e) => e && now - e.at > STALE_MS);
+      const due = force || old ? points : points.filter((_, i) => !entries[i]);
+      const needBulletin =
+        points.length > 0 &&
+        (force ||
+          !bulletin ||
+          bulletin.language !== language() ||
+          now - bulletin.at > STALE_MS ||
+          bulletinDue(bulletin, now));
+      await load(due, needBulletin);
+    },
+
+    ensure: async (points) => {
+      const { forecasts, bulletin } = get();
+      const missing = points.filter((p) => !forecasts[pointKey(p)]);
+      await load(missing, missing.length > 0 && (!bulletin || bulletin.language !== language()));
+    },
+
+    clear: () => {
+      generation += 1;
+      inFlight.clear();
+      stop?.();
+      stop = null;
+      set(initial);
+    },
+  };
+});
+
+// The region of a goal, once per place: 149 outlines per lookup otherwise.
+const regions = new Map<string, string | null>();
+export function regionOf(tour: Tour): string | null {
+  const key = `${tour.goal.lat},${tour.goal.lng}`;
+  if (!regions.has(key)) regions.set(key, regionAt(tour.goal, REGION_OUTLINES));
+  return regions.get(key)!;
+}
+
+/** The SLF area a tour lies in (`CH-423`), or null outside every region. */
+export function areaOf(tour: Tour): string | null {
+  const region = regionOf(tour);
+  return region ? areaOfRegion(region) : null;
+}
+
+export type ConditionsView = {
+  /** Per tour id. */
+  conditions: Map<string, TourConditions>;
+  /** `loading` while a forecast is on its way, `error` when the last one failed. */
+  state: 'loading' | 'error' | 'ready';
+  /** When the oldest forecast shown was fetched (ms); null before any. */
+  forecastAt: number | null;
+  /**
+   * The data shown is older than 6 hours and could not be refreshed (offline, or the service
+   * failed): say how old it is.
+   */
+  stale: boolean;
+  bulletin: Bulletin | null;
+  /** The bulletin could not be loaded (the verdicts then say so for avalanche terrain). */
+  bulletinFailed: boolean;
+  /** Loads the forecasts and the bulletin again, however fresh. */
+  retry: () => Promise<void>;
+};
+
+/** The conditions of `tours` from the stored data; a tour of someone else fetches what it lacks. */
+export function useTourConditions(tours: readonly Tour[]): ConditionsView {
+  // The language picks the bulletin's (a change refetches it at the next refresh).
+  useTranslation();
+  const forecasts = useConditionsStore((s) => s.forecasts);
+  const bulletinEntry = useConditionsStore((s) => s.bulletin);
+  const loading = useConditionsStore((s) => s.loading);
+  const forecastFailedAt = useConditionsStore((s) => s.forecastFailedAt);
+  const forecastFailed = forecastFailedAt != null;
+  const bulletinFailed = useConditionsStore((s) => s.bulletinFailed);
+  // The user's own limits (Profile → Recommendations): a change judges every day again at once.
+  const limits = useLimitOverrides();
+  const today = localDayKey(new Date());
+
+  const places = useMemo(
+    () => tours.filter((tour) => !tour.completed).flatMap((tour) => forecastPlaces(tour)),
+    [tours],
+  );
+  const placesKey = places.map(pointKey).join('|');
+  useEffect(() => {
+    if (places.length > 0) void useConditionsStore.getState().ensure(places);
+    // `placesKey` stands for `places`: a new array of the same places loads nothing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placesKey]);
+
+  return useMemo(() => {
+    const bulletin = bulletinEntry?.bulletin ?? null;
+    // Until the bulletin answers (or fails), a verdict would say "unavailable" for a moment.
+    const settled = bulletin != null || bulletinFailed;
+    const conditions = new Map<string, TourConditions>();
+    let forecastAt: number | null = null;
+    let missing = false;
+    for (const tour of tours) {
+      const byRole: Partial<Record<PlaceRole, Forecast>> = {};
+      for (const place of forecastPlaces(tour)) {
+        const entry = forecasts[pointKey(place)];
+        if (!entry) continue;
+        byRole[place.role] = entry.forecast;
+        if (!tour.completed)
+          forecastAt = forecastAt == null ? entry.at : Math.min(forecastAt, entry.at);
+      }
+      const result = settled
+        ? tourConditions(tour, byRole, bulletin, regionOf(tour), today, limits)
+        : tour.completed
+          ? ({ kind: 'none' } as const)
+          : ({ kind: 'pending' } as const);
+      if (result.kind === 'pending') missing = true;
+      conditions.set(tour.id, result);
+    }
+    return {
+      conditions,
+      state: missing ? (!loading && forecastFailed ? 'error' : 'loading') : 'ready',
+      forecastAt,
+      // The last load failed (offline) when the data was older than a refresh allows. A failed load
+      // of other places (a friend's tour, a new one) leaves fresh data current (F-G8-stale-note).
+      stale:
+        forecastAt != null && forecastFailedAt != null && forecastFailedAt - forecastAt > STALE_MS,
+      bulletin,
+      bulletinFailed,
+      retry: () =>
+        useConditionsStore
+          .getState()
+          .refresh(true)
+          .then(() => useConditionsStore.getState().ensure(places)),
+    };
+  }, [
+    tours,
+    forecasts,
+    bulletinEntry,
+    loading,
+    forecastFailedAt,
+    forecastFailed,
+    bulletinFailed,
+    today,
+    places,
+    limits,
+  ]);
+}

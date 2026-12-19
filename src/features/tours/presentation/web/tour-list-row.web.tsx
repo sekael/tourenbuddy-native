@@ -24,7 +24,16 @@ import { TourTypeBadge } from './tour-type-badge.web';
 
 const c = classes(styles);
 
-export function TourListRow({ tour, onClick }: { tour: Tour; onClick: () => void }) {
+export function TourListRow({
+  tour,
+  onClick,
+  status,
+}: {
+  tour: Tour;
+  onClick: () => void;
+  /** Its recommendation's status (#88): a dot in its colour, its word for screen readers. */
+  status?: { verdict: 'good' | 'mixed' | 'poor'; label: string };
+}) {
   const { t } = useTranslation('web');
   const isDesktop = useIsDesktop();
   const { formatDate, formatDateRange } = useFormatter();
@@ -68,7 +77,11 @@ export function TourListRow({ tour, onClick }: { tour: Tour; onClick: () => void
   const subtitle = [dateLabel, partnerSubtitle].filter(Boolean).join(' · ') || null;
 
   return (
-    <li className={c('tour-row')} onClick={onClick}>
+    <li
+      className={c('tour-row', status ? `tour-row--${status.verdict}` : undefined)}
+      onClick={onClick}
+    >
+      {status ? <span className={c('visually-hidden')}>{status.label}</span> : null}
       {multi ? (
         <TourTypeBadge types={routeOrder(tour)} className={c('tour-avatar')}>
           {tour.isFriendTour && <BaseIcon name="group" className={c('friend-badge')} />}

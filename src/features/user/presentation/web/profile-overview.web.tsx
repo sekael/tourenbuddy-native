@@ -20,6 +20,7 @@ import {
 } from '@/core/web/use-pace.web';
 import { passkeysSupported } from '@/features/auth/presentation/stores/auth-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
+import { useLimitOverrides } from '@/features/conditions/presentation/use-limits';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 import { useNotificationCapability } from '@/features/notifications/presentation/web/use-notification-capability.web';
 import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
@@ -34,7 +35,8 @@ import { useFullProfile } from './use-full-profile.web';
 
 const c = classes(styles);
 
-export type ProfileSection = 'edit' | 'notifications' | 'calendar' | 'password' | 'passkeys';
+export type ProfileSection =
+  'edit' | 'notifications' | 'calendar' | 'recommendations' | 'password' | 'passkeys';
 
 /** The profile at a glance: who you are, each setting's state, one tap to the section that changes it. */
 export function ProfileOverview({
@@ -68,6 +70,7 @@ export function ProfileOverview({
   const permission = useNotificationsStore((s) => s.permission);
   const feeds = useCalendarFeedStore((s) => s.feeds);
   const { pushSupported } = useNotificationCapability();
+  const ownLimits = Object.keys(useLimitOverrides()).length > 0;
 
   const email = full?.email ?? '';
   const displayName =
@@ -251,6 +254,17 @@ export function ProfileOverview({
             time: formatDuration(Math.round(180 / pace)),
           })}
         </p>
+      </div>
+
+      <div>
+        <ul className={c('group')}>
+          {navRow('tune', ta('conditions.limits.title'), () => onOpen('recommendations'), {
+            value: ownLimits ? ta('conditions.limits.custom') : ta('conditions.limits.standard'),
+            tour: 'recommendations',
+            testId: 'profile-recommendations',
+          })}
+        </ul>
+        <p className={c('group-footer')}>{ta('conditions.limits.entryHint')}</p>
       </div>
 
       <div>

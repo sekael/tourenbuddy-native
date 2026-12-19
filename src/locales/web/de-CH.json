@@ -1170,7 +1170,8 @@
         "openCalendar": "Kalender öffnen",
         "offlineMap": "Offline-Karten",
         "calendarSync": "Kalender verbinden",
-        "inbox": "Posteingang"
+        "inbox": "Posteingang",
+        "recommendations": "Empfehlungen"
       },
       "nav": {
         "openMenu": "Menü öffnen",
@@ -1203,6 +1204,10 @@
       "inbox": {
         "title": "Alles an einem Ort",
         "body": "Freundschaftsanfragen, Änderungen an geteilten Touren, Vorschläge und Tourenerinnerungen sammeln sich in deinem Posteingang – auch ohne Push und E-Mail. Die Zahl zeigt, was noch auf dich wartet."
+      },
+      "recommendations": {
+        "title": "Wohin heute?",
+        "body": "Über deiner Tourenliste zeigt TourenBuddy, welche deiner Touren heute und morgen passen, aus Wetter, Schnee und Lawinenbulletin; jede Tour trägt ihren Status als farbigen Punkt und zeigt ihre Bedingungen. Hier legst du fest, ab wann ein Tag für deine Aktivitäten durchzogen oder ungünstig ist."
       }
     },
     "demo": {
@@ -1491,7 +1496,7 @@
     "lead": "Bevor du TourenBuddy nutzt, lies und akzeptiere bitte die Nutzungsbedingungen. Kurz gesagt:",
     "changedLead": "Wir haben die Nutzungsbedingungen aktualisiert. Geändert: {{changes}}. Kurz gesagt:",
     "points": {
-      "plans": "TourenBuddy speichert und teilt nur deine Pläne.",
+      "plans": "TourenBuddy speichert und teilt deine Pläne. Seine Empfehlungen sind automatische Einschätzungen, keine Garantie für eine sichere oder erfolgreiche Tour.",
       "risk": "Jede Aktivität entscheidest und unternimmst du auf eigene Gefahr und in eigener Verantwortung.",
       "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit (gewöhnliche Unachtsamkeit).",
       "indemnity": "Verursachst du Ansprüche anderer gegen uns, musst du dafür aufkommen (uns davon freistellen)."
@@ -1510,7 +1515,8 @@
     "termsLink": "Nutzungsbedingungen",
     "privacyLink": "Datenschutzerklärung",
     "whatChanged": {
-      "2026-11-22": "der Abschnitt Haftung und wie du die Bedingungen akzeptierst"
+      "2026-11-22": "der Abschnitt Haftung und wie du die Bedingungen akzeptierst",
+      "2026-12-17": "die Empfehlungen zu deinen Touren, die Einschätzungen und keine Garantie für eine sichere oder erfolgreiche Tour sind"
     }
   },
   "shell": {

@@ -399,7 +399,8 @@
       "accountSection": "Account",
       "languageHint": "Change the language in the Settings app.",
       "paceHint": "Your pace sets every walking time the app estimates: for tours, drawn tracks and ski routes. 1.0× is the Swiss hiking standard, about 4 km/h on the flat and 300 m of climb an hour. Slower than that? Pick a lower pace. Faster? A higher one.",
-      "paceExample": "Example: a hike of {{standard}} at the standard takes you {{time}}."
+      "paceExample": "Example: a hike of {{standard}} at the standard takes you {{time}}.",
+      "paceEntry": "Now {{now}}. Between {{min}} and {{max}}."
     },
     "phoneVerification": {
       "title": "Verify your phone",
@@ -1027,6 +1028,311 @@
       "pace": "Pace"
     }
   },
+  "conditions": {
+    "title": "Conditions",
+    "verdict": {
+      "good": "Good conditions",
+      "mixed": "Mixed conditions",
+      "poor": "Poor conditions"
+    },
+    "verdictShort": {
+      "good": "Good",
+      "mixed": "Mixed",
+      "poor": "Poor"
+    },
+    "planned": "Planned: {{day}}",
+    "atGoal": "at the goal, {{height}}",
+    "days": "Days",
+    "loading": "Loading the forecast…",
+    "error": "Forecast unavailable",
+    "errorDetail": "The weather and avalanche services can’t be reached. Check your connection.",
+    "retry": "Try again",
+    "tooFarDetail": "The forecast covers the next 7 days.",
+    "sky": {
+      "title": "{{sky}}, {{min}} to {{max}} °C",
+      "freezingLevel": "Freezing level {{height}}",
+      "clear": "Sunny",
+      "partlyCloudy": "Partly cloudy",
+      "overcast": "Overcast",
+      "fog": "Fog",
+      "drizzle": "Drizzle",
+      "rain": "Rain",
+      "snow": "Snowfall",
+      "thunderstorm": "Thunderstorms",
+      "lightRain": "Light rain",
+      "lightSnow": "Light snow",
+      "fogBad": "Fog at the take-off: not flyable",
+      "thunderstormBad": "Thunderstorms: don’t go",
+      "rainCaution": "Showers: storms can build in the afternoon",
+      "lightRainCaution": "Showers: storms can build in the afternoon",
+      "snowCaution": "Showers: storms can build in the afternoon",
+      "lightSnowCaution": "Showers: storms can build in the afternoon",
+      "overcastCaution": "Showers: storms can build in the afternoon",
+      "mixed": "Rain or snow",
+      "lightMixed": "Light rain or snow",
+      "mixedCaution": "Showers: storms can build in the afternoon",
+      "lightMixedCaution": "Showers: storms can build in the afternoon"
+    },
+    "precipitation": {
+      "none": "No precipitation",
+      "amount": "Precipitation {{mm}} mm",
+      "withSnow": "Precipitation {{mm}} mm, {{cm}} cm new snow",
+      "heavy": "A lot of precipitation: poor visibility, wet paths, deep new snow",
+      "some": "Some precipitation",
+      "trace": "Barely any precipitation: {{mm}} mm",
+      "cold": "Cold rain: chills you quickly",
+      "snowing": "Snowfall: less sight, not ideal"
+    },
+    "wind": {
+      "title": "Gusts up to {{speed}} km/h",
+      "flyingCaution": "Gusty for flying",
+      "flyingBad": "Too strong for flying",
+      "withMean": "Wind {{mean}} km/h from {{from}}, gusts up to {{speed}} km/h",
+      "ridgeCaution": "Gusty on ridges and summits",
+      "ridgeBad": "Stormy on ridges and summits",
+      "walkingCaution": "Windy, above all on ridges",
+      "walkingBad": "Stormy: hard going on ridges and summits"
+    },
+    "snowCover": {
+      "none": "No snow {{where}}",
+      "snowCaution": "Thin snow cover",
+      "snowBad": "Too little snow for skiing",
+      "title": "Snow depth {{where}}: {{cm}} cm",
+      "trailCaution": "Snow on the trail: slippery, the path partly hard to find",
+      "trailBad": "Snowed in: paths hard to find and slippery",
+      "bikeCaution": "Snow on the trail: slippery",
+      "bikeBad": "Snowed in: not rideable",
+      "rockCaution": "Snow on the approach and ledges",
+      "rockBad": "Snowed in: holds, ledges and approach under snow"
+    },
+    "thaw": {
+      "title": "Mild {{where}}: up to {{temp}} °C",
+      "detail": "Wet, heavy snow and wet-snow avalanches as the day warms"
+    },
+    "avalanche": {
+      "title": "Avalanche danger {{level}}, {{label}}",
+      "level": {
+        "1": "low",
+        "2": "moderate",
+        "3": "considerable",
+        "4": "high",
+        "5": "very high"
+      },
+      "region": "SLF region {{region}}",
+      "problem": {
+        "new_snow": "New snow",
+        "wind_slab": "Wind slab",
+        "persistent_weak_layers": "Persistent weak layers",
+        "wet_snow": "Wet snow",
+        "gliding_snow": "Gliding snow",
+        "cornices": "Cornices",
+        "no_distinct_avalanche_problem": "No distinct avalanche problem",
+        "favourable_situation": "Favourable situation"
+      },
+      "none": "No avalanche danger level",
+      "noneRegion": "The SLF gives no danger level for {{region}}.",
+      "outside": "No SLF bulletin covers this place.",
+      "unavailable": "Avalanche bulletin unavailable",
+      "unavailableDetail": "Check the SLF bulletin before you go.",
+      "carried": "From the bulletin for {{day}}, until a new one is out",
+      "levelTitle": {
+        "1": "Low",
+        "2": "Moderate",
+        "3": "Considerable",
+        "4": "High",
+        "5": "Very high"
+      },
+      "levelA11y": "Avalanche danger level {{level}}, {{label}}",
+      "headline": "Avalanche danger: {{label}}"
+    },
+    "season": {
+      "title": "Saved for {{seasons}}",
+      "detail": "This day lies outside the seasons you saved the tour for."
+    },
+    "sources": {
+      "weather": "Weather: MeteoSwiss models via Open-Meteo.com, as of {{time}}.",
+      "avalanche": "Avalanche danger: SLF bulletin for {{day}}",
+      "weatherStale": "Weather: MeteoSwiss models via Open-Meteo.com, as of {{time}}: not current, it could not be updated."
+    },
+    "disclaimer": "An automatic estimate from forecasts, not advice. It doesn’t know the slope, the snowpack or your group, and is no guarantee of a safe or successful tour. Check the official bulletins and decide for yourself.",
+    "list": {
+      "title": "Recommendations",
+      "emptyTitle": "No open tours",
+      "emptyDescription": "Save a tour, and its conditions for the coming days show here.",
+      "top": "Worth a closer look",
+      "none": "No recommendations for this day"
+    },
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "plannedTag": "Planned",
+    "plannedLater": "Planned for {{day}}",
+    "disclaimerShort": "Automatic estimates, no guarantee of a safe tour.",
+    "at": {
+      "start": "at the start",
+      "end": "at the end",
+      "goal": "at the goal",
+      "startHeight": "at the start, {{height}}",
+      "endHeight": "at the end, {{height}}",
+      "goalHeight": "at the goal, {{height}}"
+    },
+    "freshSnow": {
+      "title": "{{cm}} cm new snow (day before and on the day)",
+      "detail": "Fresh snow: good skiing, and often a higher avalanche danger with it",
+      "caution": "A lot of new snow: fresh wind slab and new-snow avalanches; the bulletin often lags a day",
+      "bad": "Very much new snow: high avalanche activity possible, deep trail breaking"
+    },
+    "snowWind": {
+      "title": "{{cm}} cm snowfall with gusts up to {{speed}} km/h",
+      "detail": "Blowing snow: hardly any sight, fresh wind slab, biting cold"
+    },
+    "newSnow": {
+      "title": "{{cm}} cm new snow (day before and on the day)",
+      "trail": "New snow on the trail: slippery, paths hard to find",
+      "rock": "New snow on the rock: not climbable",
+      "bike": "New snow on the trail: slippery, not rideable",
+      "alpine": "New snow on the route: trail breaking, cornices and avalanches"
+    },
+    "wetBefore": {
+      "title": "{{mm}} mm rain the day before",
+      "detail": "Wet, slippery trails and roots",
+      "threeDays": "{{mm}} mm rain in the last 3 days"
+    },
+    "heat": {
+      "title": "Hot {{where}}: up to {{temp}} °C",
+      "detail": "Start early and carry water; storms can build in the afternoon"
+    },
+    "links": {
+      "title": "Reports",
+      "meteoSwiss": "MeteoSwiss local forecast",
+      "meteoSwissAt": "Local forecast for {{place}}",
+      "slfBulletin": "SLF avalanche bulletin",
+      "slfSnowMaps": "SLF snow maps",
+      "openMeteo": "Weather data by Open-Meteo.com",
+      "slfBulletinRegion": "SLF avalanche bulletin · region {{region}}"
+    },
+    "overview": {
+      "title": "Where to go today and tomorrow",
+      "go": "{{day}}: {{areas}}",
+      "more": "Other days and all tours",
+      "line_one": "{{verdict}} for {{count}} tour: {{activities}}",
+      "line_other": "{{verdict}} for {{count}} tours: {{activities}}",
+      "noneOn": "{{day}}: no recommendation",
+      "notSuited": "Conditions don’t suit outdoor activities well."
+    },
+    "areas": {
+      "CH-111": "Vaud Alps",
+      "CH-112": "Gruyère – Jaun",
+      "CH-121": "Bernese Prealps",
+      "CH-122": "Simmental – Gstaad – Adelboden",
+      "CH-123": "Kandersteg – Lauterbrunnen",
+      "CH-124": "Grindelwald – Haslital",
+      "CH-131": "Chablais",
+      "CH-211": "Pilatus",
+      "CH-212": "Engelberg – Melchtal",
+      "CH-213": "Schwyz Prealps",
+      "CH-221": "Schächental – Uri Rotstock",
+      "CH-222": "Andermatt – Maderanertal",
+      "CH-311": "Glarus",
+      "CH-321": "Appenzell Alps",
+      "CH-322": "Toggenburg – Sarganserland",
+      "CH-331": "Liechtenstein",
+      "CH-411": "Verbier – Val de Bagnes",
+      "CH-412": "Val d’Hérens – Val d’Anniviers",
+      "CH-421": "Lötschental – Aletsch",
+      "CH-422": "Zermatt – Saas",
+      "CH-423": "Simplon",
+      "CH-424": "Goms – Binntal",
+      "CH-511": "Prättigau – Silvretta",
+      "CH-512": "Davos – Arosa – Flims",
+      "CH-521": "Surselva",
+      "CH-522": "Lenzerheide – Rheinwald",
+      "CH-523": "Albula – Surses – Avers",
+      "CH-611": "Alto Ticino",
+      "CH-612": "Maggia – Riviera",
+      "CH-613": "Sottoceneri",
+      "CH-621": "Moesano",
+      "CH-711": "Upper Engadine",
+      "CH-712": "Lower Engadine",
+      "CH-721": "Bregaglia",
+      "CH-722": "Poschiavo",
+      "CH-723": "Val Müstair",
+      "CH-811": "Western Jura",
+      "CH-821": "Central Jura",
+      "CH-822": "Northern Jura",
+      "CH-911": "Western Swiss Plateau",
+      "CH-921": "Central Swiss Plateau",
+      "CH-931": "Eastern Swiss Plateau"
+    },
+    "todayOn": "Today, {{date}}",
+    "tomorrowOn": "Tomorrow, {{date}}",
+    "compass": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    },
+    "ice": {
+      "title": "Risk of ice: down to {{temp}} °C on wet ground",
+      "detail": "Wet paths, roots and rock can glaze over"
+    },
+    "freezingAbove": {
+      "title": "Freezing level above the goal: {{height}}",
+      "detail": "Wet snow, rockfall and soft snow bridges"
+    },
+    "noActivity": {
+      "title": "No activity saved",
+      "detail": "Judged as a hike. Save the activity for a closer estimate."
+    },
+    "limits": {
+      "title": "Recommendations",
+      "entryHint": "From when a day is mixed or poor for each of your activities.",
+      "activities": "Activities",
+      "intro": "The defaults come from mountain guides and professional athletes. Change them to match your experience and the risk you accept; the day's verdicts follow at once, on all your devices.",
+      "standard": "Default",
+      "custom": "Your own",
+      "reset": "Restore defaults",
+      "caution": "Mixed from",
+      "bad": "Poor from",
+      "cautionUnder": "Mixed under",
+      "badUnder": "Poor under",
+      "never": "never",
+      "neverButton": "Never",
+      "defaults": "Default: {{values}}",
+      "unit": {
+        "kmh": "{{value}} km/h",
+        "mm": "{{value}} mm",
+        "cm": "{{value}} cm",
+        "celsius": "{{value}} °C",
+        "level": "{{value}} – {{label}}"
+      },
+      "factor": {
+        "gusts": "Wind: gusts at the goal",
+        "precipitation": "Precipitation on the day",
+        "snowCover": "Snow on the ground at the goal",
+        "snowBase": "Snow depth at start, goal and end",
+        "newSnow": "New snow: day before and on the day",
+        "snowWind": "Snowfall in wind: gusts",
+        "thaw": "Thaw: warmest at the snow",
+        "heat": "Heat: warmer of start and goal",
+        "rainDayBefore": "Rain the day before",
+        "rainThreeDays": "Rain over the 3 days before",
+        "avalanche": "Avalanche danger: SLF level",
+        "rainSki": "Rain on the day",
+        "snowfall": "Snowfall on the day"
+      },
+      "hint": {
+        "newSnowSki": "Set mixed to never and a powder day after the snowfall stays good.",
+        "snowWind": "Snowing with gusts this strong makes the day poor.",
+        "avalanche": "Where the SLF bulletin concerns the tour.",
+        "snowfall": "The water in the snow: 10 mm is about 7 cm. Set mixed to never and a snowy day stays good."
+      },
+      "entry": "{{end}}, now {{now}}. Between {{min}} and {{max}}."
+    }
+  },
   "map": {
     "actionBar": {
       "myTours": "My Tours",
@@ -1448,7 +1754,9 @@
         "openCalendar": "Open calendar",
         "offlineMap": "Offline maps",
         "calendarSync": "Calendar sync",
-        "inbox": "Inbox"
+        "inbox": "Inbox",
+        "recommendations": "Recommendations",
+        "recommendationLimits": "Your own limits"
       },
       "nav": {
         "openMenu": "Open menu",
@@ -1490,6 +1798,8 @@
       "mapLayers": "Add hiking trails or ski routes, with their difficulty as the data source gives it.",
       "offlineMap": "Download a region, or all of Switzerland, before you head out.",
       "tours": "Your tours and your friends' tours, as a list or on the map.",
+      "recommendations": "Which of your tours suit today and the coming days: weather, snow and avalanche danger, as a coloured dot on each tour.",
+      "recommendationLimits": "Set from when a day is mixed or poor for your activities.",
       "addContact": "Add people from your phone book or by hand, and link them to your tours.",
       "friendRequests": "Become friends to see each other's tours and plan together.",
       "inbox": "Requests, tour changes, suggestions and reminders, even with push and email off.",
@@ -1861,6 +2171,10 @@
               "text": "To notify you in the app, by push notification and by email, as you choose."
             },
             {
+              "label": "Your settings: your pace and from when a day suits your activities",
+              "text": "So that times and recommendations follow you to every device."
+            },
+            {
               "label": "Reports and blocked people",
               "text": "To keep TourenBuddy safe."
             },
@@ -1877,6 +2191,9 @@
             },
             {
               "text": "The app uses your location only when you tap “My location”: to show you on the map and to move the map there. Your phone or browser works out where you are. Your location stays on your device: we never receive it, and the app does not save it. When the map moves there, swisstopo sees that area, as with any area you look at."
+            },
+            {
+              "text": "For the recommendations for your tours, your device asks OpenMeteo GmbH (Open-Meteo, Switzerland) for the weather forecast at the goals and starts of your open tours, and at the ends of ski tours, each place with its height. It does so when you open the app, at most every 6 hours, and when you open a friend’s tour. Open-Meteo therefore sees your IP address and these places. It keeps them in its server logs for up to 90 days, not linked to your account. The forecasts stay on your device until you sign out. Your device loads the avalanche bulletin whole from the SLF, the WSL Institute for Snow and Avalanche Research, which therefore sees your IP address but not where your tours are."
             },
             {
               "text": "We show no ads, we do not analyse how you use the app, we do not track you, and we never sell data."
@@ -1908,7 +2225,15 @@
             },
             {
               "label": "swisstopo (Federal Office of Topography)",
-              "text": "map images, place names, heights and height profiles, which your device fetches directly. To work out the heights along a route you plan, your device sends swisstopo where the route runs."
+              "text": "map images, place names, heights and height profiles, which your device fetches directly. To work out the heights along a route you plan, your device sends swisstopo where the route runs. To link MeteoSwiss’s local forecast for a tour whose details you open, it asks swisstopo for the postal code at the tour’s start or goal."
+            },
+            {
+              "label": "Open-Meteo (OpenMeteo GmbH)",
+              "text": "weather forecasts for the places of your tours, which your device fetches directly"
+            },
+            {
+              "label": "SLF (WSL Institute for Snow and Avalanche Research)",
+              "text": "the avalanche bulletin, which your device fetches whole"
             },
             {
               "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). But Supabase, Cloudflare, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, only Brevo (in France) receives data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
@@ -1949,7 +2274,7 @@
         }
       ],
       "title": "Privacy Policy",
-      "updated": "Last updated: 14 December 2026"
+      "updated": "Last updated: 18 December 2026"
     },
     "terms": {
       "sections": [
@@ -1959,7 +2284,7 @@
               "text": "These terms apply when you use TourenBuddy on any device. You accept them in the app before you first use it, and again when they change."
             },
             {
-              "text": "In short: TourenBuddy only stores and shares your own plans. You decide on and carry out every activity at your own risk and on your own responsibility. As far as the law allows, we accept no liability for it (see “Your Own Responsibility” and “Liability”)."
+              "text": "In short: TourenBuddy stores and shares your own plans, and its recommendations are automatic estimates, no guarantee of a safe or successful tour. You decide on and carry out every activity at your own risk and on your own responsibility. As far as the law allows, we accept no liability for it (see “Your Own Responsibility” and “Liability”)."
             }
           ]
         },
@@ -1967,10 +2292,10 @@
           "title": "What TourenBuddy Is",
           "rows": [
             {
-              "text": "TourenBuddy is a free, non-commercial app offered in Switzerland. You use it to record, store and share your plans for outdoor activities: places, dates, routes, notes, contacts and free days. To help you with this, it shows maps, trail and ski-route data from swisstopo and the Swiss Alpine Club (SAC), and it calculates estimates such as walking times, distances, height profiles and routes along trails."
+              "text": "TourenBuddy is a free, non-commercial app offered in Switzerland. You use it to record, store and share your plans for outdoor activities: places, dates, routes, notes, contacts and free days. To help you with this, it shows maps, trail and ski-route data from swisstopo and the Swiss Alpine Club (SAC), and it calculates estimates such as walking times, distances, height profiles and routes along trails. For your tours, it also shows recommendations: it rates the coming days from the weather forecast (MeteoSwiss models, through Open-Meteo), the SLF avalanche bulletin, the snow, the season and the activity."
             },
             {
-              "text": "TourenBuddy gives no advice and makes no recommendations. It does not check conditions, does not judge whether an activity is suitable, feasible or safe for you, and does not watch over you while you are out. It is not a guide, not a navigation or safety device, and not a rescue or emergency service: in an emergency, call Rega on 1414 or the emergency number 112."
+              "text": "These recommendations are automatic estimates from forecasts, not advice. They can be wrong, incomplete or out of date, they do not know the terrain, the snowpack on a slope or you and your group, and a good rating is no guarantee that a tour is successful or safe. Beyond them, TourenBuddy does not check conditions, does not judge whether an activity is suitable, feasible or safe for you, and does not watch over you while you are out. It is not a guide, not a navigation or safety device, and not a rescue or emergency service: in an emergency, call Rega on 1414 or the emergency number 112."
             },
             {
               "text": "We may change, extend or end features, and we tell you in good time about changes that matter to you. If we end TourenBuddy, we tell you at least 30 days before, so you can download your tours as GPX files and ask for a copy of your data."
@@ -1987,7 +2312,7 @@
               "text": "You alone decide whether, when, where, how and with whom you carry out an activity. You alone bear the risk and the responsibility for these decisions and for all their consequences, for yourself and towards your companions and other people. This also applies when you use plans, routes or information that others have shared with you in TourenBuddy."
             },
             {
-              "text": "Maps, routes, trail and ski-route data, difficulty grades, times, profiles and all other content in the app may be incomplete, wrong or out of date. Do not rely on them. Before and during every activity, check the current conditions with official sources, such as the SLF avalanche bulletin and the MeteoSwiss forecast, and rely on your own training, experience and judgement. If you lack them, go with a qualified mountain guide."
+              "text": "Maps, routes, trail and ski-route data, difficulty grades, times, profiles, recommendations and all other content in the app may be incomplete, wrong or out of date. Do not rely on them. Before and during every activity, check the current conditions with official sources, such as the SLF avalanche bulletin and the MeteoSwiss forecast, and rely on your own training, experience and judgement. If you lack them, go with a qualified mountain guide."
             },
             {
               "text": "Planning or sharing a tour in TourenBuddy creates no obligations between you and us. What you agree with your tour partners is a matter between you and them; we are not part of it."
@@ -2058,7 +2383,7 @@
         }
       ],
       "title": "Terms of Use",
-      "updated": "Last updated: 22 November 2026"
+      "updated": "Last updated: 17 December 2026"
     },
     "imprint": {
       "sections": [
@@ -2086,7 +2411,7 @@
     "lead": "Before you use TourenBuddy, please read and accept the Terms of Use. In short:",
     "changedLead": "We have updated the Terms of Use. What changed: {{changes}}. In short:",
     "points": {
-      "plans": "TourenBuddy only stores and shares your plans.",
+      "plans": "TourenBuddy stores and shares your plans. Its recommendations are automatic estimates, no guarantee of a safe or successful tour.",
       "risk": "You decide on and carry out every activity at your own risk and on your own responsibility.",
       "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence (ordinary carelessness).",
       "indemnity": "If you cause claims by others against us, you must cover them for us (indemnify us)."
@@ -2107,7 +2432,8 @@
     "termsLink": "Terms of Use",
     "privacyLink": "Privacy Policy",
     "whatChanged": {
-      "2026-11-22": "the Liability section and how you accept the Terms of Use"
+      "2026-11-22": "the Liability section and how you accept the Terms of Use",
+      "2026-12-17": "the recommendations for your tours, which are estimates and no guarantee of a safe or successful tour"
     },
     "signUpNote": "Before you use TourenBuddy, you accept the {{terms}}. How we handle your data: {{privacy}}.",
     "effective": "This version takes effect on {{date}}."

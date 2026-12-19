@@ -136,6 +136,16 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     side: 'top',
   },
   {
+    // Where to go (#88, O-11): the overview lives above My Tours, which a new user's list doesn't
+    // show yet; the profile's row is always there, and the step tells the whole of it.
+    surface: 'profile',
+    target: '[data-tour="recommendations"]',
+    titleKey: 'onboarding.tour.recommendations.title',
+    bodyKey: 'onboarding.tour.recommendations.body',
+    labelKey: 'onboarding.tour.labels.recommendations',
+    side: 'top',
+  },
+  {
     surface: 'contacts',
     target: '[data-tour="add-contact"]',
     titleKey: 'onboarding.tour.addContact.title',

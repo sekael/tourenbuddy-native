@@ -13,8 +13,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(var(--spacing-md) + var(--safe-top)) calc(var(--spacing-lg) + var(--safe-right)) var(--spacing-md)
-    calc(var(--spacing-lg) + var(--safe-left));
+  padding: calc(var(--spacing-md) + var(--safe-top)) calc(var(--spacing-lg) + var(--safe-right))
+    var(--spacing-md) calc(var(--spacing-lg) + var(--safe-left));
   flex-shrink: 0;
   gap: var(--spacing-sm);
 }

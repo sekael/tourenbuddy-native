@@ -1170,7 +1170,8 @@
         "openCalendar": "Open calendar",
         "offlineMap": "Offline maps",
         "calendarSync": "Calendar sync",
-        "inbox": "Inbox"
+        "inbox": "Inbox",
+        "recommendations": "Recommendations"
       },
       "nav": {
         "openMenu": "Open menu",
@@ -1203,6 +1204,10 @@
       "inbox": {
         "title": "Everything in one place",
         "body": "Friend requests, shared-tour changes, suggestions and tour reminders collect in your inbox — even with push and email off. The badge counts what still needs you."
+      },
+      "recommendations": {
+        "title": "Where to go today?",
+        "body": "Above your tour list, TourenBuddy shows which of your tours suit today and tomorrow, from the weather, the snow and the avalanche bulletin; each tour carries its status as a coloured dot and shows its conditions. Here you set from when a day is mixed or poor for your activities."
       }
     },
     "demo": {
@@ -1491,7 +1496,7 @@
     "lead": "Before you use TourenBuddy, please read and accept the Terms of Use. In short:",
     "changedLead": "We have updated the Terms of Use. What changed: {{changes}}. In short:",
     "points": {
-      "plans": "TourenBuddy only stores and shares your plans.",
+      "plans": "TourenBuddy stores and shares your plans. Its recommendations are automatic estimates, no guarantee of a safe or successful tour.",
       "risk": "You decide on and carry out every activity at your own risk and on your own responsibility.",
       "liability": "As far as the law allows, we accept no liability for it, including for personal injury caused by slight or medium negligence (ordinary carelessness).",
       "indemnity": "If you cause claims by others against us, you must cover them for us (indemnify us)."
@@ -1510,7 +1515,8 @@
     "termsLink": "Terms of Use",
     "privacyLink": "Privacy Policy",
     "whatChanged": {
-      "2026-11-22": "the Liability section and how you accept the Terms of Use"
+      "2026-11-22": "the Liability section and how you accept the Terms of Use",
+      "2026-12-17": "the recommendations for your tours, which are estimates and no guarantee of a safe or successful tour"
     }
   },
   "shell": {

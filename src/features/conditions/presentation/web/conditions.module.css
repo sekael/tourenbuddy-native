@@ -1,0 +1,312 @@
+/* Tour recommendations (#88) on the web: the tour sheet's conditions and the list's view. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) 0 0;
+  border-top: 1px solid var(--divider-color);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-surface-variant);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Icon column + text; the icon sits on the first line. */
+.row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--spacing-sm);
+}
+
+.row-icon {
+  margin-top: 2px;
+}
+
+.row-title {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-on-surface);
+}
+
+.row-title--verdict {
+  font-weight: var(--font-weight-semibold);
+}
+
+.row-detail {
+  display: block;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+  white-space: pre-line;
+}
+
+/* A condition's icon in the colour of the status it gives the day, as the tour's dot (O-9): what is
+   only said (info) leaves the day good. */
+.tone-good,
+.tone-info {
+  color: var(--color-status-good);
+}
+
+.tone-caution {
+  color: var(--color-status-mixed);
+}
+
+.tone-bad {
+  color: var(--color-status-poor);
+}
+
+.tone-neutral {
+  color: var(--color-on-surface-variant);
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.day {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  min-height: var(--chip-min-height);
+  padding: var(--spacing-xxs) var(--spacing-sm);
+  border: 1px solid var(--divider-color);
+  border-radius: var(--chip-radius);
+  background: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.day[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  font-size: var(--font-size-sm);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  color: var(--color-primary);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+  white-space: pre-line;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.retry {
+  align-self: flex-start;
+}
+
+/* The overview above the list: where to go today and tomorrow. */
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-block: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border: 1px solid var(--divider-color);
+  border-radius: var(--radius-md, 12px);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  align-self: flex-start;
+  min-height: var(--chip-min-height);
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* The list's entry, above its order. */
+.entry {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--spacing-sm);
+  width: 100%;
+  margin-block: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border: 1px solid var(--divider-color);
+  border-radius: var(--radius-md, 12px);
+  background: none;
+  text-align: start;
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.entry-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.entry-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.entry-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.view-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.view-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tour {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--spacing-sm);
+  width: 100%;
+  padding: var(--spacing-xs) 0;
+  border: none;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tour-name {
+  display: block;
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-surface);
+}
+
+/* The avalanche danger as SLF shows it: the level in its colour, then its name and core zone. */
+.danger {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--spacing-sm);
+}
+
+.danger-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid var(--divider-color);
+  border-radius: var(--radius-sm, 8px);
+  font-weight: var(--font-weight-semibold);
+  /* Black holds 4.5:1 on all five levels. */
+  color: #000;
+}
+
+.danger-level--1 {
+  background-color: var(--color-danger-1);
+}
+
+.danger-level--2 {
+  background-color: var(--color-danger-2);
+}
+
+.danger-level--3 {
+  background-color: var(--color-danger-3);
+}
+
+.danger-level--4,
+.danger-level--5 {
+  background-color: var(--color-danger-4);
+}
+
+/* A recommendation's status (owner, 2026-12-18): a dot in its colour at the row's leading edge,
+   level with the first line. */
+.status {
+  position: relative;
+  padding-inline-start: calc(10px + var(--spacing-sm));
+}
+
+.status::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(0.75em - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--status-color, var(--divider-color));
+}
+
+.status--good {
+  --status-color: var(--color-status-good);
+}
+
+.status--mixed {
+  --status-color: var(--color-status-mixed);
+}
+
+.status--poor {
+  --status-color: var(--color-status-poor);
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--status-color);
+}
+
+/* A status row has no icon column. */
+.tour.status {
+  grid-template-columns: minmax(0, 1fr);
+}

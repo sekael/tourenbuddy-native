@@ -36,6 +36,7 @@ import { outingKey, outingSegments } from '@/features/tours/domain/outing';
 import { progressNearest, tourMinutes, trackLines } from '@/features/tours/domain/route-metrics';
 import { usePace } from '@/features/user/presentation/stores/user-profile-store';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
+import { ConditionsSection } from '@/features/conditions/presentation/conditions-section';
 
 import { ActivityDisc } from './activity-disc';
 import { AttachmentsSection } from './attachments-section';
@@ -451,6 +452,8 @@ export function TourDetailPage({
           />
         </ListSection>
       ) : null}
+
+      <ConditionsSection tour={tour} />
 
       <LinkedToursSection tour={tour} onOpenTour={onOpenTour} />
 

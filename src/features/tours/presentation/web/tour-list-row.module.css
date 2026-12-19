@@ -138,3 +138,37 @@
 .tour-row--demo:active {
   background-color: transparent;
 }
+
+/* A recommendation's status (#88; owner, 2026-12-18): a dot in its colour at the leading edge. */
+.tour-row--good::before,
+.tour-row--mixed::before,
+.tour-row--poor::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: calc(var(--spacing-xs) - var(--spacing-md));
+  border-radius: 50%;
+  background-color: var(--status-color);
+}
+
+.tour-row--good {
+  --status-color: var(--color-status-good);
+}
+
+.tour-row--mixed {
+  --status-color: var(--color-status-mixed);
+}
+
+.tour-row--poor {
+  --status-color: var(--color-status-poor);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

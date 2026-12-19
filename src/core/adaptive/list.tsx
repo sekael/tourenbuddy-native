@@ -1,4 +1,12 @@
-import { Children, isValidElement, use, useRef, useState, type ReactNode } from 'react';
+import {
+  Children,
+  isValidElement,
+  use,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -21,6 +29,7 @@ import { FieldFocus, FormScrollView } from './form-scroll';
 import { Icon } from './icon';
 import type { IconName } from './icons';
 import { Segments } from './segments';
+import { TrackSlider, type TrackSliderProps } from './slider';
 import { Text } from './text';
 
 /**
@@ -70,6 +79,8 @@ export type ListRowProps = {
   icon?: IconName;
   /** The icon's tint; the brand colour by default. */
   iconColor?: string;
+  /** A status colour (a recommendation's good, mixed, poor): a dot at the row's leading edge. */
+  accent?: string;
   /** Who someone is in place of the icon (as Settings): their picture, emoji or initials. */
   avatar?: AvatarProps;
   onPress?: () => void;
@@ -170,14 +181,38 @@ export type StepperRowProps = {
   format?: (value: number) => string;
 };
 
-/** A value picked along a range (the pace): a slider between two icons, the value beside the title. */
+/**
+ * A value picked along a range (the pace, a recommendation limit): a slider, the value beside the
+ * title.
+ */
 export type SliderRowProps = Omit<StepperRowProps, 'onChange'> & {
   /** Called once, when the slider is let go; a returned promise is the save (iOS: held till done). */
   onChange: (value: number) => Promise<unknown> | void;
   icon?: IconName;
-  /** The slow and the fast end's icons (a tortoise and a hare). */
-  minIcon: IconName;
-  maxIcon: IconName;
+  /** The slow and the fast end's icons (a tortoise and a hare); without, a bare slider. */
+  minIcon?: IconName;
+  maxIcon?: IconName;
+  /** The slider's colour (a limit's status); the brand colour by default. */
+  tint?: string;
+  /** Typing the value instead: iOS asks in a prompt from the value, Android and the web in place. */
+  entry?: SliderEntry;
+};
+
+export type SliderEntry = {
+  /** The prompt's title when the row's own needs its section to make sense ("Wind: gusts"). */
+  title?: string;
+  /** The value as it is typed ("40"; "" when unset). */
+  text: string;
+  /** What to type, under the prompt's title ("Mixed from, now 40 km/h. Between 5 and 150."). */
+  hint?: string;
+  /** Unset, by name ("never"): iOS offers it as the prompt's own button, Material as the empty field. */
+  never?: string;
+  /** Negative numbers too (the keyboard then has a minus). */
+  signed?: boolean;
+  /** A decimal point too (the pace: 1.2). */
+  decimal?: boolean;
+  /** What was typed; "" is unset. */
+  onSubmit: (text: string) => void;
 };
 
 export type ContentRowProps = { children: ReactNode; accessibilityLabel?: string };
@@ -289,6 +324,7 @@ export function ListRow({
   swipeActions,
   leadingSwipeActions,
   contextActions,
+  accent,
   menu: tapMenu,
   accessory,
   accessibilityLabel,
@@ -305,6 +341,7 @@ export function ListRow({
   const press = tapMenu?.length ? () => setMenu((open) => !open) : onPress;
   const content = (
     <View style={styles.row}>
+      {accent ? <View style={[styles.accent, { backgroundColor: accent }]} /> : null}
       {avatar ? (
         // In place of an icon (a friend among contacts), the avatar keeps the icon's column, so
         // titles line up; alone (who the user is), it takes its own width.
@@ -550,14 +587,20 @@ export function StepperRow({
   max = Infinity,
   step = 1,
   format,
-}: StepperRowProps) {
+  entry,
+}: StepperRowProps & { entry?: SliderEntry }) {
+  const shown = format ? format(value) : String(value);
   return (
     <View style={styles.row}>
       <View style={styles.rowText}>
         <Text style={styles.title}>{title}</Text>
-        <Text variant="caption" style={styles.muted}>
-          {format ? format(value) : String(value)}
-        </Text>
+        {entry ? (
+          <EntryField title={title} shown={shown} entry={entry} />
+        ) : (
+          <Text variant="caption" style={styles.muted}>
+            {shown}
+          </Text>
+        )}
       </View>
       <View style={styles.stepper}>
         <Pressable
@@ -583,14 +626,144 @@ export function StepperRow({
   );
 }
 
-/** Material: the stepper, until Android and the web get a slider of their own. */
-export function SliderRow({
-  icon: _icon,
-  minIcon: _min,
-  maxIcon: _max,
-  ...stepper
-}: SliderRowProps) {
+/**
+ * The value, typed in place: a tap opens a field on it, Done or leaving it enters what was typed.
+ */
+function EntryField({
+  title,
+  shown,
+  entry,
+  aside,
+}: {
+  title: string;
+  shown: string;
+  entry: SliderEntry;
+  /** At the row's end, beside the title (a slider row), not under it. */
+  aside?: boolean;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const done = useRef(false);
+  if (text === null)
+    return (
+      <Pressable
+        role="button"
+        aria-label={`${title}: ${shown}`}
+        hitSlop={space.sm}
+        onPress={() => {
+          done.current = false;
+          setText(entry.text);
+        }}
+      >
+        <Text variant="caption" style={styles.entryValue}>
+          {shown}
+        </Text>
+      </Pressable>
+    );
+  const enter = () => {
+    if (done.current) return;
+    done.current = true;
+    setText(null);
+    entry.onSubmit(text);
+  };
+  return (
+    <TextInput
+      autoFocus
+      value={text}
+      onChangeText={setText}
+      onSubmitEditing={enter}
+      onBlur={enter}
+      keyboardType={entry.decimal ? 'decimal-pad' : entry.signed ? 'numeric' : 'number-pad'}
+      returnKeyType="done"
+      selectTextOnFocus
+      placeholder={entry.never}
+      aria-label={title}
+      style={[styles.input, styles.entryInput, aside && styles.entryAside]}
+    />
+  );
+}
+
+/**
+ * Android: Material 3's slider under the title, the value at the row's end, typed in place from it
+ * (O-16). The web keeps the stepper: the web app draws its own settings.
+ */
+export function SliderRow(props: SliderRowProps) {
+  if (TrackSlider) return <SlidingRow {...props} Track={TrackSlider} />;
+  const { icon: _icon, minIcon: _min, maxIcon: _max, tint: _tint, ...stepper } = props;
   return <StepperRow {...stepper} />;
+}
+
+function SlidingRow({
+  title,
+  icon,
+  value,
+  onChange,
+  min = 0,
+  max = 1,
+  step,
+  format,
+  minIcon,
+  maxIcon,
+  tint = color.primary,
+  entry,
+  Track,
+}: SliderRowProps & { Track: ComponentType<TrackSliderProps> }) {
+  // As on iOS (list.ios.tsx): while dragging, and once let go until the caller's save is done, the
+  // row shows the slider's own value, or the old one flicks back before the store has the new.
+  const [held, setHeld] = useState<number | null>(null);
+  const draft = useRef(value);
+  /** The latest drag: an earlier save's end doesn't let go of a drag that came after it. */
+  const drags = useRef(0);
+  const dragging = useRef(false);
+  const shown = held ?? value;
+  const label = format ? format(shown) : String(shown);
+  const snap = (next: number) =>
+    step ? Number((min + Math.round((next - min) / step) * step).toFixed(6)) : next;
+  const ends = { size: 20, color: color.onSurfaceVariant };
+  return (
+    <View style={styles.sliderRow}>
+      <View style={styles.sliderHead}>
+        {icon ? <Icon name={icon} color={color.primary} /> : null}
+        <Text style={[styles.title, styles.grow]}>{title}</Text>
+        {entry ? (
+          <EntryField title={title} shown={label} entry={entry} aside />
+        ) : (
+          <Text variant="caption" style={styles.muted}>
+            {label}
+          </Text>
+        )}
+      </View>
+      <View style={styles.sliderLine}>
+        {minIcon ? <Icon name={minIcon} {...ends} /> : null}
+        <Track
+          value={shown}
+          min={min}
+          max={max}
+          step={step}
+          tint={tint}
+          label={`${title}, ${label}`}
+          onValueChange={(next) => {
+            if (!dragging.current) {
+              dragging.current = true;
+              drags.current += 1;
+            }
+            draft.current = snap(next);
+            setHeld(draft.current);
+          }}
+          onValueChangeFinished={() => {
+            dragging.current = false;
+            const drag = drags.current;
+            const letGo = () => {
+              if (drags.current === drag) setHeld(null);
+            };
+            if (draft.current === value) return letGo();
+            // A failed save lets go too: the row shows the caller's value, the old one, again.
+            void Promise.resolve(onChange(draft.current)).then(letGo, letGo);
+          }}
+        />
+        {maxIcon ? <Icon name={maxIcon} {...ends} /> : null}
+      </View>
+    </View>
+  );
 }
 
 /** App-drawn content inside a section (a profile chart, the attachments strip). */
@@ -638,6 +811,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   rowText: { flex: 1, gap: 2 },
+  accent: { width: 10, height: 10, borderRadius: radius.pill },
   title: { ...typeScale.body, color: color.onSurface },
   muted: { color: color.onSurfaceVariant },
   track: {
@@ -682,6 +856,14 @@ const styles = StyleSheet.create({
   dateLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   error: { color: color.error },
   stepper: { flexDirection: 'row', gap: space.xs },
+  entryValue: { color: color.primary },
+  entryInput: { paddingVertical: space.xxs, marginTop: space.xxs },
+  // As tall as the value it replaces: a taller field pushed the slider down while typing.
+  entryAside: { marginTop: 0, minHeight: 0, paddingVertical: 0, minWidth: 72, textAlign: 'right' },
+  sliderRow: { paddingHorizontal: space.md, paddingTop: space.sm, gap: space.xxs },
+  sliderHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  sliderLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  grow: { flex: 1 },
   stepperButton: {
     width: 44,
     height: 36,

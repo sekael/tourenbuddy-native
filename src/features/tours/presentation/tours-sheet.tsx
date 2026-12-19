@@ -17,6 +17,12 @@ import {
 import { Pills } from '@/core/adaptive/pills';
 import { Page, Screen } from '@/core/adaptive/screen';
 import { opened } from '@/core/adaptive/page-path';
+import { verdictColor } from '@/features/conditions/presentation/conditions-section';
+import {
+  RecommendationsPage,
+  WhereToGoSection,
+} from '@/features/conditions/presentation/recommendations-page';
+import { useTourStatuses } from '@/features/conditions/presentation/use-recommendations';
 import { resolveContactName } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { resolveFriendName } from '@/features/friendships/domain/resolve-friend-name';
@@ -36,6 +42,7 @@ import {
   type TourType,
 } from '@/features/tours/data/models/tour-type';
 import type { Tour } from '@/features/tours/domain/entities/tour';
+import type { Verdict } from '@/features/conditions/domain/conditions';
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
 
 import { shareTourGpx } from './share-gpx';
@@ -67,12 +74,15 @@ import type { IconName } from '@/core/adaptive/icons';
 export type DemoTourRow = { id: string; name: string; type: TourType; detail: string };
 
 export function ToursSheet({ demo = null }: { demo?: DemoTourRow | null }) {
-  const [path, setPath] = useState<string[]>([]);
+  // `?open=recommendations` (the app tour's row) opens on the day view; Back leads to the list.
+  const { tab, open } = useLocalSearchParams<{ tab?: string; open?: string }>();
+  const [path, setPath] = useState<string[]>(() =>
+    open === 'recommendations' ? ['recommendations'] : [],
+  );
   // Each opening starts clean (tour-list-view "Search and filters reset when the list is left"),
   // on mine; the order stays. A friend's Touren set their own clean state before opening it, on
   // Friends. Reset here, not when the sheet closes: closing it to show a friend's tours would
   // wipe the friend they had just picked.
-  const { tab } = useLocalSearchParams<{ tab?: string }>();
   useState(() => {
     if (tab === 'friends') return;
     const store = useTourFiltersStore.getState();
@@ -81,6 +91,11 @@ export function ToursSheet({ demo = null }: { demo?: DemoTourRow | null }) {
   });
   const push = (value: string) => setPath((p) => opened(p, value));
   useListedOnMap();
+  // Recommendations follow the list: My Tours as its search and filters show it.
+  const owned = useTourFiltersStore((s) => s.owned);
+  const ownTours = useToursStore((s) => s.tours);
+  const names = useNames();
+  const ownedListed = useMemo(() => filterTours(ownTours, owned, names), [ownTours, owned, names]);
 
   return (
     <Screen
@@ -89,6 +104,14 @@ export function ToursSheet({ demo = null }: { demo?: DemoTourRow | null }) {
       renderPage={(value) => {
         if (value === 'filters')
           return <TourFiltersPage onDone={() => setPath((p) => p.slice(0, -1))} />;
+        if (value.startsWith('recommendations'))
+          return (
+            <RecommendationsPage
+              tours={ownedListed}
+              initialDay={value.split(':')[1]}
+              onOpenTour={(id) => push(`tour:${id}`)}
+            />
+          );
         if (value.startsWith('tour:'))
           return (
             <TourDetailPage
@@ -167,6 +190,9 @@ function ToursListPage({
     [filtered, source, sort],
   );
   const filterCount = activeFilterCount(tabState.filters);
+  // Each own tour's recommendation status, as a dot on its row (#88; owner, 2026-12-18).
+  const statuses = useTourStatuses(tab === 'owned' ? tours : NO_TOURS);
+  const statusOf = useStatusOf();
   // The map marks only friends' tours you're a partner on (map-integration): a narrowed Friends
   // list says how many of its tours the map shows, else "Tim's tours" reads as broken on the map.
   // Counted as the list shows them: an outing is one row, on the map when you're on any stage.
@@ -309,6 +335,14 @@ function ToursListPage({
           : useToursStore.getState().loadTours()
       }
     >
+      {tab === 'owned' && !empty && !tabState.query.trim() ? (
+        // Recommendations (#88): where to go today and tomorrow, above the list (owner,
+        // 2026-12-17), for the tours its filters show; out of the way while searching.
+        <WhereToGoSection
+          tours={filtered}
+          onOpenDay={(day) => onPush(day ? `recommendations:${day}` : 'recommendations')}
+        />
+      ) : null}
       {empty ? null : (
         <ListSection>
           <PickerRow<TourSort>
@@ -353,6 +387,7 @@ function ToursListPage({
                 key={entry.tour.id}
                 tour={entry.tour}
                 pendingSuggestions={entry.tour.isFriendTour ? 0 : (pending[entry.tour.id] ?? 0)}
+                status={statusOf(statuses.get(entry.tour.id))}
                 onPress={() => onPush(`tour:${entry.tour.id}`)}
                 leadingSwipeActions={actions.leading}
                 swipeActions={actions.trailing}
@@ -374,6 +409,16 @@ function ToursListPage({
       ) : null}
     </Page>
   );
+}
+
+const NO_TOURS: Tour[] = [];
+
+function useStatusOf() {
+  const { t } = useTranslation();
+  return (verdict: Verdict | undefined) =>
+    verdict
+      ? { color: verdictColor[verdict], label: t(`conditions.verdictShort.${verdict}`) }
+      : undefined;
 }
 
 /** Asks before a tour is deleted (tour-list-view, tour detail): the delete cannot be undone. */

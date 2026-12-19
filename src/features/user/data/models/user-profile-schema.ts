@@ -22,6 +22,11 @@ export const userProfileSchema = z.object({
   avatarPath: z.string().nullable().default(null),
   /** An emoji in place of a picture, or null. */
   avatarEmoji: z.string().nullable().default(null),
+  /**
+   * The user's own recommendation thresholds (#88; migration user_profile_recommendation_limits),
+   * as stored: the conditions feature reads them (`parseLimits`). Null: the defaults.
+   */
+  recommendationLimits: z.unknown().optional(),
   /** Server-stamped `updated_at` — the LWW baseline for offline write replay (DC5). Null offline-optimistic. */
   updatedAt: z.string().nullable().default(null),
 });
@@ -42,6 +47,7 @@ export const userProfileRowSchema = z
     pace: z.coerce.number().default(1),
     avatar_path: z.string().nullable().default(null),
     avatar_emoji: z.string().nullable().default(null),
+    recommendation_limits: z.unknown().default(null),
     updated_at: z.string().nullable().default(null),
   })
   .transform((row) => ({
@@ -56,5 +62,6 @@ export const userProfileRowSchema = z
     pace: row.pace,
     avatarPath: row.avatar_path,
     avatarEmoji: row.avatar_emoji,
+    recommendationLimits: row.recommendation_limits ?? null,
     updatedAt: row.updated_at,
   }));

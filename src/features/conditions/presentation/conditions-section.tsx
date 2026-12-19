@@ -1,0 +1,316 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+
+import { ContentRow, ListRow, ListSection } from '@/core/adaptive/list';
+import { Pills } from '@/core/adaptive/pills';
+import { Text } from '@/core/adaptive/text';
+import { useFormatter } from '@/core/i18n/format';
+import { color, radius, space } from '@/core/theme/tokens';
+import type { Tour } from '@/features/tours/domain/entities/tour';
+
+import {
+  METEOSWISS_WEATHER,
+  meteoSwissLocalUrl,
+  OPEN_METEO,
+  pick,
+  SLF_BULLETIN,
+  SLF_SNOW_MAPS,
+} from '../data/report-links';
+import type { DangerLevel, DayAssessment, Severity, Verdict } from '../domain/conditions';
+import {
+  areaName,
+  dayChip,
+  dayLabel,
+  factorLines,
+  formatDay,
+  localForecastTitle,
+  reportsFor,
+  sourcesText,
+  type FactorLine,
+} from './factor-text';
+import {
+  areaOf,
+  useConditionsStore,
+  useTourConditions,
+  type ConditionsView,
+} from './stores/conditions-store';
+import { useLocality } from './use-locality';
+
+export const verdictColor: Record<Verdict, string> = {
+  good: color.statusGood,
+  mixed: color.statusMixed,
+  poor: color.statusPoor,
+};
+
+/**
+ * A condition's icon in the colour of the status it gives the day, as the tour's dot (owner,
+ * 2026-12-18, O-9): what is only said (info) leaves the day good.
+ */
+export const severityColor: Record<Severity, string> = {
+  good: color.statusGood,
+  info: color.statusGood,
+  caution: color.statusMixed,
+  bad: color.statusPoor,
+};
+
+/** SLF's colour for each danger level. */
+const DANGER: Record<DangerLevel, string> = {
+  1: color.danger1,
+  2: color.danger2,
+  3: color.danger3,
+  4: color.danger4,
+  5: color.danger5,
+};
+
+/** Loading, or failed with Retry: the same wherever conditions show. */
+export function PendingRows({ view }: { view: ConditionsView }) {
+  const { t } = useTranslation();
+  if (view.state === 'error')
+    return (
+      <>
+        <ListRow
+          title={t('conditions.error')}
+          subtitle={t('conditions.errorDetail')}
+          icon="cloud_off"
+          iconColor={color.error}
+        />
+        <ListRow
+          title={t('conditions.retry')}
+          icon="replay"
+          onPress={() => void view.retry()}
+          chevron={false}
+        />
+      </>
+    );
+  return (
+    <ContentRow accessibilityLabel={t('conditions.loading')}>
+      <View style={styles.loading} role="progressbar" aria-busy>
+        <ActivityIndicator color={color.onSurfaceVariant} />
+        <Text variant="caption" style={styles.muted}>
+          {t('conditions.loading')}
+        </Text>
+      </View>
+    </ContentRow>
+  );
+}
+
+/** The 7 days to pick from, each with its verdict's mark. */
+export function DayPills({
+  days,
+  value,
+  today,
+  onChange,
+}: {
+  days: { day: string; verdict: Verdict }[];
+  value: string;
+  today: string;
+  onChange: (day: string) => void;
+}) {
+  const { t } = useTranslation();
+  const fmt = useFormatter();
+  return (
+    <ContentRow>
+      <Pills
+        accessibilityLabel={t('conditions.days')}
+        options={days.map((d) => ({
+          value: d.day,
+          label: dayChip(t, fmt, d.day, today),
+          accent: verdictColor[d.verdict],
+        }))}
+        selected={[value]}
+        onToggle={onChange}
+      />
+    </ContentRow>
+  );
+}
+
+/**
+ * The avalanche danger as SLF shows it (FR-17): the level in SLF's colour, the level's name, where
+ * it applies in full, then region and problems in small print.
+ */
+function DangerRow({ danger }: { danger: NonNullable<FactorLine['danger']> }) {
+  const { t } = useTranslation();
+  return (
+    <ContentRow
+      accessibilityLabel={[
+        t('conditions.avalanche.levelA11y', { level: danger.text, label: danger.label }),
+        ...danger.coreZones,
+        danger.small,
+      ].join('. ')}
+    >
+      {/* A column, so SLF's sentences wrap at the row's width (AC-19). */}
+      <View style={styles.danger}>
+        <View style={styles.dangerHead}>
+          <View style={[styles.level, { backgroundColor: DANGER[danger.level] }]}>
+            <Text variant="label" style={{ color: color.onDanger }}>
+              {danger.text}
+            </Text>
+          </View>
+          <Text variant="label" style={styles.dangerTitle}>
+            {t('conditions.avalanche.headline', { label: danger.label })}
+          </Text>
+        </View>
+        {danger.coreZones.map((zone) => (
+          <Text key={zone}>{zone}</Text>
+        ))}
+        <Text variant="caption" style={styles.muted}>
+          {danger.small}
+        </Text>
+      </View>
+    </ContentRow>
+  );
+}
+
+/** Verify before opening: MeteoSwiss's page names are a guess (`meteoSwissSlug`). */
+async function openMeteoSwiss(url: string | null, language: string) {
+  const fallback = pick(METEOSWISS_WEATHER, language);
+  if (!url) return Linking.openURL(fallback);
+  const ok = await fetch(url, { method: 'HEAD' })
+    .then((r) => r.ok)
+    .catch(() => true);
+  return Linking.openURL(ok ? url : fallback);
+}
+
+/**
+ * A tour's conditions on its detail (#88): the verdict for a day (the one picked in the day view,
+ * else its planned day, else today), the next 7 days to pick from, every factor behind it with its
+ * numbers, the official reports for the place, where the numbers come from, and that it is an
+ * estimate. Nothing for a done tour.
+ */
+export function ConditionsSection({ tour }: { tour: Tour }) {
+  const { t, i18n } = useTranslation();
+  const fmt = useFormatter();
+  const tours = useMemo(() => [tour], [tour]);
+  const view = useTourConditions(tours);
+  const conditions = view.conditions.get(tour.id);
+  const locality = useLocality(tour);
+  const [picked, setPicked] = useState<string | null>(() => useConditionsStore.getState().focusDay);
+  // The day view's day holds for this opening only.
+  useEffect(() => useConditionsStore.setState({ focusDay: null }), []);
+
+  if (!conditions || conditions.kind === 'none') return null;
+  const title = t('conditions.title');
+  if (conditions.kind === 'pending')
+    return (
+      <ListSection title={title}>
+        <PendingRows view={view} />
+      </ListSection>
+    );
+
+  const { days, planned } = conditions;
+  const today = days[0]!.day;
+  const shown: DayAssessment =
+    days.find((d) => d.day === picked) ?? days.find((d) => d.day === planned[0]) ?? days[0]!;
+  const lang = i18n.language;
+  const area = areaOf(tour);
+  const reports = reportsFor(tour, shown.factors);
+  const subtitle = [
+    planned.includes(shown.day)
+      ? t('conditions.planned', { day: dayLabel(t, fmt, shown.day, today) })
+      : dayLabel(t, fmt, shown.day, today),
+    area ? areaName(t, area) : null,
+    tour.elevation != null
+      ? t('conditions.atGoal', { height: fmt.formatElevation(tour.elevation) })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <ListSection
+      title={title}
+      footer={[
+        sourcesText(t, fmt, view.forecastAt, reports.bulletin ? view.bulletin : null, view.stale),
+        t('conditions.disclaimer'),
+      ]
+        .filter(Boolean)
+        .join('\n\n')}
+    >
+      <ListRow
+        title={t(`conditions.verdict.${shown.verdict}`)}
+        subtitle={subtitle}
+        accent={verdictColor[shown.verdict]}
+      />
+      <DayPills days={days} value={shown.day} today={today} onChange={setPicked} />
+      {conditions.plannedLater ? (
+        <ListRow
+          title={t('conditions.plannedLater', { day: formatDay(fmt, conditions.plannedLater) })}
+          subtitle={t('conditions.tooFarDetail')}
+          icon="schedule"
+          iconColor={color.onSurfaceVariant}
+        />
+      ) : null}
+      {factorLines(shown.factors, t, fmt).map((line) =>
+        line.danger ? (
+          <DangerRow key={line.key} danger={line.danger} />
+        ) : (
+          <ListRow
+            key={line.key}
+            title={line.title}
+            subtitle={line.detail}
+            icon={line.icon}
+            iconColor={severityColor[line.severity]}
+          />
+        ),
+      )}
+      <ListRow
+        title={localForecastTitle(t, fmt, locality)}
+        icon="open_in_new"
+        onPress={() =>
+          void openMeteoSwiss(locality ? meteoSwissLocalUrl(locality, lang) : null, lang)
+        }
+        chevron={false}
+      />
+      {reports.bulletin ? (
+        <ListRow
+          title={
+            reports.region
+              ? t('conditions.links.slfBulletinRegion', { region: reports.region })
+              : t('conditions.links.slfBulletin')
+          }
+          icon="open_in_new"
+          onPress={() => void Linking.openURL(pick(SLF_BULLETIN, lang))}
+          chevron={false}
+        />
+      ) : null}
+      {reports.snowMaps ? (
+        <ListRow
+          title={t('conditions.links.slfSnowMaps')}
+          icon="open_in_new"
+          onPress={() => void Linking.openURL(pick(SLF_SNOW_MAPS, lang))}
+          chevron={false}
+        />
+      ) : null}
+      <ListRow
+        title={t('conditions.links.openMeteo')}
+        icon="open_in_new"
+        onPress={() => void Linking.openURL(OPEN_METEO)}
+        chevron={false}
+      />
+    </ListSection>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingVertical: space.xs,
+  },
+  muted: { color: color.onSurfaceVariant },
+  danger: { gap: space.xxs, paddingVertical: space.xs },
+  dangerHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  dangerTitle: { flexShrink: 1 },
+  level: {
+    minWidth: 40,
+    height: 40,
+    paddingHorizontal: space.xxs,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: color.outlineVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

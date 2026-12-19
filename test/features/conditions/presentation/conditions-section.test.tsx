@@ -1,0 +1,108 @@
+import { act, render } from '@testing-library/react-native';
+
+import '@/core/i18n';
+import { fetchBulletin } from '@/features/conditions/data/bulletin-service';
+import { fetchForecasts } from '@/features/conditions/data/forecast-service';
+import { localityAt } from '@/features/conditions/data/report-links';
+import { addDays, localDayKey, type Forecast } from '@/features/conditions/domain/conditions';
+import { ConditionsSection } from '@/features/conditions/presentation/conditions-section';
+import { useConditionsStore } from '@/features/conditions/presentation/stores/conditions-store';
+import type { Tour } from '@/features/tours/domain/entities/tour';
+
+import { TOUR_FILL } from '../../../fixtures/tour-fill';
+import { hasSwiftText, pressSwift } from '../../../support/swift-ui';
+
+jest.mock('@/features/conditions/data/forecast-service', () => ({
+  ...jest.requireActual('@/features/conditions/data/forecast-service'),
+  fetchForecasts: jest.fn(),
+}));
+jest.mock('@/features/conditions/data/bulletin-service', () => ({ fetchBulletin: jest.fn() }));
+jest.mock('@/features/conditions/data/report-links', () => ({
+  ...jest.requireActual('@/features/conditions/data/report-links'),
+  localityAt: jest.fn(),
+}));
+
+const forecasts = jest.mocked(fetchForecasts);
+const bulletins = jest.mocked(fetchBulletin);
+const today = localDayKey(new Date());
+
+const tour = (overrides: Partial<Tour> = {}): Tour => ({
+  ...TOUR_FILL,
+  id: 't1',
+  userId: 'me',
+  plannedDate: null,
+  goal: { lng: 8.07, lat: 46.23 },
+  name: 'Hübschhorn',
+  partnerIds: [],
+  tourTypes: ['hiking'],
+  elevation: 1500,
+  gpxFilepath: null,
+  description: null,
+  seasons: null,
+  startPoint: null,
+  endPoint: null,
+  equipment: null,
+  notes: null,
+  completed: false,
+  ...overrides,
+});
+
+/** Yesterday, then 7 days; today is stormy, the rest calm. */
+const week: Forecast = {
+  days: Array.from({ length: 8 }, (_, i) => ({
+    day: addDays(today, i - 1),
+    code: 0,
+    tempMax: 8,
+    tempMin: 1,
+    precipitation: 0,
+    snowfall: 0,
+    gusts: i === 1 ? 85 : 20,
+    snowDepth: 0,
+    freezingLevel: 2900,
+  })),
+};
+
+beforeEach(() => {
+  useConditionsStore.getState().clear();
+  forecasts.mockReset();
+  bulletins
+    .mockReset()
+    .mockResolvedValue({ day: today, published: null, nextUpdate: null, regions: {} });
+  jest.mocked(localityAt).mockResolvedValue({ plz: 3907, name: 'Simplon Dorf', height: 712 });
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+it('should say the forecast failed, and show today’s verdict once Retry gets it', async () => {
+  forecasts.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([week]);
+  await render(<ConditionsSection tour={tour()} />);
+  expect(hasSwiftText('Forecast unavailable')).toBe(true);
+
+  await pressSwift('Try again');
+
+  expect(hasSwiftText('Forecast unavailable')).toBe(false);
+  // Opens on today: stormy, so poor; the area comes from the bundled SLF regions.
+  expect(hasSwiftText('Poor conditions')).toBe(true);
+  expect(hasSwiftText('Today, ')).toBe(true);
+  expect(hasSwiftText(' · Simplon · ')).toBe(true);
+  expect(hasSwiftText('Gusts up to 85 km/h')).toBe(true);
+  // The freezing level always shows (AC-17).
+  expect(hasSwiftText('Freezing level 2900')).toBe(true);
+  // Named as MeteoSwiss does, nothing else (O-10).
+  expect(hasSwiftText('Local forecast for Simplon Dorf (712\u00a0m)')).toBe(true);
+  expect(hasSwiftText('no guarantee of a safe or successful tour')).toBe(true);
+});
+
+it('should judge a tour planned beyond the forecast on the coming days and say when it is planned', async () => {
+  forecasts.mockResolvedValue([week]);
+  const far = tour({ plannedDate: new Date(`${addDays(today, 20)}T00:00:00Z`) });
+  await render(<ConditionsSection tour={far} />);
+  await act(async () => {});
+  expect(hasSwiftText('Planned for')).toBe(true);
+  expect(hasSwiftText('The forecast covers the next 7 days.')).toBe(true);
+});
+
+it('should show nothing for a done tour', async () => {
+  await render(<ConditionsSection tour={tour({ completed: true })} />);
+  expect(hasSwiftText('Conditions')).toBe(false);
+  expect(forecasts).not.toHaveBeenCalled();
+});

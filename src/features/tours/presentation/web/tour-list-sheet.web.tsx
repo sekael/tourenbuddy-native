@@ -13,6 +13,11 @@ import { Transition } from '@/core/web/transition.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
+import { useTourStatuses } from '@/features/conditions/presentation/use-recommendations';
+import {
+  RecommendationsView,
+  WhereToGo,
+} from '@/features/conditions/presentation/web/conditions.web';
 import { BackfillCollisionsPage } from '@/features/tour-links/presentation/web/backfill-collisions-page.web';
 import {
   listEntries as foldOutings,
@@ -22,6 +27,7 @@ import {
   type TourSort,
 } from '@/features/tours/presentation/stores/tour-filters-store';
 import type { TourType } from '@/features/tours/data/models/tour-type';
+import type { Tour } from '@/features/tours/domain/entities/tour';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
 import { OutingListRow } from './outing-list-row.web';
@@ -35,6 +41,7 @@ const c = classes(styles);
 const SORT_LABELS = { upcoming: 'tours.list.sortUpcoming', name: 'tours.list.sortName' } as const;
 
 const FILTERS_PANEL_ID = 'tour-filters-panel';
+const NO_TOURS: Tour[] = [];
 
 export function TourListSheet({
   demoTour = null,
@@ -79,10 +86,16 @@ export function TourListSheet({
   }
 
   const hasFriends = useFriendshipsStore((s) => s.friendships.length > 0);
+  // Each own tour's recommendation status, as a bar on its row (#88; owner, 2026-12-18).
+  const statuses = useTourStatuses(activeTab === 'owned' ? tours : NO_TOURS);
+  const { t: tc } = useTranslation();
 
   // Embedded backfill view: swaps the sheet body in place; back returns to the list with the
   // tab, search and filters intact.
   const [showBackfill, setShowBackfill] = useState(false);
+  // Recommendations (#88): swap the body in place too; back returns to the list as it was.
+  // Its value: the day to open on (`''` the first).
+  const [showRecommendations, setShowRecommendations] = useState<string | null>(null);
 
   // Refetch friend tours when the Friends tab is opened.
   const firstTab = useRef(true);
@@ -159,7 +172,7 @@ export function TourListSheet({
   );
 
   const footer =
-    filtersExpanded && !showBackfill ? (
+    filtersExpanded && !showBackfill && showRecommendations === null ? (
       <div className={c('filters-footer')}>
         <BaseButton
           variant="secondary"
@@ -190,6 +203,13 @@ export function TourListSheet({
       : null;
   const body = showBackfill ? (
     <BackfillCollisionsPage mode="all" onBack={() => setShowBackfill(false)} />
+  ) : showRecommendations !== null ? (
+    <RecommendationsView
+      tours={filteredTours}
+      initialDay={showRecommendations || undefined}
+      onBack={() => setShowRecommendations(null)}
+      onSelectTour={onSelectTour}
+    />
   ) : (
     <div
       className={c('list-view', { 'list-view--drawer': isDesktop })}
@@ -322,6 +342,13 @@ export function TourListSheet({
                       {t('tours.list.friendsOnMap', { count: friendsOnMap })}
                     </p>
                   )}
+                  {/* Recommendations (#88) for the tours listed; out of the way while searching. */}
+                  {activeTab === 'owned' && !searchQuery.trim() && (
+                    <WhereToGo
+                      tours={filteredTours}
+                      onOpenDay={(day) => setShowRecommendations(day ?? '')}
+                    />
+                  )}
                   <label className={c('sort-row')}>
                     <BaseIcon name="swap_vert" size="sm" />
                     {t('tours.list.sortLabel')}
@@ -349,6 +376,12 @@ export function TourListSheet({
                         <TourListRow
                           key={entry.tour.id}
                           tour={entry.tour}
+                          status={(() => {
+                            const verdict = statuses.get(entry.tour.id);
+                            return verdict
+                              ? { verdict, label: tc(`conditions.verdictShort.${verdict}`) }
+                              : undefined;
+                          })()}
                           onClick={() => onSelectTour(entry.tour.id)}
                         />
                       ) : (

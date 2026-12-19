@@ -229,7 +229,17 @@ Before the first store submission:
    device kind on the push token serve delivery only), Search History (map search goes straight
    to swisstopo, answered in real time), Customer Support (feedback is a `mailto:`). Supabase,
    Cloudflare, Brevo and Twilio process data for us, so they count as us, not as third-party
-   partners. The listing then shows "Data Linked to You" and "Data Not Used to Track You".
+   partners. Tour recommendations (#88, `docs/recommendations.md`) send the places of the user's
+   open tours (goals and starts; a ski tour's end too), as saved (not rounded: planned objectives,
+   not where the user is; owner, O-15), with their heights to
+   Open-Meteo when the app opens, at most every 6 hours; Open-Meteo keeps them in its server logs
+   for up to 90 days, not linked to the user. The SLF bulletin is loaded whole and learns nothing;
+   swisstopo is asked for a tour's postal code for the MeteoSwiss link. No new
+   data type: tour places are already declared as Other User Content. The user's own
+   recommendation limits (Profile → Recommendations) are stored on the profile, as the pace: app
+   settings, no data type of their own (the privacy policy names them). Decide before submitting
+   whether Open-Meteo's logs make it a third-party partner for that type (then add "Not linked to
+   you" for Other User Content). The listing then shows "Data Linked to You" and "Data Not Used to Track You".
 
    When the app starts collecting or sending anything new (a data type, a permission, an SDK, a
    third-party service), update in the same pull request: this table, the manifest, the privacy
@@ -413,7 +423,9 @@ first Android release, in this order:
    location provider, the system location service, as Core Location does on iOS), App info and
    performance (no crash reporting or analytics). Decide before submitting: Google counts all data that leaves the device as
    collected, so map search sent to swisstopo may need App activity → In-app search history
-   (processed ephemerally, not shared), where Apple's real-time exemption left it out.
+   (processed ephemerally, not shared), where Apple's real-time exemption left it out. Likewise
+   the tour goals sent to Open-Meteo for recommendations (#88): Open-Meteo is its own controller,
+   not our processor, so Other user-generated content may need **shared: yes**.
 
    Keep this table in step with the App Privacy table and the privacy policy: a change to one
    changes all three.
