@@ -19,6 +19,7 @@
 - **Email codes:** Mailpit, from the container:
   `curl -s 'http://host.docker.internal:54324/api/v1/search?query=to:qa.reviewer@tourenbuddy.test'`
   → newest `ID` → `curl -s http://host.docker.internal:54324/api/v1/message/<ID>` (code is in `Text`).
+  Running on the Mac itself, not in the container: `127.0.0.1` instead of `host.docker.internal`.
 - **Data rules:** you may create, edit, save, delete and block anything owned by the two QA accounts,
   including blocking one QA account from the other. Never act on data owned by any other account (seed
   users such as Patrick or Lena): view only. Name what you create so it's recognisable
@@ -26,3 +27,15 @@
 - **Location:** `sim location lat=46.5586 lon=7.8350` (Lauterbrunnen) unless the issue needs another place.
   The first location use shows the system permission prompt: answer it as the persona would.
 - **Face ID** (passkey sign-in): `sim faceid` succeeds, `sim faceid match=false` fails.
+- **Variants:** de-CH (the default, overflows first), English (`session language=en locale=en_CH`),
+  a larger text size (`textsize size=accessibility-large`), Reduce Motion (`session reduceMotion=true`:
+  no travel, overshoot or press scaling). The app is light-only (`userInterfaceStyle: 'light'`): dark
+  mode is not a variant. Where a goal shows system UI (sheets, menus, alerts), check once with
+  `appearance mode=dark` that the app stays light throughout.
+- **Kill or background:** `sim relaunch` kills the app and starts it again; `home` then `activate`
+  only backgrounds it. "Killed and relaunched in the middle of an edit" needs `relaunch`.
+- **Not findings:** dev-build overlays (Expo dev menu, yellow banner, LogBox toasts at the bottom),
+  "Passwort sichern?", the Automatic Strong Password in "Konto erstellen", the wait for the first
+  `session`. A full red error screen is a finding.
+- **Not checkable here** (goal checks that need them go under "Owner checks"): push delivery, the camera,
+  the device's address book, going offline, haptics, release-build speed.

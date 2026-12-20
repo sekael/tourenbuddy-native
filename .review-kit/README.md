@@ -30,9 +30,9 @@ to review on, or both.
 
 What keeps the dev and review agents apart:
 - The reviewer's tools are Read, Write, Edit, Bash and Glob only. No subagents and no web access.
-- A hook (`~/.claude/hooks/review-guard.sh`) blocks the reviewer from writing outside `.review/`, from git changes and from in-place edits.
+- A hook (`.review-kit/hooks/review-guard.sh` in the checkout, else `~/.claude/hooks/review-guard.sh`) blocks the reviewer from writing outside `.review/`, from git changes and from in-place edits. If neither exists, the agent blocks every write and Bash call: the guard fails closed.
 - The skill hashes the working tree before and after every round and voids a round that changed anything outside `.review/`.
-- The reviewer gets the issue and the persona, never the diff. Only you can change the goals.
+- The reviewer gets the issue and the persona, never the diff. You approve the goals before any code is written, and only you can change them later.
 
 ## One-time setup: iOS (Mac)
 
@@ -88,14 +88,23 @@ What keeps the dev and review agents apart:
 
 ## Skill and agent
 
-`~/.claude/skills` is read-only inside the container, so install them on the Mac. Both copies here know iOS and Android:
+Claude runs in the claude-sandbox container. There the skill comes from the Mac (`~/.claude/skills` is
+mounted read-only), while the agent comes from the container's own `~/.claude`, the shared
+`claude-code-config` volume. So install each one where it is read. On the Mac, from the checkout:
 ```bash
-cp ~/.claude/skills/implement-reviewed/SKILL.md ~/.claude/skills/implement-reviewed/SKILL.md.bak
-cp <repo>/.review-kit/skill/SKILL.md ~/.claude/skills/implement-reviewed/SKILL.md
-cp ~/.claude/agents/persona-reviewer.md ~/.claude/agents/persona-reviewer.md.bak
-cp <repo>/.review-kit/agent/persona-reviewer.md ~/.claude/agents/persona-reviewer.md
+cp .review-kit/skill/SKILL.md ~/.claude/skills/implement-reviewed/SKILL.md
 ```
-If the container has its own `~/.claude/agents/persona-reviewer.md` (not the Mac's), copy the agent there too. The guard hook is unchanged (`hooks/review-guard.sh`).
+Into the volume, also from the Mac (no sandbox needs to run; every sandbox shares the volume):
+```bash
+docker run --rm --entrypoint cp -v claude-code-config:/c -v "$PWD/.review-kit/agent:/src:ro" claude-code-sandbox:latest /src/persona-reviewer.md /c/agents/persona-reviewer.md
+```
+Or at the Claude prompt in a sandbox whose checkout has the new file:
+`! cp .review-kit/agent/persona-reviewer.md ~/.claude/agents/persona-reviewer.md`. Start a new
+sandbox session afterwards, so Claude loads the new agent.
+When you also run Claude on the Mac itself, copy the agent to the Mac's `~/.claude/agents/` too. The
+personas (`profiles/`), the briefs and the guard hook (`hooks/review-guard.sh`) are read from the
+checkout and need no install. The agent finds the hook in the checkout first, then in
+`~/.claude/hooks/`, and blocks every write and Bash call if neither exists.
 
 ## New worktree
 
@@ -133,7 +142,7 @@ From the Claude prompt in the container, check the connection:
 /implement-reviewed openspec/changes/<name> --platform android --profile amateur-athlete
 ```
 
-Without `--platform` the skill picks iOS. For both platforms, run it once per platform. The skill derives goals, implements, and loops reviewer rounds until the reviewer passes, for at most 5 rounds. Then it writes **`.review/handoff.md`** and waits for you.
+Without `--platform` the skill picks iOS as the main platform, which gets the full review; Android and web get a smoke round each. The skill derives goals and waits for you to approve them (`--no-goal-gate` skips this for unattended runs), implements, and loops reviewer rounds until the reviewer passes, for at most 5 rounds. Then it smoke-tests the other platforms whose device or server answers, runs a code review and a final round on the finished code, writes **`.review/handoff.md`** and waits for you.
 
 Open the handoff in a Markdown preview: screenshots are inline and videos open in QuickTime. Your checks are listed there. Either approve, or describe what's wrong. Your findings become `O-…` IDs and the loop runs again. Only you may change the goals.
 
