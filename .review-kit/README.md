@@ -31,7 +31,7 @@ to review on, or both.
 **Web** needs no device of its own: the same Metro serves the web app on :8081. A web review needs a
 running `review-up.sh` too (iOS or Android), started from the checkout under review. The skill runs `web-up.sh` in the
 container: it forwards Metro, Supabase and the Worker from the Mac to the container's localhost and
-installs Chromium into `.review/browsers`, a download of a few hundred MB the first time in a checkout.
+installs Chromium into `.review/browsers-<OS>`, a download of a few hundred MB the first time in a checkout.
 
 What keeps the dev and review agents apart:
 - The reviewer's tools are Read, Write, Edit, Bash and Glob only. No subagents and no web access.

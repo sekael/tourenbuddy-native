@@ -28,16 +28,19 @@ if [ -f /.dockerenv ]; then
 fi
 
 curl -s -m 3 "$url/status" | grep -q running ||
-  fail "no Metro on :8081. The owner runs .review-kit/review-up.sh on the Mac, in $repo"
+  fail "nothing answers on :8081. Start .review-kit/review-up.sh on the Mac in $repo (its Metro" \
+    "serves the web app too), wait for 'Ready for reviews', then run this again"
 # A Metro started from another checkout would serve that checkout's code (the same check as review-up.sh).
 root=$(curl -s -m 5 -H 'expo-platform: ios' -H 'accept: application/expo+json' "$url/" |
   grep -o '"projectRoot":"[^"]*"' | head -1 | cut -d'"' -f4 || true)
 [ -z "$root" ] || [ "$root" = "$repo" ] ||
-  fail "the Metro on :8081 serves $root, not $repo. The owner restarts review-up.sh in this checkout"
+  fail "the Metro on :8081 serves $root, not $repo. Stop it, then start .review-kit/review-up.sh in $repo"
 curl -s -m 3 -o /dev/null http://127.0.0.1:54321/auth/v1/health ||
-  fail "no Supabase on :54321. The owner runs supabase start on the Mac"
+  fail "nothing answers on :54321. Run supabase start on the Mac"
 
-export PLAYWRIGHT_BROWSERS_PATH=$review/browsers
+# One folder per OS: the Mac and the container share .review/, and Playwright takes a folder the other
+# OS filled for installed, then finds no executable for its own.
+export PLAYWRIGHT_BROWSERS_PATH=$review/browsers-$(uname -s)
 pw=$review/node_modules/.bin/playwright
 mkdir -p "$review"
 [ -x "$pw" ] || npm i --prefix "$review" --no-audit --no-fund --no-update-notifier --loglevel=error playwright >/dev/null
