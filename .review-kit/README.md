@@ -28,6 +28,11 @@ Both share the token, `.review/`, the QA accounts, the Worker, Metro and Appium 
 runs both drivers). Neither replaces the other, so there is nothing to switch: start the one you want
 to review on, or both.
 
+**Web** needs no device of its own: the same Metro serves the web app on :8081. A web review needs a
+running `review-up.sh` too (iOS or Android), started from the checkout under review. The skill runs `web-up.sh` in the
+container: it forwards Metro, Supabase and the Worker from the Mac to the container's localhost and
+installs Chromium into `.review/browsers`, a download of a few hundred MB the first time in a checkout.
+
 What keeps the dev and review agents apart:
 - The reviewer's tools are Read, Write, Edit, Bash and Glob only. No subagents and no web access.
 - A hook (`.review-kit/hooks/review-guard.sh` in the checkout, else `~/.claude/hooks/review-guard.sh`) blocks the reviewer from writing outside `.review/`, from git changes and from in-place edits. If neither exists, the agent blocks every write and Bash call: the guard fails closed.
