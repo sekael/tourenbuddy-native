@@ -51,7 +51,7 @@ Write it to `.review/brief.md`; it is reused every round and not edited after st
 - The **issue text** (full, not a summary). **No diff, no file list, no implementation notes.**
 - The **persona/profile** (full file content or free text).
 - **Environment facts**, exactly as you yourself would need them to use the app: paste
-  `.review-kit/brief-<platform>.md` (web: fill in its URL and start the server it describes).
+  `.review-kit/brief-<platform>.md` (web: run `.review-kit/web-up.sh` first).
 - **Issue-specific setup facts** only: data to prepare, a location, which account. Never where the
   feature lives, what it looks like or how to reach it: finding it is part of the test.
 - If something is missing, find it before spawning rather than letting the reviewer flounder.
@@ -111,10 +111,12 @@ Spawn `persona-reviewer` in **derive mode** with `model: opus`. Expect `.review/
   `.review-kit/qa-accounts.sh` and retry the round.
 - **android:** the same with `.review-kit/droid status` and `.review-kit/droid relaunch`; the owner
   starts it with `.review-kit/review-up.sh --android` (`--android --build` after native changes).
-- **web:** start or restart the server the brief describes.
+- **web:** `.review-kit/web-up.sh` must print `ok`. It uses the Metro of `review-up.sh` and the
+  Mac's Supabase; if it names one as missing, escalate and ask the owner to start it. New code needs
+  no restart: the reviewer's page load bundles it.
 - **Tamper baseline:** `git status --porcelain=v1 -uall | grep -v ' \.review/' | sha256sum` and
   `git diff | sha256sum`; keep both.
-- **Log baseline** (ios, android): `wc -l < .review-kit/metro.log`.
+- **Log baseline** (every platform, web too: it runs on the same Metro): `wc -l < .review-kit/metro.log`.
 
 Each round, spawn a **fresh** `persona-reviewer` in **review mode** with: the brief path, the goals
 path, the round number N, every finding still open from earlier rounds and the owner (ID, severity,
@@ -130,7 +132,7 @@ After each reply:
   a verdict and evidence under `round-<N>/`; every ID you passed in has a status; a `PASS` has no open
   finding and no blocked goal; `round-<N>.md` ends with the reply block. A round that fails this is
   void: spawn a fresh reviewer for the same round once, naming what was missing; then escalate.
-- **Logs:** new `ERROR` lines in `.review-kit/metro.log` since the baseline (web: the reviewer's
+- **Logs:** new `ERROR` lines in `.review-kit/metro.log` since the baseline (web: also the reviewer's
   `round-<N>/console.log`) are your findings, `F-log-<slug>` (major), handled like the reviewer's.
   Network errors while a goal deliberately tests offline are not.
 - `PASS`: go to step 6.
@@ -155,7 +157,7 @@ After each reply:
 ## 6. Before the handoff: other platforms, code review, final round
 
 1. **Other platforms.** For each other platform the project ships whose environment answers
-   (`.review-kit/droid status`, `.review-kit/sim status`, the web URL), spawn a fresh reviewer in
+   (`.review-kit/droid status`, `.review-kit/sim status`, `.review-kit/web-up.sh`), spawn a fresh reviewer in
    **smoke mode** with that platform's brief and the same goals. Fix its findings as in step 5, at most
    2 smoke rounds per platform. A platform that doesn't answer goes under "Not reviewed" in the
    handoff.

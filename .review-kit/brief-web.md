@@ -1,15 +1,19 @@
 ## Environment (platform: web)
 
-- **App:** the web app from this checkout's development server, as the owner runs it (`npm run web`),
-  at `<url>`. The orchestrator starts it (`npx expo start --web --port 8095` when the native Metro
-  holds :8081) and fills in the URL. The first load after a start can take up to two minutes while it
-  bundles: that wait is not a finding. The production export (`npm run build:web`) only when the issue
-  is about the service worker, starting offline or the update banner; the orchestrator then names its
-  URL here too.
-- **Browser:** Playwright with Chromium via Bash, scripts in `.review/`. If `require('playwright')`
-  fails, run `npm i --prefix .review playwright` (the browsers are cached already). A phone viewport
-  (390×844, touch, mobile user agent) for every goal, and a desktop one (1280×800) where the persona
-  plans at a desk.
+- **App:** the web app at `http://localhost:8081`, from this checkout's development server: the
+  Metro on the Mac that also serves the simulator, so both run the same code. The first load after a
+  code change can take up to two minutes while it bundles: that wait is not a finding. If the URL
+  doesn't answer, return `BLOCKED` with the URL.
+- **Browser:** headless Chromium through Playwright, installed for you. Put your scripts in
+  `.review/round-<N>/` and run them with
+  `PLAYWRIGHT_BROWSERS_PATH=$PWD/.review/browsers node .review/round-<N>/<script>.mjs`
+  (`import { chromium, devices } from 'playwright'` resolves through `.review/node_modules`). Launch
+  with these `args` (the map needs WebGL, here in software): `--no-sandbox`,
+  `--disable-dev-shm-usage`, `--use-gl=angle`, `--use-angle=swiftshader`,
+  `--enable-unsafe-swiftshader`. Video: `recordVideo: { dir }` in `browser.newContext`, saved when
+  the context closes. The app's confirmations are browser dialogs: `page.on('dialog', …)`, read
+  `dialog.message()`, then accept or dismiss as the persona would. A phone viewport (390×844, `isMobile: true`,
+  `hasTouch: true`) for every goal, and a desktop one (1280×800) where the persona plans at a desk.
 - **Backend:** the owner's local Supabase. Nothing you do reaches production.
 - **Your accounts** (yours alone, already provisioned; sign in with the password field):
   - `qa.reviewer@tourenbuddy.test` / password `Qa-Review-2026!` (main)
@@ -28,10 +32,11 @@
 - **Variants:** de-CH (the browser locale `de-CH`, the default, overflows first), English (`en-CH`),
   browser zoom or a 200 % text size where text is on screen, `reducedMotion: 'reduce'`. The app is
   light-only: dark mode is not a variant.
-- **Offline:** `context.setOffline(true)` where a goal goes offline (only the production export has
-  the service worker).
+- **Offline:** `context.setOffline(true)` while the app is open, where a goal goes offline. The
+  development server has no service worker, so don't reload while offline.
 - **Kill or background:** reload the page, and close and reopen the tab, for "killed and relaunched";
   switch to another tab and back for "backgrounded".
-- **Not findings:** the first-load bundling wait; the missing service worker in the development server.
-- **Not checkable here** (goal checks that need them go under "Owner checks"): Web Push delivery,
-  install as an app, Safari on a real iPhone.
+- **Not findings:** the first-load bundling wait; the missing service worker; the map's slow
+  software rendering and unpainted strips (judge only whether the map responds).
+- **Not checkable here** (goal checks that need them go under "Owner checks"): the service worker
+  (starting offline, the update banner), Web Push delivery, install as an app, Safari on a real iPhone.
