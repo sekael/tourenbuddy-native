@@ -6,7 +6,7 @@
   doesn't answer, return `BLOCKED` with the URL.
 - **Browser:** headless Chromium through Playwright, installed for you. Put your scripts in
   `.review/round-<N>/` and run them with
-  `PLAYWRIGHT_BROWSERS_PATH=$PWD/.review/browsers node .review/round-<N>/<script>.mjs`
+  `PLAYWRIGHT_BROWSERS_PATH=$PWD/.review/browsers-$(uname -s) node .review/round-<N>/<script>.mjs`
   (`import { chromium, devices } from 'playwright'` resolves through `.review/node_modules`). Launch
   with these `args` (the map needs WebGL, here in software): `--no-sandbox`,
   `--disable-dev-shm-usage`, `--use-gl=angle`, `--use-angle=swiftshader`,
