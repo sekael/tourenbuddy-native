@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
@@ -30,6 +30,11 @@ const log = createLogger('Conditions');
 
 /** Data older than this is fetched again when the app opens (owner, 2026-12-17). */
 export const STALE_MS = 6 * 60 * 60 * 1000;
+/**
+ * A retry shows "loading" at least this long: a refusal comes back at once (a rate limit), and the
+ * tap seemed to do nothing (round 17, F-G8-retry-no-feedback).
+ */
+const RETRY_SHOWN_MS = 800;
 /** SLF publishes at 08:00 and 17:00; used when a bulletin names no next update. */
 const PUBLICATION_HOURS = [8, 17];
 
@@ -269,6 +274,7 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
   // The user's own limits (Profile → Recommendations): a change judges every day again at once.
   const limits = useLimitOverrides();
   const today = localDayKey(new Date());
+  const [retrying, setRetrying] = useState(false);
 
   const places = useMemo(
     () => tours.filter((tour) => !tour.completed).flatMap((tour) => forecastPlaces(tour)),
@@ -307,7 +313,7 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
     }
     return {
       conditions,
-      state: missing ? (!loading && forecastFailed ? 'error' : 'loading') : 'ready',
+      state: missing ? (!retrying && !loading && forecastFailed ? 'error' : 'loading') : 'ready',
       forecastAt,
       // The last load failed (offline) when the data was older than a refresh allows. A failed load
       // of other places (a friend's tour, a new one) leaves fresh data current (F-G8-stale-note).
@@ -315,17 +321,26 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
         forecastAt != null && forecastFailedAt != null && forecastFailedAt - forecastAt > STALE_MS,
       bulletin,
       bulletinFailed,
-      retry: () =>
-        useConditionsStore
-          .getState()
-          .refresh(true)
-          .then(() => useConditionsStore.getState().ensure(places)),
+      retry: () => {
+        setRetrying(true);
+        return Promise.all([
+          useConditionsStore
+            .getState()
+            .refresh(true)
+            .then(() => useConditionsStore.getState().ensure(places)),
+          new Promise((resolve) => setTimeout(resolve, RETRY_SHOWN_MS)),
+        ]).then(
+          () => setRetrying(false),
+          () => setRetrying(false),
+        );
+      },
     };
   }, [
     tours,
     forecasts,
     bulletinEntry,
     loading,
+    retrying,
     forecastFailedAt,
     forecastFailed,
     bulletinFailed,

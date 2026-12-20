@@ -27,7 +27,6 @@ import {
   type TourSort,
 } from '@/features/tours/presentation/stores/tour-filters-store';
 import type { TourType } from '@/features/tours/data/models/tour-type';
-import type { Tour } from '@/features/tours/domain/entities/tour';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
 import { OutingListRow } from './outing-list-row.web';
@@ -41,7 +40,6 @@ const c = classes(styles);
 const SORT_LABELS = { upcoming: 'tours.list.sortUpcoming', name: 'tours.list.sortName' } as const;
 
 const FILTERS_PANEL_ID = 'tour-filters-panel';
-const NO_TOURS: Tour[] = [];
 
 export function TourListSheet({
   demoTour = null,
@@ -86,8 +84,8 @@ export function TourListSheet({
   }
 
   const hasFriends = useFriendshipsStore((s) => s.friendships.length > 0);
-  // Each own tour's recommendation status, as a bar on its row (#88; owner, 2026-12-18).
-  const statuses = useTourStatuses(activeTab === 'owned' ? tours : NO_TOURS);
+  // Each tour's recommendation status on its row (#88; owner, 2026-12-18), friends' too (O-18).
+  const statuses = useTourStatuses(source);
   const { t: tc } = useTranslation();
 
   // Embedded backfill view: swaps the sheet body in place; back returns to the list with the
@@ -246,6 +244,7 @@ export function TourListSheet({
         </div>
 
         <SearchInput
+          className={c('search')}
           value={searchQuery}
           onChange={active.setSearchQuery}
           placeholder={t('tours.list.searchPlaceholder')}
@@ -260,7 +259,7 @@ export function TourListSheet({
             onClick={() => setFiltersExpanded(!filtersExpanded)}
           >
             <BaseIcon name={filtersExpanded ? 'expand_less' : 'tune'} size="sm" />
-            {t('tours.list.filtersBtn')}
+            <span className={c('filters-label')}>{t('tours.list.filtersBtn')}</span>
             {activeFilterCount > 0 && (
               <span className={c('filter-badge')}>{activeFilterCount}</span>
             )}

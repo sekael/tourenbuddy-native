@@ -53,3 +53,22 @@ it('should end a form list at the keyboard, and leave a plain list whole', async
   await render(list(false));
   expect(StyleSheet.flatten(screen.getByTestId('list').props.style)?.marginBottom).toBeUndefined();
 });
+
+// Round 14 (Android): the map search's last results sat under the keyboard and the list, whose rows
+// fit, didn't scroll.
+it('should give a plain list room under its rows for the keyboard', async () => {
+  jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+  jest.spyOn(Keyboard, 'metrics').mockReturnValue({ height: 300 } as never);
+
+  await render(
+    <GroupedList testID="list">
+      <ListSection>
+        <TextRow label="Zermatt" value="" onChangeText={jest.fn()} />
+      </ListSection>
+    </GroupedList>,
+  );
+
+  expect(
+    StyleSheet.flatten(screen.getByTestId('list').props.contentContainerStyle).paddingBottom,
+  ).toBe(48 + 300);
+});

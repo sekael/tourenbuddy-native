@@ -67,19 +67,43 @@ export type Locality = { plz: number; name: string; height: number | null };
 
 const heights: Record<string, number> = HEIGHTS;
 
+/** About 500 m around a place: the localities a take-off on a postal border lies between. */
+const NEAR_DEG = 0.005;
+
 /**
- * The postal locality at a point (swisstopo), with its height from MeteoSwiss's list of forecast
+ * The postal locality for a place (swisstopo), with its height from MeteoSwiss's list of forecast
  * places (`scripts/meteoswiss-heights.mjs`: postal code and additional digits, 381600 Lütschental);
- * null outside Switzerland or when unreachable.
+ * null outside Switzerland or when unreachable. With the place's elevation, the locality within
+ * about 500 m whose forecast height comes nearest it: a take-off on the ridge between Beatenberg
+ * (1097 m) and Merligen (581 m) gets Beatenberg's, not the lake's (round 17,
+ * F-G5-local-forecast-village); a valley start keeps its village's.
  */
-export async function localityAt(point: { lng: number; lat: number }): Promise<Locality | null> {
+export async function localityAt(
+  point: { lng: number; lat: number },
+  elevation: number | null = null,
+): Promise<Locality | null> {
+  const near = elevation != null;
   const params = new URLSearchParams({
     geometryType: 'esriGeometryPoint',
     geometry: `${point.lng.toFixed(5)},${point.lat.toFixed(5)}`,
     sr: '4326',
     layers: 'all:ch.swisstopo-vd.ortschaftenverzeichnis_plz',
-    tolerance: '0',
     returnGeometry: 'false',
+    // The tolerance is in pixels of a map: 50 pixels of 0.0001° make about 500 m.
+    ...(near
+      ? {
+          tolerance: '50',
+          mapExtent: [
+            point.lng - NEAR_DEG * 2,
+            point.lat - NEAR_DEG * 2,
+            point.lng + NEAR_DEG * 2,
+            point.lat + NEAR_DEG * 2,
+          ]
+            .map((n) => n.toFixed(5))
+            .join(','),
+          imageDisplay: '200,200,96',
+        }
+      : { tolerance: '0' }),
   });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -89,11 +113,17 @@ export async function localityAt(point: { lng: number; lat: number }): Promise<L
       { signal: controller.signal },
     );
     if (!response.ok) return null;
-    const [first] = localitySchema.parse(await response.json()).results;
-    if (!first) return null;
-    const { plz, zusziff, langtext } = first.attributes;
-    const id = `${plz}${(zusziff ?? '00').padStart(2, '0')}`;
-    return { plz, name: langtext, height: heights[id] ?? null };
+    const found = localitySchema.parse(await response.json()).results.map(({ attributes }) => {
+      const { plz, zusziff, langtext } = attributes;
+      const id = `${plz}${(zusziff ?? '00').padStart(2, '0')}`;
+      return { plz, name: langtext, height: heights[id] ?? null };
+    });
+    if (!near) return found[0] ?? null;
+    const off = (l: Locality) => (l.height == null ? Infinity : Math.abs(l.height - elevation));
+    return found.reduce<Locality | null>(
+      (best, l) => (!best || off(l) < off(best) ? l : best),
+      null,
+    );
   } catch {
     return null;
   } finally {

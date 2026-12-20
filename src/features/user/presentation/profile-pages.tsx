@@ -328,9 +328,16 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
             onPress={() => router.push('/passkeys')}
           />
         ) : null}
+      </ListSection>
+      <ListSection title={t('user.profile.helpSection')}>
+        <ListRow
+          title={t('conditions.score.help.title')}
+          icon="help"
+          onPress={() => onPush('scoring')}
+        />
         <ListRow
           title={t('onboarding.tour.controls.reopen')}
-          icon="help"
+          icon="explore"
           onPress={() => router.push({ pathname: '/welcome', params: { start: 'features' } })}
         />
         <ListRow

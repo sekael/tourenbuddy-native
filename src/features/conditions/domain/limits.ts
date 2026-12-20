@@ -28,14 +28,15 @@ export const LIMIT_KEYS = [
 ] as const;
 
 /**
- * - `gusts`: km/h at the goal. `precipitation`: mm at the goal; on skis the rain in it alone (O-4).
+ * - `gusts`: km/h at the goal (a flight or ride: its worst place). `precipitation`: mm likewise; on
+ *   skis the rain in it alone (O-4).
  * - `snowfall`: skis, mm of the day's precipitation that falls as snow (O-12).
  * - `snowCover`: cm on the ground; skis want at least, boots, tyres and hands at most.
  * - `newSnow`: cm the day before and the day.
  * - `snowWind`: skis, the gusts (km/h) that make snowfall poor (O-4).
- * - `thaw`: skis, °C at the warmest snow place. `heat`: °C at the warmer of start and goal.
+ * - `thaw`: skis, °C at the warmest snow place. `heat`: °C at the warmest of start, goal and end.
  * - `rainDayBefore`, `rainThreeDays`: bikes, mm before the day.
- * - `avalanche`: the SLF danger level, where the bulletin concerns the tour.
+ * - `avalanche`: the SLF danger level, where the bulletin concerns the tour (on the snowpack).
  */
 export type LimitKey = (typeof LIMIT_KEYS)[number];
 
@@ -58,8 +59,9 @@ const SKI: Limits = {
   newSnow: L(30, null),
   snowWind: L(null, 40),
   thaw: L(5, null),
+  // Every sport on the snowpack, pistes and bike trails too (owner, 2026-12-19, O-20).
+  avalanche: L(3, 4),
 };
-const OFF_PISTE: Limits = { ...SKI, avalanche: L(3, 4) };
 const ON_FOOT = {
   precipitation: L(2, 10),
   newSnow: L(2, 10),
@@ -71,9 +73,9 @@ const ON_FOOT = {
 export const DEFAULT_LIMITS: Record<TourType, Limits> = {
   skiing: SKI,
   snowboarding: SKI,
-  skitour: OFF_PISTE,
-  splitboarding: OFF_PISTE,
-  'ski-mountaineering': OFF_PISTE,
+  skitour: SKI,
+  splitboarding: SKI,
+  'ski-mountaineering': SKI,
   hiking: { ...ON_FOOT, gusts: L(50, 70), snowCover: L(5, 20) },
   trailrunning: { ...ON_FOOT, gusts: L(40, 60), snowCover: L(5, 10) },
   'mountain-biking': {
@@ -84,6 +86,7 @@ export const DEFAULT_LIMITS: Record<TourType, Limits> = {
     heat: L(25, 30),
     rainDayBefore: L(10, 30),
     rainThreeDays: L(40, 80),
+    avalanche: L(3, 4),
   },
   // Rock wants no new snow at all.
   climbing: { ...ON_FOOT, gusts: L(40, 60), snowCover: L(5, 20), newSnow: L(null, 1) },
@@ -93,7 +96,9 @@ export const DEFAULT_LIMITS: Record<TourType, Limits> = {
     newSnow: L(10, 30),
     avalanche: L(3, 4),
   },
-  paragliding: { gusts: L(15, 25), precipitation: L(2, 10) },
+  // Any rain or snowfall grounds a flight: mixed from a shower's 0.5 mm, poor from 2 mm (paragliding
+  // coach, round 17, F-G14-precip-too-lenient).
+  paragliding: { gusts: L(15, 25), precipitation: L(0.5, 2) },
 };
 
 /** Activities whose snow rule asks for a base: the limit lies under the value. */

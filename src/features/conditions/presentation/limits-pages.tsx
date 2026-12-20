@@ -134,6 +134,7 @@ export function ActivityLimitsPage({ type }: { type: TourType }) {
                     hint: entryHint(t, fmt, spec, endLabel(t, type, key, end), current[end]),
                     never: t('conditions.limits.neverButton'),
                     signed: spec.min < 0,
+                    decimal: spec.step < 1,
                     onSubmit: (text) => {
                       const value = parseLimit(spec, under, text);
                       if (value !== undefined) save(key, withEnd(current, end, value, under));

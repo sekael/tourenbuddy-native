@@ -397,6 +397,7 @@
       "imprint": "Imprint",
       "legalSection": "About",
       "accountSection": "Account",
+      "helpSection": "Help",
       "languageHint": "Change the language in the Settings app.",
       "paceHint": "Your pace sets every walking time the app estimates: for tours, drawn tracks and ski routes. 1.0× is the Swiss hiking standard, about 4 km/h on the flat and 300 m of climb an hour. Slower than that? Pick a lower pace. Faster? A higher one.",
       "paceExample": "Example: a hike of {{standard}} at the standard takes you {{time}}.",
@@ -1045,7 +1046,7 @@
     "days": "Days",
     "loading": "Loading the forecast…",
     "error": "Forecast unavailable",
-    "errorDetail": "The weather and avalanche services can’t be reached. Check your connection.",
+    "errorDetail": "The weather and avalanche services aren’t answering right now. Check your connection, or try again in a few minutes.",
     "retry": "Try again",
     "tooFarDetail": "The forecast covers the next 7 days.",
     "sky": {
@@ -1090,6 +1091,8 @@
       "withMean": "Wind {{mean}} km/h from {{from}}, gusts up to {{speed}} km/h",
       "ridgeCaution": "Gusty on ridges and summits",
       "ridgeBad": "Stormy on ridges and summits",
+      "ridingCaution": "Gusty: hard work on open stretches",
+      "ridingBad": "Stormy: dangerous on the bike, above all on exposed trails",
       "walkingCaution": "Windy, above all on ridges",
       "walkingBad": "Stormy: hard going on ridges and summits"
     },
@@ -1175,6 +1178,7 @@
       "endHeight": "at the end, {{height}}",
       "goalHeight": "at the goal, {{height}}"
     },
+    "atPlace": "{{what}} {{where}}",
     "freshSnow": {
       "title": "{{cm}} cm new snow (day before and on the day)",
       "detail": "Fresh snow: good skiing, and often a higher avalanche danger with it",
@@ -1311,6 +1315,7 @@
       },
       "factor": {
         "gusts": "Wind: gusts at the goal",
+        "gustsEverywhere": "Wind: gusts at start, goal and end",
         "precipitation": "Precipitation on the day",
         "snowCover": "Snow on the ground at the goal",
         "snowBase": "Snow depth at start, goal and end",
@@ -1331,6 +1336,34 @@
         "snowfall": "The water in the snow: 10 mm is about 7 cm. Set mixed to never and a snowy day stays good."
       },
       "entry": "{{end}}, now {{now}}. Between {{min}} and {{max}}."
+    },
+    "score": {
+      "a11y": "Score {{score}} of 100",
+      "help": {
+        "title": "How recommendations work",
+        "intro": "TourenBuddy judges each of your open tours on each of the next 7 days, from the weather forecast (MeteoSwiss's model, through Open-Meteo) and the SLF avalanche bulletin. It looks at the goal, and at the start and end where they matter: the snow for skis, the weather along a flight or a bike ride, the heat in the valley.",
+        "statusTitle": "The colour: the worst factor decides",
+        "status": "Each factor, such as gusts, precipitation, snow or the avalanche danger, is compared with your own limits (Profile → Recommendations). One factor past “Mixed from” makes the day mixed, one past “Poor from” makes it poor, however good the rest is. A thunderstorm, fog when flying and a few others are fixed rules. Poor tours are never recommended.",
+        "scoreTitle": "The score: how close to your limits",
+        "score": "Within its colour, the score says how close the day comes to your limits. Each factor counts by how much it matters for the activity (below), and the nearer it comes to its limit, the more it lowers the score; far from its limit it costs nothing. So of two good days, the one with every value well clear of your limits scores higher than one where gusts, rain and snow all sit just under them. Good days score 67 to 100, mixed ones 34 to 66, poor ones 0 to 33, and the recommendations show the highest scores first.",
+        "range": "{{low}}–{{high}}",
+        "example": "Example: on a ski tour, gusts of 30 km/h with “Mixed from 40” lower the score a little; gusts of 38 km/h lower it more, and from 40 km/h the day turns mixed.",
+        "weightsTitle": "What each factor weighs",
+        "weightsFooter": "Weights out of 100, from the review by mountain guides and coaches of each sport. A tour with several activities takes the higher weight of each factor. The weights only order tours within a colour: the colour always comes from the worst factor.",
+        "weight": "{{factor}} {{weight}}",
+        "factor": {
+          "avalanche": "Avalanche danger",
+          "wind": "Gusts",
+          "precipitation": "Precipitation",
+          "snowCover": "Snow depth",
+          "newSnow": "New snow",
+          "warmth": "Heat or thaw",
+          "wetBefore": "Rain on the days before",
+          "sky": "Thunderstorm, fog, showers",
+          "ice": "Ice",
+          "freezingAbove": "Freezing level above the goal"
+        }
+      }
     }
   },
   "map": {

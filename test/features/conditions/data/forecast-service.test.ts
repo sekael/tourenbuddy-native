@@ -46,16 +46,17 @@ describe('pointKey', () => {
 });
 
 describe('toForecast', () => {
-  it('should take the snow depth at noon, in centimetres', () => {
+  it('should take the snow depth at noon, in centimetres, and each value as precisely as shown', () => {
     const [first] = toForecast(location()).days;
+    // Judged as shown: whole degrees, km/h and cm, tenths of a mm (round 11, F-G14-gust-25-shown-mixed).
     expect(first).toEqual({
       day: '2026-12-17',
       code: 85,
-      tempMax: -3.6,
-      tempMin: -8.8,
+      tempMax: -4,
+      tempMin: -9,
       precipitation: 0.7,
-      snowfall: 0.49,
-      gusts: 70.6,
+      snowfall: 0,
+      gusts: 71,
       wind: null,
       windDirection: null,
       snowDepth: 122,
@@ -99,10 +100,10 @@ describe('toForecast', () => {
     };
     const days = toForecast({ daily: daily as { time: string[] }, hourly }).days;
     expect(days.map((d) => [d.code, d.snowfall, d.snowDepth, d.freezingLevel])).toEqual([
-      [73, 4.3, 70, 2000],
+      [73, 4, 70, 2000],
       [3, 0, 68, 2100],
       // best_match's day: its weather, but MeteoSwiss's last snowpack plus the new snow.
-      [71, 9.8, 78, 1200],
+      [71, 10, 78, 1200],
       [0, 0, 78, 1300],
     ]);
   });

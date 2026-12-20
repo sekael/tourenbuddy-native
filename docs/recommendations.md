@@ -14,11 +14,12 @@ the refresh or where the engine runs.
   recommendation: "no recommendation", conditions don't suit outdoor activities. A row opens that
   day; "Other days and all tours" opens today.
 - **The recommendations for a day:** the next 7 days to pick from, then the tours worth a closer
-  look that day, best suited first, **at most five**; poor tours are never listed (owner,
+  look that day, the highest score first, **at most five**; poor tours are never listed (owner,
   2026-12-18). Each row: its area, activity and the reason in a line. A day with none shows no
   list, only that conditions don't suit outdoor activities. A tour opens its detail on that day.
 - **Every tour's status:** each open tour in My Tours carries its status (good, mixed, poor) for its
-  planned day in the forecast, else today.
+  planned day in the forecast, else today; friends' tours too, under Friends (owner, 2026-12-19,
+  O-18), though only the user's own are recommended (O-17).
 - **Status colours, no icons:** a dot in the status colour at the row's leading edge (dark green
   good, bright amber mixed, red poor), on the overview, the recommendations, the day chips, a tour's
   verdict and My Tours (owner, 2026-12-18: dots, not bars, which sat badly in iOS lists and small
@@ -29,6 +30,22 @@ the refresh or where the engine runs.
   red; a good one, or one only said (info), green (O-9).
 - **The recommendations for a day** open on the day chips, no date heading above them (O-7).
 - **Profile → Recommendations:** the user's own limits per activity (below, "Your own limits").
+- **The score** (owner, 2026-12-19, O-21), shown on the tour's conditions and on each
+  recommendation:
+  - **How it looks:** a ring in the verdict's colour, filled to the score, with the number inside
+    (O-22). On iOS it is the system's circular gauge.
+  - **Its range follows the verdict:** good 67–100, mixed 34–66, poor 0–33.
+  - **Within the range**, the score falls the nearer the factors come to the limits, each by its
+    weight for the activity. The recommendations are ordered by it.
+  - This is the panel's hybrid: the verdict stays the worst factor (`.review/scoring/summary.md`;
+    `docs/recommendation-engine.md`, "The score").
+- **Profile → Help → "How recommendations work"** (native and web, O-21) describes the general
+  approach without the arithmetic (owner, after round 12):
+  - the colour comes from the worst factor;
+  - the score falls as factors near your limits, each by its weight;
+  - the three ranges, one plain example and the weights per activity;
+  - and a way to the limits. "Help" also holds the app tour and
+  feedback, which moved there from "Account".
 - **App tour:** its index has "Recommendations" (opens the day view) and "Your own limits" (opens
   Profile → Recommendations); the web tour has a step on the profile's row that tells the whole of
   it (O-11).
@@ -93,8 +110,20 @@ shown at once. The store starts with the session and fetches again:
 - the **bulletin** also once SLF has published a new one, even within the 6 hours: at its own
   `nextUpdate` (08:00 and 17:00), or, when a bulletin names none, at 08:00 and 17:00 local time;
 - when a tour is added or moved: only the places that have no forecast yet;
-- a friend's tour opened: its places, once;
-- pull to refresh and Retry: everything, however fresh.
+- the Friends list or a friend's tour opened: their places, once;
+- pull to refresh and Retry: everything, however fresh. On Android, My Tours and the day view sit in a
+  bottom sheet, which has no pull to refresh: the sheet takes a pull at the top, and the refresh
+  wrapper made it collapse instead of scrolling back up (O-23). There, coming back to the app and
+  Retry refresh. Android's sheets drag alike (`ScreensBottomSheetBehavior` in
+  `patches/react-native-screens+4.30.1.patch`, owner's decision after round 14): the sheet looks for
+  its list again at every touch (Material's looked only when it laid itself out, so after a page
+  opened inside it, a tab switch or a list replacing its loading state, a drag down collapsed the
+  sheet instead of scrolling back up); a list that fits is no list to it, so a drag on it moves the
+  sheet; and a drag that starts on a scrolled list only scrolls, stopping at the top instead of
+  going on to move the sheet. Whether a drag down at middle height closes the sheet depends on its
+  length and speed, as in Material. Each sheet rests at the same middle height: react-native-screens
+  heard the status bar's height only after sizing a sheet, and the middle height dropped by half the
+  status bar once a keyboard had opened (round 15); `SheetDelegate` now reads it from the window.
 
 ## Data sources
 
@@ -103,12 +132,14 @@ shown at once. The store starts with the session and fetches again:
 | Open-Meteo (OpenMeteo GmbH, Bürglen UR) | point forecast, MeteoSwiss ICON-CH1/CH2 (`meteoswiss_icon_seamless`, about 5 days) first, `best_match` for the days after; the snowpack past MeteoSwiss's reach carries on from its last day plus new snow (HE-8: `best_match` alone stitched models whose snowpacks disagreed, 15 → 0 → 76 cm at one place); daily weather code, min/max temperature, precipitation, snowfall, gusts, mean wind and its direction; hourly snow depth and freezing level (noon); the 3 days before too | free for non-commercial use (the app is free and non-commercial), CC BY 4.0: attribution with a link | one per 50 places, 7 days + 3 days before, `timezone=Europe/Zurich`, `elevation` = the place's height |
 | SLF (WSL Institute for Snow and Avalanche Research) | `https://aws.slf.ch/api/bulletin/caaml/<de|en>/geojson`: every warning region's danger level, subdivision, problems, core zone text, next update | CC BY 4.0, a visible reference to the SLF with a link | as above, ~130 kB compressed |
 | SLF region outlines | bundled, from the same GeoJSON | CC BY 4.0 | none |
-| swisstopo | postal locality at a tour's start (ski) or goal, for the MeteoSwiss link | free geodata | one per tour opened, once a session |
+| swisstopo | postal localities within about 500 m of a tour's start (ski) or goal, for the MeteoSwiss link | free geodata | one per tour opened, once a session |
 | MeteoSwiss local forecast places | bundled (`data/meteoswiss-heights.json`, `scripts/meteoswiss-heights.mjs`): the height MeteoSwiss forecasts each postal locality for, by postal code and swisstopo's additional digits (381600 Lütschental, 712 m) | Open Government Data, "Source: MeteoSwiss" | none |
 
 **Places.** Every tour: its goal, at its height, and its start when set (heat in the valley). A tour
 with a ski activity also: its end when it is somewhere else than the start and the goal (owner,
-2026-12-17: "in different valleys, there might be vastly different snow conditions"). Each place goes out as
+2026-12-17: "in different valleys, there might be vastly different snow conditions"), and a flight or
+a bike tour too: "a flight or ride might take you through vastly different weather areas" (owner,
+2026-12-19, O-19). Each place goes out as
 saved, to about 10 m: rounded to 0.01° (about 1 km) it could land in the neighbouring model cell (a
 summit read 79 instead of 94 cm), and tour places are planned objectives, not where anyone is or
 lives (owner, O-15).
@@ -133,7 +164,10 @@ forecast page for each tour.
 ## Rules
 
 Each factor has a severity: good, info, caution, bad. The day's verdict is the worst of them: any
-bad → Poor, any caution → Mixed, else Good. Info never lowers it. Thresholds (in
+bad → Poor, any caution → Mixed, else Good. Info never lowers it. "goal" in the table: for
+paragliding and bike tours, precipitation and gusts are judged at the start, goal and end, a line
+each naming its place ("Gusts up to 30 km/h at the end, 570 m"), and the sky at the worst of them;
+the worst line decides (O-19). Values are judged as shown: whole °C, km/h and cm, tenths of a mm. Thresholds (in
 `domain/conditions.ts`) were set with the expert panel review of #88 (round 1: mountain guide,
 hiking and trail-running experts, paragliding coach, mountain-bike guide, skimo racer, skyrunner,
 freerider, alpine climber) and the owner's decisions (2026-12-17):
@@ -141,7 +175,8 @@ freerider, alpine climber) and the owner's decisions (2026-12-17):
 | Factor | Where | Applies to | Caution | Bad |
 | --- | --- | --- | --- | --- |
 | Sky | goal | all | showers (WMO 80–82, 85–86) for climbing and mountaineering | thunderstorm (WMO 95, 96, 99); fog (45, 48) for paragliding |
-| Precipitation | goal | all but skis | ≥ 2 mm; on foot half that when the day stays ≤ 5 °C | ≥ 10 mm |
+| Precipitation | goal | all but skis and paragliding | ≥ 2 mm; on foot half that when the day stays ≤ 5 °C | ≥ 10 mm |
+| Precipitation | start, goal and end | paragliding | ≥ 0.5 mm | ≥ 2 mm (round 17: any rain or snowfall grounds a flight) |
 | Rain (the precipitation that isn't snow) | goal | ski activities | ≥ 2 mm | ≥ 10 mm |
 | Snowfall (its water: 0.7 cm of snow per mm) | goal | ski activities | ≥ 10 mm, about 7 cm (owner, 2026-12-18, O-12) | never (O-4) |
 | Gusts | goal | hiking, bike | ≥ 50 km/h | ≥ 70 km/h |
@@ -159,7 +194,7 @@ freerider, alpine climber) and the owner's decisions (2026-12-17):
 | New snow, day before + day | goal | mountaineering | ≥ 10 cm | ≥ 30 cm |
 | Ice | goal | on foot, bike, climbing | min ≤ 0 °C on wet ground (≥ 1 mm that day or ≥ 2 mm the day before) | |
 | Rain before | goal | bike | day before ≥ 10 mm; 3 days ≥ 40 mm | day before ≥ 30 mm; 3 days ≥ 80 mm |
-| Heat (max) | warmer of start and goal | on foot, bike, climbing | ≥ 25 °C | ≥ 30 °C |
+| Heat (max) | warmest of start, goal and (bike) end | on foot, bike, climbing | ≥ 25 °C | ≥ 30 °C |
 | Freezing level | goal | climbing, mountaineering | above the goal | |
 | Avalanche danger | goal's region | avalanche terrain | 3 considerable | 4 high, 5 very high |
 | Bulletin could not load | | avalanche terrain | always | |
@@ -167,8 +202,9 @@ freerider, alpine climber) and the owner's decisions (2026-12-17):
 | No activity saved | | | info: judged as a hike | |
 
 - **Avalanche terrain:** ski touring, splitboarding, ski mountaineering and mountaineering always;
-  any other tour once 30 cm of snow lie, except piste skiing, snowboarding, paragliding and bike
-  tours (snowed in, a bike tour is poor for the snow already). Level 2
+  any other tour once 30 cm of snow lie, piste skiing, snowboarding and bike tours included: "any
+  sport performed in alpine terrain in winter that is happening on the snowpack (not flying), can
+  trigger avalanches" (owner, 2026-12-19, O-20). Only paragliding alone is never judged by it. Level 2
   (moderate) is shown as info (owner, 2026-12-17: most tours happen at 2, and SLF's core zone text
   says where it applies). The engine never lowers a level for a place below the core zone.
 - **Days the newest bulletin doesn't cover** (the days after it, and today once tomorrow's is out at
@@ -192,7 +228,11 @@ freerider, alpine climber) and the owner's decisions (2026-12-17):
   only, not its bulletin (owner, 2026-12-18). SLF snow maps
   for every activity but flying, MeteoSwiss's local forecast for the tour's start (ski) or goal
   locality, named with the height MeteoSwiss forecasts it for: "Local forecast for Lütschental
-  (712 m)" says it is the village's, not the summit's (owner, 2026-12-18, O-10).
+  (712 m)" says it is the village's, not the summit's (owner, 2026-12-18, O-10). Of the postal
+  localities within about 500 m, the one whose forecast height comes nearest the place's: the
+  Niederhorn take-off lies on the border above the lake and gets Beatenberg (1097 m), not Merligen
+  (581 m) (round 17, F-G5-local-forecast-village). The link shows a placeholder until the place is
+  known, never a name that changes.
 
 ## Your own limits (owner, 2026-12-18)
 
@@ -202,8 +242,10 @@ it sets (amber mixed, red poor; grey at never), the value typed in as well: iOS 
 system's prompt on a number pad when the value is tapped (an empty field, the value now named
 above it, "Never" a button of its own), Android types it in place over Material 3's slider (as
 the pace's, O-16), the web has a field beside each slider (owner, 2026-12-18, O-13). A typed
-value is clamped to the slider's range; an emptied field on Android and the web, or 0 for a ski
-base, is never. The
+value outside the slider's range changes nothing, and the web says the range under the field
+(round 17, F-G10-limit-invalid-entry); an emptied field on Android and the web, or 0 for a ski
+base, is never. A pilot sets gusts to the km/h (5–60) and precipitation to the half millimetre
+(0.5–20); a flight's and a ride's gusts are headed "at start, goal and end". The
 default is named beside a changed one, and "Restore defaults" resets without asking. Any end can be
 "never": a freerider who sets new snow's mixed to never keeps a powder day good, and snowfall's
 mixed at never keeps a snowy day good. Changing one end past the other moves the other along (mixed never comes after

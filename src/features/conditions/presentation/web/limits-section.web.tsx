@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { BaseButton } from '@/core/web/base-button.web';
@@ -23,6 +23,7 @@ import {
 } from '../../domain/limits';
 import {
   endLabel,
+  entryHint,
   factorFooter,
   factorTitle,
   fromStep,
@@ -128,6 +129,7 @@ export function RecommendationLimitsSection() {
                     value: '',
                   }).trim()}
                   never={t('conditions.limits.never')}
+                  hint={entryHint(t, fmt, spec, endLabel(t, type, key, end), current[end])}
                   onCommit={(value) => save(key, withEnd(current, end, value, under))}
                 />
               ),
@@ -161,6 +163,7 @@ function LimitControl({
   value,
   unit,
   never,
+  hint,
   onCommit,
 }: {
   label: string;
@@ -170,16 +173,24 @@ function LimitControl({
   value: number | null;
   unit: string;
   never: string;
+  /** What fits, said after a rejected entry: "Mixed from, now 40 km/h. Between 5 and 150 km/h." */
+  hint: string;
   onCommit: (value: number | null) => void;
 }) {
+  const hintId = useId();
   const [draft, setDraft] = useState<string | null>(null);
+  // Typed outside the range or not a number: the field keeps its value and says what fits.
+  const [rejected, setRejected] = useState(false);
   const [sliding, setSliding] = useState<number | null>(null);
   const range = stepRange(spec, under);
   const shown = sliding != null ? fromStep(spec, under, sliding) : value;
+  const position = sliding ?? toStep(spec, under, value);
+  const fill = `${((position - range.min) / (range.max - range.min)) * 100}%`;
   const commit = () => {
     if (draft == null) return;
     const next = parseLimit(spec, under, draft);
     setDraft(null);
+    setRejected(next === undefined);
     if (next !== undefined) onCommit(next);
   };
   const letGo = () => {
@@ -196,10 +207,15 @@ function LimitControl({
           <input
             className={c('input')}
             type="text"
-            inputMode={spec.min < 0 ? 'text' : 'numeric'}
+            inputMode={spec.min < 0 ? 'text' : spec.step < 1 ? 'decimal' : 'numeric'}
             placeholder={never}
+            aria-invalid={rejected || undefined}
+            aria-describedby={rejected ? hintId : undefined}
             value={draft ?? (shown == null ? '' : String(shown))}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setRejected(false);
+            }}
             onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === 'Enter') commit();
@@ -208,15 +224,21 @@ function LimitControl({
           <span className={c('unit')}>{unit}</span>
         </span>
       </label>
+      {rejected ? (
+        <p id={hintId} className={c('rejected')} role="alert">
+          {hint}
+        </p>
+      ) : null}
       <input
         className={c('range', shown == null ? 'range--never' : `range--${end}`)}
         type="range"
         aria-label={label}
         aria-valuetext={shown == null ? never : `${shown} ${unit}`}
+        style={{ '--fill': fill } as CSSProperties}
         min={range.min}
         max={range.max}
         step={spec.step}
-        value={sliding ?? toStep(spec, under, value)}
+        value={position}
         onChange={(e) => setSliding(Number(e.target.value))}
         onPointerUp={letGo}
         onKeyUp={letGo}

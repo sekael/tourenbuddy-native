@@ -4,6 +4,7 @@ import { isSameGoal } from '@/features/tours/domain/distance';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 
 import { strictest, type Limit, type LimitKey, type LimitOverrides } from './limits';
+import { dayScore, nearness, nearnessUnder, type WeightKey } from './score';
 
 /**
  * Tour recommendations (#88): a rule engine that turns point forecasts and the SLF avalanche
@@ -83,8 +84,16 @@ export type Severity = 'good' | 'info' | 'caution' | 'bad';
 /** How a tour's activities meet snow underfoot: skis want it, boots, tyres and hands don't. */
 export type SnowNeed = 'snow' | 'trail' | 'bike' | 'rock' | null;
 
+/**
+ * Where the sky, the precipitation or the wind was judged when not at the goal: a flight or ride
+ * crosses valleys, and its worst place decides (owner, 2026-12-19, O-19).
+ */
+type AirPlace = { at?: PlaceRole; elevation?: number | null };
+
+type AirFactor = Extract<Factor, { kind: 'sky' | 'precipitation' | 'wind' }>;
+
 export type Factor =
-  | {
+  | ({
       kind: 'sky';
       severity: Severity;
       code: number;
@@ -93,8 +102,8 @@ export type Factor =
       tempMin: number;
       tempMax: number;
       freezingLevel: number | null;
-    }
-  | {
+    } & AirPlace)
+  | ({
       kind: 'precipitation';
       severity: Severity;
       mm: number;
@@ -102,16 +111,16 @@ export type Factor =
       cold: boolean;
       /** Skis: the snow in it, not the rain, makes the day mixed or poor. */
       snowy: boolean;
-    }
-  | {
+    } & AirPlace)
+  | ({
       kind: 'wind';
       severity: Severity;
       gusts: number;
       mean: number | null;
       direction: number | null;
-      /** Whose limits: flying, ridges (running, climbing, mountaineering, skis), or walking. */
-      for: 'flying' | 'ridge' | 'walking';
-    }
+      /** Whose limits: flying, ridges (running, climbing, mountaineering, skis), riding or walking. */
+      for: 'flying' | 'ridge' | 'riding' | 'walking';
+    } & AirPlace)
   /** Snow on the ground at one place: a ski tour's start and end, else the goal. */
   | {
       kind: 'snowCover';
@@ -156,7 +165,11 @@ export type Factor =
 
 export type Verdict = 'good' | 'mixed' | 'poor';
 
-export type DayAssessment = { day: string; verdict: Verdict; factors: Factor[] };
+/**
+ * A day for a tour: its verdict (the worst factor), its score out of 100 within the verdict's range
+ * (O-21: `score.ts`), and every factor behind them.
+ */
+export type DayAssessment = { day: string; verdict: Verdict; score: number; factors: Factor[] };
 
 export type TourConditions =
   /** Done: nothing to recommend. */
@@ -186,14 +199,6 @@ const AVALANCHE_TERRAIN = new Set<TourType>([
   'ski-mountaineering',
   'mountaineering',
 ]);
-/** Secured pistes, the air and bike trails: the bulletin is not theirs to judge by. */
-// A bike tour under 30 cm of snow is poor for the snow already: the bulletin adds nothing (MTB-3).
-const NOT_AVALANCHE_TERRAIN = new Set<TourType>([
-  'skiing',
-  'snowboarding',
-  'paragliding',
-  'mountain-biking',
-]);
 /** Ridges and summits, moving fast or with hands on rock: lower gust limits. */
 const RIDGE_ACTIVITIES = new Set<TourType>([
   ...SNOW_ACTIVITIES,
@@ -201,7 +206,7 @@ const RIDGE_ACTIVITIES = new Set<TourType>([
   'climbing',
   'mountaineering',
 ]);
-/** Snow on the ground (cm) from which any tour off the piste is avalanche terrain. */
+/** Snow on the ground (cm) from which a tour on the snowpack is avalanche terrain. */
 const AVALANCHE_SNOW_CM = 30;
 const THUNDER_CODES = new Set([95, 96, 99]);
 const FOG_CODES = new Set([45, 48]);
@@ -218,8 +223,11 @@ const tiered = (value: number, { caution, bad }: Limit): Severity =>
 const under = (value: number, { caution, bad }: Limit): Severity =>
   bad != null && value < bad ? 'bad' : caution != null && value < caution ? 'caution' : 'good';
 
-const skis = (tour: Tour) => tour.tourTypes.some((type) => SNOW_ACTIVITIES.has(type));
+/** A tour on skis or a board: its snow counts at every place. */
+export const skis = (tour: Tour) => tour.tourTypes.some((type) => SNOW_ACTIVITIES.has(type));
 const has = (tour: Tour, type: TourType) => tour.tourTypes.includes(type);
+/** A flight or a ride: it crosses valleys, so the weather counts at every place (O-19). */
+const crosses = (tour: Tour) => has(tour, 'paragliding') || has(tour, 'mountain-biking');
 /** On foot (an untyped tour too), with neither skis nor wings. */
 const onFoot = (tour: Tour) =>
   !skis(tour) &&
@@ -240,8 +248,9 @@ export function addDays(day: string, days: number): string {
 
 /**
  * Where a tour needs a forecast, each at its own height: its goal; its start (the valley it sets off
- * from: snow for skis, heat for boots); and for a ski tour its end when it is somewhere else, since
- * snow differs from valley to valley and the lowest snow decides (owner, 2026-12-17).
+ * from: snow for skis, heat for boots); and its end when it is somewhere else, for skis since snow
+ * differs from valley to valley and the lowest snow decides (owner, 2026-12-17), for a flight or a
+ * ride since it lands or finishes in other weather (owner, 2026-12-19, O-19).
  */
 export function forecastPlaces(tour: Tour): ForecastPlace[] {
   const places: ForecastPlace[] = [
@@ -250,7 +259,12 @@ export function forecastPlaces(tour: Tour): ForecastPlace[] {
   const { startPoint: start, endPoint: end } = tour;
   if (start && (skis(tour) || !isSameGoal(start, tour.goal)))
     places.push({ role: 'start', ...start, elevation: tour.startPointElevation ?? null });
-  if (skis(tour) && end && !(start && isSameGoal(start, end)) && !isSameGoal(end, tour.goal))
+  if (
+    (skis(tour) || crosses(tour)) &&
+    end &&
+    !(start && isSameGoal(start, end)) &&
+    !isSameGoal(end, tour.goal)
+  )
     places.push({ role: 'end', ...end, elevation: tour.endPointElevation ?? null });
   return places;
 }
@@ -308,12 +322,15 @@ export type DayInput = {
   end?: DayWeather;
 };
 
-/** Whether the bulletin matters to a tour on a day with this much snow on the ground. */
+/**
+ * Whether the bulletin matters to a tour on a day with this much snow on the ground: any sport on
+ * the snowpack can trigger an avalanche, only flying can't (owner, 2026-12-19, O-20).
+ */
 export function inAvalancheTerrain(tour: Tour, snowCm: number): boolean {
   const types = tour.tourTypes;
   if (types.some((type) => AVALANCHE_TERRAIN.has(type))) return true;
-  const offPiste = types.length === 0 || types.some((type) => !NOT_AVALANCHE_TERRAIN.has(type));
-  return snowCm >= AVALANCHE_SNOW_CM && offPiste;
+  const onSnowpack = types.length === 0 || types.some((type) => type !== 'paragliding');
+  return snowCm >= AVALANCHE_SNOW_CM && onSnowpack;
 }
 
 function avalancheFactor(
@@ -366,71 +383,129 @@ export function assessDay(
   const climbing = has(tour, 'climbing');
   const alpine = has(tour, 'mountaineering');
   const need = snowNeed(tour);
+  // How near each weighed factor comes to its limit, for the score (O-21).
+  const near: Partial<Record<WeightKey, number>> = {};
+  const bump = (key: WeightKey, value: number) => {
+    near[key] = Math.max(near[key] ?? 0, value);
+  };
+  const bySeverity = (severity: Severity) =>
+    severity === 'bad' ? 2 : severity === 'caution' ? 1 : 0;
 
-  const skySeverity: Severity = THUNDER_CODES.has(goal.code)
-    ? 'bad'
-    : flying && FOG_CODES.has(goal.code)
-      ? 'bad'
-      : (climbing || alpine) && SHOWER_CODES.has(goal.code)
-        ? 'caution'
-        : goal.code <= 2
-          ? 'good'
-          : 'info';
-  // Cold rain chills someone moving light: half the limit when the day stays at or below 5 °C.
-  const cold = foot && goal.tempMax <= 5;
   const rain = limit('precipitation');
-  const wetFrom = rain.caution != null && cold ? rain.caution / 2 : rain.caution;
-  // On skis rain and snowfall each by their own limit: snowfall is not optimal at most by default,
-  // and stays good up to 10 mm (owner, 2026-12-18, O-4 and O-12).
-  const snowMm = needsSnow ? Math.min(goal.precipitation, goal.snowfall / SNOW_CM_PER_MM) : 0;
-  const byRain: Severity = needsSnow
-    ? tiered(goal.precipitation - snowMm, rain)
-    : rain.bad != null && goal.precipitation >= rain.bad
-      ? 'bad'
-      : wetFrom != null && goal.precipitation >= wetFrom
-        ? 'caution'
-        : 'good';
-  const bySnow: Severity = needsSnow ? tiered(snowMm, limit('snowfall', skiTypes)) : 'good';
+  const gusts = limit('gusts');
+  const snowfall = limit('snowfall', skiTypes);
   const windFor = flying
     ? 'flying'
     : tour.tourTypes.some((t) => RIDGE_ACTIVITIES.has(t))
       ? 'ridge'
-      : 'walking';
-  const factors: Factor[] = [
-    {
-      kind: 'sky',
-      severity: skySeverity,
-      code: goal.code,
-      mm: goal.precipitation,
-      tempMin: goal.tempMin,
-      tempMax: goal.tempMax,
-      freezingLevel: goal.freezingLevel,
+      : has(tour, 'mountain-biking') && !has(tour, 'hiking')
+        ? 'riding'
+        : 'walking';
+  /** The sky, the precipitation and the wind of one place's day, each with its nearness. */
+  const airOf = (w: DayWeather): [AirFactor, number][] => {
+    // Cold rain chills someone moving light: half the limit when the day stays at or below 5 °C.
+    const cold = foot && w.tempMax <= 5;
+    const wetFrom = rain.caution != null && cold ? rain.caution / 2 : rain.caution;
+    // On skis rain and snowfall each by their own limit: snowfall is not optimal at most by
+    // default, and stays good up to 10 mm (owner, 2026-12-18, O-4 and O-12).
+    const snowMm = needsSnow ? Math.min(w.precipitation, w.snowfall / SNOW_CM_PER_MM) : 0;
+    const byRain: Severity = needsSnow
+      ? tiered(w.precipitation - snowMm, rain)
+      : rain.bad != null && w.precipitation >= rain.bad
+        ? 'bad'
+        : wetFrom != null && w.precipitation >= wetFrom
+          ? 'caution'
+          : 'good';
+    const bySnow: Severity = needsSnow ? tiered(snowMm, snowfall) : 'good';
+    const sky: Severity = THUNDER_CODES.has(w.code)
+      ? 'bad'
+      : flying && FOG_CODES.has(w.code)
+        ? 'bad'
+        : (climbing || alpine) && SHOWER_CODES.has(w.code)
+          ? 'caution'
+          : w.code <= 2
+            ? 'good'
+            : 'info';
+    return [
+      [
+        {
+          kind: 'sky',
+          severity: sky,
+          code: w.code,
+          mm: w.precipitation,
+          tempMin: w.tempMin,
+          tempMax: w.tempMax,
+          freezingLevel: w.freezingLevel,
+        },
+        bySeverity(sky),
+      ],
+      [
+        {
+          kind: 'precipitation',
+          severity: SEVERITY_RANK[bySnow] > SEVERITY_RANK[byRain] ? bySnow : byRain,
+          mm: w.precipitation,
+          snowCm: w.snowfall,
+          cold:
+            cold &&
+            wetFrom != null &&
+            w.precipitation >= wetFrom &&
+            w.precipitation < (rain.caution ?? Infinity),
+          snowy: SEVERITY_RANK[bySnow] > SEVERITY_RANK[byRain],
+        },
+        needsSnow
+          ? Math.max(nearness(w.precipitation - snowMm, rain), nearness(snowMm, snowfall))
+          : nearness(w.precipitation, { caution: wetFrom, bad: rain.bad }),
+      ],
+      [
+        {
+          kind: 'wind',
+          severity: tiered(w.gusts, gusts),
+          gusts: w.gusts,
+          mean: w.wind ?? null,
+          direction: w.windDirection ?? null,
+          for: windFor,
+        },
+        nearness(w.gusts, gusts),
+      ],
+    ];
+  };
+  // The air at the goal. A flight or a ride crosses valleys: its precipitation and gusts at each of
+  // its places, named, so a calm landing shows it was looked at too; its sky at the worst of them
+  // (owner, 2026-12-19, O-19; rounds 11: F-G14-landing-weather-hidden, F-G15-bike-end-weather-missing).
+  const places = forecastPlaces(tour);
+  const perPlace = crosses(tour);
+  const airAt = (perPlace ? (['start', 'goal', 'end'] as const) : (['goal'] as const)).flatMap(
+    (role) => {
+      const weather = input[role];
+      if (!weather) return [];
+      const elevation = places.find((p) => p.role === role)?.elevation ?? null;
+      return [
+        airOf(weather).map(([f, n]): [AirFactor, number, PlaceRole] => [
+          perPlace ? { ...f, at: role, elevation } : f,
+          n,
+          role,
+        ]),
+      ];
     },
-    {
-      kind: 'precipitation',
-      severity: SEVERITY_RANK[bySnow] > SEVERITY_RANK[byRain] ? bySnow : byRain,
-      mm: goal.precipitation,
-      snowCm: goal.snowfall,
-      cold:
-        cold &&
-        wetFrom != null &&
-        goal.precipitation >= wetFrom &&
-        goal.precipitation < (rain.caution ?? Infinity),
-      snowy: SEVERITY_RANK[bySnow] > SEVERITY_RANK[byRain],
-    },
-    {
-      kind: 'wind',
-      severity: tiered(goal.gusts, limit('gusts')),
-      gusts: goal.gusts,
-      mean: goal.wind ?? null,
-      direction: goal.windDirection ?? null,
-      for: windFor,
-    },
-  ];
+  );
+  const airKeys = ['sky', 'precipitation', 'wind'] as const;
+  const factors: Factor[] = airKeys.flatMap((key, i) => {
+    const items = airAt.map((place) => place[i]!);
+    for (const [, n] of items) bump(key, n);
+    if (perPlace && key !== 'sky') return items.map(([f]) => f);
+    // The worst place, then the nearest to its limit; equal, the goal.
+    const [factor] = items.reduce((worst, item) => {
+      const rank = SEVERITY_RANK[item[0].severity] - SEVERITY_RANK[worst[0].severity];
+      const near = item[1] - worst[1];
+      return rank > 0 || (rank === 0 && (near > 0 || (near === 0 && item[2] === 'goal')))
+        ? item
+        : worst;
+    });
+    return [factor];
+  });
   if (tour.tourTypes.length === 0) factors.push({ kind: 'noActivity', severity: 'info' });
 
   // Snow underfoot: for skis at start, goal and end (each in its own valley), else at the goal.
-  const places = forecastPlaces(tour);
   const snowAt = snowRoles(tour, places)
     .map((role) => ({ role, weather: input[role], place: places.find((p) => p.role === role) }))
     .filter(
@@ -440,6 +515,12 @@ export function assessDay(
     for (const { role, weather, place } of snowAt) {
       if (weather.snowDepth == null) continue;
       const cm = weather.snowDepth;
+      bump(
+        'snowCover',
+        need === 'snow'
+          ? nearnessUnder(cm, limit('snowCover', skiTypes))
+          : nearness(cm, limit('snowCover', otherTypes)),
+      );
       factors.push({
         kind: 'snowCover',
         // Skis want a base; boots, tyres and hands want bare ground.
@@ -462,7 +543,9 @@ export function assessDay(
       (w, s) => (!w || s.weather.tempMax > w.weather.tempMax ? s : w),
       null,
     );
-    const thaw = limit('thaw', skiTypes).caution;
+    const thawLimit = limit('thaw', skiTypes);
+    const thaw = thawLimit.caution;
+    if (warmest) bump('warmth', nearness(warmest.weather.tempMax, thawLimit, 'temperature'));
     if (warmest && thaw != null && warmest.weather.tempMax >= thaw)
       factors.push({
         kind: 'thaw',
@@ -473,6 +556,7 @@ export function assessDay(
     // New snow: powder for skis, and the classic avalanche trigger the bulletin lags a day behind.
     // Said from 10 cm; by default at most mixed, and a powder day may be good (O-4).
     const fresh = limit('newSnow', skiTypes);
+    bump('newSnow', nearness(newCm, fresh));
     if (newCm >= Math.min(10, fresh.caution ?? 10, fresh.bad ?? 10)) {
       const severity = tiered(newCm, fresh);
       factors.push({
@@ -483,44 +567,61 @@ export function assessDay(
     }
     // Snowing in strong wind: no sight and wind slab building, the day turns poor (O-4).
     const blizzard = limit('snowWind', skiTypes).bad;
-    if (blizzard != null && goal.snowfall >= 1 && goal.gusts >= blizzard)
+    if (blizzard != null && goal.snowfall >= 1 && goal.gusts >= blizzard) {
       factors.push({ kind: 'snowWind', severity: 'bad', gusts: goal.gusts, cm: goal.snowfall });
+      bump('sky', 2);
+    }
   }
   if (foot && need) {
     // New snow on trails and rock, the day before and the day itself. Rock wants none at all.
     const severity = tiered(newCm, limit('newSnow', otherTypes));
+    bump('newSnow', nearness(newCm, limit('newSnow', otherTypes)));
     if (newCm >= 1 && severity !== 'good')
       factors.push({ kind: 'newSnow', severity, cm: newCm, need });
   } else if (alpine && !needsSnow) {
     const severity = tiered(newCm, limit('newSnow', ['mountaineering']));
+    bump('newSnow', nearness(newCm, limit('newSnow', ['mountaineering'])));
     if (severity !== 'good') factors.push({ kind: 'newSnow', severity, cm: newCm, need: 'alpine' });
   }
   if (foot && need) {
     // Wet ground freezing: verglas on trails, roots and rock.
     const wet = goal.precipitation >= 1 || (previous?.precipitation ?? 0) >= 2;
-    if (goal.tempMin <= 0 && wet)
+    if (goal.tempMin <= 0 && wet) {
       factors.push({ kind: 'ice', severity: 'caution', tempMin: goal.tempMin });
+      bump('ice', 1);
+    }
   }
   if (has(tour, 'mountain-biking')) {
     // Soaked trails: the day before, and the three days before.
     const dayBefore = previous?.precipitation ?? 0;
     const threeDays = before.slice(0, 3).reduce((sum, d) => sum + d.precipitation, 0);
-    const one = tiered(dayBefore, limit('rainDayBefore', ['mountain-biking']));
-    const three =
-      before.length >= 3 ? tiered(threeDays, limit('rainThreeDays', ['mountain-biking'])) : 'good';
+    const oneLimit = limit('rainDayBefore', ['mountain-biking']);
+    const threeLimit = limit('rainThreeDays', ['mountain-biking']);
+    const one = tiered(dayBefore, oneLimit);
+    const three = before.length >= 3 ? tiered(threeDays, threeLimit) : 'good';
+    bump(
+      'wetBefore',
+      Math.max(
+        nearness(dayBefore, oneLimit),
+        before.length >= 3 ? nearness(threeDays, threeLimit) : 0,
+      ),
+    );
     if (SEVERITY_RANK[three] > SEVERITY_RANK[one])
       factors.push({ kind: 'wetBefore', severity: three, mm: threeDays, days: 3 });
     else if (one !== 'good')
       factors.push({ kind: 'wetBefore', severity: one, mm: dayBefore, days: 1 });
   }
   if (foot) {
-    // Heat at the warmer of the start (a valley) and the goal (owner, 2026-12-17).
-    const start = input.start;
-    const hot =
-      start && start.tempMax > goal.tempMax
-        ? { t: start.tempMax, at: 'start' as const }
-        : { t: goal.tempMax, at: 'goal' as const };
+    // Heat at the warmest of the start (a valley), the goal and a ride's end (owner, 2026-12-17).
+    const hot = (['start', 'end'] as const).reduce<{ t: number; at: PlaceRole }>(
+      (warmest, at) => {
+        const w = input[at];
+        return w && w.tempMax > warmest.t ? { t: w.tempMax, at } : warmest;
+      },
+      { t: goal.tempMax, at: 'goal' },
+    );
     const severity = tiered(hot.t, limit('heat', otherTypes));
+    bump('warmth', nearness(hot.t, limit('heat', otherTypes), 'temperature'));
     if (severity !== 'good') factors.push({ kind: 'heat', severity, tempMax: hot.t, at: hot.at });
   }
   if (
@@ -528,12 +629,22 @@ export function assessDay(
     goal.freezingLevel != null &&
     tour.elevation != null &&
     goal.freezingLevel > tour.elevation
-  )
+  ) {
     factors.push({ kind: 'freezingAbove', severity: 'caution', level: goal.freezingLevel });
+    bump('freezingAbove', 1);
+  }
 
   const deepest = Math.max(0, ...snowAt.map((s) => s.weather.snowDepth ?? 0), goal.snowDepth ?? 0);
-  if (inAvalancheTerrain(tour, deepest))
-    factors.push(avalancheFactor(bulletin, region, goal.day, limit('avalanche')));
+  if (inAvalancheTerrain(tour, deepest)) {
+    const danger = avalancheFactor(bulletin, region, goal.day, limit('avalanche'));
+    factors.push(danger);
+    bump(
+      'avalanche',
+      danger.kind === 'avalanche'
+        ? nearness(danger.rating.level, limit('avalanche'))
+        : bySeverity(danger.severity),
+    );
+  }
   // An undated tour's seasons say when it is meant for; a dated one's only follow its date.
   const seasons = tour.seasons ?? [];
   const season = seasonsForDates(new Date(`${goal.day}T00:00:00Z`), null)[0];
@@ -541,7 +652,8 @@ export function assessDay(
     factors.push({ kind: 'season', severity: 'bad', seasons });
 
   const worst = Math.max(...factors.map((f) => SEVERITY_RANK[f.severity]));
-  return { day: goal.day, verdict: VERDICTS[worst]!, factors };
+  const verdict = VERDICTS[worst]!;
+  return { day: goal.day, verdict, score: dayScore(verdict, near, tour.tourTypes), factors };
 }
 
 /** The factor that weighs most: the first of the worst severity (what a list row says). */
@@ -613,7 +725,6 @@ export type Recommendation = {
   area: string | null;
 };
 
-const cautions = (a: DayAssessment) => a.factors.filter((f) => f.severity === 'caution').length;
 /** The avalanche level a day carries from moderate up (low is no concern): among equally suited tours, the lower first. */
 const dangerOf = (a: DayAssessment) =>
   a.factors.reduce(
@@ -624,7 +735,8 @@ const dangerOf = (a: DayAssessment) =>
 
 /**
  * The tours worth a closer look on `day` (owner, 2026-12-18): good ones, then mixed ones, best
- * suited first (fewest cautions, then the lower avalanche danger, then by name), at most `limit`. Poor tours are never recommended;
+ * suited first (the higher score, O-21; then the lower avalanche danger, then by name), at most
+ * `limit`. Poor tours are never recommended;
  * every tour keeps its status in My Tours. Empty when nothing suits the day.
  */
 export function recommendedOnDay(
@@ -642,7 +754,7 @@ export function recommendedOnDay(
     .sort(
       (a, b) =>
         verdictRank(a.assessment.verdict) - verdictRank(b.assessment.verdict) ||
-        cautions(a.assessment) - cautions(b.assessment) ||
+        b.assessment.score - a.assessment.score ||
         dangerOf(a.assessment) - dangerOf(b.assessment) ||
         (a.tour.name ?? '').localeCompare(b.tour.name ?? ''),
     )

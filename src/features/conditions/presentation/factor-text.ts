@@ -152,21 +152,38 @@ const placeText = (t: TFunction, fmt: Fmt, at: PlaceRole, elevation: number | nu
 
 const step = (severity: Severity) => (severity === 'bad' ? 'Bad' : 'Caution');
 
+/** The air's words, with the place when it was judged elsewhere than the goal (O-19). */
+const atPlace = (
+  t: TFunction,
+  fmt: Fmt,
+  what: string,
+  f: { at?: PlaceRole; elevation?: number | null },
+) =>
+  f.at
+    ? t('conditions.atPlace', { what, where: placeText(t, fmt, f.at, f.elevation ?? null) })
+    : what;
+
 /** The factors of a day, worded, in the engine's order. */
 export function factorLines(factors: readonly Factor[], t: TFunction, fmt: Fmt): FactorLine[] {
   return factors.map((f): FactorLine => {
-    const base = { key: f.kind, severity: f.severity };
+    // A flight's or ride's precipitation and gusts come once per place (O-19).
+    const base = { key: 'at' in f && f.at ? `${f.kind}-${f.at}` : f.kind, severity: f.severity };
     switch (f.kind) {
       case 'sky': {
         const sky = skyOf(f.code, f.mm, f.tempMin);
         return {
           ...base,
           icon: sky.icon,
-          title: t('conditions.sky.title', {
-            sky: t(`conditions.sky.${sky.key}` as 'conditions.sky.clear'),
-            min: whole(fmt, f.tempMin),
-            max: whole(fmt, f.tempMax),
-          }),
+          title: atPlace(
+            t,
+            fmt,
+            t('conditions.sky.title', {
+              sky: t(`conditions.sky.${sky.key}` as 'conditions.sky.clear'),
+              min: whole(fmt, f.tempMin),
+              max: whole(fmt, f.tempMax),
+            }),
+            f,
+          ),
           // The hint for a no-go or caution sky, and the freezing level always (AC-17).
           detail:
             [
@@ -189,7 +206,9 @@ export function factorLines(factors: readonly Factor[], t: TFunction, fmt: Fmt):
         return {
           ...base,
           icon: f.snowCm >= 1 ? 'weather_snowy' : 'rainy',
-          title:
+          title: atPlace(
+            t,
+            fmt,
             f.mm < 0.1
               ? t('conditions.precipitation.none')
               : f.mm < 1
@@ -200,6 +219,8 @@ export function factorLines(factors: readonly Factor[], t: TFunction, fmt: Fmt):
                       cm: whole(fmt, f.snowCm),
                     })
                   : t('conditions.precipitation.amount', { mm: tenths(fmt, f.mm) }),
+            f,
+          ),
           detail:
             f.severity === 'bad'
               ? t('conditions.precipitation.heavy')
@@ -223,7 +244,9 @@ export function factorLines(factors: readonly Factor[], t: TFunction, fmt: Fmt):
         return {
           ...base,
           icon: 'air',
-          title:
+          title: atPlace(
+            t,
+            fmt,
             f.mean != null && from
               ? t('conditions.wind.withMean', {
                   mean: whole(fmt, f.mean),
@@ -231,6 +254,8 @@ export function factorLines(factors: readonly Factor[], t: TFunction, fmt: Fmt):
                   speed: whole(fmt, f.gusts),
                 })
               : t('conditions.wind.title', { speed: whole(fmt, f.gusts) }),
+            f,
+          ),
           detail:
             f.severity === 'good'
               ? undefined
@@ -410,11 +435,17 @@ export function reasonLine(assessment: DayAssessment, t: TFunction, fmt: Fmt): s
   );
   const rank = { bad: 2, caution: 1, info: 0, good: 0 } as const;
   const worst = lines
-    .filter((l) => l.key !== 'sky' && l.key !== 'avalanche' && rank[l.severity] > 0)
+    // By kind: a flight's sky line is keyed with its place (`sky-end`).
+    .filter((l) => !['sky', 'avalanche'].includes(l.key.split('-')[0]!) && rank[l.severity] > 0)
     .sort((a, b) => rank[b.severity] - rank[a.severity])[0];
   return [
     sky
-      ? t(`conditions.sky.${skyOf(sky.code, sky.mm, sky.tempMin).key}` as 'conditions.sky.clear')
+      ? atPlace(
+          t,
+          fmt,
+          t(`conditions.sky.${skyOf(sky.code, sky.mm, sky.tempMin).key}` as 'conditions.sky.clear'),
+          sky,
+        )
       : null,
     avalanche ? levelText(t, avalanche) : null,
     worst?.title,

@@ -10,7 +10,7 @@ import type { Tour } from '@/features/tours/domain/entities/tour';
 
 import { METEOSWISS_WEATHER, pick, SLF_BULLETIN, SLF_SNOW_MAPS } from '../data/report-links';
 import { recommendedOnDay } from '../domain/conditions';
-import { DayPills, PendingRows, verdictColor } from './conditions-section';
+import { DayPills, PendingRows, scoreRing, verdictColor } from './conditions-section';
 import { activityNames, areaName, overviewRow, reasonLine, sourcesText } from './factor-text';
 import { useConditionsStore } from './stores/conditions-store';
 import { useRecommendations } from './use-recommendations';
@@ -94,9 +94,11 @@ export function RecommendationsPage({
                     title={name}
                     subtitle={[where, reason].filter(Boolean).join('\n')}
                     accent={verdictColor[assessment.verdict]}
+                    score={scoreRing(t, assessment)}
                     accessibilityLabel={[
                       name,
                       t(`conditions.verdictShort.${assessment.verdict}`),
+                      t('conditions.score.a11y', { score: assessment.score }),
                       where,
                       reason,
                     ]

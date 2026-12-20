@@ -1,5 +1,6 @@
 /* Ported from the PWA's features/tours/presentation/components/tour-list-row.vue (scoped style). */
 .tour-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
@@ -139,15 +140,19 @@
   background-color: transparent;
 }
 
-/* A recommendation's status (#88; owner, 2026-12-18): a dot in its colour at the leading edge. */
+/*
+ * A recommendation's status (#88; owner, 2026-12-18): a dot in its colour at the leading edge, in
+ * the row's padding, so rows with and without one line up (round 17, F-G19-status-dot-row-offset).
+ */
 .tour-row--good::before,
 .tour-row--mixed::before,
 .tour-row--poor::before {
   content: '';
-  flex: none;
+  position: absolute;
+  inset-inline-start: calc((var(--spacing-sm) - 10px) / 2);
+  top: calc(50% - 5px);
   width: 10px;
   height: 10px;
-  margin-inline-end: calc(var(--spacing-xs) - var(--spacing-md));
   border-radius: 50%;
   background-color: var(--status-color);
 }

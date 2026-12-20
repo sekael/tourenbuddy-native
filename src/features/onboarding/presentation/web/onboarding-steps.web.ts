@@ -137,13 +137,13 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
   },
   {
     // Where to go (#88, O-11): the overview lives above My Tours, which a new user's list doesn't
-    // show yet; the profile's row is always there, and the step tells the whole of it.
+    // show yet; the profile's row is always there, and the step tells the whole of it. The row
+    // sits at the profile's top, so its popover goes below it (no room above, under the banner).
     surface: 'profile',
     target: '[data-tour="recommendations"]',
     titleKey: 'onboarding.tour.recommendations.title',
     bodyKey: 'onboarding.tour.recommendations.body',
     labelKey: 'onboarding.tour.labels.recommendations',
-    side: 'top',
   },
   {
     surface: 'contacts',

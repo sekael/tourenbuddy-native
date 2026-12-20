@@ -397,6 +397,7 @@
       "imprint": "Impressum",
       "legalSection": "Über",
       "accountSection": "Konto",
+      "helpSection": "Hilfe",
       "languageHint": "Die Sprache änderst du in der Einstellungen-App.",
       "paceHint": "Dein Tempo bestimmt jede Gehzeit, die die App schätzt: bei Touren, gezeichneten Tracks und Skirouten. 1.0× ist die Schweizer Wanderzeit, etwa 4 km/h in der Ebene und 300 Höhenmeter pro Stunde. Langsamer unterwegs? Wähl ein tieferes Tempo, schneller? Ein höheres.",
       "paceExample": "Beispiel: Eine Wanderung von {{standard}} nach Standard dauert für dich {{time}}.",
@@ -1045,7 +1046,7 @@
     "days": "Tage",
     "loading": "Prognose wird geladen …",
     "error": "Prognose nicht verfügbar",
-    "errorDetail": "Die Wetter- und Lawinendienste sind nicht erreichbar. Prüfe deine Verbindung.",
+    "errorDetail": "Die Wetter- und Lawinendienste antworten gerade nicht. Prüfe deine Verbindung oder versuche es in ein paar Minuten erneut.",
     "retry": "Erneut versuchen",
     "tooFarDetail": "Die Prognose reicht 7 Tage weit.",
     "sky": {
@@ -1090,6 +1091,8 @@
       "withMean": "Wind {{mean}} km/h aus {{from}}, Böen bis {{speed}} km/h",
       "ridgeCaution": "Böig auf Graten und Gipfeln",
       "ridgeBad": "Stürmisch auf Graten und Gipfeln",
+      "ridingCaution": "Böig: anstrengend auf offenen Abschnitten",
+      "ridingBad": "Stürmisch: gefährlich auf dem Bike, vor allem auf exponierten Trails",
       "walkingCaution": "Windig, vor allem auf Graten",
       "walkingBad": "Stürmisch: schwierig auf Graten und Gipfeln"
     },
@@ -1175,6 +1178,7 @@
       "endHeight": "am Ende, {{height}}",
       "goalHeight": "am Ziel, {{height}}"
     },
+    "atPlace": "{{what}} {{where}}",
     "freshSnow": {
       "title": "{{cm}} cm Neuschnee (Vortag und am Tag)",
       "detail": "Frischer Schnee: gutes Skifahren, oft mit höherer Lawinengefahr",
@@ -1311,6 +1315,7 @@
       },
       "factor": {
         "gusts": "Wind: Böen am Ziel",
+        "gustsEverywhere": "Wind: Böen bei Start, Ziel und Ende",
         "precipitation": "Niederschlag am Tag",
         "snowCover": "Schnee am Boden beim Ziel",
         "snowBase": "Schneehöhe bei Start, Ziel und Ende",
@@ -1331,6 +1336,34 @@
         "snowfall": "Das Wasser im Schnee: 10 mm sind etwa 7 cm. Stelle durchzogen auf nie, und ein Schneetag bleibt gut."
       },
       "entry": "{{end}}, jetzt {{now}}. Zwischen {{min}} und {{max}}."
+    },
+    "score": {
+      "a11y": "Bewertung {{score}} von 100",
+      "help": {
+        "title": "So entstehen Empfehlungen",
+        "intro": "TourenBuddy beurteilt jede deiner offenen Touren für jeden der nächsten 7 Tage, aus der Wetterprognose (dem Modell von MeteoSwiss, über Open-Meteo) und dem Lawinenbulletin des SLF. Es schaut aufs Ziel und, wo es zählt, auch auf Start und Ende: den Schnee für Ski, das Wetter entlang eines Flugs oder einer Biketour, die Hitze im Tal.",
+        "statusTitle": "Die Farbe: Der schlechteste Faktor entscheidet",
+        "status": "Jeder Faktor, etwa Böen, Niederschlag, Schnee oder Lawinengefahr, wird mit deinen eigenen Grenzen verglichen (Profil → Empfehlungen). Ein Faktor über «Durchzogen ab» macht den Tag durchzogen, einer über «Ungünstig ab» ungünstig, wie gut der Rest auch ist. Gewitter, Nebel beim Fliegen und einige weitere sind feste Regeln. Ungünstige Touren werden nie empfohlen.",
+        "scoreTitle": "Die Bewertung: wie nah an deinen Grenzen",
+        "score": "Innerhalb ihrer Farbe sagt die Bewertung, wie nah der Tag an deine Grenzen kommt. Jeder Faktor zählt danach, wie wichtig er für die Aktivität ist (unten), und je näher er seiner Grenze kommt, desto mehr senkt er die Bewertung; weit davon entfernt kostet er nichts. Von zwei guten Tagen bewertet die App den höher, an dem alle Werte deutlich unter deinen Grenzen liegen, als einen, an dem Böen, Regen und Schnee knapp darunter sind. Gute Tage haben 67 bis 100, durchzogene 34 bis 66, ungünstige 0 bis 33, und die Empfehlungen zeigen die höchsten Bewertungen zuerst.",
+        "range": "{{low}}–{{high}}",
+        "example": "Beispiel: Auf einer Skitour senken Böen von 30 km/h bei «Durchzogen ab 40» die Bewertung ein wenig, Böen von 38 km/h mehr, und ab 40 km/h ist der Tag durchzogen.",
+        "weightsTitle": "Was jeder Faktor wiegt",
+        "weightsFooter": "Gewichte von 100, aus der Beurteilung durch Bergführer und Trainer jeder Sportart. Eine Tour mit mehreren Aktivitäten nimmt für jeden Faktor das höhere Gewicht. Die Gewichte ordnen die Touren nur innerhalb einer Farbe: Die Farbe kommt immer vom schlechtesten Faktor.",
+        "weight": "{{factor}} {{weight}}",
+        "factor": {
+          "avalanche": "Lawinengefahr",
+          "wind": "Böen",
+          "precipitation": "Niederschlag",
+          "snowCover": "Schneehöhe",
+          "newSnow": "Neuschnee",
+          "warmth": "Hitze oder Tauwetter",
+          "wetBefore": "Regen der Vortage",
+          "sky": "Gewitter, Nebel, Schauer",
+          "ice": "Glätte",
+          "freezingAbove": "Nullgradgrenze über dem Ziel"
+        }
+      }
     }
   },
   "map": {

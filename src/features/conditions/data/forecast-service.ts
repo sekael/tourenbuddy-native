@@ -80,15 +80,18 @@ export function toForecast({ daily, hourly }: { daily: Values; hourly: Values })
       carried && carried.source !== source ? carried.cm + Math.round(snowfall) : ownDepth;
     if (source === SOURCES[0] && ownDepth != null) carried = { source, cm: ownDepth };
     else if (carried && snowDepth != null) carried = { ...carried, cm: snowDepth };
+    const wind = at(daily, 'wind_speed_10m_max', source, i);
+    // Each value as precise as the app shows it, so it is judged as shown: gusts of 24.6 km/h read
+    // "25" and count as 25 (round 11, F-G14-gust-25-shown-mixed).
     days.push({
       day,
       code: get('weather_code'),
-      tempMax: get('temperature_2m_max'),
-      tempMin: get('temperature_2m_min'),
-      precipitation: get('precipitation_sum'),
-      snowfall,
-      gusts: get('wind_gusts_10m_max'),
-      wind: at(daily, 'wind_speed_10m_max', source, i),
+      tempMax: Math.round(get('temperature_2m_max')),
+      tempMin: Math.round(get('temperature_2m_min')),
+      precipitation: Math.round(get('precipitation_sum') * 10) / 10,
+      snowfall: Math.round(snowfall),
+      gusts: Math.round(get('wind_gusts_10m_max')),
+      wind: wind == null ? null : Math.round(wind),
       windDirection: at(daily, 'wind_direction_10m_dominant', source, i),
       snowDepth,
       freezingLevel: noon < 0 ? null : at(hourly, 'freezing_level_height', source, noon),

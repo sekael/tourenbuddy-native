@@ -100,6 +100,13 @@
   color: var(--color-on-surface-variant);
 }
 
+/* A typed value that doesn't fit: the range it must lie in, under the field. */
+.rejected {
+  margin: var(--spacing-xxs) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}
+
 /* One end: its number, the slider under it in the colour of the status it sets (O-13). */
 .end {
   display: flex;
@@ -107,21 +114,78 @@
 }
 
 .range {
+  --tint: var(--color-primary);
+  --fill: 0%;
+
+  appearance: none;
   width: 100%;
   margin: 0;
   min-height: 32px;
+  background: transparent;
   cursor: pointer;
 }
 
+/*
+ * Drawn here, not by \`accent-color\`: Chromium draws the empty track dark beside a light colour
+ * (the mixed amber) and light beside a dark one (round 17, F-G19-slider-track-dark). Filled to the
+ * thumb in the status the end sets, the rest one neutral track, as the pace slider reads.
+ */
+.range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--tint) var(--fill),
+    var(--color-neutral-container) var(--fill)
+  );
+}
+
+.range::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-container);
+}
+
+.range::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--tint);
+}
+
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 1px var(--color-outline-variant);
+}
+
+.range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 1px var(--color-outline-variant);
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 .range--caution {
-  accent-color: var(--color-status-mixed);
+  --tint: var(--color-status-mixed);
 }
 
 .range--bad {
-  accent-color: var(--color-status-poor);
+  --tint: var(--color-status-poor);
 }
 
 /* At never nothing of the track is mixed or poor. */
 .range--never {
-  accent-color: var(--color-outline-variant);
+  --tint: var(--color-outline-variant);
 }

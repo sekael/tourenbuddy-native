@@ -29,10 +29,18 @@ const BOTH: readonly End[] = ['caution', 'bad'];
 /** The steps and ranges of the settings (O-5): wide enough for experts, in the units of the rules. */
 export function specOf(type: TourType, key: LimitKey): LimitSpec {
   const skis = SKI_TYPES.includes(type);
+  // A pilot sets gusts to the km/h and drizzle to the half millimetre (round 17,
+  // F-G19-limits-slider-range).
+  const flying = type === 'paragliding';
   switch (key) {
     case 'gusts':
-      return { unit: 'kmh', step: 5, min: 5, max: 150, ends: BOTH };
+      return flying
+        ? { unit: 'kmh', step: 1, min: 5, max: 60, ends: BOTH }
+        : { unit: 'kmh', step: 5, min: 5, max: 150, ends: BOTH };
     case 'precipitation':
+      return flying
+        ? { unit: 'mm', step: 0.5, min: 0.5, max: 20, ends: BOTH }
+        : { unit: 'mm', step: 1, min: 1, max: 50, ends: BOTH };
     case 'snowfall':
       return { unit: 'mm', step: 1, min: 1, max: 50, ends: BOTH };
     case 'snowCover':
@@ -100,14 +108,18 @@ export const endLabel = (t: TFunction, type: TourType, key: LimitKey, end: End) 
 /** The factor's heading: on skis a base and rain read differently from snow and wet on a trail. */
 export function factorTitle(t: TFunction, type: TourType, key: LimitKey): string {
   if (key === 'snowCover' && isUnder(type, key)) return t('conditions.limits.factor.snowBase');
+  // A flight or a ride is judged at each of its places (O-19).
+  if (key === 'gusts' && (type === 'paragliding' || type === 'mountain-biking'))
+    return t('conditions.limits.factor.gustsEverywhere');
   if (key === 'precipitation' && SKI_TYPES.includes(type))
     return t('conditions.limits.factor.rainSki');
   return t(`conditions.limits.factor.${key}` as 'conditions.limits.factor.gusts');
 }
 
 /**
- * Typing a limit (O-13): a whole number, clamped to the range; empty, or 0 for a ski base, is never.
- * `undefined` when it isn't a number: nothing changes.
+ * Typing a limit (O-13): a whole number (to the step below 1), empty, or 0 for a ski base, never.
+ * `undefined` when it isn't a number or lies outside the range: nothing changes, and the field says
+ * the range (round 17, F-G10-limit-invalid-entry: "-5" became 1 unseen).
  */
 export function parseLimit(
   spec: LimitSpec,
@@ -117,9 +129,10 @@ export function parseLimit(
   const trimmed = text.trim().replace(',', '.').replace('−', '-');
   if (trimmed === '') return null;
   if (!/^-?\d+(\.\d*)?$/.test(trimmed)) return undefined;
-  const value = Math.round(Number(trimmed));
+  const grain = Math.min(spec.step, 1);
+  const value = Math.round(Number(trimmed) / grain) * grain;
   if (under && value <= 0) return null;
-  return Math.min(spec.max, Math.max(spec.min, value));
+  return value < spec.min || value > spec.max ? undefined : value;
 }
 
 /** What to type: "Mixed from, now 40 km/h. Between 5 and 150 km/h." */

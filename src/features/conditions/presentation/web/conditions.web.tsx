@@ -106,6 +106,33 @@ function DayPicker({
   );
 }
 
+/** A score out of 100 (O-21, O-22): a ring in its status colour filled to it, the number inside. */
+function ScoreRing({ score, label }: { score: number; label?: string }) {
+  return (
+    <span
+      className={c('score')}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle className={c('score-track')} cx="18" cy="18" r="15" />
+        {score > 0 ? (
+          <circle
+            className={c('score-fill')}
+            cx="18"
+            cy="18"
+            r="15"
+            pathLength={100}
+            strokeDasharray={`${score} 100`}
+          />
+        ) : null}
+      </svg>
+      {score}
+    </span>
+  );
+}
+
 function Link({ href, children }: { href: string; children: string }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer">
@@ -177,13 +204,17 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
       .join(' · ');
     body = (
       <>
-        <div className={c('status', `status--${shown.verdict}`)}>
+        <div className={c('status verdict-head', `status--${shown.verdict}`)}>
           <div>
             <p className={c('row-title row-title--verdict')}>
               {t(`conditions.verdict.${shown.verdict}`)}
             </p>
             <p className={c('row-detail')}>{subtitle}</p>
           </div>
+          <ScoreRing
+            score={shown.score}
+            label={t('conditions.score.a11y', { score: shown.score })}
+          />
         </div>
         <DayPicker days={days} value={shown.day} today={today} onChange={setPicked} />
         <ul className={c('rows')}>
@@ -235,11 +266,16 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
           )}
         </ul>
         <div className={c('links')}>
-          <Link
-            href={locality ? meteoSwissLocalUrl(locality, lang) : pick(METEOSWISS_WEATHER, lang)}
-          >
-            {localForecastTitle(t, fmt, locality)}
-          </Link>
+          {locality === undefined ? (
+            // Its place is looked up: a placeholder, so the link appears once, named.
+            <span className={c('link-pending')} aria-hidden="true" />
+          ) : (
+            <Link
+              href={locality ? meteoSwissLocalUrl(locality, lang) : pick(METEOSWISS_WEATHER, lang)}
+            >
+              {localForecastTitle(t, fmt, locality)}
+            </Link>
+          )}
           {reports.bulletin ? (
             <Link href={pick(SLF_BULLETIN, lang)}>
               {reports.region
@@ -390,6 +426,7 @@ export function RecommendationsView({
                         aria-label={[
                           tour.name ?? t('tours.infoSheet.unnamedTour'),
                           t(`conditions.verdictShort.${assessment.verdict}`),
+                          t('conditions.score.a11y', { score: assessment.score }),
                           where,
                         ].join(', ')}
                         onClick={() => {
@@ -406,6 +443,7 @@ export function RecommendationsView({
                             {[where, reasonLine(assessment, t, fmt)].filter(Boolean).join('\n')}
                           </span>
                         </span>
+                        <ScoreRing score={assessment.score} />
                       </button>
                     </li>
                   );

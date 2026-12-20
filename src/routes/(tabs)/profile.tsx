@@ -10,6 +10,7 @@ import {
   ActivityLimitsPage,
   RecommendationLimitsPage,
 } from '@/features/conditions/presentation/limits-pages';
+import { ScoringHelpPage } from '@/features/conditions/presentation/scoring-help-page';
 import { NotificationSettingsPage } from '@/features/notifications/presentation/notification-settings-page';
 import type { TourType } from '@/features/tours/data/models/tour-type';
 import { useTermsEffective } from '@/features/terms/presentation/stores/terms-store';
@@ -28,6 +29,7 @@ const PAGES = [
   'notifications',
   'sync',
   'recommendations',
+  'scoring',
   'privacy',
   'terms',
   'imprint',
@@ -80,6 +82,8 @@ export default function ProfileTab() {
         if (value === 'sync-help') return <CalendarFeedHelpPage />;
         if (value === 'recommendations')
           return <RecommendationLimitsPage onOpen={(type) => push(`limits:${type}`)} />;
+        if (value === 'scoring')
+          return <ScoringHelpPage onOpenLimits={() => push('recommendations')} />;
         if (value.startsWith('limits:'))
           return <ActivityLimitsPage type={value.slice('limits:'.length) as TourType} />;
         if (value === 'privacy' || value === 'terms' || value === 'imprint')

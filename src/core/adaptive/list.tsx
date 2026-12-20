@@ -2,12 +2,15 @@ import {
   Children,
   isValidElement,
   use,
+  useEffect,
   useRef,
   useState,
   type ComponentType,
   type ReactNode,
 } from 'react';
 import {
+  Keyboard,
+  Platform,
   Pressable,
   RefreshControl,
   type NativeScrollEvent,
@@ -21,6 +24,7 @@ import {
   type KeyboardTypeOptions,
   type TextInputProps,
 } from 'react-native';
+import Svg, { Circle as SvgCircle } from 'react-native-svg';
 
 import { color, fieldType, radius, size, space, type as typeScale } from '@/core/theme/tokens';
 
@@ -89,6 +93,11 @@ export type ListRowProps = {
   destructive?: boolean;
   /** A count or a short label at the trailing edge (the inbox's unread count). */
   badge?: string | number;
+  /**
+   * A score out of 100 at the trailing edge, as a ring in its colour filled to the score with the
+   * number inside (a recommendation's, owner 2026-12-19, O-22); `label` is what it reads aloud.
+   */
+  score?: { value: number; color: string; label: string };
   /** A checkmark at the trailing edge (single choice lists). */
   checked?: boolean;
   disabled?: boolean;
@@ -225,6 +234,31 @@ export type EmptyStateProps = {
   onAction?: () => void;
 };
 
+/**
+ * Android draws edge to edge: the keyboard covers a list's end instead of shortening it, and rows
+ * that fit the list never scrolled out from under it (the map search's last results, round 14,
+ * F-G18-search-keyboard-no-scroll). Room for the keyboard under the rows lets them scroll above it.
+ * A form ends at the keyboard instead (`FormScrollView`).
+ */
+function useKeyboardRoom(on: boolean) {
+  const android = on && Platform.OS === 'android';
+  const [height, setHeight] = useState(() =>
+    android && Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0,
+  );
+  useEffect(() => {
+    if (!android) return;
+    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) =>
+      setHeight(endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [android]);
+  return android ? height : 0;
+}
+
 export function GroupedList({
   children,
   form,
@@ -241,6 +275,7 @@ export function GroupedList({
   // A form ends at the keyboard (Android draws edge to edge: the keyboard no longer shortens the
   // window) and brings the focused field above it, a row just added too (O-1).
   const Scroll = form ? FormScrollView : ScrollView;
+  const keyboard = useKeyboardRoom(!form);
   return (
     <Scroll
       testID={testID}
@@ -248,7 +283,10 @@ export function GroupedList({
       onScrollEndDrag={rest}
       onMomentumScrollEnd={rest}
       style={styles.list}
-      contentContainerStyle={styles.listContent}
+      contentContainerStyle={[
+        styles.listContent,
+        keyboard ? { paddingBottom: space.xxxl + keyboard } : null,
+      ]}
       keyboardShouldPersistTaps="handled"
       contentInsetAdjustmentBehavior="automatic"
       // Android: the bottom sheet hands a drag to its scrolling child only when that child takes
@@ -319,6 +357,7 @@ export function ListRow({
   chevron,
   destructive,
   badge,
+  score,
   checked,
   disabled,
   swipeActions,
@@ -386,6 +425,7 @@ export function ListRow({
           </Text>
         </View>
       ) : null}
+      {score ? <ScoreRing {...score} /> : null}
       {checked ? <Icon name="check" color={color.primary} size={20} /> : null}
       {showChevron ? <Icon name="chevron_right" color={color.onSurfaceVariant} size={20} /> : null}
       {accessory?.icon ? (
@@ -794,6 +834,58 @@ export function EmptyState({ icon, title, description, actionLabel, onAction }: 
   );
 }
 
+const RING = 40;
+const RING_RADIUS = 17;
+const RING_MAX_SCALE = 1.6;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+/**
+ * A score out of 100: a ring in its colour, filled to the score, the number inside (O-22); its
+ * track a pale shade of the same colour, as the iOS system gauge draws it.
+ */
+function ScoreRing({ value, color: tint, label }: NonNullable<ListRowProps['score']>) {
+  const filled = (Math.min(Math.max(value, 0), 100) / 100) * RING_LENGTH;
+  // Growing with the text size, up to 1.6× (round 12, F-G19-score-digits-small-large-text).
+  const scale = Math.min(Math.max(useWindowDimensions().fontScale, 1), RING_MAX_SCALE);
+  const side = RING * scale;
+  return (
+    <View style={[styles.ring, { width: side, height: side }]} role="img" aria-label={label}>
+      <Svg
+        width={side}
+        height={side}
+        viewBox={`0 0 ${RING} ${RING}`}
+        style={StyleSheet.absoluteFill}
+      >
+        <SvgCircle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={RING_RADIUS}
+          stroke={tint}
+          strokeOpacity={0.25}
+          strokeWidth={3}
+          fill="none"
+        />
+        {filled > 0 ? (
+          <SvgCircle
+            cx={RING / 2}
+            cy={RING / 2}
+            r={RING_RADIUS}
+            stroke={tint}
+            strokeWidth={3}
+            strokeLinecap="round"
+            strokeDasharray={`${filled} ${RING_LENGTH}`}
+            fill="none"
+            transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
+          />
+        ) : null}
+      </Svg>
+      <Text variant="caption" style={styles.ringText} maxFontSizeMultiplier={RING_MAX_SCALE}>
+        {String(value)}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: color.surface },
   listContent: { padding: space.md, gap: space.lg, paddingBottom: space.xxxl },
@@ -837,6 +929,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: color.onContrast, lineHeight: 18 },
+  ring: { alignItems: 'center', justifyContent: 'center' },
+  ringText: { fontVariant: ['tabular-nums'], fontWeight: '600' },
   actions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider },
   action: {
     minHeight: size.touch,

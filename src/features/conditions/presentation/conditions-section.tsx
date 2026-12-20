@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
@@ -42,6 +43,13 @@ export const verdictColor: Record<Verdict, string> = {
   mixed: color.statusMixed,
   poor: color.statusPoor,
 };
+
+/** A day's score as the user sees it (O-21, O-22): a ring in its verdict's colour, read as "of 100". */
+export const scoreRing = (t: TFunction, { verdict, score }: DayAssessment) => ({
+  value: score,
+  color: verdictColor[verdict],
+  label: t('conditions.score.a11y', { score }),
+});
 
 /**
  * A condition's icon in the colour of the status it gives the day, as the tour's dot (owner,
@@ -184,7 +192,8 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
   const tours = useMemo(() => [tour], [tour]);
   const view = useTourConditions(tours);
   const conditions = view.conditions.get(tour.id);
-  const locality = useLocality(tour);
+  // The native row names MeteoSwiss until the place is known.
+  const locality = useLocality(tour) ?? null;
   const [picked, setPicked] = useState<string | null>(() => useConditionsStore.getState().focusDay);
   // The day view's day holds for this opening only.
   useEffect(() => useConditionsStore.setState({ focusDay: null }), []);
@@ -231,6 +240,12 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
         title={t(`conditions.verdict.${shown.verdict}`)}
         subtitle={subtitle}
         accent={verdictColor[shown.verdict]}
+        score={scoreRing(t, shown)}
+        accessibilityLabel={[
+          t(`conditions.verdict.${shown.verdict}`),
+          t('conditions.score.a11y', { score: shown.score }),
+          subtitle,
+        ].join(', ')}
       />
       <DayPills days={days} value={shown.day} today={today} onChange={setPicked} />
       {conditions.plannedLater ? (

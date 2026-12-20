@@ -113,6 +113,15 @@
   color: var(--color-primary);
 }
 
+/* The local forecast's link while its place is looked up: about its name's width, one line high. */
+.link-pending {
+  width: 16em;
+  max-width: 100%;
+  height: 1lh;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
 .note {
   margin: 0;
   font-size: var(--font-size-sm);
@@ -299,6 +308,52 @@
   --status-color: var(--color-status-poor);
 }
 
+/* A day's score out of 100 (O-21, O-22): a ring in the dot's colour filled to the score, the
+   number inside, as the apps show it. */
+.score {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface);
+}
+
+.score svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.score-track,
+.score-fill {
+  fill: none;
+  stroke-width: 3;
+}
+
+.score-track {
+  stroke: var(--status-color);
+  stroke-opacity: 0.25;
+}
+
+.score-fill {
+  stroke: var(--status-color);
+  stroke-linecap: round;
+}
+
+/* The verdict beside its score. */
+.verdict-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
 .chip-dot {
   width: 8px;
   height: 8px;
@@ -306,7 +361,14 @@
   background-color: var(--status-color);
 }
 
-/* A status row has no icon column. */
+/* A status row has no icon column; its score at the end. */
 .tour.status {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Profile → Help → How recommendations work (O-21). */
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
 }

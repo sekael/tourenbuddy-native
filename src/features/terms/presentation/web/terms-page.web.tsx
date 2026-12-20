@@ -41,7 +41,9 @@ export function TermsPage() {
     (t('terms.whatChanged', { returnObjects: true }) as unknown as Record<string, string>)[
       TERMS_VERSION
     ] ?? '';
-  const site = `https://tourenbuddy.ch${i18n.language.startsWith('de') ? '/de' : ''}`;
+  // The legal pages of this deployment (`public/`): a preview or a release reads its own terms
+  // (round 17, F-G9-legal-pages-silent: a preview linked to the terms still in force).
+  const site = i18n.language.startsWith('de') ? '/de' : '';
 
   // Back online: an earlier failure is stale, and with nothing confirmed, ask the server again.
   useEffect(() => {
@@ -116,12 +118,12 @@ export function TermsPage() {
                 className={c('text')}
                 slots={{
                   terms: (
-                    <a href={`${site}/terms`} target="_blank" rel="noopener">
+                    <a href={`${site}/terms/`} target="_blank" rel="noopener">
                       {t('terms.termsLink')}
                     </a>
                   ),
                   privacy: (
-                    <a href={`${site}/privacy`} target="_blank" rel="noopener">
+                    <a href={`${site}/privacy/`} target="_blank" rel="noopener">
                       {t('terms.privacyLink')}
                     </a>
                   ),

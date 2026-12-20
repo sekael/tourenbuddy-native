@@ -63,7 +63,7 @@ describe('ActivityLimitsPage', () => {
     expect(saved()).toMatchObject({ skitour: { snowCover: { caution: 30, bad: null } } });
   });
 
-  it('should take a typed value, clamped to the range, empty as never, and ignore a non-number', async () => {
+  it('should take a typed value, empty as never, and ignore a non-number or one out of range', async () => {
     await render(<ActivityLimitsPage type="hiking" />);
     const type = async (button: string, text: string) => {
       await press(button);
@@ -74,13 +74,28 @@ describe('ActivityLimitsPage', () => {
     // Wind for hikes: mixed from 50 km/h.
     await type('Mixed from: 50 km/h', '45');
     expect(saved()).toEqual({ hiking: { gusts: { caution: 45, bad: 70 } } });
-    await type('Poor from: 70 km/h', '400');
-    expect(saved()).toEqual({ hiking: { gusts: { caution: 45, bad: 150 } } });
-    await type('Poor from: 150 km/h', '');
-    expect(saved()).toEqual({ hiking: { gusts: { caution: 45, bad: null } } });
     updateProfile.mockClear();
+    // Round 17 (F-G10-limit-invalid-entry): "-5" became 1 unseen; out of range changes nothing.
+    await type('Poor from: 70 km/h', '400');
+    await type('Poor from: 70 km/h', '-5');
     await type('Mixed from: 45 km/h', 'lots');
     expect(updateProfile).not.toHaveBeenCalled();
+    await type('Poor from: 70 km/h', '');
+    expect(saved()).toEqual({ hiking: { gusts: { caution: 45, bad: null } } });
+  });
+
+  it('should take a pilot’s half millimetre and single km/h', async () => {
+    await render(<ActivityLimitsPage type="paragliding" />);
+    await press('Mixed from: 0.5 mm');
+    const field = screen.getByDisplayValue('0.5');
+    await act(() => fireEvent.changeText(field, '1,3'));
+    await act(() => fireEvent(field, 'submitEditing'));
+    expect(saved()).toEqual({ paragliding: { precipitation: { caution: 1.5, bad: 2 } } });
+    await press('Mixed from: 15 km/h');
+    const gusts = screen.getByDisplayValue('15');
+    await act(() => fireEvent.changeText(gusts, '18'));
+    await act(() => fireEvent(gusts, 'submitEditing'));
+    expect(saved()).toMatchObject({ paragliding: { gusts: { caution: 18, bad: 25 } } });
   });
 
   it('should leave the stored limits alone when they can’t be read, and show the defaults', async () => {

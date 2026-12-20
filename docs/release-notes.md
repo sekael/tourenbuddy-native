@@ -37,8 +37,9 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
-- 2026-12-17 · #88 · iOS, Android, web · Where to go today and tomorrow: My Tours recommends up to five of your tours for any of the next 7 days, from weather, snow and avalanche danger, shows every tour's status in colour, and each tour's page has its conditions and the official reports; in Profile you can set, on sliders or typed in, from when a day counts as mixed or poor for each activity; the app tour shows the way [partly_cloudy_day]
+- 2026-12-17 · #88 · iOS, Android, web · Where to go today and tomorrow: My Tours recommends up to five of your tours for any of the next 7 days, from weather, snow and avalanche danger, shows every tour's status in colour, and each tour's page has its conditions and the official reports; each recommendation has a score out of 100 in its status colour, explained under Profile → Help; in Profile you can set, on sliders or typed in, from when a day counts as mixed or poor for each activity; the app tour shows the way [partly_cloudy_day]
 - 2026-12-18 · #88 · iOS, Android · Type your walking pace in Profile by tapping its value; on Android the pace is a slider now [speed]
+- 2026-12-20 · #88 · Android · Sheets scroll back up instead of closing, move the same way everywhere and always open at the same height; search results scroll clear of the keyboard, and the new tour's sheet shows its whole card
 
 ## Released
 

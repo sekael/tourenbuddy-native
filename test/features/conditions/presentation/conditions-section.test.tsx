@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 
 import '@/core/i18n';
 import { fetchBulletin } from '@/features/conditions/data/bulletin-service';
@@ -85,6 +85,17 @@ it('should say the forecast failed, and show today’s verdict once Retry gets i
   expect(hasSwiftText('Today, ')).toBe(true);
   expect(hasSwiftText(' · Simplon · ')).toBe(true);
   expect(hasSwiftText('Gusts up to 85 km/h')).toBe(true);
+  // Its score as a ring in the poor range (O-21, O-22): 85 km/h is past poor, twice the gusts'
+  // weight of 10, 20 of 200 points: 33 − 33 × 20 ∕ 200 ≈ 30.
+  expect(
+    screen.container.queryAll(
+      (n) =>
+        n.props.value === 30 &&
+        (n.props.modifiers as { $type: string; label?: string }[] | undefined)?.some(
+          (m) => m.$type === 'accessibilityLabel' && m.label === 'Score 30 of 100',
+        ) === true,
+    ),
+  ).not.toHaveLength(0);
   // The freezing level always shows (AC-17).
   expect(hasSwiftText('Freezing level 2900')).toBe(true);
   // Named as MeteoSwiss does, nothing else (O-10).

@@ -190,8 +190,9 @@ function ToursListPage({
     [filtered, source, sort],
   );
   const filterCount = activeFilterCount(tabState.filters);
-  // Each own tour's recommendation status, as a dot on its row (#88; owner, 2026-12-18).
-  const statuses = useTourStatuses(tab === 'owned' ? tours : NO_TOURS);
+  // Each tour's recommendation status, as a dot on its row (#88; owner, 2026-12-18), friends'
+  // tours too, as on their own page (owner, 2026-12-19, O-18).
+  const statuses = useTourStatuses(source);
   const statusOf = useStatusOf();
   // The map marks only friends' tours you're a partner on (map-integration): a narrowed Friends
   // list says how many of its tours the map shows, else "Tim's tours" reads as broken on the map.
@@ -410,8 +411,6 @@ function ToursListPage({
     </Page>
   );
 }
-
-const NO_TOURS: Tour[] = [];
 
 function useStatusOf() {
   const { t } = useTranslation();

@@ -4,6 +4,7 @@ import {
   ContextMenu,
   DatePicker,
   Form,
+  Gauge,
   Host,
   HStack,
   Image,
@@ -37,6 +38,7 @@ import {
   font,
   foregroundStyle,
   frame,
+  gaugeStyle,
   keyboardType as keyboardTypeModifier,
   listRowBackground,
   listSectionMargins,
@@ -48,6 +50,7 @@ import {
   onSubmit as onSubmitModifier,
   pickerStyle,
   refreshable,
+  scaleEffect,
   shapes,
   tag,
   textContentType as textContentTypeModifier,
@@ -108,6 +111,8 @@ const tertiary = foregroundStyle({ type: 'hierarchical', style: 'tertiary' });
 const iconFrame = frame({ width: 28 });
 // A second line wraps in full: beside a switch, SwiftUI would rather cut it with "…".
 const wraps = fixedSize({ horizontal: false, vertical: true });
+/** How far a score's ring grows with the text size. */
+const RING_MAX_SCALE = 1.6;
 const ROW_ICON = 22;
 /**
  * A thumb's target (44 pt) around an icon-only button's symbol, which stays at the row's trailing
@@ -208,6 +213,7 @@ export function ListRow({
   chevron,
   destructive,
   badge: count,
+  score,
   checked,
   disabled,
   swipeActions,
@@ -219,6 +225,7 @@ export function ListRow({
   accessibilityLabel,
 }: ListRowProps) {
   const { fontScale } = useWindowDimensions();
+  const ringScale = Math.min(Math.max(fontScale, 1), RING_MAX_SCALE);
   // At the accessibility text sizes a value beside the title leaves neither room (Kalen-der-Sy…):
   // it goes under the title instead, as Settings does.
   const stacked = !!value && fontScale >= ACCESSIBILITY_SCALE;
@@ -281,6 +288,26 @@ export function ListRow({
       {/* A count as Settings shows one, before the chevron: text in the row, not SwiftUI's badge,
           a modifier that comes and goes with the count. */}
       {count ? <SwiftText modifiers={[secondary, lineLimit(1)]}>{count}</SwiftText> : null}
+      {score ? (
+        // A score out of 100 as the system's ring, in the status colour of the dot (O-22).
+        <Gauge
+          value={score.value}
+          min={0}
+          max={100}
+          currentValueLabel={
+            <SwiftText modifiers={[monospacedDigit()]}>{String(score.value)}</SwiftText>
+          }
+          modifiers={[
+            gaugeStyle('circularCapacity'),
+            tint(score.color),
+            // The system's ring at three quarters, its frame with it: sized to a row's text, and
+            // growing with the text size up to 1.6× (round 12, F-G19-score-digits-small-large-text).
+            scaleEffect(0.75 * ringScale),
+            frame({ width: 44 * ringScale, height: 44 * ringScale }),
+            a11yLabel(score.label),
+          ]}
+        />
+      ) : null}
       {checked ? <Image systemName="checkmark" size={15} color={color.primary} /> : null}
       {showChevron ? (
         <Image

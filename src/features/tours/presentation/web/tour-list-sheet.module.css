@@ -51,6 +51,25 @@
   flex-shrink: 0;
 }
 
+/*
+ * A narrow row (large text, a small phone) keeps the search's placeholder readable: the filter
+ * button shows its icon alone, its name still read out (round 17, F-G19-search-clipped-large-text).
+ */
+.search {
+  container-type: inline-size;
+}
+
+@container (max-width: 320px) {
+  .filters-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
 .filter-badge {
   display: inline-flex;
   align-items: center;

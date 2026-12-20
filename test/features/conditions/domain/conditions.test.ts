@@ -115,6 +115,13 @@ describe('assessDay', () => {
     expect(assessDay(tour({ tourTypes: ['hiking'] }), gusty, null, null).verdict).toBe('good');
   });
 
+  it('should ground a flight in any rain or snowfall (round 17, F-G14-precip-too-lenient)', () => {
+    const flight = tour({ tourTypes: ['paragliding'] });
+    const day = (precipitation: number) =>
+      assessDay(flight, input({ precipitation, gusts: 5, snowDepth: 0 }), null, null).verdict;
+    expect([day(0.2), day(0.5), day(2), day(3.2)]).toEqual(['good', 'mixed', 'poor', 'poor']);
+  });
+
   it.each([
     [1, 'good'],
     [2, 'good'],
@@ -142,11 +149,21 @@ describe('assessDay', () => {
     expect(factor(result.factors, 'avalanche')?.rating.level).toBe(3);
   });
 
-  it('should not judge piste skiing, flying or a bike tour by the bulletin, even in deep snow', () => {
-    for (const type of ['skiing', 'paragliding', 'mountain-biking'] as const) {
-      const result = assessDay(tour({ tourTypes: [type] }), input(), bulletin(4), REGION);
-      expect(kinds(result.factors)).not.toContain('avalanche');
+  it('should judge every sport on the snowpack by the bulletin, only flying not (owner, O-20)', () => {
+    for (const type of ['skiing', 'snowboarding', 'mountain-biking', 'hiking'] as const) {
+      const deep = assessDay(tour({ tourTypes: [type] }), input(), bulletin(4), REGION);
+      expect(factor(deep.factors, 'avalanche')?.severity).toBe('bad');
+      const thin = input({ snowDepth: 29 });
+      const bare = assessDay(tour({ tourTypes: [type] }), thin, bulletin(4), REGION);
+      expect(kinds(bare.factors)).not.toContain('avalanche');
     }
+    const flight = assessDay(tour({ tourTypes: ['paragliding'] }), input(), bulletin(4), REGION);
+    expect(kinds(flight.factors)).not.toContain('avalanche');
+    // Walking up to fly is on the snowpack.
+    const hikeAndFly = tour({ tourTypes: ['hiking', 'paragliding'] });
+    expect(kinds(assessDay(hikeAndFly, input(), bulletin(4), REGION).factors)).toContain(
+      'avalanche',
+    );
   });
 
   it('should warn when the bulletin could not be loaded for avalanche terrain', () => {
@@ -269,6 +286,96 @@ describe('assessDay', () => {
     it('should ask for a hike’s start (heat) but never its end', () => {
       const hike = tour({ tourTypes: ['hiking'], startPoint: start, endPoint: end });
       expect(forecastPlaces(hike).map((p) => p.role)).toEqual(['goal', 'start']);
+    });
+  });
+
+  describe('a flight’s or a ride’s weather at each of its places (owner, 2026-12-19, O-19)', () => {
+    const start = { lng: 7.86, lat: 46.68 };
+    const flight = tour({
+      tourTypes: ['paragliding'],
+      elevation: 1950,
+      startPoint: start,
+      endPoint: { lng: 7.85, lat: 46.69 },
+      endPointElevation: 570,
+    });
+    const loop = tour({
+      tourTypes: ['mountain-biking'],
+      startPoint: start,
+      endPoint: { ...start },
+    });
+
+    it('should ask for a flight’s end, and a round trip’s start only', () => {
+      expect(forecastPlaces(flight).map((p) => p.role)).toEqual(['goal', 'start', 'end']);
+      expect(forecastPlaces(loop).map((p) => p.role)).toEqual(['goal', 'start']);
+    });
+
+    const winds = (factors: Factor[]) =>
+      factors
+        .filter((f): f is Extract<Factor, { kind: 'wind' }> => f.kind === 'wind')
+        .map((f) => [f.at, f.gusts, f.severity]);
+
+    it('should call a calm take-off poor for gusts at the landing, each place named', () => {
+      const result = assessDay(
+        flight,
+        input({ gusts: 10 }, { start: day({ gusts: 12 }), end: day({ gusts: 30 }) }),
+        null,
+        null,
+      );
+      expect(result.verdict).toBe('poor');
+      expect(winds(result.factors)).toEqual([
+        ['start', 12, 'good'],
+        ['goal', 10, 'good'],
+        ['end', 30, 'bad'],
+      ]);
+      expect(result.factors.find((f) => f.kind === 'wind' && f.at === 'end')).toMatchObject({
+        elevation: 570,
+      });
+    });
+
+    it('should show a calm landing too, and the goal’s sky where no place is worse (round 11)', () => {
+      const result = assessDay(
+        flight,
+        input({ gusts: 10 }, { end: day({ gusts: 5, code: 3 }) }),
+        null,
+        null,
+      );
+      // The landing is milder, and still shown: it was looked at (F-G14-landing-weather-hidden).
+      expect(winds(result.factors)).toEqual([
+        ['goal', 10, 'good'],
+        ['end', 5, 'good'],
+      ]);
+      // Overcast at the landing says no more than sun at take-off: the goal's sky.
+      expect(factor(result.factors, 'sky')).toMatchObject({ code: 0, at: 'goal' });
+    });
+
+    it('should judge a ride’s storm and rain at its start, where a round trip ends', () => {
+      const result = assessDay(
+        loop,
+        input(
+          { snowDepth: 0, tempMax: 15, tempMin: 5 },
+          { start: day({ code: 95, precipitation: 12, snowDepth: 0, tempMax: 26 }) },
+        ),
+        null,
+        null,
+      );
+      expect(factor(result.factors, 'sky')).toMatchObject({ code: 95, at: 'start' });
+      expect(
+        result.factors
+          .filter((f) => f.kind === 'precipitation')
+          .map((f) => [f.kind === 'precipitation' && f.at, f.severity]),
+      ).toEqual([
+        ['start', 'bad'],
+        ['goal', 'good'],
+      ]);
+      expect(factor(result.factors, 'heat')).toMatchObject({ tempMax: 26, at: 'start' });
+      // A ride's gusts in riding words.
+      expect(factor(result.factors, 'wind')?.for).toBe('riding');
+    });
+
+    it('should judge a hike’s weather at its goal only', () => {
+      const hike = tour({ tourTypes: ['hiking'], startPoint: start });
+      const stormyStart = input({ snowDepth: 0 }, { start: day({ code: 95, snowDepth: 0 }) });
+      expect(assessDay(hike, stormyStart, null, null).verdict).toBe('good');
     });
   });
 
@@ -542,41 +649,57 @@ describe('recommendedOnDay (owner, 2026-12-18)', () => {
     expect(recommendedOnDay(many, TODAY)).toHaveLength(5);
   });
 
-  it('should rank tours with fewer cautions first among the mixed ones', () => {
+  it('should rank mixed tours by their score: the nearer their limits, the lower (O-21)', () => {
+    // Both mixed for the gusts alone: 41 km/h is just past 40, 58 nearly poor at 60.
+    const near = week((i) => (i === 0 ? { gusts: 41 } : {}));
+    const far = week((i) => (i === 0 ? { gusts: 58 } : {}));
+    const ranked = recommendedOnDay([entry('far', null, far), entry('near', null, near)], TODAY);
+    expect(ranked.map((r) => [r.tour.id, r.assessment.verdict])).toEqual([
+      ['near', 'mixed'],
+      ['far', 'mixed'],
+    ]);
+    expect(ranked[0]!.assessment.score).toBeGreaterThan(ranked[1]!.assessment.score);
+    // A second caution costs more.
     const one = week((i) => (i === 0 ? { gusts: 55, snowDepth: 0 } : {}));
     const two = week((i) => (i === 0 ? { gusts: 55, precipitation: 3, snowDepth: 0 } : {}));
     const hike = { tourTypes: ['hiking'] as Tour['tourTypes'] };
-    const ranked = recommendedOnDay(
-      [entry('two', null, two, hike), entry('one', null, one, hike)],
-      TODAY,
-    );
-    expect(ranked.map((r) => r.tour.id)).toEqual(['one', 'two']);
+    expect(
+      recommendedOnDay([entry('two', null, two, hike), entry('one', null, one, hike)], TODAY).map(
+        (r) => r.tour.id,
+      ),
+    ).toEqual(['one', 'two']);
   });
 
-  it('should put the lower avalanche danger first among equally mixed tours', () => {
+  it('should score a good day close to every limit below a calm one, still good', () => {
+    // Gusts 38 of 40, new snow 28 of 30, base 32 over 30: good, at the edge of mixed.
+    const edge = week((i) =>
+      i === 0 ? { gusts: 38, snowDepth: 32 } : i === -1 ? { snowfall: 28 } : {},
+    );
+    const ranked = recommendedOnDay([entry('edge', null, edge), entry('calm', null, calm)], TODAY);
+    expect(ranked.map((r) => [r.tour.id, r.assessment.verdict])).toEqual([
+      ['calm', 'good'],
+      ['edge', 'good'],
+    ]);
+    expect(ranked[0]!.assessment.score).toBe(100);
+    expect(ranked[1]!.assessment.score).toBeLessThan(90);
+    expect(ranked[1]!.assessment.score).toBeGreaterThanOrEqual(67);
+  });
+
+  it('should weigh the avalanche danger: level 3 on a calm day below gusts of 45 km/h', () => {
     const gusty = week((i) => (i === 0 ? { gusts: 45 } : {}));
-    const at = (id: string, level: 2 | 3) => {
+    const at = (id: string, forecast: Forecast, level: 1 | 3) => {
       const t = tour({ id, name: id });
       return {
         tour: t,
         area: null,
-        conditions: tourConditions(t, { goal: gusty }, bulletin(level), REGION, TODAY),
+        conditions: tourConditions(t, { goal: forecast }, bulletin(level), REGION, TODAY),
       };
     };
-    // Both mixed with one caution: wind (level 2) and wind plus level 3 would be two, so compare
-    // wind + level 2 against level 3 alone.
-    const calmHigh = (() => {
-      const t = tour({ id: 'a-high', name: 'a-high' });
-      return {
-        tour: t,
-        area: null,
-        conditions: tourConditions(t, { goal: week() }, bulletin(3), REGION, TODAY),
-      };
-    })();
-    expect(recommendedOnDay([calmHigh, at('b-low', 2)], TODAY).map((r) => r.tour.id)).toEqual([
-      'b-low',
-      'a-high',
-    ]);
+    expect(
+      recommendedOnDay([at('a-high', week(), 3), at('b-gusty', gusty, 1)], TODAY).map(
+        (r) => r.tour.id,
+      ),
+    ).toEqual(['b-gusty', 'a-high']);
   });
 
   it('should recommend nothing on a day nothing suits', () => {

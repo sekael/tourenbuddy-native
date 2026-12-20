@@ -52,14 +52,33 @@ describe('localityAt', () => {
       name: 'Burglauenen',
       height: 900,
     });
-    global.fetch = jest
-      .fn()
-      .mockResolvedValue(
-        respond({
-          results: [{ attributes: { plz: 3907, langtext: 'Simplon Dorf', zusziff: '99' } }],
-        }),
-      );
+    global.fetch = jest.fn().mockResolvedValue(
+      respond({
+        results: [{ attributes: { plz: 3907, langtext: 'Simplon Dorf', zusziff: '99' } }],
+      }),
+    );
     await expect(localityAt({ lng: 8.056, lat: 46.196 })).resolves.toMatchObject({ height: null });
+  });
+
+  it('should take the nearby locality forecast nearest the place’s height (round 17)', async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      respond({
+        results: [
+          { attributes: { plz: 3658, langtext: 'Merligen', zusziff: '00' } },
+          { attributes: { plz: 3803, langtext: 'Beatenberg', zusziff: '00' } },
+          { attributes: { plz: 3907, langtext: 'Simplon Dorf', zusziff: '99' } },
+        ],
+      }),
+    );
+    // A take-off at 1963 m on the postal border above the lake.
+    await expect(localityAt({ lng: 7.77, lat: 46.71 }, 1963)).resolves.toMatchObject({
+      name: 'Beatenberg',
+    });
+    expect(String(jest.mocked(global.fetch).mock.calls[0]![0])).toContain('tolerance=50');
+    // A start in the village by the lake keeps the lake's.
+    await expect(localityAt({ lng: 7.7, lat: 46.7 }, 600)).resolves.toMatchObject({
+      name: 'Merligen',
+    });
   });
 
   it('should give none outside Switzerland, on an odd answer or offline', async () => {
