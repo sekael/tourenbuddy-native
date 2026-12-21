@@ -1046,7 +1046,8 @@
     "days": "Tage",
     "loading": "Prognose wird geladen …",
     "error": "Prognose nicht verfügbar",
-    "errorDetail": "Die Wetter- und Lawinendienste antworten gerade nicht. Prüfe deine Verbindung oder versuche es in ein paar Minuten erneut.",
+    "errorDetail": "Die Wetter- und Lawinendienste antworten gerade nicht. Versuche es in ein paar Minuten erneut.",
+    "errorOffline": "Du bist offline. Verbinde dich mit dem Internet und versuche es erneut.",
     "retry": "Erneut versuchen",
     "tooFarDetail": "Die Prognose reicht 7 Tage weit.",
     "sky": {
@@ -1082,7 +1083,9 @@
       "some": "Etwas Niederschlag",
       "trace": "Kaum Niederschlag: {{mm}} mm",
       "cold": "Kalter Regen: kühlt rasch aus",
-      "snowing": "Schneefall: weniger Sicht, nicht optimal"
+      "snowing": "Schneefall: weniger Sicht, nicht optimal",
+      "flyingCaution": "Etwas Niederschlag: fliegen nur in trockenen Phasen",
+      "flyingBad": "Zu nass zum Fliegen"
     },
     "wind": {
       "title": "Böen bis {{speed}} km/h",
@@ -1335,7 +1338,8 @@
         "avalanche": "Wo das SLF-Bulletin die Tour betrifft.",
         "snowfall": "Das Wasser im Schnee: 10 mm sind etwa 7 cm. Stelle durchzogen auf nie, und ein Schneetag bleibt gut."
       },
-      "entry": "{{end}}, jetzt {{now}}. Zwischen {{min}} und {{max}}."
+      "entry": "{{end}}, jetzt {{now}}. Zwischen {{min}} und {{max}}.",
+      "rejected": "Nicht übernommen: gib {{min}} bis {{max}} ein."
     },
     "score": {
       "a11y": "Bewertung {{score}} von 100",
@@ -2226,7 +2230,7 @@
               "text": "Deinen Standort verwendet die App nur, wenn du auf «Mein Standort» tippst: um dich auf der Karte zu zeigen und die Karte dorthin zu bewegen. Dein Handy oder Browser bestimmt, wo du bist. Dein Standort bleibt auf deinem Gerät: Wir erhalten ihn nie, und die App speichert ihn nicht. Bewegt sich die Karte dorthin, sieht swisstopo diesen Ausschnitt, wie jeden, den du anschaust."
             },
             {
-              "text": "Für die Empfehlungen zu deinen Touren fragt dein Gerät bei der OpenMeteo GmbH (Open-Meteo, Schweiz) die Wetterprognose für die Ziele und Startpunkte deiner offenen Touren ab, bei Skitouren auch für das Ende, jeden Ort mit seiner Höhe. Das geschieht, wenn du die App öffnest, höchstens alle 6 Stunden, und wenn du die Tour eines Freundes öffnest. Open-Meteo sieht dabei deine IP-Adresse und diese Orte. Es bewahrt sie bis zu 90 Tage in seinen Serverprotokollen auf, nicht mit deinem Konto verknüpft. Die Prognosen bleiben auf deinem Gerät, bis du dich abmeldest. Das Lawinenbulletin lädt dein Gerät als Ganzes beim SLF, dem WSL-Institut für Schnee- und Lawinenforschung, das dabei deine IP-Adresse sieht, aber nicht, wo deine Touren liegen."
+              "text": "Für die Empfehlungen zu deinen Touren fragt dein Gerät bei der OpenMeteo GmbH (Open-Meteo, Schweiz) die Wetterprognose für die Ziele und Startpunkte deiner offenen Touren ab, bei Skitouren, Gleitschirmflügen und Biketouren auch für das Ende, jeden Ort mit seiner Höhe. Das geschieht, wenn du die App öffnest, höchstens alle 6 Stunden, und für die Touren deiner Freunde, wenn du ihre Liste («Freunde») oder eine ihrer Touren öffnest. Open-Meteo sieht dabei deine IP-Adresse und diese Orte. Es bewahrt sie bis zu 90 Tage in seinen Serverprotokollen auf, nicht mit deinem Konto verknüpft. Die Prognosen bleiben auf deinem Gerät, bis du dich abmeldest. Das Lawinenbulletin lädt dein Gerät als Ganzes beim SLF, dem WSL-Institut für Schnee- und Lawinenforschung, das dabei deine IP-Adresse sieht, aber nicht, wo deine Touren liegen."
             },
             {
               "text": "Wir zeigen keine Werbung, werten nicht aus, wie du die App nutzt, verfolgen dich nicht und verkaufen keine Daten."

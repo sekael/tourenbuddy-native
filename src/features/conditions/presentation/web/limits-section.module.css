@@ -128,7 +128,8 @@
 /*
  * Drawn here, not by \`accent-color\`: Chromium draws the empty track dark beside a light colour
  * (the mixed amber) and light beside a dark one (round 17, F-G19-slider-track-dark). Filled to the
- * thumb in the status the end sets, the rest one neutral track, as the pace slider reads.
+ * thumb in the status the end sets, the rest in the outline colour: the neutral container is the
+ * card's own colour, which hid it (round 18, F-G19-limit-slider-track-colour).
  */
 .range::-webkit-slider-runnable-track {
   height: 4px;
@@ -136,14 +137,14 @@
   background: linear-gradient(
     to right,
     var(--tint) var(--fill),
-    var(--color-neutral-container) var(--fill)
+    var(--color-outline-variant) var(--fill)
   );
 }
 
 .range::-moz-range-track {
   height: 4px;
   border-radius: var(--radius-pill);
-  background: var(--color-neutral-container);
+  background: var(--color-outline-variant);
 }
 
 .range::-moz-range-progress {

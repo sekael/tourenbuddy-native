@@ -48,12 +48,11 @@
   color: var(--color-on-surface-variant);
 }
 
+/* It wraps, as the outing row's (round 21 of #88, F-G19-friends-subtitle-truncated). */
 .tour-owner {
   font-size: var(--font-size-sm);
   color: var(--color-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* Occupies the exact line box of the owner label so the swap causes no reflow, and
@@ -90,21 +89,20 @@
   min-width: 0;
 }
 
+/* Names wrap too: at large text "QA Sort Aben…" lost the name (round 20 of #88,
+   F-G19-list-names-truncated-large-text). */
 .tour-name {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   color: var(--color-on-surface);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
+/* It wraps, as the outing row's (round 19 of #88, F-G19-friends-subtitle-truncated). */
 .tour-subtitle {
   font-size: var(--font-size-sm);
   color: var(--color-on-surface-variant);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .row-grade {

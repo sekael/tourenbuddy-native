@@ -194,6 +194,28 @@ describe('start', () => {
     expect(Object.keys(useConditionsStore.getState().forecasts)).toEqual(['46.2300,8.0700,3000']);
     expect(forecasts).not.toHaveBeenCalled();
   });
+
+  it('should fetch nothing fresh when the tours or a friend’s place come before the kept data (round 19)', async () => {
+    const at = NOON - 60 * 60 * 1000;
+    await putCached('conditions-2:u1', {
+      forecasts: {
+        '46.2300,8.0700,3000': { forecast: FORECAST, at },
+        '46.7100,7.7700,1950': { forecast: FORECAST, at },
+      },
+      bulletin: { bulletin: BULLETIN, language: 'en', at },
+    });
+    useConditionsStore.getState().start();
+    // Before the kept data is read: the tours load, and a friend's tour asks for its place.
+    useToursStore.setState({ tours: [tour('a')] });
+    const friend = useConditionsStore
+      .getState()
+      .ensure([{ lat: 46.71, lng: 7.77, elevation: 1950 }]);
+    await friend;
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(forecasts).not.toHaveBeenCalled();
+    expect(bulletins).not.toHaveBeenCalled();
+  });
 });
 
 describe('useTourConditions', () => {

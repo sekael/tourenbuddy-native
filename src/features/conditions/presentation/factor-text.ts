@@ -221,16 +221,23 @@ export function factorLines(factors: readonly Factor[], t: TFunction, fmt: Fmt):
                   : t('conditions.precipitation.amount', { mm: tenths(fmt, f.mm) }),
             f,
           ),
+          // A flight's note speaks of flying (round 18, F-G4-precip-text-walking-words).
           detail:
             f.severity === 'bad'
-              ? t('conditions.precipitation.heavy')
+              ? t(
+                  f.flying
+                    ? 'conditions.precipitation.flyingBad'
+                    : 'conditions.precipitation.heavy',
+                )
               : f.severity === 'caution'
                 ? t(
-                    f.cold
-                      ? 'conditions.precipitation.cold'
-                      : f.snowy
-                        ? 'conditions.precipitation.snowing'
-                        : 'conditions.precipitation.some',
+                    f.flying
+                      ? 'conditions.precipitation.flyingCaution'
+                      : f.cold
+                        ? 'conditions.precipitation.cold'
+                        : f.snowy
+                          ? 'conditions.precipitation.snowing'
+                          : 'conditions.precipitation.some',
                   )
                 : undefined,
         };

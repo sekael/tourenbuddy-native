@@ -230,9 +230,10 @@ Before the first store submission:
    to swisstopo, answered in real time), Customer Support (feedback is a `mailto:`). Supabase,
    Cloudflare, Brevo and Twilio process data for us, so they count as us, not as third-party
    partners. Tour recommendations (#88, `docs/recommendations.md`) send the places of the user's
-   open tours (goals and starts; a ski tour's end too), as saved (not rounded: planned objectives,
-   not where the user is; owner, O-15), with their heights to
-   Open-Meteo when the app opens, at most every 6 hours; Open-Meteo keeps them in its server logs
+   open tours (goals and starts; the end of a ski tour, a flight or a bike ride too), as saved
+   (not rounded: planned objectives, not where the user is; owner, O-15), with their heights to
+   Open-Meteo when the app opens, at most every 6 hours, and those of friends' tours when the user
+   opens the Friends list or one of their tours; Open-Meteo keeps them in its server logs
    for up to 90 days, not linked to the user. The SLF bulletin is loaded whole and learns nothing;
    swisstopo is asked for a tour's postal code for the MeteoSwiss link. No new
    data type: tour places are already declared as Other User Content. The user's own

@@ -22,6 +22,7 @@
   z-index: 1;
   background-color: var(--color-background);
   padding-bottom: var(--spacing-xs);
+  container: list-header / inline-size;
 }
 
 /* Switching My Tours ↔ Friends slides the list toward the chosen tab. */
@@ -70,6 +71,28 @@
   }
 }
 
+/*
+ * Narrower still (2× text on a phone), the placeholder needs the whole row: the search icon goes
+ * and the filter button takes a line of its own (round 19, F-G19-search-clipped-large-text).
+ */
+@container list-header (max-width: 220px) {
+  .search {
+    flex-wrap: wrap;
+  }
+
+  .search > svg {
+    display: none;
+  }
+
+  .search > input {
+    flex-basis: 100%;
+  }
+
+  .search .filters-trigger {
+    margin-inline-start: auto;
+  }
+}
+
 .filter-badge {
   display: inline-flex;
   align-items: center;
@@ -105,13 +128,22 @@
 }
 
 /* Thumb zone: reset and apply sit side by side, apply wider — it is the way back. */
+/*
+ * One row while both fit, the primary button taking the room; at large text each takes a line of
+ * its own rather than squeezing past the margin (round 19 of #88, F-G19-filter-actions-large-text).
+ */
 .filters-footer {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm);
 }
 
-.show-results {
-  flex: 1;
+.filters-footer > * {
+  flex: 1 1 auto;
+}
+
+.filters-footer > .show-results {
+  flex-grow: 999;
 }
 
 .loading-text {
@@ -156,8 +188,11 @@
 }
 
 /* The list's order (#67): a native select, so keyboard and screen readers come for free. */
+/* At large text the select takes a line of its own rather than pushing the label off the left
+   edge (round 20 of #88, F-G19-sort-icon-clipped-large-text). */
 .sort-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-xs);
   padding-block: var(--spacing-xs);

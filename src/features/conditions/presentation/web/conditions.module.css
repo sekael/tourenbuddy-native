@@ -324,6 +324,13 @@
   color: var(--color-on-surface);
 }
 
+/* Three digits take the apps' caption size and a narrow "1": 21 px in the ring's 27, where 14 px
+   tabular "100" filled it (round 20, F-G19-score-ring-100-cramped). */
+.score--wide {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: normal;
+}
+
 .score svg {
   position: absolute;
   inset: 0;

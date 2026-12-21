@@ -2,11 +2,13 @@ import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { useStore } from 'zustand';
 
 import { ContentRow, ListRow, ListSection } from '@/core/adaptive/list';
 import { Pills } from '@/core/adaptive/pills';
 import { Text } from '@/core/adaptive/text';
 import { useFormatter } from '@/core/i18n/format';
+import { connectivity } from '@/core/offline/online';
 import { color, radius, space } from '@/core/theme/tokens';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 
@@ -74,12 +76,14 @@ const DANGER: Record<DangerLevel, string> = {
 /** Loading, or failed with Retry: the same wherever conditions show. */
 export function PendingRows({ view }: { view: ConditionsView }) {
   const { t } = useTranslation();
+  // The connection is named only when it is the cause (round 18, F-G10-unavailable-blames-connection).
+  const online = useStore(connectivity, (s) => s.online);
   if (view.state === 'error')
     return (
       <>
         <ListRow
           title={t('conditions.error')}
-          subtitle={t('conditions.errorDetail')}
+          subtitle={t(online ? 'conditions.errorDetail' : 'conditions.errorOffline')}
           icon="cloud_off"
           iconColor={color.error}
         />

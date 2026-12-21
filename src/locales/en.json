@@ -1046,7 +1046,8 @@
     "days": "Days",
     "loading": "Loading the forecast…",
     "error": "Forecast unavailable",
-    "errorDetail": "The weather and avalanche services aren’t answering right now. Check your connection, or try again in a few minutes.",
+    "errorDetail": "The weather and avalanche services aren’t answering right now. Try again in a few minutes.",
+    "errorOffline": "You’re offline. Connect to the internet and try again.",
     "retry": "Try again",
     "tooFarDetail": "The forecast covers the next 7 days.",
     "sky": {
@@ -1082,7 +1083,9 @@
       "some": "Some precipitation",
       "trace": "Barely any precipitation: {{mm}} mm",
       "cold": "Cold rain: chills you quickly",
-      "snowing": "Snowfall: less sight, not ideal"
+      "snowing": "Snowfall: less sight, not ideal",
+      "flyingCaution": "Some precipitation: fly only in dry spells",
+      "flyingBad": "Too wet for flying"
     },
     "wind": {
       "title": "Gusts up to {{speed}} km/h",
@@ -1335,7 +1338,8 @@
         "avalanche": "Where the SLF bulletin concerns the tour.",
         "snowfall": "The water in the snow: 10 mm is about 7 cm. Set mixed to never and a snowy day stays good."
       },
-      "entry": "{{end}}, now {{now}}. Between {{min}} and {{max}}."
+      "entry": "{{end}}, now {{now}}. Between {{min}} and {{max}}.",
+      "rejected": "Not saved: enter {{min}} to {{max}}."
     },
     "score": {
       "a11y": "Score {{score}} of 100",
@@ -2226,7 +2230,7 @@
               "text": "The app uses your location only when you tap “My location”: to show you on the map and to move the map there. Your phone or browser works out where you are. Your location stays on your device: we never receive it, and the app does not save it. When the map moves there, swisstopo sees that area, as with any area you look at."
             },
             {
-              "text": "For the recommendations for your tours, your device asks OpenMeteo GmbH (Open-Meteo, Switzerland) for the weather forecast at the goals and starts of your open tours, and at the ends of ski tours, each place with its height. It does so when you open the app, at most every 6 hours, and when you open a friend’s tour. Open-Meteo therefore sees your IP address and these places. It keeps them in its server logs for up to 90 days, not linked to your account. The forecasts stay on your device until you sign out. Your device loads the avalanche bulletin whole from the SLF, the WSL Institute for Snow and Avalanche Research, which therefore sees your IP address but not where your tours are."
+              "text": "For the recommendations for your tours, your device asks OpenMeteo GmbH (Open-Meteo, Switzerland) for the weather forecast at the goals and starts of your open tours, and at the ends of ski tours, flights and bike rides, each place with its height. It does so when you open the app, at most every 6 hours, and for your friends’ tours when you open their list (Friends) or one of their tours. Open-Meteo therefore sees your IP address and these places. It keeps them in its server logs for up to 90 days, not linked to your account. The forecasts stay on your device until you sign out. Your device loads the avalanche bulletin whole from the SLF, the WSL Institute for Snow and Avalanche Research, which therefore sees your IP address but not where your tours are."
             },
             {
               "text": "We show no ads, we do not analyse how you use the app, we do not track you, and we never sell data."

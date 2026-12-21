@@ -110,6 +110,7 @@ export function TourListSheet({
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const filtersRegionEl = useRef<HTMLDivElement>(null);
   const filtersTriggerRef = useRef<HTMLButtonElement>(null);
+  const listViewEl = useRef<HTMLDivElement>(null);
   const firstExpand = useRef(true);
   useEffect(() => {
     if (firstExpand.current) {
@@ -120,6 +121,9 @@ export function TourListSheet({
     // above the filters stay in view.
     const el = filtersExpanded ? filtersRegionEl.current : filtersTriggerRef.current;
     el?.focus({ preventScroll: true });
+    // Folded, the rows start at the top with the overview, not where the filters were scrolled to
+    // (round 20 of #88, F-G1-list-after-filter-scrolled).
+    if (!filtersExpanded) listViewEl.current?.scrollIntoView({ block: 'start' });
   }, [filtersExpanded]);
 
   /** Escape folds the open filters first; the drawer closes on the next one. */
@@ -210,6 +214,7 @@ export function TourListSheet({
     />
   ) : (
     <div
+      ref={listViewEl}
       className={c('list-view', { 'list-view--drawer': isDesktop })}
       data-tour={demo && isDesktop ? 'tours' : undefined}
     >

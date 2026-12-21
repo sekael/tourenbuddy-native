@@ -40,4 +40,26 @@ describe('factorLines', () => {
       reasonLine({ day: '2026-12-19', verdict: 'poor', score: 10, factors }, i18n.t, fmt),
     ).toBe('Thunderstorms at the end, 570 m');
   });
+
+  it('should speak of flying, not of wet paths, under a flight’s precipitation (round 18)', () => {
+    const rain = (severity: 'caution' | 'bad', flying: boolean): Factor => ({
+      kind: 'precipitation',
+      severity,
+      mm: severity === 'bad' ? 3.1 : 0.8,
+      snowCm: 0,
+      cold: false,
+      snowy: false,
+      flying,
+    });
+    const notes = factorLines(
+      [rain('bad', true), rain('caution', true), rain('bad', false)],
+      i18n.t,
+      fmt,
+    ).map((line) => line.detail);
+    expect(notes).toEqual([
+      'Too wet for flying',
+      'Some precipitation: fly only in dry spells',
+      'A lot of precipitation: poor visibility, wet paths, deep new snow',
+    ]);
+  });
 });

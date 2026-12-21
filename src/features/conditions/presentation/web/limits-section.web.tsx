@@ -23,13 +23,13 @@ import {
 } from '../../domain/limits';
 import {
   endLabel,
-  entryHint,
   factorFooter,
   factorTitle,
   fromStep,
   limitKeysOf,
   limitValue,
   parseLimit,
+  rejectedHint,
   specOf,
   stepRange,
   toStep,
@@ -129,7 +129,7 @@ export function RecommendationLimitsSection() {
                     value: '',
                   }).trim()}
                   never={t('conditions.limits.never')}
-                  hint={entryHint(t, fmt, spec, endLabel(t, type, key, end), current[end])}
+                  hint={rejectedHint(t, fmt, spec)}
                   onCommit={(value) => save(key, withEnd(current, end, value, under))}
                 />
               ),
@@ -173,15 +173,17 @@ function LimitControl({
   value: number | null;
   unit: string;
   never: string;
-  /** What fits, said after a rejected entry: "Mixed from, now 40 km/h. Between 5 and 150 km/h." */
+  /** Said after a rejected entry: "Not saved: enter 5 to 150 km/h." */
   hint: string;
   onCommit: (value: number | null) => void;
 }) {
   const hintId = useId();
   const [draft, setDraft] = useState<string | null>(null);
-  // Typed outside the range or not a number: the field keeps its value and says what fits.
-  const [rejected, setRejected] = useState(false);
+  // Typed outside the range or not a number: the field keeps its value and says what fits, until
+  // another value stands (slider, restore) or a new entry starts (round 19, F-G10-limit-hint-stale).
+  const [rejectedAt, setRejectedAt] = useState<{ value: number | null } | null>(null);
   const [sliding, setSliding] = useState<number | null>(null);
+  const rejected = rejectedAt?.value === value && sliding == null;
   const range = stepRange(spec, under);
   const shown = sliding != null ? fromStep(spec, under, sliding) : value;
   const position = sliding ?? toStep(spec, under, value);
@@ -190,7 +192,7 @@ function LimitControl({
     if (draft == null) return;
     const next = parseLimit(spec, under, draft);
     setDraft(null);
-    setRejected(next === undefined);
+    setRejectedAt(next === undefined ? { value } : null);
     if (next !== undefined) onCommit(next);
   };
   const letGo = () => {
@@ -214,7 +216,7 @@ function LimitControl({
             value={draft ?? (shown == null ? '' : String(shown))}
             onChange={(e) => {
               setDraft(e.target.value);
-              setRejected(false);
+              setRejectedAt(null);
             }}
             onBlur={commit}
             onKeyDown={(e) => {
@@ -239,7 +241,10 @@ function LimitControl({
         max={range.max}
         step={spec.step}
         value={position}
-        onChange={(e) => setSliding(Number(e.target.value))}
+        onChange={(e) => {
+          setSliding(Number(e.target.value));
+          setRejectedAt(null);
+        }}
         onPointerUp={letGo}
         onKeyUp={letGo}
         onBlur={letGo}

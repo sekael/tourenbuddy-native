@@ -150,6 +150,16 @@ export const entryHint = (
     max: limitValue(t, fmt, spec, spec.max),
   });
 
+/**
+ * After a rejected entry, a plain sentence: "Not saved: enter 5 to 60 km/h." (round 18,
+ * F-G10-limit-hint-wording: the entry hint read like a label there).
+ */
+export const rejectedHint = (t: TFunction, fmt: Fmt, spec: LimitSpec) =>
+  t('conditions.limits.rejected', {
+    min: fmt.formatNumber(spec.min),
+    max: limitValue(t, fmt, spec, spec.max),
+  });
+
 /** Under a factor: what it means where it needs saying, and the default to go back to. */
 export function factorFooter(
   t: TFunction,

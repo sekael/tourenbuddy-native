@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useStore } from 'zustand';
 
+import { connectivity } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
@@ -45,13 +47,16 @@ const c = classes(styles);
 /** Loading, or failed with a retry: the same in the tour sheet and the list's views. */
 function PendingState({ view }: { view: ConditionsView }) {
   const { t } = useTranslation();
+  // The connection is named only when it is the cause (round 18, F-G10-unavailable-blames-connection).
+  const online = useStore(connectivity, (s) => s.online);
   if (view.state === 'error') {
     return (
       <>
         <p className={c('state')} role="alert">
           <BaseIcon name="cloud_off" size="sm" className={c('tone-neutral')} />
           <span>
-            {t('conditions.error')}. {t('conditions.errorDetail')}
+            {t('conditions.error')}.{' '}
+            {t(online ? 'conditions.errorDetail' : 'conditions.errorOffline')}
           </span>
         </p>
         <BaseButton
@@ -110,7 +115,7 @@ function DayPicker({
 function ScoreRing({ score, label }: { score: number; label?: string }) {
   return (
     <span
-      className={c('score')}
+      className={c('score', { 'score--wide': score >= 100 })}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
@@ -380,9 +385,16 @@ export function RecommendationsView({
   const avalancheToday = top.some((r) =>
     r.assessment.factors.some((f) => f.kind.startsWith('avalanche')),
   );
+  // It takes the list's place in the same scroller: open at its top, with the day chips, not where
+  // the list was scrolled to (round 19, F-G2-dayview-opens-scrolled). In braces: newer browsers
+  // return a promise from `scrollIntoView`, which an effect must not return.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    root.current?.scrollIntoView({ block: 'start' });
+  }, []);
 
   return (
-    <div className={c('view')}>
+    <div ref={root} className={c('view')}>
       <header className={c('view-header')}>
         <BaseIconButton
           name="arrow_back"

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react-native';
 
 import '@/core/i18n';
+import { connectivity } from '@/core/offline/online';
 import { fetchBulletin } from '@/features/conditions/data/bulletin-service';
 import { fetchForecasts } from '@/features/conditions/data/forecast-service';
 import { localityAt } from '@/features/conditions/data/report-links';
@@ -70,6 +71,17 @@ beforeEach(() => {
     .mockResolvedValue({ day: today, published: null, nextUpdate: null, regions: {} });
   jest.mocked(localityAt).mockResolvedValue({ plz: 3907, name: 'Simplon Dorf', height: 712 });
   jest.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+it('should blame the connection only while offline (round 18)', async () => {
+  forecasts.mockRejectedValue(new Error('429'));
+  await render(<ConditionsSection tour={tour()} />);
+  expect(hasSwiftText('aren’t answering right now. Try again in a few minutes.')).toBe(true);
+  expect(hasSwiftText('connection')).toBe(false);
+
+  await act(async () => connectivity.setState({ online: false }));
+  expect(hasSwiftText('You’re offline. Connect to the internet and try again.')).toBe(true);
+  connectivity.setState({ online: true });
 });
 
 it('should say the forecast failed, and show today’s verdict once Retry gets it', async () => {

@@ -106,9 +106,10 @@ html.scroll-locked {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   color: var(--color-on-surface-variant);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* At large text a label wraps rather than clips ("Meine Tour…"); the pill takes the row's
+     height (round 18 of #88, F-G19-tab-clipped-large-text). */
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   transition: color var(--motion-duration-medium) var(--motion-ease-standard);
 }
 

@@ -55,7 +55,8 @@ the refresh or where the engine runs.
   "planned for …" when the plan lies beyond the forecast, links to MeteoSwiss's local forecast
   ("Local forecast for Lütschental (712 m)", O-10), the SLF bulletin (naming the region), SLF snow maps and Open-Meteo, where the numbers
   come from and when, and the disclaimer.
-- Loading, failed (with Retry), "not current, could not be updated" (stored data older than 6 hours shown offline),
+- Loading, failed (with Retry; it names the connection only when the device is offline, else the
+  services aren't answering, round 18), "not current, could not be updated" (stored data older than 6 hours shown offline),
   and the avalanche part's "from the bulletin for …" (a day it doesn't cover yet), "unavailable"
   and "no danger level here" are all said in words.
 
@@ -103,7 +104,8 @@ own local forecasts as the source (below), or Open-Meteo's free limits (10'000 c
 ## Refresh (owner, 2026-12-17)
 
 Forecasts and the bulletin are stored per user on the device (entity cache, gone at sign-out) and
-shown at once. The store starts with the session and fetches again:
+shown at once. The store starts with the session and fetches nothing before the stored data is read
+back (the tours loading first had every start refetch everything, round 19). It fetches again:
 
 - when the app opens (comes to the foreground) and the stored data is **older than 6 hours**:
   every place of the user's open tours;
@@ -242,8 +244,8 @@ it sets (amber mixed, red poor; grey at never), the value typed in as well: iOS 
 system's prompt on a number pad when the value is tapped (an empty field, the value now named
 above it, "Never" a button of its own), Android types it in place over Material 3's slider (as
 the pace's, O-16), the web has a field beside each slider (owner, 2026-12-18, O-13). A typed
-value outside the slider's range changes nothing, and the web says the range under the field
-(round 17, F-G10-limit-invalid-entry); an emptied field on Android and the web, or 0 for a ski
+value outside the slider's range changes nothing, and the web says under the field that it
+wasn't saved and what fits ("Not saved: enter 5 to 60 km/h", rounds 17 and 18); an emptied field on Android and the web, or 0 for a ski
 base, is never. A pilot sets gusts to the km/h (5–60) and precipitation to the half millimetre
 (0.5–20); a flight's and a ride's gusts are headed "at start, goal and end". The
 default is named beside a changed one, and "Restore defaults" resets without asking. Any end can be

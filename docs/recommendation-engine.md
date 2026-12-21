@@ -148,7 +148,8 @@ return { day: goal.day, verdict, score: dayScore(verdict, near, tour.tourTypes),
 ```
 
 The verdict has no points and no weights: every verdict can name the factor behind it, and the
-list row and the detail say it in words (`presentation/factor-text.ts`). The score (below) only
+list row and the detail say it in words (`presentation/factor-text.ts`; a flight's precipitation
+speaks of flying, "Too wet for flying", not of wet paths). The score (below) only
 orders tours within a verdict and says how close the day comes to the limits.
 
 ### The score
@@ -500,8 +501,8 @@ Profile → Recommendations → an activity shows each factor it is judged by, w
 end "never"; a tap on the value types it in (iOS asks in the system's prompt, with "Never" as a
 button of its own; Android, on Material 3's slider, types in place; the web has a field, emptied
 for never). A typed value is a whole number (to the slider's step below 1: a pilot's 0.5 mm); one
-outside the slider's range, or not a number, changes nothing, and the web says the range under the
-field (round 17). A pilot's sliders are finer: gusts 5–60 km/h by 1, precipitation 0.5–20 mm by
+outside the slider's range, or not a number, changes nothing, and the web says under the field
+that it wasn't saved and what fits (`rejectedHint`, rounds 17 and 18). A pilot's sliders are finer: gusts 5–60 km/h by 1, precipitation 0.5–20 mm by
 0.5 (`specOf`); the others' gusts run 5–150 km/h by 5.
 
 ```ts

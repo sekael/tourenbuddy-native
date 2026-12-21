@@ -111,6 +111,8 @@ export type Factor =
       cold: boolean;
       /** Skis: the snow in it, not the rain, makes the day mixed or poor. */
       snowy: boolean;
+      /** A flight: its note speaks of flying, not of wet paths (round 18). */
+      flying: boolean;
     } & AirPlace)
   | ({
       kind: 'wind';
@@ -451,6 +453,7 @@ export function assessDay(
             w.precipitation >= wetFrom &&
             w.precipitation < (rain.caution ?? Infinity),
           snowy: SEVERITY_RANK[bySnow] > SEVERITY_RANK[byRain],
+          flying,
         },
         needsSnow
           ? Math.max(nearness(w.precipitation - snowMm, rain), nearness(snowMm, snowfall))

@@ -73,6 +73,10 @@ const initial = {
 const inFlight = new Set<string>();
 let generation = 0;
 let stop: (() => void) | null = null;
+// What the device kept, read back at start: nothing is fetched before it is in, or every place looks
+// missing. The tours loading first refetched everything on each start (round 19,
+// F-G8-refetch-on-every-open).
+let restored: Promise<void> = Promise.resolve();
 
 // 2: MeteoSwiss's model first (HE-8); a cache from before holds another model's snowpack. It ends in
 // `:<uid>`, so sign-out clears it with the user's other snapshots.
@@ -171,7 +175,7 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
       if (stop) return;
       const run = generation;
       const uid = sessionUser.getState().id;
-      void (async () => {
+      restored = (async () => {
         const stored = uid
           ? await getCached<Stored>(cacheKey(uid)).catch(() => undefined)
           : undefined;
@@ -180,8 +184,8 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
             forecasts: { ...stored.forecasts, ...s.forecasts },
             bulletin: s.bulletin ?? stored.bulletin,
           }));
-        if (run === generation) await get().refresh();
       })();
+      void restored.then(() => (run === generation ? get().refresh() : undefined));
       const app = AppState.addEventListener('change', (state) => {
         if (state === 'active') void get().refresh();
       });
@@ -196,6 +200,10 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
     },
 
     refresh: async (force = false) => {
+      // Asked before a sign-out: nothing for the next user.
+      const run = generation;
+      await restored;
+      if (run !== generation) return;
       const now = Date.now();
       const points = ownPlaces();
       const { forecasts, bulletin } = get();
@@ -213,6 +221,9 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
     },
 
     ensure: async (points) => {
+      const run = generation;
+      await restored;
+      if (run !== generation) return;
       const { forecasts, bulletin } = get();
       const missing = points.filter((p) => !forecasts[pointKey(p)]);
       await load(missing, missing.length > 0 && (!bulletin || bulletin.language !== language()));
