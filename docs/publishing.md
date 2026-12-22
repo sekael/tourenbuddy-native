@@ -136,15 +136,14 @@ database serves every preview.
    `config.toml`:
    - Sign In / Providers → Email: **Confirm email** on, **Email OTP length** 6 (the app takes exactly
      six digits), and the password settings of "Supabase auth", step 2.
+   - Emails → SMTP Settings: custom SMTP (Brevo), which the templates below need. Without it, sign in
+     with a password only.
    - Emails → Templates, **Magic Link** and **Confirm signup**: paste
      `supabase/templates/sign-in-code.html`. Supabase's own templates hold only a link, no code.
    - Phone (for friend features): on, with Twilio placeholders and test numbers with fixed codes, as
      under `[auth.sms.test_otp]` and `[auth.sms.twilio]` in `config.toml`. No SMS is sent.
    - URL Configuration: redirect URL `https://*.tourenbuddy-native.pages.dev/**`.
    - A test account with a password: "Supabase auth", step 5.
-
-   Supabase's built-in mailer only writes to the project's team, a few emails an hour; for codes to
-   other addresses set up custom SMTP.
 4. GitHub → Settings → Secrets and variables → Actions:
 
    | Secret                      | Value                                                     |
@@ -353,21 +352,17 @@ with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
 
    ```sql
    -- Sets a new random password for one confirmed account and prints it once.
-   begin;
-   create temp table _pw on commit drop as
-   select 'Tb!' || encode(extensions.gen_random_bytes(10), 'hex') || 'Xq9' as pw;
-
+   with p as materialized (
+     select 'Tb!' || encode(extensions.gen_random_bytes(10), 'hex') || 'Xq9' as pw
+   )
    update auth.users u
    set encrypted_password = extensions.crypt(p.pw, extensions.gen_salt('bf')), updated_at = now()
-   from _pw p
-   where u.email = '<email>' and u.email_confirmed_at is not null;
-
-   select u.email, u.encrypted_password <> '' as has_password, p.pw as password
-   from auth.users u, _pw p where u.email = '<email>';
-   commit;
+   from p
+   where u.email = '<email>' and u.email_confirmed_at is not null
+   returning u.email, u.encrypted_password <> '' as has_password, p.pw as password;
    ```
 
-   `has_password` false: the email is not confirmed (Auto Confirm was off). Delete the user and
+   No row: wrong email, or the email is not confirmed (Auto Confirm was off). Then delete the user and
    create it again with Auto Confirm on. The script creates no profile: the tester enters a name
    in the app.
 
