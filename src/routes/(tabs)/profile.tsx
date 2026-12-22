@@ -13,7 +13,6 @@ import {
 import { ScoringHelpPage } from '@/features/conditions/presentation/scoring-help-page';
 import { NotificationSettingsPage } from '@/features/notifications/presentation/notification-settings-page';
 import type { TourType } from '@/features/tours/data/models/tour-type';
-import { useTermsEffective } from '@/features/terms/presentation/stores/terms-store';
 import { AboutPage } from '@/features/user/presentation/about-pages';
 import {
   AvatarEmojiPage,
@@ -41,7 +40,6 @@ export default function ProfileTab() {
   const [path, setPath] = useState<string[]>([]);
   const pop = () => setPath((p) => p.slice(0, -1));
   const push = (page: string) => setPath((p) => [...p, page]);
-  const effective = useTermsEffective();
 
   // A link's page opens once per link (state adjusted while rendering, not in an effect).
   const navigation = useNavigation();
@@ -87,7 +85,7 @@ export default function ProfileTab() {
         if (value.startsWith('limits:'))
           return <ActivityLimitsPage type={value.slice('limits:'.length) as TourType} />;
         if (value === 'privacy' || value === 'terms' || value === 'imprint')
-          return <AboutPage name={value} effective={value === 'imprint' ? null : effective} />;
+          return <AboutPage name={value} />;
         return null;
       }}
     >

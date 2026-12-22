@@ -34,7 +34,7 @@ const POINTS: { key: 'plans' | 'risk' | 'liability' | 'indemnity'; icon: IconNam
 /**
  * The acceptance page (terms-acceptance): the summary of what the terms mean for the user, links to
  * the full texts, and the way on: accept, or sign out, or delete the account. The app behind it is
- * unreachable until the version in force is accepted.
+ * unreachable until then.
  */
 export function TermsPage({ onOpen, onSignOut, onDelete }: Props) {
   const { t } = useTranslation();
@@ -92,13 +92,7 @@ export function TermsPage({ onOpen, onSignOut, onDelete }: Props) {
                   />
                 </>
               ) : (
-                <Text>
-                  {gate === 'unavailable'
-                    ? t('terms.unavailable')
-                    : web
-                      ? t('terms.updateWeb')
-                      : t('terms.update')}
-                </Text>
+                <Text>{web ? t('terms.updateWeb') : t('terms.update')}</Text>
               )}
               {canAccept && noConnection ? (
                 <Text variant="caption" role="status" style={styles.muted}>
@@ -116,7 +110,7 @@ export function TermsPage({ onOpen, onSignOut, onDelete }: Props) {
                   onPress={() => void accept()}
                   disabled={accepting || noConnection}
                 />
-              ) : gate === 'update' ? (
+              ) : (
                 <Button
                   label={web ? t('terms.reloadBtn') : t('terms.updateBtn')}
                   onPress={() =>
@@ -125,8 +119,6 @@ export function TermsPage({ onOpen, onSignOut, onDelete }: Props) {
                       : void Linking.openURL(storeSearchUrl(Platform.OS))
                   }
                 />
-              ) : (
-                <Button label={t('terms.retryBtn')} onPress={() => void check()} />
               )}
               <Button
                 variant="secondary"

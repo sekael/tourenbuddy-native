@@ -2486,8 +2486,6 @@
     "updateBtn": "Update the app",
     "updateWeb": "A newer version of TourenBuddy is available. Reload the page to accept the current Terms of Use.",
     "reloadBtn": "Reload",
-    "unavailable": "Not available yet. Please try again shortly.",
-    "retryBtn": "Try again",
     "offline": "To accept, you need a connection.",
     "acceptBtn": "Accept and continue",
     "accepting": "Saving…",
@@ -2500,8 +2498,7 @@
       "2026-11-22": "the Liability section and how you accept the Terms of Use",
       "2026-12-17": "the recommendations for your tours, which are estimates and no guarantee of a safe or successful tour"
     },
-    "signUpNote": "Before you use TourenBuddy, you accept the {{terms}}. How we handle your data: {{privacy}}.",
-    "effective": "This version takes effect on {{date}}."
+    "signUpNote": "Before you use TourenBuddy, you accept the {{terms}}. How we handle your data: {{privacy}}."
   },
   "drafts": {
     "restored": "Unsaved changes restored",

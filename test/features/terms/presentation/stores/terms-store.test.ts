@@ -1,4 +1,5 @@
 import { sessionUser } from '@/core/auth/session-user';
+import { putCached } from '@/core/offline/entity-cache';
 import { replayQueue } from '@/core/offline/replay';
 import { TERMS_VERSION } from '@/features/terms/domain/terms';
 import { useTermsStore } from '@/features/terms/presentation/stores/terms-store';
@@ -12,6 +13,8 @@ jest.mock('@/core/offline/replay', () => ({
 }));
 
 const offline = new Error('Network request failed');
+/** An acceptance from before this app's terms, still in force. */
+const EARLIER = { current: '2026-01-01', accepted: '2026-01-01' };
 
 beforeEach(() => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -31,6 +34,46 @@ describe('terms store', () => {
     await useTermsStore.getState().check();
 
     expect(useTermsStore.getState()).toMatchObject({ gate: 'pass', offline: true });
+  });
+
+  it('should let an updated app in without a signal, then ask for its terms once online', async () => {
+    fakeTables.reset();
+    await putCached('terms:u1', EARLIER);
+    fakeTerms.failure = offline;
+
+    await useTermsStore.getState().check();
+    expect(useTermsStore.getState()).toMatchObject({ gate: 'pass', offline: true });
+
+    fakeTerms.failure = null;
+    fakeTerms.status = EARLIER;
+    await useTermsStore.getState().check();
+    expect(useTermsStore.getState()).toMatchObject({ gate: 'changed', offline: false });
+
+    // The page is up and the signal goes again: the app opens, it doesn't hold the user there.
+    fakeTerms.failure = offline;
+    await useTermsStore.getState().check();
+    expect(useTermsStore.getState().gate).toBe('pass');
+  });
+
+  it('should not open the app before the server asks for its terms', async () => {
+    await putCached('terms:u1', EARLIER);
+    fakeTerms.status = EARLIER;
+    const seen: string[] = [];
+    const stop = useTermsStore.subscribe((s) => seen.push(s.gate));
+
+    await useTermsStore.getState().check();
+    stop();
+
+    expect(seen).toEqual(['changed']);
+  });
+
+  it('should keep out whose acceptance is no longer in force, offline too', async () => {
+    await putCached('terms:u1', { current: TERMS_VERSION, accepted: '2026-01-01' });
+    fakeTerms.failure = offline;
+
+    await useTermsStore.getState().check();
+
+    expect(useTermsStore.getState().gate).toBe('changed');
   });
 
   it('should ask for the acceptance, with the connection note, when nothing was ever confirmed', async () => {

@@ -38,6 +38,20 @@ describe('terms gate', () => {
     expect(fakeTerms.status.accepted).toBe(TERMS_VERSION);
   });
 
+  it('should ask an existing user for a newer app’s terms while the older ones are in force', async () => {
+    signIn();
+    fakeTerms.status = { current: '2026-01-01', accepted: '2026-01-01' };
+    await renderRouter(routes);
+
+    expect(screen).toHavePathname('/accept-terms');
+    expect(screen.getByText(/We have updated the Terms of Use/)).toBeOnTheScreen();
+
+    await pressSwift('Accept and continue');
+
+    expect(screen).not.toHavePathname('/accept-terms');
+    expect(fakeTerms.status).toEqual({ current: '2026-01-01', accepted: TERMS_VERSION });
+  });
+
   it('should sign out from the page without reaching the app', async () => {
     signIn();
     fakeTerms.status = { current: TERMS_VERSION, accepted: null };

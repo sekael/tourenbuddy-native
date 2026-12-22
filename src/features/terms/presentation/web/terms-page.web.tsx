@@ -130,9 +130,7 @@ export function TermsPage() {
                 }}
               />
             ) : (
-              <p className={c('text')}>
-                {gate === 'update' ? t('terms.update') : t('terms.unavailable')}
-              </p>
+              <p className={c('text')}>{t('terms.update')}</p>
             )}
 
             {canAccept && noConnection && (
@@ -154,14 +152,10 @@ export function TermsPage() {
               >
                 {accepting ? t('terms.accepting') : t('terms.acceptBtn')}
               </BaseButton>
-            ) : gate === 'update' ? (
+            ) : (
               // The web app updates by loading again.
               <BaseButton onClick={() => window.location.reload()}>
                 {t('terms.updateBtn')}
-              </BaseButton>
-            ) : (
-              <BaseButton onClick={() => void useTermsStore.getState().check()}>
-                {t('terms.retryBtn')}
               </BaseButton>
             )}
 

@@ -1505,8 +1505,6 @@
     "read": "The full texts: {{terms}} and {{privacy}}.",
     "update": "A newer version of TourenBuddy is available. Reload the page to accept the current Terms of Use.",
     "updateBtn": "Reload",
-    "unavailable": "Not available yet. Please try again shortly.",
-    "retryBtn": "Try again",
     "offline": "To accept, you need a connection.",
     "acceptBtn": "Accept and continue",
     "accepting": "Saving…",
