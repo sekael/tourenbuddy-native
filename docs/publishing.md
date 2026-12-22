@@ -43,7 +43,8 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
 
 The marketing version comes from `package.json`, which only release-please changes.
 
-The backend has no release. The owner ships a reviewed database change with `supabase db push`
+The backend has no release. The owner ships a reviewed database change with
+`supabase db push --remote` ("Preview backend", "To production")
 and a Worker change with `npx wrangler@latest deploy` in `services/email-hook/` (AGENTS.md,
 "Database and Worker"). `ski-route-data.yml` publishes the ski-route dataset to the Pages project
 `tourenbuddy-data` weekly, on its own (`docs/ski-route-data.md`).
@@ -66,8 +67,8 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   changes it.
 - `web-preview.yml`: the pull request's web build on the Pages project `tourenbuddy-native` at its
   branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
-  deleted once the pull request closes. It runs against the **production** backend: use throwaway
-  accounts. Fork pull requests get none.
+  deleted once the pull request closes. It runs against the **preview** Supabase project and first
+  pushes the pull request's new migrations there ("Preview backend"). Fork pull requests get none.
 - `native-build.yml`: release builds of the store identity (`APP_VARIANT=prod`) without signing,
   iOS for the Simulator on `macos-26` and an Android APK on `ubuntu-latest` (without the Firebase
   file, so no secrets), when a pull request changes native inputs (dependencies, `app.config.ts`,
@@ -97,7 +98,7 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   | `CLOUDFLARE_API_TOKEN`  | Cloudflare API token with Account → Cloudflare Pages → Edit |
   | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id                                       |
 
-  And for the web build (previews, and releases with `WEB_DEPLOY`), the same values as the Vue
+  And for the released web build (`WEB_DEPLOY`), **production** values, the same as the Vue
   repository's secrets of the same names. URLs include `https://`:
 
   | Secret              | Value                                                              |
@@ -114,6 +115,69 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   issues labeled `bug` or `user-feedback` on the backlog project. The issue forms (the app's
   feedback sheet opens them) set those labels only if they exist here: copy them once with
   `gh label clone sekael/tourenbuddy_frontend_vue -R sekael/tourenbuddy-native`.
+
+### Preview backend
+
+A second Supabase project, so a pull request's migrations run somewhere before production. One
+database serves every preview.
+
+1. Supabase dashboard → New project (`tourenbuddy-preview`, the production project's region).
+2. Copy the **Session pooler** connection string (Connect; GitHub's runners have no IPv6, which the
+   direct connection needs) and fill in the password, percent-encoded. Then, from `main`, fill the
+   empty database (Supabase CLI 3):
+
+   ```sh
+   supabase db push --remote="<preview connection string>" --dry-run
+   supabase db push --remote="<preview connection string>"
+   ```
+
+   Not `supabase/seed.sql`: its passwords are public in this repository.
+3. Authentication in the dashboard; a new project starts with Supabase's defaults, not
+   `config.toml`:
+   - Sign In / Providers → Email: **Confirm email** on, **Email OTP length** 6 (the app takes exactly
+     six digits), and the password settings of "Supabase auth", step 2.
+   - Emails → Templates, **Magic Link** and **Confirm signup**: paste
+     `supabase/templates/sign-in-code.html`. Supabase's own templates hold only a link, no code.
+   - Phone (for friend features): on, with Twilio placeholders and test numbers with fixed codes, as
+     under `[auth.sms.test_otp]` and `[auth.sms.twilio]` in `config.toml`. No SMS is sent.
+   - URL Configuration: redirect URL `https://*.tourenbuddy-native.pages.dev/**`.
+   - A test account with a password: "Supabase auth", step 5.
+
+   Supabase's built-in mailer only writes to the project's team, a few emails an hour; for codes to
+   other addresses set up custom SMTP.
+4. GitHub → Settings → Secrets and variables → Actions:
+
+   | Secret                      | Value                                                     |
+   | --------------------------- | --------------------------------------------------------- |
+   | `PREVIEW_SUPABASE_URL`      | the preview project's URL                                 |
+   | `PREVIEW_SUPABASE_ANON_KEY` | its anon key                                              |
+   | `PREVIEW_SUPABASE_DB_URL`   | the connection string from step 2                         |
+   | `PREVIEW_NOTIFY_HOOK_URL`   | optional: a preview Worker's URL                          |
+   | `PREVIEW_VAPID_PUBLIC_KEY`  | optional: that Worker's Web Push public key               |
+
+   Without the last two, previews have no account deletion, calendar sync, notification emails or
+   push. Never put production's Worker there: it only knows production's accounts.
+
+**Conflicting branches:** once a branch's migrations are on the preview database, a pull request
+with other migrations fails there (`Remote migration versions not found`). Reset the database from
+the branch to test; this **deletes everything in it**, so read the target twice:
+`supabase db reset --remote="<preview connection string>" --no-seed`, then create the test account
+again. A free project pauses after a week without use: resume it in the dashboard.
+
+**To production:** only from an up-to-date `main`, after the pull request is merged:
+
+```sh
+supabase migration list --remote   # the linked project: production
+supabase db push --remote --dry-run
+supabase db push --remote
+```
+
+CLI 3 targets the **local** database without `--remote`. Link only the main checkout to production
+(`supabase link --project-ref <production ref>`), never a feature worktree.
+
+**New terms of use** go to production last. Raising `terms_current_version()` locks out every app
+that carries an older text, so keep it in a migration of its own and push that once the web, iOS
+and Android versions with the new `TERMS_VERSION` can all be installed.
 
 ### Cloudflare Pages
 
@@ -156,7 +220,8 @@ npx eas-cli env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON
 npx eas-cli env:create --environment production --name EXPO_PUBLIC_NOTIFY_HOOK_URL --value <worker url> --visibility plaintext
 ```
 
-Repeat with `--environment development` for development builds. The anon key ships inside every
+Repeat with `--environment development` for development builds, and with `--environment preview` and
+the preview project's values ("Preview backend") for the `preview` profile. The anon key ships inside every
 app, so it is not a secret.
 
 ### App Store Connect
@@ -257,9 +322,9 @@ The auth settings live in `supabase/config.toml` for the local stack and in the 
 hosted project. The Vue repository's change `unconfirmed-accounts-hold-no-password` brought them
 with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
 
-1. **The migration first, if `supabase migration list --linked` shows it pending** (it fixes the
+1. **The migration first, if `supabase migration list --remote` shows it pending** (it fixes the
    live backend, whatever this app does): run the audit query from that change's design in the
-   dashboard's SQL editor and look at the list, then `supabase db push`, and right after it, in
+   dashboard's SQL editor and look at the list, then `supabase db push --remote`, and right after it, in
    Authentication → Sign In / Providers → Email, turn on **Confirm email**. The migration keeps
    every unconfirmed account without a password and drops the passwords that exist (no client ever
    set one; every account keeps signing in with a code).
@@ -429,15 +494,15 @@ first Android release, in this order:
 
 ### Test on a phone before the Play Store
 
-Two builds of the store identity, both against the hosted backend (release builds refuse plain
-`http://`, so never the local stack). They are signed with different keys (upload key, app signing
+Two builds of the store identity, the first against the preview backend, the second against
+production (release builds refuse plain `http://`, so never the local stack). They are signed with different keys (upload key, app signing
 key): uninstall one before installing the other. The development build is a separate app and
 stays.
 
 1. **Preview APK**, for a change before it ships, built on the Mac (Android Studio's SDK and JDK;
    EAS's free workers stop a release build after 45 minutes, see the release flow):
    `GOOGLE_SERVICES_JSON="$PWD/google-services.json" npx eas-cli build --platform android --profile preview --local --output tourenbuddy.apk`.
-   The `preview` profile builds the store app (`APP_VARIANT=prod`, the `production` environment)
+   The `preview` profile builds the store app (`APP_VARIANT=prod`, the `preview` environment)
    as an APK instead of the store's `.aab`. Install it with `adb install tourenbuddy.apk`. The first
    build creates the upload keystore on EAS; store builds use the same one.
 2. **Play internal testing**, the build users get: the release's `.aab`, signed again by Google.

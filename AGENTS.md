@@ -177,16 +177,20 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   extensions) goes to the LOCAL stack first, never to production directly, and never through
   Studio or the SQL editor (the schema would drift from the repo). `supabase start`, then
   `supabase migration new <name>`, edit `supabase/migrations/<timestamp>_<name>.sql`, apply with
-  `supabase migration up` or `supabase db reset`, verify against the local stack. Production gets it
-  with `supabase db push` only after review, run by the owner: never run it, or `db reset`,
-  unprompted.
+  `supabase migration up` or `supabase db reset`, verify against the local stack. The pull
+  request's preview pushes it to the preview Supabase project (`web-preview.yml`). Production gets
+  it with `supabase db push --remote` only after the merge, from `main`, run by the owner: never run
+  it, or `db reset`, unprompted (CLI 3: without `--remote` both target the local stack).
 - CRITICAL: never edit an existing migration, the baseline `20260101000000_initial_schema.sql`
   included: history is immutable, fix forward in a new file. `migrations/_archived/` holds the
   pre-baseline patches, never run. Sole exception, the replay fix: a migration that no longer replays
   on a fresh database (an upstream image change) may be edited in place only if it produces the same
   end state as the original did on production (`db push` matches by version, never content); verify
-  with `supabase db reset` and `supabase migration list --linked` (Local = Remote, nothing pending),
+  with `supabase db reset` and `supabase migration list --remote` (Local = Remote, nothing pending),
   and comment the edit (precedent: `20260608062430_friend_tours_realtime_messages_policy.sql`).
+- Raising `terms_current_version()` locks out every app with an older `TERMS_VERSION`: a migration
+  of its own, pushed to production only once web, iOS and Android all ship the new text (it broke
+  production on 2026-12-22).
 - Never `alter table` Supabase-owned tables (`realtime.*`, `auth.*`, `storage.*`); policy
   statements are fine. Never add `[db.vault]` to `supabase/config.toml`: `db push` would overwrite
   production's Vault with local values. Vault secrets are set by hand per database
