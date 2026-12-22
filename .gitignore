@@ -54,3 +54,5 @@ google-services.json
 # Android builds from `eas build --local` (signed binaries; never commit them to this public repository)
 *.aab
 *.apk
+/token
+/bridge.env
