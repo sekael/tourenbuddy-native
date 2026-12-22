@@ -12,7 +12,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 delete from public.terms_acceptances;
 
@@ -71,6 +71,17 @@ select ok(
   (select accepted_at > now() - interval '1 minute' from public.terms_acceptances where user_id = :'patrick'),
   'the record holds the server time'
 );
+
+-- A version taken back (2026-12-22): the newer acceptance must not hide the one in force.
+insert into public.terms_acceptances (user_id, version, accepted_at)
+  values (:'patrick', '2999-01-01', now() + interval '1 minute');
+set local role authenticated;
+select is(
+  (select accepted_version from public.terms_status()),
+  public.terms_current_version(),
+  'the version in force stays accepted after a newer one was accepted and taken back'
+);
+reset role;
 
 -- ---- Reni has not accepted ----
 set local role authenticated;

@@ -8,8 +8,8 @@ with the production VAPID key, APNs for the iOS app), Realtime over the public W
 sessions, and the installed web app on a real phone. Everything else runs against the local stack:
 `docs/manual-test-plan.md`.
 
-**Where:** a pull request's web preview (`<branch>.tourenbuddy-native.pages.dev`, from
-`web-preview.yml`) and TestFlight builds both use the production Supabase project and Worker.
+**Where:** `https://tourenbuddy.ch` and TestFlight builds use the production Supabase project and
+Worker. Pull request previews do not (`docs/publishing.md`, "Preview backend").
 **When:** after a Worker deploy and after a migration that touches notifications or tour links.
 
 Use two throwaway accounts, A and B, both with verified phones (friend features require them). Before
@@ -22,7 +22,7 @@ push on for the receiving device, and that the case's type isn't muted (`notif_m
 | 2 | Email: tour update | A and B are friends; B is a partner on A's tour T | A changes T's planned date and saves | B gets the `tour_updates` email with the new date. Edits that don't matter (notes, elevation) send no email. |
 | 3 | Email: tour interest | A and B are friends; A has tour T (visibility `friends`, tour type set) | B saves a tour within 200 m of T's goal with the same tour type | A gets the `tour_interest` email naming both tours, ending "Open the tour to link with them and plan together." |
 | 4 | Email: backfill digest | A and B each have at least one tour matching the collision rule and are not friends yet | A sends a friend request, B accepts | A and B each get **one** digest email (notification `backfill`, Brevo action `backfill_digest`) listing the earlier collisions, not one email per collision. |
-| 5a | Push: web app | B installed the web app from the preview on a phone and allowed notifications | A does something notifiable (friend request, link request, tour update) | The system notification appears on B's phone. Tapping it opens the web app on that screen. |
+| 5a | Push: web app | B installed the web app from `tourenbuddy.ch` on a phone and allowed notifications | A does something notifiable (friend request, link request, tour update) | The system notification appears on B's phone. Tapping it opens the web app on that screen. |
 | 5b | Push: iOS app | B runs the TestFlight build with notifications allowed | Same as 5a | APNs delivers the notification. Tapping it opens the app on that screen. |
 | 6 | Realtime: link request | A and B on two devices, both on the same tour's info sheet ("Same tour planned") | A taps "Request to link" | Within seconds, B's sheet shows "A wants to link …" with Accept and Decline, without a reload: production Realtime fan-out works. |
 | 7 | Realtime: accept | Continued from 6 | B taps Accept | Within seconds, A's collision notice turns into the "Linked with" pill showing B's name. |

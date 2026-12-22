@@ -3,7 +3,8 @@ name: Web preview
 # Each pull request's web build on the Pages project `tourenbuddy-native`, at its branch alias
 # (`<branch>.tourenbuddy-native.pages.dev`, allowed by the Worker's CORS), removed once closed.
 # Ported from the Vue repository's deploy-preview.yml and cleanup-preview.yml. Skips with a notice
-# until its secrets exist (docs/publishing.md, "Web").
+# until its secrets exist. Runs on the preview Supabase project, never on production: a pull request's
+# migrations go there first (docs/publishing.md, "Preview backend").
 
 on:
   pull_request:
@@ -14,9 +15,52 @@ permissions:
   pull-requests: write
 
 jobs:
-  preview:
+  migrate:
     # Fork pull requests get no secrets.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One database for all previews: one push at a time, never cancelled halfway.
+    concurrency:
+      group: preview-database
+      cancel-in-progress: false
+    env:
+      PREVIEW_DB_URL: ${{ secrets.PREVIEW_SUPABASE_DB_URL }}
+      PREVIEW_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+      PRODUCTION_URL: ${{ secrets.SUPABASE_URL }}
+    steps:
+      # The merge commit and its parents: the first one is the base branch.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - run: |
+          set -euo pipefail
+          if git diff --quiet HEAD^1 HEAD -- supabase/migrations; then
+            echo "No migrations in this pull request."
+            exit 0
+          fi
+          if [ -z "$PREVIEW_DB_URL" ] || [ -z "$PREVIEW_URL" ]; then
+            echo "::notice::Preview migrations skipped: set PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_DB_URL (docs/publishing.md)."
+            exit 0
+          fi
+          # A pasted production value must never get this far.
+          ref=${PREVIEW_URL#https://}
+          ref=${ref%%.*}
+          if [ "${PREVIEW_URL%/}" = "${PRODUCTION_URL%/}" ] || [[ "$PREVIEW_DB_URL" != *"$ref"* ]]; then
+            echo "::error::PREVIEW_SUPABASE_URL is production, or PREVIEW_SUPABASE_DB_URL is another project's."
+            exit 1
+          fi
+          npx --yes supabase@3.7.0 db push --remote="$PREVIEW_DB_URL" --include-all --yes || {
+            echo "::error::Preview migrations failed. Another branch's migrations on the preview database? Reset it (docs/publishing.md, Preview backend)."
+            exit 1
+          }
+
+  preview:
+    needs: migrate
+    # Closing skips `migrate`; the cleanup below still runs. Forks get no secrets.
+    if: >-
+      !cancelled() && needs.migrate.result != 'failure' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -31,11 +75,11 @@ jobs:
         # Via env, never `${{ }}` inside `run:`: a branch named `x$(cmd)` would execute.
         env:
           HEAD_REF: ${{ github.head_ref }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::notice::Web preview skipped: set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, SUPABASE_URL and SUPABASE_ANON_KEY (docs/publishing.md)."
+            echo "::notice::Web preview skipped: set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_ANON_KEY (docs/publishing.md)."
             exit 0
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -55,10 +99,11 @@ jobs:
       - if: steps.check.outputs.ready && github.event.action != 'closed'
         run: npm run build:web
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          EXPO_PUBLIC_NOTIFY_HOOK_URL: ${{ secrets.NOTIFY_HOOK_URL }}
-          EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
+          # Optional: unset until a preview Worker exists. Never production's.
+          EXPO_PUBLIC_NOTIFY_HOOK_URL: ${{ secrets.PREVIEW_NOTIFY_HOOK_URL }}
+          EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.PREVIEW_VAPID_PUBLIC_KEY }}
           EXPO_PUBLIC_BUILD_COMMIT: ${{ github.event.pull_request.head.sha }}
       - if: steps.check.outputs.ready && github.event.action != 'closed'
         id: deploy
@@ -76,7 +121,7 @@ jobs:
 
             ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
 
-            Connected to the **production** backend (Supabase, Worker, push): use throwaway accounts and clean up after.
+            Connected to the **preview** Supabase project, shared by all pull requests: accounts and data there are not production's.
 
             Commit: ${{ github.event.pull_request.head.sha }}
 

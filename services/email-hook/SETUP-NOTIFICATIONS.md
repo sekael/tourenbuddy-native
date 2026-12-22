@@ -156,7 +156,7 @@ send means the token's environment does not match the build (design D3).
 ## 4. Apply Supabase migrations + webhook secrets
 
 ```sh
-supabase db push
+supabase db push --remote
 ```
 
 Then, once per project, store the webhook target + shared secret in Vault (data, not
@@ -211,7 +211,7 @@ The CI workflows (`build-web-and-push.yml`, `deploy-preview.yml`) construct `.en
 
 ## 6. Deploy
 
-Order: `supabase db push` → Vault secrets → `NOTIFY_WEBHOOK_SECRET` → Worker → frontend.
+Order: `supabase db push --remote` → Vault secrets → `NOTIFY_WEBHOOK_SECRET` → Worker → frontend.
 Deploy the Worker right after the migration: until then the trigger POSTs to a Worker
 without `/notify/event` and those pushes are lost (the inbox is unaffected).
 
