@@ -12,7 +12,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(34);
 
 delete from public.terms_acceptances;
 
@@ -37,7 +37,19 @@ select set_config('request.jwt.claims', json_build_object('sub', :'patrick', 'ro
 
 select throws_ok(
   $$ select * from public.accept_terms('2020-01-01') $$,
-  'P0001', 'terms_version_mismatch', 'only the version in force can be accepted'
+  'P0001', 'terms_version_mismatch', 'a version older than the one in force can''t be accepted'
+);
+select throws_ok(
+  $$ select * from public.accept_terms(to_char(now() + interval '3 days', 'YYYY-MM-DD')) $$,
+  'P0001', 'terms_version_mismatch', 'a version from the future can''t be accepted'
+);
+select throws_ok(
+  $$ select * from public.accept_terms('2026-12-17 or so') $$,
+  'P0001', 'terms_version_mismatch', 'only a date is a version'
+);
+select throws_ok(
+  $$ select * from public.accept_terms(null) $$,
+  'P0001', 'terms_version_mismatch', 'no version is no acceptance'
 );
 select is((select count(*)::int from public.terms_acceptances), 0, 'a mismatch records nothing');
 
@@ -83,6 +95,43 @@ select is(
 );
 reset role;
 
+-- ---- An app with newer terms than the version in force (TestFlight, store review) ----
+-- As Jakob, a new account. Today's date stands for the newer app's version.
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'jakob', 'role', 'authenticated')::text, true);
+select is(
+  (select current_version || ' ' || coalesce(accepted_version, 'none') from public.terms_gate()),
+  public.terms_current_version() || ' none',
+  'gate: nothing accepted yet'
+);
+select is(
+  (select current_version || ' ' || accepted_version
+     from public.accept_terms(to_char(now(), 'YYYY-MM-DD'))),
+  public.terms_current_version() || ' ' || to_char(now(), 'YYYY-MM-DD'),
+  'the newer app''s terms can be accepted while the older ones are in force'
+);
+select is(
+  (select accepted_version from public.terms_gate()),
+  to_char(now(), 'YYYY-MM-DD'),
+  'gate: the newest accepted version'
+);
+select is(
+  (select accepted_version from public.terms_status()),
+  public.terms_current_version(),
+  'an app up to 1.7.0 takes the newer acceptance for the version in force'
+);
+select lives_ok(
+  $$ select * from public.accept_terms(public.terms_current_version()) $$,
+  'the older app can still record its own version'
+);
+select is(
+  (select accepted_version from public.terms_gate()),
+  to_char(now(), 'YYYY-MM-DD'),
+  'gate: accepting the older version later doesn''t hide the newer one'
+);
+reset role;
+delete from public.terms_acceptances where user_id = :'jakob';
+
 -- ---- Reni has not accepted ----
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'reni', 'role', 'authenticated')::text, true);
@@ -125,6 +174,22 @@ select set_config('request.jwt.claims', json_build_object('sub', :'patrick', 'ro
 select lives_ok(
   $$ insert into public.contacts (first_name) values ('QA accepted') $$,
   'with the acceptance the write passes'
+);
+
+-- A newer acceptance alone is enough; one from before the version in force is not.
+reset role;
+update public.terms_acceptances set version = '2999-01-01' where user_id = :'patrick' and version = public.terms_current_version();
+set local role authenticated;
+select lives_ok(
+  $$ insert into public.contacts (first_name) values ('QA newer') $$,
+  'with only a newer version accepted the write passes'
+);
+reset role;
+update public.terms_acceptances set version = '2020-01-01' where user_id = :'patrick';
+set local role authenticated;
+select throws_ok(
+  $$ insert into public.contacts (first_name) values ('QA older') $$,
+  'P0001', 'terms_not_accepted', 'with only an older version accepted the write is refused'
 );
 
 -- No user on the request (service role, cron, the auth server): never refused.

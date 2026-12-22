@@ -34,15 +34,12 @@ const EMAIL = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/;
 export function AboutPage({
   name,
   onClose,
-  effective,
 }: {
   name: AboutPageName;
   /** Shown on its own (from sign-up): a close button. */
   onClose?: () => void;
-  /** A newer text than the one in force (terms-acceptance): the date it takes effect. */
-  effective?: string | null;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const doc = t(`about.${name}`, { returnObjects: true }) as unknown as AboutDoc;
   const mail = (address: string) =>
     void Linking.openURL(`mailto:${address}`).catch(() =>
@@ -95,17 +92,6 @@ export function AboutPage({
               </View>
             </View>
           ))}
-          {effective ? (
-            <Text variant="caption" style={styles.updated}>
-              {t('terms.effective', {
-                date: new Date(`${effective}T00:00:00`).toLocaleDateString(i18n.language, {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }),
-              })}
-            </Text>
-          ) : null}
           <Text variant="caption" style={styles.updated}>
             {doc.updated}
           </Text>

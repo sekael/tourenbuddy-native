@@ -40,7 +40,8 @@ ensure_user() { # email phone first last → id (confirmed phone, profile name, 
     -d "$(jq -nc --arg id "$id" --arg f "$3" --arg l "$4" \
       '{id: $id, first_name: $f, last_name: $l, onboarding_tour_show_at_sign_in: false}')" >/dev/null
   t=$(token "$1")
-  v=$(as "$t" -X POST "$url/rest/v1/rpc/terms_current_version" -d '{}' | jq -r .)
+  # The app asks for the terms it carries, so accept those, not the server's minimum.
+  v=$(sed -n "s/^export const TERMS_VERSION = '\(.*\)';/\1/p" "$(dirname "$0")/../src/features/terms/domain/terms.ts")
   as "$t" -X POST "$url/rest/v1/rpc/accept_terms" -d "$(jq -nc --arg v "$v" '{p_version: $v}')" >/dev/null || true
   echo "$id"
 }
