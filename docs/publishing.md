@@ -234,7 +234,9 @@ Before the first store submission:
    (not rounded: planned objectives, not where the user is; owner, O-15), with their heights to
    Open-Meteo when the app opens, at most every 6 hours, and those of friends' tours when the user
    opens the Friends list or one of their tours; Open-Meteo keeps them in its server logs
-   for up to 90 days, not linked to the user. The SLF bulletin is loaded whole and learns nothing;
+   for up to 90 days, not linked to the user. The SLF bulletin and SLF's snow depth map are loaded
+   whole and learn nothing, as are AlpineMeteo's snow station readings (`alpinemeteo.com`, Stefan
+   Moosbrugger, Austria; #88 follow-up, 2026-12-21): they see the device's IP address only;
    swisstopo is asked for a tour's postal code for the MeteoSwiss link. No new
    data type: tour places are already declared as Other User Content. The user's own
    recommendation limits (Profile → Recommendations) are stored on the profile, as the pace: app

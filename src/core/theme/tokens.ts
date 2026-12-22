@@ -168,9 +168,13 @@ export const type = {
     fontWeight: IOS ? '600' : '500',
     letterSpacing: IOS ? 0 : -0.5,
   },
+  /** A heading within a page's text: a help page's sections, set above the body (#88 follow-up). */
+  heading: { fontFamily, fontSize: 20, lineHeight: 26, fontWeight: IOS ? '600' : '500' },
   body: { fontFamily, fontSize: 16, lineHeight: 22, fontWeight: '400' },
   label: { fontFamily, fontSize: 16, lineHeight: 20, fontWeight: '500' },
   caption: { fontFamily, fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  /** A row's small print: where a value comes from (a condition's source, #88 follow-up). */
+  note: { fontFamily, fontSize: 12, lineHeight: 16, fontWeight: '400' },
   /** A chart's axis: the months under a season (the PWA's 10 px). */
   axis: { fontFamily, fontSize: 11, lineHeight: 14, fontWeight: '400' },
 } as const;

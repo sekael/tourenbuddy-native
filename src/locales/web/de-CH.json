@@ -117,7 +117,7 @@
       "coreStart": "Von",
       "coreEnd": "Bis",
       "minFree": "Freier Block von mindestens",
-      "hours": "{{n}} h",
+      "hours": "{{n}}\u00a0h",
       "saveWindow": "Speichern",
       "savingWindow": "Speichere…",
       "savedWindow": "Gespeichert",
@@ -805,7 +805,7 @@
       "descentPartFlown": "Abstieg, teils geflogen",
       "time": "Geschätzte Zeit",
       "minutes": "{{m}} min",
-      "hours": "{{h}}:{{m}} h",
+      "hours": "{{h}}:{{m}}\u00a0h",
       "pace": "Tempo"
     }
   },
@@ -889,7 +889,7 @@
       "open": "Legende anzeigen",
       "slope": {
         "title": "Hangneigung",
-        "range": "{{from}}–{{to}}°",
+        "range": "{{from}}\u2060–\u2060{{to}}°",
         "over": "über {{from}}°"
       }
     },
@@ -1049,11 +1049,11 @@
       "blockSuccess": "Person blockiert",
       "unblockSuccess": "Person entsperrt",
       "reportSuccess": "Meldung eingereicht",
-      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}} h",
+      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}}\u00a0h",
       "sendRequestFailed": "Anfrage konnte nicht gesendet werden"
     },
     "cooldown": {
-      "remaining": "Verfügbar in {{hours}} h"
+      "remaining": "Verfügbar in {{hours}}\u00a0h"
     }
   },
   "notifications": {
@@ -1216,7 +1216,7 @@
       "contact2": "Sam Beispiel",
       "contactsNote": "So erscheinen deine Kontakte. Füge echte mit + hinzu: aus deinem Adressbuch oder von Hand.",
       "tourName": "Piz Palü",
-      "tourDetail": "Beispiel · Skitour · 3’900 m",
+      "tourDetail": "Beispiel · Skitour · 3’900\u00a0m",
       "toursNote": "So erscheinen deine Touren. Plane eine echte auf der Karte."
     }
   },
@@ -1266,7 +1266,8 @@
     "actionUnavailable": "Diese Aktion ist offline nicht verfügbar",
     "writeError": {
       "generic": "Deine Änderung konnte offline nicht gespeichert werden — bitte versuche es erneut",
-      "storageFull": "Offline-Speichern fehlgeschlagen — der Gerätespeicher ist voll. Gib Speicher frei und versuche es erneut"
+      "storageFull": "Offline-Speichern fehlgeschlagen — der Gerätespeicher ist voll. Gib Speicher frei und versuche es erneut",
+      "notSaved": "Deine Änderung wurde nicht gespeichert. Bitte versuche es erneut."
     }
   },
   "offlineSync": {

@@ -1,6 +1,9 @@
 import { useMemo } from 'react';
 
-import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
+import {
+  saveSetting,
+  useUserProfileStore,
+} from '@/features/user/presentation/stores/user-profile-store';
 
 import { parseLimits } from '../data/limits-schema';
 import type { LimitOverrides } from '../domain/limits';
@@ -11,6 +14,9 @@ export function useLimitOverrides(): LimitOverrides {
   return useMemo(() => parseLimits(stored), [stored]);
 }
 
-/** Saves them to the profile (offline, once back online). An empty set: the defaults again. */
+/**
+ * Saves them to the profile (offline, once back online); a refusal is said, and the limits show as
+ * they were. An empty set: the defaults again.
+ */
 export const saveLimitOverrides = (next: LimitOverrides) =>
-  useUserProfileStore.getState().updateProfile({ recommendationLimits: next });
+  saveSetting({ recommendationLimits: next });

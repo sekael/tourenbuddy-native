@@ -1,12 +1,22 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { sessionUser } from '@/core/auth/session-user';
+import i18n from '@/core/i18n';
 import { clearCached, getCached, putCached } from '@/core/offline/entity-cache';
 import { fetchBulletin } from '@/features/conditions/data/bulletin-service';
 import { fetchForecasts, type ForecastPoint } from '@/features/conditions/data/forecast-service';
-import type { Bulletin, Forecast } from '@/features/conditions/domain/conditions';
+import { fetchSnowMap, fetchSnowStations } from '@/features/conditions/data/snow-service';
+import {
+  addDays,
+  localDayKey,
+  type Bulletin,
+  type DayWeather,
+  type Forecast,
+} from '@/features/conditions/domain/conditions';
+import type { SnowMap, SnowStation } from '@/features/conditions/domain/snow';
 import {
   bulletinDue,
+  snowDue,
   STALE_MS,
   useConditionsStore,
   useTourConditions,
@@ -21,9 +31,15 @@ jest.mock('@/features/conditions/data/forecast-service', () => ({
   fetchForecasts: jest.fn(),
 }));
 jest.mock('@/features/conditions/data/bulletin-service', () => ({ fetchBulletin: jest.fn() }));
+jest.mock('@/features/conditions/data/snow-service', () => ({
+  fetchSnowMap: jest.fn(),
+  fetchSnowStations: jest.fn(),
+}));
 
 const forecasts = jest.mocked(fetchForecasts);
 const bulletins = jest.mocked(fetchBulletin);
+const snowMaps = jest.mocked(fetchSnowMap);
+const snowStations = jest.mocked(fetchSnowStations);
 
 const FORECAST: Forecast = { days: [] };
 const NOON = Date.parse('2026-12-17T11:00:00Z');
@@ -65,6 +81,7 @@ let now = NOON;
 
 beforeEach(async () => {
   await clearCached('conditions-2:u1');
+  await clearCached('conditions-snow:u1');
   now = NOON;
   jest.spyOn(Date, 'now').mockImplementation(() => now);
   useConditionsStore.getState().clear();
@@ -72,6 +89,8 @@ beforeEach(async () => {
   sessionUser.setState({ id: 'u1' });
   forecasts.mockReset().mockImplementation(async (points) => points.map(() => FORECAST));
   bulletins.mockReset().mockResolvedValue(BULLETIN);
+  snowMaps.mockReset().mockResolvedValue(null);
+  snowStations.mockReset().mockResolvedValue([]);
   jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -234,5 +253,119 @@ describe('useTourConditions', () => {
     now = NOON + STALE_MS + 1;
     await act(() => useConditionsStore.getState().refresh());
     expect(result.current.stale).toBe(true);
+  });
+});
+
+describe('snow on the ground (#88 follow-up)', () => {
+  const MAP: SnowMap = { day: '2026-12-17', bands: [] };
+  const DORF: SnowStation = {
+    id: 'am-1',
+    name: 'Simplon Dorf',
+    lat: 46.197,
+    lng: 8.055,
+    elevation: 1470,
+    cm: 30,
+  };
+  const snow = (over: object = {}) => ({
+    map: MAP,
+    stations: [DORF],
+    day: '2026-12-17',
+    at: NOON,
+    ...over,
+  });
+
+  it('should read it once a day: again after 6 hours or on a new day', () => {
+    expect(snowDue(null, NOON)).toBe(true);
+    expect(snowDue(snow(), NOON + 60_000)).toBe(false);
+    expect(snowDue(snow(), NOON + STALE_MS + 1)).toBe(true);
+    expect(snowDue(snow({ day: '2026-12-16' }), NOON)).toBe(true);
+  });
+
+  it('should ask hourly while the map is still the day before’s, but not out of season', () => {
+    const early = snow({ map: { day: '2026-12-16', bands: [] } });
+    expect(snowDue(early, NOON + 30 * 60_000)).toBe(false);
+    expect(snowDue(early, NOON + 61 * 60_000)).toBe(true);
+    expect(snowDue(snow({ map: null }), NOON + 61 * 60_000)).toBe(false);
+  });
+
+  it('should read it with the forecasts, keep it, and keep today’s readings of a source that fails later', async () => {
+    useToursStore.setState({ tours: [tour('a')] });
+    snowMaps.mockResolvedValue(MAP);
+    snowStations.mockResolvedValue([DORF]);
+    await useConditionsStore.getState().refresh();
+    expect(useConditionsStore.getState().snow).toEqual(snow());
+    expect(await getCached('conditions-snow:u1')).toEqual(snow());
+
+    now = NOON + 2 * 60 * 60_000;
+    await useConditionsStore.getState().refresh();
+    expect(snowStations).toHaveBeenCalledTimes(1);
+
+    now = NOON + STALE_MS + 1;
+    snowStations.mockRejectedValue(new Error('offline'));
+    await useConditionsStore.getState().refresh();
+    expect(useConditionsStore.getState().snow).toMatchObject({ stations: [DORF], at: now });
+  });
+
+  it('should set a ski tour’s snow at its start from a station close by, and name it', async () => {
+    // The hook judges from the device's own today.
+    const today = localDayKey(new Date());
+    now = Date.parse(`${today}T11:00:00Z`);
+    const day = (d: string, snowDepth: number): DayWeather => ({
+      day: d,
+      code: 3,
+      tempMax: -2,
+      tempMin: -8,
+      precipitation: 0,
+      snowfall: 0,
+      gusts: 20,
+      snowDepth,
+      freezingLevel: 1500,
+      model: 'meteoswiss',
+    });
+    forecasts.mockImplementation(async (points) =>
+      points.map(() => ({ days: [day(today, 97), day(addDays(today, 1), 85)] })),
+    );
+    snowStations.mockResolvedValue([DORF]);
+    const ski = tour('ski', {
+      tourTypes: ['skitour'],
+      goal: { lng: 8.057, lat: 46.238 },
+      elevation: 3191,
+      startPoint: { lng: 8.0552, lat: 46.197 },
+      startPointElevation: 1477,
+    });
+    useToursStore.setState({ tours: [ski] });
+    await useConditionsStore.getState().refresh();
+
+    const { result } = await renderHook(() => useTourConditions([ski]));
+    const conditions = result.current.conditions.get('ski');
+    if (conditions?.kind !== 'ready') throw new Error(`not ready: ${conditions?.kind}`);
+    const start = (i: number) =>
+      conditions.days[i]!.factors.find((f) => f.kind === 'snowCover' && f.at === 'start');
+    expect(start(0)).toMatchObject({ cm: 30, source: { kind: 'station', name: 'Simplon Dorf' } });
+    // Tomorrow: the model's settling, in proportion (85/97 of 30).
+    expect(start(1)).toMatchObject({ cm: 26 });
+    // The summit has no station at its height, and no map today: the model's own.
+    expect(
+      conditions.days[0]!.factors.find((f) => f.kind === 'snowCover' && f.at === 'goal'),
+    ).toMatchObject({ cm: 97 });
+  });
+});
+
+describe('the bulletin’s language (round 1 of the follow-up)', () => {
+  it('should load the bulletin in the new language as soon as the app’s changes', async () => {
+    await i18n.changeLanguage('de-CH');
+    useToursStore.setState({ tours: [tour('a')] });
+    useConditionsStore.getState().start();
+    await act(() => useConditionsStore.getState().refresh());
+    expect(bulletins).toHaveBeenLastCalledWith('de');
+
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+    await act(() => useConditionsStore.getState().refresh());
+
+    expect(bulletins).toHaveBeenCalledWith('en');
+    expect(useConditionsStore.getState().bulletin?.language).toBe('en');
+    await i18n.changeLanguage('de-CH');
   });
 });

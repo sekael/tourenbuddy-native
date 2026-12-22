@@ -41,7 +41,7 @@ import { AVATAR_EMOJIS } from '@/features/user/domain/entities/avatar';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 
 import { pickAvatarPhoto } from './pick-avatar';
-import { useUserProfileStore } from './stores/user-profile-store';
+import { saveSetting, useUserProfileStore } from './stores/user-profile-store';
 import { initialsOf, useAvatar } from './use-avatar';
 
 const log = createLogger('Profile');
@@ -287,9 +287,7 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
           min={PACE_MIN}
           max={PACE_MAX}
           step={0.1}
-          onChange={(pace) =>
-            useUserProfileStore.getState().updateProfile({ pace: Math.round(pace * 10) / 10 })
-          }
+          onChange={(pace) => saveSetting({ pace: Math.round(pace * 10) / 10 })}
           format={formatPace}
           // Typed too, as the limits are (round 9, F-G19-pace-no-typed-entry).
           entry={{
@@ -300,9 +298,14 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
               max: formatPace(PACE_MAX),
             }),
             decimal: true,
+            rejected: t('user.profile.paceRejected', {
+              min: formatPace(PACE_MIN),
+              max: formatPace(PACE_MAX),
+            }),
             onSubmit: (text) => {
               const pace = parsePace(text);
-              if (pace !== undefined) void useUserProfileStore.getState().updateProfile({ pace });
+              if (pace === undefined) return false;
+              void saveSetting({ pace });
             },
           }}
         />

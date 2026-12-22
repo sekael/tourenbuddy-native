@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 
 import type { IconName } from '@/core/adaptive/icons';
 import { ContentRow, ListRow, ListSection } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
 import { Text } from '@/core/adaptive/text';
+import { space } from '@/core/theme/tokens';
 import { TOUR_TYPE_ICONS } from '@/features/tours/data/models/tour-type';
 
 import { verdictColor } from './conditions-section';
+import { unbroken } from './factor-text';
 import { scoringHelp } from './scoring-help-text';
 
 /**
@@ -16,25 +19,30 @@ import { scoringHelp } from './scoring-help-text';
 export function ScoringHelpPage({ onOpenLimits }: { onOpenLimits: () => void }) {
   const { t } = useTranslation();
   const { bands, groups } = scoringHelp(t);
+  // Each part headed above its text, larger than it: as section titles they sat smaller than the
+  // text (owner, 2026-12-21).
+  const part = (title: string, text: string) => (
+    <ContentRow>
+      <View style={styles.part}>
+        <Text variant="heading" role="heading" level={2}>
+          {title}
+        </Text>
+        <Text>{unbroken(text)}</Text>
+      </View>
+    </ContentRow>
+  );
   return (
     <Page title={t('conditions.score.help.title')}>
       <ListSection>
         <ContentRow>
-          <Text>{t('conditions.score.help.intro')}</Text>
+          <Text>{unbroken(t('conditions.score.help.intro'))}</Text>
         </ContentRow>
       </ListSection>
-      <ListSection title={t('conditions.score.help.statusTitle')}>
-        <ContentRow>
-          <Text>{t('conditions.score.help.status')}</Text>
-        </ContentRow>
+      <ListSection>
+        {part(t('conditions.score.help.statusTitle'), t('conditions.score.help.status'))}
       </ListSection>
-      <ListSection
-        title={t('conditions.score.help.scoreTitle')}
-        footer={t('conditions.score.help.example')}
-      >
-        <ContentRow>
-          <Text>{t('conditions.score.help.score')}</Text>
-        </ContentRow>
+      <ListSection>
+        {part(t('conditions.score.help.scoreTitle'), t('conditions.score.help.score'))}
         {bands.map((band) => (
           <ListRow
             key={band.verdict}
@@ -43,11 +51,12 @@ export function ScoringHelpPage({ onOpenLimits }: { onOpenLimits: () => void }) 
             value={band.range}
           />
         ))}
+        <ContentRow>
+          <Text>{unbroken(t('conditions.score.help.example'))}</Text>
+        </ContentRow>
       </ListSection>
-      <ListSection
-        title={t('conditions.score.help.weightsTitle')}
-        footer={t('conditions.score.help.weightsFooter')}
-      >
+      <ListSection>
+        {part(t('conditions.score.help.weightsTitle'), t('conditions.score.help.weightsFooter'))}
         {groups.map((group) => (
           <ListRow
             key={group.types[0]}
@@ -63,3 +72,7 @@ export function ScoringHelpPage({ onOpenLimits }: { onOpenLimits: () => void }) 
     </Page>
   );
 }
+
+const styles = StyleSheet.create({
+  part: { gap: space.xs },
+});

@@ -9,6 +9,7 @@ import { cachedLoad } from '@/core/offline/cached-load';
 import { cacheLocalFile } from '@/core/offline/file-cache';
 import { mutate } from '@/core/offline/mutate';
 import { flushThenRefetch, PermanentReplayError, registerReplay } from '@/core/offline/replay';
+import { offlineSignals } from '@/core/offline/signals';
 import { forgetUser, type WriteQueueEntry } from '@/core/offline/write-queue';
 import { subscribeRealtime } from '@/core/realtime/subscribe';
 import { supabase } from '@/core/supabase';
@@ -65,6 +66,10 @@ type State = {
 
 const uid = () => sessionUser.getState().id;
 let unsubscribe: (() => void) | null = null;
+// Edits on their way to the server, and the newest one's number: a load or an older edit's answer
+// arriving meanwhile would show the profile without the edits still out (#88 follow-up).
+let pendingWrites = 0;
+let lastWrite = 0;
 
 registerReplay('profile', async (entry: WriteQueueEntry) => {
   const desired = entry.payload as UserProfile;
@@ -152,7 +157,7 @@ export const useUserProfileStore = create<State>()((set, get) => {
             ];
           },
           (rows) => {
-            if (uid() === me) set({ profile: rows[0] ?? null });
+            if (uid() === me && pendingWrites === 0) set({ profile: rows[0] ?? null });
           },
         );
       } catch (err) {
@@ -168,24 +173,46 @@ export const useUserProfileStore = create<State>()((set, get) => {
       const current = get().profile;
       if (!me || !current) return;
       const desired = { ...current, ...fields, id: me };
-      return mutate<UserProfile>({
-        run: async () => {
-          const updated = await repository.upsertProfile(desired);
-          if (uid() === me) set({ profile: updated });
-        },
-        intent: {
-          entityId: me,
-          kind: 'profile',
-          op: 'update',
-          payload: desired,
-          baseSnapshot: current,
-          baseUpdatedAt: current.updatedAt ?? undefined,
-        },
-        cacheKey: `profile:${me}`,
-        current: [current],
-        apply: () => [desired],
-        assign: (rows) => set({ profile: rows[0] ?? null }),
-      });
+      // Shown at once, before anything is awaited: the server can take seconds to answer (a slider
+      // or a limit sprang back to its old value until then, #88 follow-up), and a second change
+      // made meanwhile, online or queued offline, builds on this one instead of dropping it.
+      const write = ++lastWrite;
+      const newest = () => uid() === me && write === lastWrite;
+      pendingWrites += 1;
+      set({ profile: desired });
+      try {
+        const outcome = await mutate<UserProfile>({
+          run: async () => {
+            const updated = await repository.upsertProfile(desired);
+            if (newest()) set({ profile: updated });
+          },
+          intent: {
+            entityId: me,
+            kind: 'profile',
+            op: 'update',
+            payload: desired,
+            baseSnapshot: current,
+            baseUpdatedAt: current.updatedAt ?? undefined,
+          },
+          cacheKey: `profile:${me}`,
+          current: [current],
+          apply: () => [desired],
+          assign: (rows) => {
+            if (newest()) set({ profile: rows[0] ?? null });
+          },
+        });
+        // Refused (the web offline: it has no outbox) or not stored: the profile as it was.
+        if (outcome.failed && newest()) set({ profile: current });
+        return outcome;
+      } catch (error) {
+        // Not saved: the profile as it was, never the edit as if it had stuck.
+        if (newest()) set({ profile: current });
+        throw error;
+      } finally {
+        pendingWrites -= 1;
+        // An older edit answered last: the server may hold either, so show what it holds.
+        if (uid() === me && pendingWrites === 0 && write !== lastWrite) void get().loadProfile();
+      }
     },
 
     setLocale: async (code) => {
@@ -324,6 +351,24 @@ i18n.on('languageChanged', syncLocale);
 useUserProfileStore.subscribe((state, previous) => {
   if (state.profile && state.profile.locale !== previous.profile?.locale) syncLocale();
 });
+
+/**
+ * A setting saved as it changes (the pace, a recommendation limit): it shows at once, and when the
+ * server refuses it the app says so and shows the value as it was (#88 follow-up: a limit set on a
+ * server without its column sprang back without a word).
+ */
+export function saveSetting(fields: Partial<Omit<UserProfile, 'id'>>): Promise<void> {
+  return useUserProfileStore
+    .getState()
+    .updateProfile(fields)
+    .then(
+      () => undefined,
+      (error: unknown) => {
+        log.warn('Setting not saved', error);
+        offlineSignals.setState({ offlineWriteError: 'offline.writeError.notSaved' });
+      },
+    );
+}
 
 /** The user's pace factor (0.5–1.5) for estimated times; 1 until the profile loads. */
 export const usePace = () => useUserProfileStore((s) => s.profile?.pace ?? 1);

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Alert,
   Keyboard,
   Platform,
   Pressable,
@@ -76,6 +77,8 @@ export type ListSectionProps = { title?: string; footer?: string; children: Reac
 export type ListRowProps = {
   title: string;
   subtitle?: string;
+  /** Small print under the subtitle: where the row's value comes from. */
+  note?: string;
   /** Trailing secondary text (a setting's current value). */
   value?: string;
   /** A bar under the text, 0 to 1 (a download under way). */
@@ -220,8 +223,13 @@ export type SliderEntry = {
   signed?: boolean;
   /** A decimal point too (the pace: 1.2). */
   decimal?: boolean;
-  /** What was typed; "" is unset. */
-  onSubmit: (text: string) => void;
+  /** What was typed; "" is unset. `false`: refused, `rejected` then says why. */
+  onSubmit: (text: string) => boolean | void;
+  /**
+   * Said when a typed value is refused, or nothing was typed into iOS's prompt ("Not saved: enter 5
+   * to 150 km/h, or 0 for never."): a refusal never passes without a word (#88 follow-up).
+   */
+  rejected?: string;
 };
 
 export type ContentRowProps = { children: ReactNode; accessibilityLabel?: string };
@@ -348,6 +356,7 @@ export function ListSection({ title, footer, children }: ListSectionProps) {
 export function ListRow({
   title,
   subtitle,
+  note,
   value,
   progress,
   icon,
@@ -398,6 +407,11 @@ export function ListRow({
           // Whole, as iOS wraps it: a hint cut off mid-sentence says nothing.
           <Text variant="caption" style={styles.muted}>
             {subtitle}
+          </Text>
+        ) : null}
+        {note ? (
+          <Text variant="note" style={styles.muted}>
+            {note}
           </Text>
         ) : null}
         {value && stacked ? (
@@ -703,7 +717,7 @@ function EntryField({
     if (done.current) return;
     done.current = true;
     setText(null);
-    entry.onSubmit(text);
+    if (entry.onSubmit(text) === false && entry.rejected) Alert.alert(title, entry.rejected);
   };
   return (
     <TextInput
@@ -790,12 +804,15 @@ function SlidingRow({
             setHeld(draft.current);
           }}
           onValueChangeFinished={() => {
+            // Only a move saves: an end without one would save the draft of an earlier drag, older
+            // than a value typed or set to never since (#88 follow-up, round 6, as on iOS).
+            const moved = dragging.current;
             dragging.current = false;
             const drag = drags.current;
             const letGo = () => {
               if (drags.current === drag) setHeld(null);
             };
-            if (draft.current === value) return letGo();
+            if (!moved || draft.current === value) return letGo();
             // A failed save lets go too: the row shows the caller's value, the old one, again.
             void Promise.resolve(onChange(draft.current)).then(letGo, letGo);
           }}

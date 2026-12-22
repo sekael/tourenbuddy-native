@@ -41,12 +41,13 @@ export function specOf(type: TourType, key: LimitKey): LimitSpec {
       return flying
         ? { unit: 'mm', step: 0.5, min: 0.5, max: 20, ends: BOTH }
         : { unit: 'mm', step: 1, min: 1, max: 50, ends: BOTH };
+    // A big dump brings 60–100 mm of water (a freerider's poor day).
     case 'snowfall':
-      return { unit: 'mm', step: 1, min: 1, max: 50, ends: BOTH };
+      return { unit: 'mm', step: 1, min: 1, max: 100, ends: BOTH };
     case 'snowCover':
       return skis
         ? { unit: 'cm', step: 5, min: 5, max: 200, ends: BOTH }
-        : { unit: 'cm', step: 1, min: 1, max: 50, ends: BOTH };
+        : { unit: 'cm', step: 1, min: 1, max: 100, ends: BOTH };
     case 'newSnow':
       return skis
         ? { unit: 'cm', step: 5, min: 5, max: 150, ends: BOTH }
@@ -117,33 +118,43 @@ export function factorTitle(t: TFunction, type: TourType, key: LimitKey): string
 }
 
 /**
- * Typing a limit (O-13): a whole number (to the step below 1), empty, or 0 for a ski base, never.
- * `undefined` when it isn't a number or lies outside the range: nothing changes, and the field says
- * the range (round 17, F-G10-limit-invalid-entry: "-5" became 1 unseen).
+ * Whether a typed 0 means never: wherever 0 lies outside the range (all but the thaw's degrees), as
+ * a ski base's 0 always did. The owner could not set never where a value had to be at least 5
+ * (2026-12-21).
+ */
+export const zeroIsNever = (spec: LimitSpec, under: boolean) => under || spec.min > 0;
+
+/**
+ * Typing a limit (O-13): a number as typed, to a tenth (7.5 °C stays 7.5: rounded to 8 unseen, round
+ * 1 of the follow-up); empty, the word for never, or 0 where it lies outside the range, never.
+ * `undefined` when it isn't a number or lies outside the range: nothing changes, and the app says the
+ * range (round 17, F-G10-limit-invalid-entry: "-5" became 1 unseen).
  */
 export function parseLimit(
   spec: LimitSpec,
   under: boolean,
   text: string,
+  never?: string,
 ): number | null | undefined {
   const trimmed = text.trim().replace(',', '.').replace('−', '-');
-  if (trimmed === '') return null;
+  if (trimmed === '' || (never && trimmed.toLowerCase() === never.toLowerCase())) return null;
   if (!/^-?\d+(\.\d*)?$/.test(trimmed)) return undefined;
-  const grain = Math.min(spec.step, 1);
-  const value = Math.round(Number(trimmed) / grain) * grain;
+  if (Number(trimmed) === 0 && zeroIsNever(spec, under)) return null;
+  const value = Math.round(Number(trimmed) * 10) / 10;
   if (under && value <= 0) return null;
   return value < spec.min || value > spec.max ? undefined : value;
 }
 
-/** What to type: "Mixed from, now 40 km/h. Between 5 and 150 km/h." */
+/** What to type: "Mixed from, now 40 km/h. Between 5 and 150 km/h, 0 for never." */
 export const entryHint = (
   t: TFunction,
   fmt: Fmt,
   spec: LimitSpec,
+  under: boolean,
   end: string,
   value: number | null,
 ) =>
-  t('conditions.limits.entry', {
+  t(zeroIsNever(spec, under) ? 'conditions.limits.entryNever' : 'conditions.limits.entry', {
     end,
     now: limitValue(t, fmt, spec, value),
     min: fmt.formatNumber(spec.min),
@@ -154,8 +165,8 @@ export const entryHint = (
  * After a rejected entry, a plain sentence: "Not saved: enter 5 to 60 km/h." (round 18,
  * F-G10-limit-hint-wording: the entry hint read like a label there).
  */
-export const rejectedHint = (t: TFunction, fmt: Fmt, spec: LimitSpec) =>
-  t('conditions.limits.rejected', {
+export const rejectedHint = (t: TFunction, fmt: Fmt, spec: LimitSpec, under: boolean) =>
+  t(zeroIsNever(spec, under) ? 'conditions.limits.rejectedNever' : 'conditions.limits.rejected', {
     min: fmt.formatNumber(spec.min),
     max: limitValue(t, fmt, spec, spec.max),
   });
@@ -179,6 +190,14 @@ export function factorFooter(
         : t(`conditions.limits.hint.${key}` as 'conditions.limits.hint.gusts', {
             defaultValue: '',
           });
+  // Mixed never comes after poor: an end set past the other takes it along, which the footer says
+  // (round 1 of the follow-up, F-G1-poor-mixed-clamp-silent).
+  const together =
+    spec.ends.length === 2 && current.caution != null && current.caution === current.bad
+      ? t(isUnder(type, key) ? 'conditions.limits.togetherUnder' : 'conditions.limits.together', {
+          value: limitValue(t, fmt, spec, current.bad),
+        })
+      : null;
   const changed = spec.ends.some((end) => current[end] !== def[end]);
   const defaults = changed
     ? t('conditions.limits.defaults', {
@@ -187,5 +206,5 @@ export function factorFooter(
           .join(', '),
       })
     : null;
-  return [hint, defaults].filter(Boolean).join('\n');
+  return [hint, together, defaults].filter(Boolean).join('\n');
 }

@@ -106,7 +106,29 @@ Per day the engine gets: the weather code, min and max temperature, precipitatio
 freezing level (`DayWeather` in `domain/conditions.ts`). Each value comes as precisely as the app
 shows it: whole °C, km/h and cm, tenths of a mm (`toForecast`). So a day is judged on the number the
 user reads: gusts of 24.6 km/h read "25" and count as 25 against a limit of 25 (round 11,
-F-G14-gust-25-shown-mixed).
+F-G14-gust-25-shown-mixed). Gusts are never below the mean wind: where a model's two daily maxima
+say so (ICON-CH at the Simplon on 22 December 2026: wind 11, gusts 10 km/h), the wind counts as the
+gusts too.
+
+### Snow on the ground: measured or mapped first
+
+The model's snow depth is its 1 km cell's, with nothing measured in it (97 cm in Simplon Dorf where
+the village station read 30, 21 December 2026). Before a tour is judged, each place's forecast is
+anchored (`domain/snow.ts`, in `useTourConditions`): today's depth comes from an AlpineMeteo station
+within 3 km and 200 m of height (SLF's IMIS stations left out), else from SLF's snow depth map's
+class where the map covers the place, and the other days follow the model's change from there (new
+snow adds, settling and melt shrink in proportion):
+
+```ts
+const cm = m >= base ? target + (m - base) : (target * m) / base;
+```
+
+In a map class the model's depth is kept if it lies inside, else pulled to the class's nearest end.
+Under the map's first class (5 cm) the ground counts as bare, 0 cm, as White Risk draws it (round 6:
+the model's 26 cm had read 4 cm at Ärnergale's start, beside a 0 cm in the same class at Küblis).
+
+The factor keeps its source (`snowCover.source`), which its small print names
+(`docs/recommendations.md`, "Snow depth").
 
 ### The avalanche bulletin and the region
 

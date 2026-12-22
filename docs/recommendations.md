@@ -134,6 +134,8 @@ back (the tours loading first had every start refetch everything, round 19). It 
 | Open-Meteo (OpenMeteo GmbH, Bürglen UR) | point forecast, MeteoSwiss ICON-CH1/CH2 (`meteoswiss_icon_seamless`, about 5 days) first, `best_match` for the days after; the snowpack past MeteoSwiss's reach carries on from its last day plus new snow (HE-8: `best_match` alone stitched models whose snowpacks disagreed, 15 → 0 → 76 cm at one place); daily weather code, min/max temperature, precipitation, snowfall, gusts, mean wind and its direction; hourly snow depth and freezing level (noon); the 3 days before too | free for non-commercial use (the app is free and non-commercial), CC BY 4.0: attribution with a link | one per 50 places, 7 days + 3 days before, `timezone=Europe/Zurich`, `elevation` = the place's height |
 | SLF (WSL Institute for Snow and Avalanche Research) | `https://aws.slf.ch/api/bulletin/caaml/<de|en>/geojson`: every warning region's danger level, subdivision, problems, core zone text, next update | CC BY 4.0, a visible reference to the SLF with a link | as above, ~130 kB compressed |
 | SLF region outlines | bundled, from the same GeoJSON | CC BY 4.0 | none |
+| SLF snow depth map | `https://snow-maps-hs.slf.ch/public/hs/map/HS1D/<day>/geojson`: the map White Risk shows (SLF's snow-hydrological model, about 440 stations assimilated, 250 m), six nested classes (5, 20, 50, 80, 120, 200 cm); November to June, out around 07:00 | CC BY 4.0 (SLF data service), "Source: SLF" | one a day (the day before's until today's is out), ~200 kB compressed |
+| AlpineMeteo snow stations | `https://alpinemeteo.com/data/hs.json`: every station's snow depth now, with position and height; named from the bundled `data/snow-stations.json` (`scripts/snow-stations.mjs`: AlpineMeteo's ~1000 stations that measure snow, SLF's 135 IMIS stations left out) | shown as open data by AlpineMeteo (Stefan Moosbrugger, Holzgau AT); written permission asked before release | with the map, ~50 kB compressed |
 | swisstopo | postal localities within about 500 m of a tour's start (ski) or goal, for the MeteoSwiss link | free geodata | one per tour opened, once a session |
 | MeteoSwiss local forecast places | bundled (`data/meteoswiss-heights.json`, `scripts/meteoswiss-heights.mjs`): the height MeteoSwiss forecasts each postal locality for, by postal code and swisstopo's additional digits (381600 Lütschental, 712 m) | Open Government Data, "Source: MeteoSwiss" | none |
 
@@ -154,14 +156,45 @@ hold no snow depth or snowfall. They need a server that downloads them and serve
 app keeps Open-Meteo, which serves MeteoSwiss's own ICON-CH model, and links MeteoSwiss's local
 forecast page for each tour.
 
-- **Accuracy.** Temperatures are corrected to each place's height; precipitation and snow depth
-  are the model's grid cell's (1–2 km). Snow depth is the model's, not a measurement.
+- **Accuracy.** Temperatures are corrected to each place's height; precipitation is the model's
+  grid cell's (1–2 km). Snow depth is measured or mapped where it can be (below, "Snow depth").
 - **The bulletin's day.** It is published at 17:00 for the next day and updated at 08:00. The days it
   doesn't cover take its rating until a new one is out (Rules). A bulletin whose day has passed
   (summer, last season) counts as none.
 - **Region and area.** The goal's SLF warning region comes from the bundled outlines; the area is
   SLF's own grouping one level up (`CH-4232` Südliches Simplon Gebiet → `CH-423` Simplon), 42 areas
   named in the catalogs. A tour outside every region stands alone in the overview.
+
+### Snow depth (owner, 2026-12-21)
+
+A weather model's snow is its 1 km cell's, with no measurement in it: on 21 December it put 97 cm in
+Simplon Dorf, where SLF's map had 5–20 cm and the village's station 30, and 86 cm at Gimmelen above
+Mürren (map 5–20 cm, Mürren's station 42). So the snow at each place today comes, in this order,
+from (`domain/snow.ts`):
+
+1. **ExoLabs** (satellite and stations, 20 m; what Skitourenguru shows): the owner's first choice,
+   not used yet. Its point values come only through a customer's server credentials, and its terms
+   allow personal use only: the owner asks ExoLabs for a licence (then a Worker route holds the
+   credentials).
+2. **An AlpineMeteo station close by:** within 3 km and 200 m of height (the same slope or valley
+   floor), the nearest by distance plus height (100 m weigh as 1 km). SLF's IMIS stations are left
+   out: they often sit in hollows that collect more snow than exposed or valley places hold (owner).
+3. **SLF's snow depth map** (what White Risk shows), inside SLF's warning regions: the model's value
+   where it lies in the map's class, else pulled to the class (just under its top, or its bottom).
+   Outside the regions no class means no map, not no snow.
+4. Else the model's own snow.
+
+The days after (and before) follow the model's change from today: new snow adds as it falls,
+settling and melt shrink the pack in proportion (a model's 12 cm loss off 97 cm is not 12 cm off 30).
+Each snow line names its source in small print ("AlpineMeteo station Simplon Dorf (1470 m, 0.1 km
+away)", "SLF snow depth map of Mon 21 Dec (50–80 cm), carried on by the forecast"). Both are read with
+the forecasts (`snowDue`: when older than 6 hours, on a new day, and hourly while the map is still the
+day before's), kept apart from them (`conditions-snow:<uid>`: the map is ~1 MB parsed).
+
+**Source notes.** Every factor of a tour's conditions names where its numbers come from, in small
+print: MeteoSwiss's forecast via Open-Meteo (the days its model gives, else "weather models via
+Open-Meteo"), the snow's station or map, the SLF bulletin for the avalanche danger, the tour itself
+for its season and activity.
 
 ## Rules
 
@@ -250,14 +283,19 @@ base, is never. A pilot sets gusts to the km/h (5–60) and precipitation to the
 (0.5–20); a flight's and a ride's gusts are headed "at start, goal and end". The
 default is named beside a changed one, and "Restore defaults" resets without asking. Any end can be
 "never": a freerider who sets new snow's mixed to never keeps a powder day good, and snowfall's
-mixed at never keeps a snowy day good. Changing one end past the other moves the other along (mixed never comes after
+mixed at never keeps a snowy day good. Typed, never is an empty field, the word, or 0 wherever 0
+lies outside the range (every limit but the thaw's degrees), as a ski base's 0 always was; the
+hints say so (owner, 2026-12-21: "I was not able to say Never for certain limits that expected at
+least 5"). Snowfall runs to 100 mm (a big dump), a hike's or ride's snow on the ground to 100 cm. Changing one end past the other moves the other along (mixed never comes after
 poor). The thresholds the table above shows are the defaults; fixed rules (thunderstorm, fog for
 flying, showers for climbing, ice, freezing level, season) stay as they are.
 
 - **Stored** on the profile (`user_profile.recommendation_limits`, jsonb): per activity only the
   factors that differ from the defaults, so better defaults later still reach the rest. Synced to
   every device like the pace; offline it saves once back online. Anything the app can't read counts
-  as unset.
+  as unset. A change shows at once; a server that refuses it (one without the column: the preview on
+  production before the migration was pushed, 2026-12-21) puts the value back and says "Your change
+  wasn't saved" (`saveSetting`), never springing back without a word.
 - **A tour of several activities** takes, per factor, the strictest value among the activities the
   factor is for (the lowest "from", the highest "under"): skis' snow by the ski activities, the
   trail's by the others, wind and precipitation by all of them; an untyped tour by hiking's.

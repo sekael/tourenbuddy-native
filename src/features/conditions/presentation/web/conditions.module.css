@@ -46,6 +46,14 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* Where a factor's numbers come from: small print under it (owner, 2026-12-21). */
+.row-source {
+  margin: var(--spacing-xxs) 0 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  color: var(--color-on-surface-variant);
+}
+
 .row-detail {
   display: block;
   margin: 0;
@@ -378,4 +386,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
+}
+
+/* A help part's heading, larger than its text (owner, 2026-12-21: they sat smaller than it). */
+.help-heading {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  color: var(--color-on-surface);
 }

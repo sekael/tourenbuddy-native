@@ -20,6 +20,7 @@ import {
   withoutActivity,
   type Limit,
   type LimitKey,
+  type Limits,
 } from '../../domain/limits';
 import {
   endLabel,
@@ -51,9 +52,14 @@ export function RecommendationLimitsSection() {
   const fmt = useFormatter();
   const overrides = useLimitOverrides();
   const [type, setType] = useState<TourType>('skitour');
+  // What "Restore defaults" replaced, until another change: it resets without asking (owner,
+  // 2026-12-18), so it can be taken back (round 1 of the follow-up, F-G1-reset-no-confirm).
+  const [undo, setUndo] = useState<{ type: TourType; limits: Limits } | null>(null);
   const limits = limitsOf(type, overrides);
-  const save = (key: LimitKey, limit: Limit) =>
+  const save = (key: LimitKey, limit: Limit) => {
+    setUndo(null);
     void saveLimitOverrides(withLimit(overrides, type, key, limit));
+  };
   const name = (value: TourType) =>
     t(`tours.type.${TOUR_TYPE_I18N_KEYS[value]}` as 'tours.type.hiking');
 
@@ -129,7 +135,7 @@ export function RecommendationLimitsSection() {
                     value: '',
                   }).trim()}
                   never={t('conditions.limits.never')}
-                  hint={rejectedHint(t, fmt, spec)}
+                  hint={rejectedHint(t, fmt, spec, under)}
                   onCommit={(value) => save(key, withEnd(current, end, value, under))}
                 />
               ),
@@ -141,10 +147,24 @@ export function RecommendationLimitsSection() {
       {isCustom(type, overrides) ? (
         <BaseButton
           variant="text"
-          onClick={() => void saveLimitOverrides(withoutActivity(overrides, type))}
+          onClick={() => {
+            setUndo(overrides[type] ? { type, limits: overrides[type] } : null);
+            void saveLimitOverrides(withoutActivity(overrides, type));
+          }}
         >
           <BaseIcon name="replay" />
           {t('conditions.limits.reset')}
+        </BaseButton>
+      ) : undo?.type === type ? (
+        <BaseButton
+          variant="text"
+          onClick={() => {
+            setUndo(null);
+            void saveLimitOverrides({ ...overrides, [type]: undo.limits });
+          }}
+        >
+          <BaseIcon name="undo" />
+          {t('conditions.limits.undoReset')}
         </BaseButton>
       ) : null}
     </div>
@@ -190,7 +210,7 @@ function LimitControl({
   const fill = `${((position - range.min) / (range.max - range.min)) * 100}%`;
   const commit = () => {
     if (draft == null) return;
-    const next = parseLimit(spec, under, draft);
+    const next = parseLimit(spec, under, draft, never);
     setDraft(null);
     setRejectedAt(next === undefined ? { value } : null);
     if (next !== undefined) onCommit(next);

@@ -204,6 +204,7 @@ function actionButtons(actions: RowAction[], { swipe = false } = {}) {
 export function ListRow({
   title,
   subtitle,
+  note,
   value,
   progress,
   icon,
@@ -274,6 +275,11 @@ export function ListRow({
         {subtitle ? (
           <SwiftText modifiers={[font({ textStyle: 'subheadline' }), secondary, wraps]}>
             {subtitle}
+          </SwiftText>
+        ) : null}
+        {note ? (
+          <SwiftText modifiers={[font({ textStyle: 'caption' }), secondary, wraps]}>
+            {note}
           </SwiftText>
         ) : null}
         {stacked ? <SwiftText modifiers={[secondary, wraps]}>{value}</SwiftText> : null}
@@ -690,6 +696,9 @@ export function StepperRow({
   );
 }
 
+/** How long the values of a drag stand still before it counts as let go (see `SliderRow`). */
+const SLIDER_SETTLE_MS = 800;
+
 /**
  * A value along a range, as Settings' brightness: the title and the value on top, the system's
  * slider between the slow and the fast end's icons below. It saves when the finger lifts, not on
@@ -717,7 +726,26 @@ export function SliderRow({
   const draft = useRef(value);
   /** The latest drag: an earlier save's end doesn't let go of a drag that came after it. */
   const drags = useRef(0);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /**
+   * Whether the slider moved since it was last let go of. A tap on the thumb sends only the end of
+   * editing (iOS 26, logged on the simulator): without a move it saves nothing, or the draft of an
+   * earlier drag, older than a value typed or set to never since, came back (#88 follow-up, round
+   * 6, F-G1-nie-slider-touch).
+   */
+  const moved = useRef(false);
   const shown = held ?? value;
+  const letGoOf = () => {
+    clearTimeout(settle.current);
+    const drag = drags.current;
+    const letGo = () => {
+      if (drags.current === drag) setHeld(null);
+    };
+    if (!moved.current || draft.current === value) return letGo();
+    moved.current = false;
+    // A failed save lets go too: the row shows the caller's value, the old one, again.
+    void Promise.resolve(onChange(draft.current)).then(letGo, letGo);
+  };
   const label = format ? format(shown) : String(shown);
   return (
     <VStack alignment="leading" spacing={space.sm}>
@@ -740,7 +768,10 @@ export function SliderRow({
                   {
                     text: t('common.done'),
                     onPress: (text?: string) => {
-                      if (text?.trim()) entry.onSubmit(text);
+                      // Nothing typed, or refused: say why, never close without a word.
+                      const ok = text?.trim() ? entry.onSubmit(text) : false;
+                      if (ok === false && entry.rejected)
+                        Alert.alert(entry.title ?? title, entry.rejected);
                     },
                   },
                   ...(entry.never
@@ -774,20 +805,19 @@ export function SliderRow({
         step={step}
         onValueChange={(next) => {
           draft.current = next;
+          moved.current = true;
           setHeld(next);
+          // A drag that starts on the track, not the thumb, never says it ended (iOS 26): a
+          // pause in the values lets go of it too, or the pace sprang back at the next launch
+          // (#88 follow-up, round 3, F-G6-tempo-not-saved).
+          clearTimeout(settle.current);
+          settle.current = setTimeout(letGoOf, SLIDER_SETTLE_MS);
         }}
         onEditingChanged={(editing) => {
-          const drag = editing ? ++drags.current : drags.current;
-          if (editing) {
-            draft.current = shown;
-            return;
-          }
-          const letGo = () => {
-            if (drags.current === drag) setHeld(null);
-          };
-          if (draft.current === value) return letGo();
-          // A failed save lets go too: the row shows the caller's value, the old one, again.
-          void Promise.resolve(onChange(draft.current)).then(letGo, letGo);
+          if (!editing) return letGoOf();
+          drags.current += 1;
+          draft.current = shown;
+          moved.current = false;
         }}
         minimumValueLabel={
           minIcon ? <Image systemName={icons[minIcon].sf} modifiers={[secondary]} /> : undefined

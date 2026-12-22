@@ -111,7 +111,7 @@ it('should say the forecast failed, and show today’s verdict once Retry gets i
   // The freezing level always shows (AC-17).
   expect(hasSwiftText('Freezing level 2900')).toBe(true);
   // Named as MeteoSwiss does, nothing else (O-10).
-  expect(hasSwiftText('Local forecast for Simplon Dorf (712\u00a0m)')).toBe(true);
+  expect(hasSwiftText('Local forecast for Simplon Dorf (712 m)')).toBe(true);
   expect(hasSwiftText('no guarantee of a safe or successful tour')).toBe(true);
 });
 

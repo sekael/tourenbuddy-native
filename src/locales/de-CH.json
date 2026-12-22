@@ -127,7 +127,7 @@
       "coreStart": "Von",
       "coreEnd": "Bis",
       "minFree": "Freier Block von mindestens",
-      "hours": "{{n}} h",
+      "hours": "{{n}}\u00a0h",
       "saveWindow": "Speichern",
       "savingWindow": "Speichere…",
       "savedWindow": "Gespeichert",
@@ -399,9 +399,10 @@
       "accountSection": "Konto",
       "helpSection": "Hilfe",
       "languageHint": "Die Sprache änderst du in der Einstellungen-App.",
-      "paceHint": "Dein Tempo bestimmt jede Gehzeit, die die App schätzt: bei Touren, gezeichneten Tracks und Skirouten. 1.0× ist die Schweizer Wanderzeit, etwa 4 km/h in der Ebene und 300 Höhenmeter pro Stunde. Langsamer unterwegs? Wähl ein tieferes Tempo, schneller? Ein höheres.",
+      "paceHint": "Dein Tempo bestimmt jede Gehzeit, die die App schätzt: bei Touren, gezeichneten Tracks und Skirouten. 1.0× ist die Schweizer Wanderzeit, etwa 4\u00a0km/\u2060h in der Ebene und 300 Höhenmeter pro Stunde. Langsamer unterwegs? Wähl ein tieferes Tempo, schneller? Ein höheres.",
       "paceExample": "Beispiel: Eine Wanderung von {{standard}} nach Standard dauert für dich {{time}}.",
-      "paceEntry": "Jetzt {{now}}. Zwischen {{min}} und {{max}}."
+      "paceEntry": "Jetzt {{now}}. Zwischen {{min}} und {{max}}.",
+      "paceRejected": "Nicht übernommen: gib {{min}} bis {{max}} ein."
     },
     "phoneVerification": {
       "title": "Telefon verifizieren",
@@ -1025,7 +1026,7 @@
       "descentPartFlown": "Abstieg, teils geflogen",
       "time": "Geschätzte Zeit",
       "minutes": "{{m}} min",
-      "hours": "{{h}}:{{m}} h",
+      "hours": "{{h}}:{{m}}\u00a0h",
       "pace": "Tempo"
     }
   },
@@ -1051,7 +1052,7 @@
     "retry": "Erneut versuchen",
     "tooFarDetail": "Die Prognose reicht 7 Tage weit.",
     "sky": {
-      "title": "{{sky}}, {{min}} bis {{max}} °C",
+      "title": "{{sky}}, {{min}} bis {{max}}\u00a0°C",
       "freezingLevel": "Nullgradgrenze {{height}}",
       "clear": "Sonnig",
       "partlyCloudy": "Teilweise bewölkt",
@@ -1077,21 +1078,21 @@
     },
     "precipitation": {
       "none": "Kein Niederschlag",
-      "amount": "Niederschlag {{mm}} mm",
-      "withSnow": "Niederschlag {{mm}} mm, {{cm}} cm Neuschnee",
+      "amount": "Niederschlag {{mm}}\u00a0mm",
+      "withSnow": "Niederschlag {{mm}}\u00a0mm, {{cm}}\u00a0cm Neuschnee",
       "heavy": "Viel Niederschlag: schlechte Sicht, nasse Wege, tiefer Neuschnee",
       "some": "Etwas Niederschlag",
-      "trace": "Kaum Niederschlag: {{mm}} mm",
+      "trace": "Kaum Niederschlag: {{mm}}\u00a0mm",
       "cold": "Kalter Regen: kühlt rasch aus",
       "snowing": "Schneefall: weniger Sicht, nicht optimal",
       "flyingCaution": "Etwas Niederschlag: fliegen nur in trockenen Phasen",
       "flyingBad": "Zu nass zum Fliegen"
     },
     "wind": {
-      "title": "Böen bis {{speed}} km/h",
+      "title": "Böen bis {{speed}}\u00a0km/\u2060h",
       "flyingCaution": "Böig zum Fliegen",
       "flyingBad": "Zu stark zum Fliegen",
-      "withMean": "Wind {{mean}} km/h aus {{from}}, Böen bis {{speed}} km/h",
+      "withMean": "Wind {{mean}}\u00a0km/\u2060h aus {{from}}, Böen bis {{speed}}\u00a0km/\u2060h",
       "ridgeCaution": "Böig auf Graten und Gipfeln",
       "ridgeBad": "Stürmisch auf Graten und Gipfeln",
       "ridingCaution": "Böig: anstrengend auf offenen Abschnitten",
@@ -1100,10 +1101,10 @@
       "walkingBad": "Stürmisch: schwierig auf Graten und Gipfeln"
     },
     "snowCover": {
-      "none": "Kein Schnee {{where}}",
+      "none": "Schneehöhe {{where}}: 0\u00a0cm (kein Schnee)",
       "snowCaution": "Dünne Schneedecke",
       "snowBad": "Zu wenig Schnee zum Skifahren",
-      "title": "Schneehöhe {{where}}: {{cm}} cm",
+      "title": "Schneehöhe {{where}}: {{cm}}\u00a0cm",
       "trailCaution": "Schnee auf dem Weg: rutschig, Weg teils schwer zu finden",
       "trailBad": "Verschneit: Wege schwer zu finden und rutschig",
       "bikeCaution": "Schnee auf dem Trail: rutschig",
@@ -1112,7 +1113,7 @@
       "rockBad": "Verschneit: Griffe, Bänder und Zustieg unter Schnee"
     },
     "thaw": {
-      "title": "Mild {{where}}: bis {{temp}} °C",
+      "title": "Mild {{where}}: bis {{temp}}\u00a0°C",
       "detail": "Nasser, schwerer Schnee und Nassschneelawinen im Tagesverlauf"
     },
     "avalanche": {
@@ -1160,6 +1161,21 @@
       "avalanche": "Lawinengefahr: SLF-Bulletin für {{day}}",
       "weatherStale": "Wetter: Modelle von MeteoSchweiz via Open-Meteo.com, Stand {{time}}: nicht aktuell, die Aktualisierung gelang nicht."
     },
+    "source": {
+      "meteoSwiss": "Quelle: Prognose von MeteoSchweiz (ICON-CH) über Open-Meteo",
+      "models": "Quelle: Wettermodelle über Open-Meteo (nach der Reichweite von MeteoSchweiz)",
+      "snowModel": "Quelle: Schnee im Modell von MeteoSchweiz über Open-Meteo (keine Messung in der Nähe)",
+      "station": "Quelle: Messstation {{name}} von {{provider}} ({{height}}, {{distance}} entfernt)",
+      "stationLater": "Quelle: Messstation {{name}} von {{provider}} ({{height}}, {{distance}} entfernt) am {{day}}, mit der Prognose fortgeschrieben",
+      "slfMap": "Quelle: Schneehöhenkarte des SLF vom {{day}} ({{range}})",
+      "slfMapLater": "Quelle: Schneehöhenkarte des SLF vom {{day}} ({{range}}), mit der Prognose fortgeschrieben",
+      "slfBulletin": "Quelle: Lawinenbulletin des SLF",
+      "tour": "Quelle: deine Tour",
+      "km": "{{km}} km",
+      "range": "{{low}}\u2060–\u2060{{high}}\u00a0cm",
+      "rangeFrom": "ab {{low}}\u00a0cm",
+      "rangeUnder": "unter {{high}}\u00a0cm"
+    },
     "disclaimer": "Eine automatische Einschätzung aus Prognosen, keine Beratung. Sie kennt weder den Hang noch die Schneedecke noch deine Gruppe und ist keine Garantie für eine sichere oder erfolgreiche Tour. Prüfe die offiziellen Bulletins und entscheide selbst.",
     "list": {
       "title": "Empfehlungen",
@@ -1179,33 +1195,35 @@
       "goal": "am Ziel",
       "startHeight": "am Start, {{height}}",
       "endHeight": "am Ende, {{height}}",
-      "goalHeight": "am Ziel, {{height}}"
+      "goalHeight": "am Ziel, {{height}}",
+      "startEnd": "bei Start und Ende",
+      "startEndHeight": "bei Start und Ende, {{height}}"
     },
     "atPlace": "{{what}} {{where}}",
     "freshSnow": {
-      "title": "{{cm}} cm Neuschnee (Vortag und am Tag)",
+      "title": "{{cm}}\u00a0cm Neuschnee (Vortag und am Tag)",
       "detail": "Frischer Schnee: gutes Skifahren, oft mit höherer Lawinengefahr",
       "caution": "Viel Neuschnee: frischer Triebschnee und Neuschneelawinen; das Bulletin hinkt oft einen Tag nach",
       "bad": "Sehr viel Neuschnee: grosse Lawinenaktivität möglich, tiefe Spurarbeit"
     },
     "snowWind": {
-      "title": "{{cm}} cm Schneefall bei Böen bis {{speed}} km/h",
+      "title": "{{cm}}\u00a0cm Schneefall bei Böen bis {{speed}}\u00a0km/\u2060h",
       "detail": "Schneetreiben: kaum Sicht, frischer Triebschnee, beissende Kälte"
     },
     "newSnow": {
-      "title": "{{cm}} cm Neuschnee (Vortag und am Tag)",
+      "title": "{{cm}}\u00a0cm Neuschnee (Vortag und am Tag)",
       "trail": "Neuschnee auf dem Weg: rutschig, Wege schwer zu finden",
       "rock": "Neuschnee am Fels: nicht kletterbar",
       "bike": "Neuschnee auf dem Trail: rutschig, nicht fahrbar",
       "alpine": "Neuschnee auf der Hochtour: Spurarbeit, Wechten und Lawinen"
     },
     "wetBefore": {
-      "title": "{{mm}} mm Regen am Vortag",
+      "title": "{{mm}}\u00a0mm Regen am Vortag",
       "detail": "Nasse, rutschige Trails und Wurzeln",
-      "threeDays": "{{mm}} mm Regen in den letzten 3 Tagen"
+      "threeDays": "{{mm}}\u00a0mm Regen in den letzten 3 Tagen"
     },
     "heat": {
-      "title": "Heiss {{where}}: bis {{temp}} °C",
+      "title": "Heiss {{where}}: bis {{temp}}\u00a0°C",
       "detail": "Früh starten und genug Wasser mitnehmen; am Nachmittag können Gewitter entstehen"
     },
     "links": {
@@ -1283,7 +1301,7 @@
       "NW": "NW"
     },
     "ice": {
-      "title": "Glättegefahr: bis {{temp}} °C auf nassem Boden",
+      "title": "Glättegefahr: bis {{temp}}\u00a0°C auf nassem Boden",
       "detail": "Nasse Wege, Wurzeln und Fels können vereisen"
     },
     "freezingAbove": {
@@ -1302,6 +1320,7 @@
       "standard": "Standard",
       "custom": "Eigene",
       "reset": "Standardwerte wiederherstellen",
+      "undoReset": "Meine Werte zurückholen",
       "caution": "Durchzogen ab",
       "bad": "Ungünstig ab",
       "cautionUnder": "Durchzogen unter",
@@ -1309,11 +1328,13 @@
       "never": "nie",
       "neverButton": "Nie",
       "defaults": "Standard: {{values}}",
+      "together": "Durchzogen und ungünstig beide ab {{value}}: Durchzogen kommt nie nach ungünstig, darum rückt das andere Ende mit.",
+      "togetherUnder": "Durchzogen und ungünstig beide unter {{value}}: Durchzogen kommt nie nach ungünstig, darum rückt das andere Ende mit.",
       "unit": {
-        "kmh": "{{value}} km/h",
-        "mm": "{{value}} mm",
-        "cm": "{{value}} cm",
-        "celsius": "{{value}} °C",
+        "kmh": "{{value}}\u00a0km/\u2060h",
+        "mm": "{{value}}\u00a0mm",
+        "cm": "{{value}}\u00a0cm",
+        "celsius": "{{value}}\u00a0°C",
         "level": "{{value}} – {{label}}"
       },
       "factor": {
@@ -1336,25 +1357,27 @@
         "newSnowSki": "Stelle durchzogen auf nie, und ein Pulvertag nach dem Schneefall bleibt gut.",
         "snowWind": "Schneit es bei so starken Böen, ist der Tag ungünstig.",
         "avalanche": "Wo das SLF-Bulletin die Tour betrifft.",
-        "snowfall": "Das Wasser im Schnee: 10 mm sind etwa 7 cm. Stelle durchzogen auf nie, und ein Schneetag bleibt gut."
+        "snowfall": "Das Wasser im Schnee: 10\u00a0mm sind etwa 7\u00a0cm. Stelle durchzogen auf nie, und ein Schneetag bleibt gut."
       },
       "entry": "{{end}}, jetzt {{now}}. Zwischen {{min}} und {{max}}.",
-      "rejected": "Nicht übernommen: gib {{min}} bis {{max}} ein."
+      "entryNever": "{{end}}, jetzt {{now}}. Zwischen {{min}} und {{max}}; 0 für nie.",
+      "rejected": "Nicht übernommen: gib {{min}} bis {{max}} ein.",
+      "rejectedNever": "Nicht übernommen: gib {{min}} bis {{max}} ein, oder 0 für nie."
     },
     "score": {
       "a11y": "Bewertung {{score}} von 100",
       "help": {
         "title": "So entstehen Empfehlungen",
-        "intro": "TourenBuddy beurteilt jede deiner offenen Touren für jeden der nächsten 7 Tage, aus der Wetterprognose (dem Modell von MeteoSwiss, über Open-Meteo) und dem Lawinenbulletin des SLF. Es schaut aufs Ziel und, wo es zählt, auch auf Start und Ende: den Schnee für Ski, das Wetter entlang eines Flugs oder einer Biketour, die Hitze im Tal.",
+        "intro": "TourenBuddy beurteilt jede deiner offenen Touren für jeden der nächsten 7 Tage: aus der Wetterprognose (dem Modell von MeteoSchweiz, über Open-Meteo), der Schneehöhe (eine Messstation von AlpineMeteo in der Nähe, sonst die Schneehöhenkarte des SLF, für die nächsten Tage mit der Prognose fortgeschrieben) und dem Lawinenbulletin des SLF. Es schaut aufs Ziel und, wo es zählt, auch auf Start und Ende: den Schnee für Ski, das Wetter entlang eines Flugs oder einer Biketour, die Hitze im Tal.",
         "statusTitle": "Die Farbe: Der schlechteste Faktor entscheidet",
-        "status": "Jeder Faktor, etwa Böen, Niederschlag, Schnee oder Lawinengefahr, wird mit deinen eigenen Grenzen verglichen (Profil → Empfehlungen). Ein Faktor über «Durchzogen ab» macht den Tag durchzogen, einer über «Ungünstig ab» ungünstig, wie gut der Rest auch ist. Gewitter, Nebel beim Fliegen und einige weitere sind feste Regeln. Ungünstige Touren werden nie empfohlen.",
+        "status": "Jeder Faktor, etwa Böen, Niederschlag, Schnee oder Lawinengefahr, wird mit deinen eigenen Grenzen verglichen (Profil → Empfehlungen). Erreicht ein Faktor «Durchzogen ab», ist der Tag durchzogen, erreicht er «Ungünstig ab», ungünstig, wie gut der Rest auch ist; die Schneehöhe für Ski zählt umgekehrt, mit «Durchzogen unter» und «Ungünstig unter». Steht eine Grenze auf «nie», senkt dieser Faktor die Farbe nie. Gewitter, Nebel beim Fliegen und einige weitere sind feste Regeln. Ungünstige Touren werden nie empfohlen.",
         "scoreTitle": "Die Bewertung: wie nah an deinen Grenzen",
         "score": "Innerhalb ihrer Farbe sagt die Bewertung, wie nah der Tag an deine Grenzen kommt. Jeder Faktor zählt danach, wie wichtig er für die Aktivität ist (unten), und je näher er seiner Grenze kommt, desto mehr senkt er die Bewertung; weit davon entfernt kostet er nichts. Von zwei guten Tagen bewertet die App den höher, an dem alle Werte deutlich unter deinen Grenzen liegen, als einen, an dem Böen, Regen und Schnee knapp darunter sind. Gute Tage haben 67 bis 100, durchzogene 34 bis 66, ungünstige 0 bis 33, und die Empfehlungen zeigen die höchsten Bewertungen zuerst.",
-        "range": "{{low}}–{{high}}",
-        "example": "Beispiel: Auf einer Skitour senken Böen von 30 km/h bei «Durchzogen ab 40» die Bewertung ein wenig, Böen von 38 km/h mehr, und ab 40 km/h ist der Tag durchzogen.",
+        "range": "{{low}}\u2060–\u2060{{high}}",
+        "example": "Beispiel: Auf einer Skitour senken Böen von 30\u00a0km/\u2060h bei «Durchzogen ab 40» die Bewertung ein wenig, Böen von 38\u00a0km/\u2060h mehr, und ab 40\u00a0km/\u2060h ist der Tag durchzogen.",
         "weightsTitle": "Was jeder Faktor wiegt",
         "weightsFooter": "Gewichte von 100, aus der Beurteilung durch Bergführer und Trainer jeder Sportart. Eine Tour mit mehreren Aktivitäten nimmt für jeden Faktor das höhere Gewicht. Die Gewichte ordnen die Touren nur innerhalb einer Farbe: Die Farbe kommt immer vom schlechtesten Faktor.",
-        "weight": "{{factor}} {{weight}}",
+        "weight": "{{factor}}\u00a0{{weight}}",
         "factor": {
           "avalanche": "Lawinengefahr",
           "wind": "Böen",
@@ -1454,7 +1477,7 @@
       "open": "Legende anzeigen",
       "slope": {
         "title": "Hangneigung",
-        "range": "{{from}}–{{to}}°",
+        "range": "{{from}}\u2060–\u2060{{to}}°",
         "over": "über {{from}}°"
       }
     },
@@ -1654,11 +1677,11 @@
       "blockSuccess": "Person blockiert",
       "unblockSuccess": "Person entsperrt",
       "reportSuccess": "Meldung eingereicht",
-      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}} h",
+      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}}\u00a0h",
       "sendRequestFailed": "Anfrage konnte nicht gesendet werden"
     },
     "cooldown": {
-      "remaining": "Verfügbar in {{hours}} h"
+      "remaining": "Verfügbar in {{hours}}\u00a0h"
     },
     "unblockFrom": "Entsperren möglich ab {{date}}"
   },
@@ -1851,7 +1874,7 @@
       "contact2": "Sam Beispiel",
       "contactsNote": "So erscheinen deine Kontakte. Füge echte mit + hinzu: aus deinem Adressbuch oder von Hand.",
       "tourName": "Piz Palü",
-      "tourDetail": "Beispiel · Skitour · 3’900 m",
+      "tourDetail": "Beispiel · Skitour · 3’900\u00a0m",
       "toursNote": "So erscheinen deine Touren. Plane eine echte auf der Karte."
     }
   },
@@ -1889,7 +1912,7 @@
       "redownload": "Erneut herunterladen",
       "webUnavailable": "Offline-Karten gibt es in den Apps für iPhone und Android.",
       "showOnMap": "Auf der Karte zeigen",
-      "downloading": "Wird heruntergeladen · {{percent}} %",
+      "downloading": "Wird heruntergeladen · {{percent}}\u00a0%",
       "ready": "Offline verfügbar · {{size}}",
       "cancelDownload": "Download abbrechen",
       "keepDownloading": "Weiterladen"
@@ -1917,7 +1940,8 @@
     "actionUnavailable": "Diese Aktion ist offline nicht verfügbar",
     "writeError": {
       "generic": "Deine Änderung konnte offline nicht gespeichert werden — bitte versuche es erneut",
-      "storageFull": "Offline-Speichern fehlgeschlagen — der Gerätespeicher ist voll. Gib Speicher frei und versuche es erneut"
+      "storageFull": "Offline-Speichern fehlgeschlagen — der Gerätespeicher ist voll. Gib Speicher frei und versuche es erneut",
+      "notSaved": "Deine Änderung wurde nicht gespeichert. Bitte versuche es erneut."
     }
   },
   "offlineSync": {
@@ -2230,7 +2254,7 @@
               "text": "Deinen Standort verwendet die App nur, wenn du auf «Mein Standort» tippst: um dich auf der Karte zu zeigen und die Karte dorthin zu bewegen. Dein Handy oder Browser bestimmt, wo du bist. Dein Standort bleibt auf deinem Gerät: Wir erhalten ihn nie, und die App speichert ihn nicht. Bewegt sich die Karte dorthin, sieht swisstopo diesen Ausschnitt, wie jeden, den du anschaust."
             },
             {
-              "text": "Für die Empfehlungen zu deinen Touren fragt dein Gerät bei der OpenMeteo GmbH (Open-Meteo, Schweiz) die Wetterprognose für die Ziele und Startpunkte deiner offenen Touren ab, bei Skitouren, Gleitschirmflügen und Biketouren auch für das Ende, jeden Ort mit seiner Höhe. Das geschieht, wenn du die App öffnest, höchstens alle 6 Stunden, und für die Touren deiner Freunde, wenn du ihre Liste («Freunde») oder eine ihrer Touren öffnest. Open-Meteo sieht dabei deine IP-Adresse und diese Orte. Es bewahrt sie bis zu 90 Tage in seinen Serverprotokollen auf, nicht mit deinem Konto verknüpft. Die Prognosen bleiben auf deinem Gerät, bis du dich abmeldest. Das Lawinenbulletin lädt dein Gerät als Ganzes beim SLF, dem WSL-Institut für Schnee- und Lawinenforschung, das dabei deine IP-Adresse sieht, aber nicht, wo deine Touren liegen."
+              "text": "Für die Empfehlungen zu deinen Touren fragt dein Gerät bei der OpenMeteo GmbH (Open-Meteo, Schweiz) die Wetterprognose für die Ziele und Startpunkte deiner offenen Touren ab, bei Skitouren, Gleitschirmflügen und Biketouren auch für das Ende, jeden Ort mit seiner Höhe. Das geschieht, wenn du die App öffnest, höchstens alle 6 Stunden, und für die Touren deiner Freunde, wenn du ihre Liste («Freunde») oder eine ihrer Touren öffnest. Open-Meteo sieht dabei deine IP-Adresse und diese Orte. Es bewahrt sie bis zu 90 Tage in seinen Serverprotokollen auf, nicht mit deinem Konto verknüpft. Die Prognosen bleiben auf deinem Gerät, bis du dich abmeldest. Das Lawinenbulletin lädt dein Gerät als Ganzes beim SLF, dem WSL-Institut für Schnee- und Lawinenforschung, das dabei deine IP-Adresse sieht, aber nicht, wo deine Touren liegen. Für den Schnee am Boden lädt dein Gerät ausserdem die Schneehöhenkarte des SLF als Ganzes und die aktuellen Messwerte der Schneestationen von AlpineMeteo als Ganzes (AlpineMeteo, Stefan Moosbrugger, Holzgau, Österreich): Beide sehen deine IP-Adresse, aber nicht, wo deine Touren liegen."
             },
             {
               "text": "Wir zeigen keine Werbung, werten nicht aus, wie du die App nutzt, verfolgen dich nicht und verkaufen keine Daten."
@@ -2270,10 +2294,14 @@
             },
             {
               "label": "SLF (WSL-Institut für Schnee- und Lawinenforschung)",
-              "text": "das Lawinenbulletin, das dein Gerät als Ganzes abruft"
+              "text": "das Lawinenbulletin und die Schneehöhenkarte, die dein Gerät als Ganzes abruft"
             },
             {
-              "text": "Die Daten der App liegen in der Schweiz (Zürich, bei Supabase). Supabase, Cloudflare, Twilio, Apple und Google sind aber US-Unternehmen; deshalb kann von den USA aus auf Daten zugegriffen werden, und Cloudflare bearbeitet Daten auch auf seinen Servern in weiteren Ländern. In die EU gehen Daten nur an Brevo (in Frankreich); nach Schweizer Recht ist der Datenschutz in den EU-Staaten angemessen. Für die USA stützen wir uns auf das Swiss-U.S. Data Privacy Framework, wo das Unternehmen danach zertifiziert ist, und sonst auf Standardvertragsklauseln mit dem Schweizer Zusatz: anerkannte Verträge, die das Unternehmen verpflichten, deine Daten zu schützen."
+              "label": "AlpineMeteo (Stefan Moosbrugger, Österreich)",
+              "text": "die aktuellen Schneehöhen seiner Messstationen, die dein Gerät als Ganzes abruft"
+            },
+            {
+              "text": "Die Daten der App liegen in der Schweiz (Zürich, bei Supabase). Supabase, Cloudflare, Twilio, Apple und Google sind aber US-Unternehmen; deshalb kann von den USA aus auf Daten zugegriffen werden, und Cloudflare bearbeitet Daten auch auf seinen Servern in weiteren Ländern. In die EU gehen Daten nur an Brevo (in Frankreich) und an AlpineMeteo (in Österreich, das deine IP-Adresse sieht); nach Schweizer Recht ist der Datenschutz in den EU-Staaten angemessen. Für die USA stützen wir uns auf das Swiss-U.S. Data Privacy Framework, wo das Unternehmen danach zertifiziert ist, und sonst auf Standardvertragsklauseln mit dem Schweizer Zusatz: anerkannte Verträge, die das Unternehmen verpflichten, deine Daten zu schützen."
             }
           ]
         },
@@ -2311,7 +2339,7 @@
         }
       ],
       "title": "Datenschutzerklärung",
-      "updated": "Stand: 18. Dezember 2026"
+      "updated": "Stand: 21. Dezember 2026"
     },
     "terms": {
       "sections": [

@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 
-import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
+import {
+  saveSetting,
+  useUserProfileStore,
+} from '@/features/user/presentation/stores/user-profile-store';
 
 /** The pace slider's range, a speed factor on the rule of thumb: tortoise to hare. */
 export const PACE_MIN = 0.5;
@@ -29,11 +32,7 @@ export function setPace(value: number) {
   // One write once the slider rests, not one per step.
   paceTimer = setTimeout(() => {
     const profile = useUserProfileStore.getState().profile;
-    if (profile && profile.pace !== value)
-      useUserProfileStore
-        .getState()
-        .updateProfile({ pace: value })
-        .catch(() => {}); // logs itself
+    if (profile && profile.pace !== value) void saveSetting({ pace: value });
   }, 600);
 }
 

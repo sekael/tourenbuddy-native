@@ -11,7 +11,14 @@ import type { Tour } from '@/features/tours/domain/entities/tour';
 import { METEOSWISS_WEATHER, pick, SLF_BULLETIN, SLF_SNOW_MAPS } from '../data/report-links';
 import { recommendedOnDay } from '../domain/conditions';
 import { DayPills, PendingRows, scoreRing, verdictColor } from './conditions-section';
-import { activityNames, areaName, overviewRow, reasonLine, sourcesText } from './factor-text';
+import {
+  activityNames,
+  areaName,
+  overviewRow,
+  reasonLine,
+  sourcesText,
+  unbroken,
+} from './factor-text';
 import { useConditionsStore } from './stores/conditions-store';
 import { useRecommendations } from './use-recommendations';
 
@@ -121,7 +128,7 @@ export function RecommendationsPage({
           ) : null}
           <ListSection title={t('conditions.links.title')} footer={footer}>
             <ListRow
-              title={t('conditions.links.meteoSwiss')}
+              title={unbroken(t('conditions.links.meteoSwiss'))}
               icon="open_in_new"
               onPress={() => void Linking.openURL(pick(METEOSWISS_WEATHER, lang))}
               chevron={false}

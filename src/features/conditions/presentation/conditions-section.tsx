@@ -26,10 +26,12 @@ import {
   dayChip,
   dayLabel,
   factorLines,
+  reasonLine,
   formatDay,
   localForecastTitle,
   reportsFor,
   sourcesText,
+  unbroken,
   type FactorLine,
 } from './factor-text';
 import {
@@ -141,7 +143,13 @@ export function DayPills({
  * The avalanche danger as SLF shows it (FR-17): the level in SLF's colour, the level's name, where
  * it applies in full, then region and problems in small print.
  */
-function DangerRow({ danger }: { danger: NonNullable<FactorLine['danger']> }) {
+function DangerRow({
+  danger,
+  source,
+}: {
+  danger: NonNullable<FactorLine['danger']>;
+  source: string;
+}) {
   const { t } = useTranslation();
   return (
     <ContentRow
@@ -149,6 +157,7 @@ function DangerRow({ danger }: { danger: NonNullable<FactorLine['danger']> }) {
         t('conditions.avalanche.levelA11y', { level: danger.text, label: danger.label }),
         ...danger.coreZones,
         danger.small,
+        source,
       ].join('. ')}
     >
       {/* A column, so SLF's sentences wrap at the row's width (AC-19). */}
@@ -168,6 +177,9 @@ function DangerRow({ danger }: { danger: NonNullable<FactorLine['danger']> }) {
         ))}
         <Text variant="caption" style={styles.muted}>
           {danger.small}
+        </Text>
+        <Text variant="note" style={styles.muted}>
+          {source}
         </Text>
       </View>
     </ContentRow>
@@ -218,6 +230,7 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
   const lang = i18n.language;
   const area = areaOf(tour);
   const reports = reportsFor(tour, shown.factors);
+  const reason = reasonLine(shown, t, fmt);
   const subtitle = [
     planned.includes(shown.day)
       ? t('conditions.planned', { day: dayLabel(t, fmt, shown.day, today) })
@@ -242,12 +255,15 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
     >
       <ListRow
         title={t(`conditions.verdict.${shown.verdict}`)}
-        subtitle={subtitle}
+        // Why, first: a poor day named only its date and region, its cause far below (round 1 of
+        // the follow-up, F-G2-poor-reason-not-named).
+        subtitle={`${reason}\n${subtitle}`}
         accent={verdictColor[shown.verdict]}
         score={scoreRing(t, shown)}
         accessibilityLabel={[
           t(`conditions.verdict.${shown.verdict}`),
           t('conditions.score.a11y', { score: shown.score }),
+          reason,
           subtitle,
         ].join(', ')}
       />
@@ -260,14 +276,15 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
           iconColor={color.onSurfaceVariant}
         />
       ) : null}
-      {factorLines(shown.factors, t, fmt).map((line) =>
+      {factorLines(shown.factors, t, fmt, shown).map((line) =>
         line.danger ? (
-          <DangerRow key={line.key} danger={line.danger} />
+          <DangerRow key={line.key} danger={line.danger} source={line.source} />
         ) : (
           <ListRow
             key={line.key}
             title={line.title}
             subtitle={line.detail}
+            note={line.source}
             icon={line.icon}
             iconColor={severityColor[line.severity]}
           />
@@ -302,7 +319,7 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
         />
       ) : null}
       <ListRow
-        title={t('conditions.links.openMeteo')}
+        title={unbroken(t('conditions.links.openMeteo'))}
         icon="open_in_new"
         onPress={() => void Linking.openURL(OPEN_METEO)}
         chevron={false}

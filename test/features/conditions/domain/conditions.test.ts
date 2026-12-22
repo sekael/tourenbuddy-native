@@ -252,6 +252,15 @@ describe('assessDay', () => {
         ['start', 25, 'caution'],
         ['goal', 120, 'good'],
       ]);
+      // Its start's line names the end as well (F-G5-end-place-missing); a traverse's doesn't.
+      expect(factor(result.factors, 'snowCover')).toMatchObject({ at: 'start', alsoEnd: true });
+      const across = assessDay(
+        traverse,
+        input({}, { start: day({ snowDepth: 25 }), end: day({ snowDepth: 60 }) }),
+        bulletin(1),
+        REGION,
+      );
+      expect(factor(across.factors, 'snowCover')).not.toHaveProperty('alsoEnd');
     });
 
     it('should not ask for an end that is the goal', () => {

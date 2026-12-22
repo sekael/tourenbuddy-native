@@ -117,7 +117,7 @@
       "coreStart": "From",
       "coreEnd": "Until",
       "minFree": "Free block of at least",
-      "hours": "{{n}} h",
+      "hours": "{{n}}\u00a0h",
       "saveWindow": "Save",
       "savingWindow": "Saving…",
       "savedWindow": "Saved",
@@ -805,7 +805,7 @@
       "descentPartFlown": "Descent, partly flown",
       "time": "Estimated time",
       "minutes": "{{m}} min",
-      "hours": "{{h}}:{{m}} h",
+      "hours": "{{h}}:{{m}}\u00a0h",
       "pace": "Pace"
     }
   },
@@ -889,7 +889,7 @@
       "open": "Show legend",
       "slope": {
         "title": "Slope classes",
-        "range": "{{from}}–{{to}}°",
+        "range": "{{from}}\u2060–\u2060{{to}}°",
         "over": "over {{from}}°"
       }
     },
@@ -1049,11 +1049,11 @@
       "blockSuccess": "User blocked",
       "unblockSuccess": "User unblocked",
       "reportSuccess": "Report submitted",
-      "cooldownError": "Cannot unblock yet — available again in {{hours}} h",
+      "cooldownError": "Cannot unblock yet — available again in {{hours}}\u00a0h",
       "sendRequestFailed": "Could not send request"
     },
     "cooldown": {
-      "remaining": "Available again in {{hours}} h"
+      "remaining": "Available again in {{hours}}\u00a0h"
     }
   },
   "notifications": {
@@ -1216,7 +1216,7 @@
       "contact2": "Sam Sample",
       "contactsNote": "This is how your contacts appear. Add real ones with +: from your address book or by hand.",
       "tourName": "Piz Palü",
-      "tourDetail": "Example · Ski tour · 3,900 m",
+      "tourDetail": "Example · Ski tour · 3,900\u00a0m",
       "toursNote": "This is how your tours appear. Plan a real one on the map."
     }
   },
@@ -1266,7 +1266,8 @@
     "actionUnavailable": "This action isn't available offline",
     "writeError": {
       "generic": "Couldn't save your change offline — please try again",
-      "storageFull": "Couldn't save offline — device storage is full. Free up space and try again"
+      "storageFull": "Couldn't save offline — device storage is full. Free up space and try again",
+      "notSaved": "Your change wasn't saved. Please try again."
     }
   },
   "offlineSync": {

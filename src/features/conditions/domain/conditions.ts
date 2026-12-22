@@ -5,6 +5,7 @@ import type { Tour } from '@/features/tours/domain/entities/tour';
 
 import { strictest, type Limit, type LimitKey, type LimitOverrides } from './limits';
 import { dayScore, nearness, nearnessUnder, type WeightKey } from './score';
+import type { SnowSource } from './snow';
 
 /**
  * Tour recommendations (#88): a rule engine that turns point forecasts and the SLF avalanche
@@ -39,12 +40,22 @@ export type DayWeather = {
   windDirection?: number | null;
   /** cm on the ground at noon; null when the model has none. */
   snowDepth: number | null;
+  /**
+   * Where `snowDepth` comes from when not the model alone: today's measurement or map, carried to the
+   * other days by the model's change (`anchorSnow`).
+   */
+  snowFrom?: SnowSource;
+  /** Whose forecast the day is: MeteoSwiss's model, or other models past its reach. */
+  model?: WeatherModel;
   /** Height of the 0 °C line at noon, m; null when unknown. */
   freezingLevel: number | null;
 };
 
 /** A place's days, the days before today first. */
 export type Forecast = { days: DayWeather[] };
+
+/** MeteoSwiss's ICON-CH (about 5 days), or Open-Meteo's other models after it. */
+export type WeatherModel = 'meteoswiss' | 'other';
 
 /** Where a forecast is for: the goal always, the start when set, a ski tour's end as well. */
 export type PlaceRole = 'goal' | 'start' | 'end';
@@ -131,6 +142,10 @@ export type Factor =
       need: SnowNeed;
       at: PlaceRole;
       elevation: number | null;
+      /** A station's reading or SLF's map; absent: the weather model's own snow. */
+      source?: SnowSource;
+      /** The start, where a round trip also ends: its line names both (F-G5-end-place-missing). */
+      alsoEnd?: true;
     }
   | { kind: 'thaw'; severity: 'caution'; tempMax: number; at: PlaceRole }
   /** New snow on the day and the day before, for skis: powder, and fresh avalanche load. */
@@ -171,7 +186,14 @@ export type Verdict = 'good' | 'mixed' | 'poor';
  * A day for a tour: its verdict (the worst factor), its score out of 100 within the verdict's range
  * (O-21: `score.ts`), and every factor behind them.
  */
-export type DayAssessment = { day: string; verdict: Verdict; score: number; factors: Factor[] };
+export type DayAssessment = {
+  day: string;
+  verdict: Verdict;
+  score: number;
+  factors: Factor[];
+  /** Whose forecast the weather factors come from (the goal's), for their source notes. */
+  model?: WeatherModel;
+};
 
 export type TourConditions =
   /** Done: nothing to recommend. */
@@ -290,7 +312,7 @@ function snowNeed(tour: Tour): SnowNeed {
 }
 
 /** Whether [lng, lat] lies in the polygon (even-odd rule: a hole cancels its outer ring). */
-function inPolygon([x, y]: [number, number], rings: [number, number][][]): boolean {
+export function inPolygon([x, y]: [number, number], rings: [number, number][][]): boolean {
   let inside = false;
   for (const ring of rings) {
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -535,6 +557,11 @@ export function assessDay(
         need,
         at: role,
         elevation: place.elevation,
+        ...(weather.snowFrom && { source: weather.snowFrom }),
+        ...(role === 'start' &&
+          tour.startPoint &&
+          tour.endPoint &&
+          isSameGoal(tour.startPoint, tour.endPoint) && { alsoEnd: true as const }),
       });
     }
   }
@@ -656,7 +683,13 @@ export function assessDay(
 
   const worst = Math.max(...factors.map((f) => SEVERITY_RANK[f.severity]));
   const verdict = VERDICTS[worst]!;
-  return { day: goal.day, verdict, score: dayScore(verdict, near, tour.tourTypes), factors };
+  return {
+    day: goal.day,
+    verdict,
+    score: dayScore(verdict, near, tour.tourTypes),
+    factors,
+    ...(goal.model && { model: goal.model }),
+  };
 }
 
 /** The factor that weighs most: the first of the worst severity (what a list row says). */

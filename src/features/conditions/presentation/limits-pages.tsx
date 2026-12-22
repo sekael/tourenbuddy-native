@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { IconName } from '@/core/adaptive/icons';
@@ -22,6 +23,7 @@ import {
   withoutActivity,
   type Limit,
   type LimitKey,
+  type Limits,
 } from '../domain/limits';
 import {
   endLabel,
@@ -32,6 +34,7 @@ import {
   limitKeysOf,
   limitValue,
   parseLimit,
+  rejectedHint,
   specOf,
   stepRange,
   toStep,
@@ -82,8 +85,14 @@ export function ActivityLimitsPage({ type }: { type: TourType }) {
   const fmt = useFormatter();
   const overrides = useLimitOverrides();
   const limits = limitsOf(type, overrides);
-  const save = (key: LimitKey, limit: Limit) =>
-    void saveLimitOverrides(withLimit(overrides, type, key, limit));
+  // What "Restore defaults" replaced, until another change: it resets without asking (owner,
+  // 2026-12-18), so it can be taken back (round 1 of the follow-up, F-G1-reset-no-confirm).
+  const [undo, setUndo] = useState<Limits | null>(null);
+  // The save's promise: iOS holds the slider at its new value until the server has it.
+  const save = (key: LimitKey, limit: Limit) => {
+    setUndo(null);
+    return saveLimitOverrides(withLimit(overrides, type, key, limit));
+  };
 
   return (
     // A form: Android types a value in place, and the list then ends at the keyboard with the field
@@ -111,7 +120,7 @@ export function ActivityLimitsPage({ type }: { type: TourType }) {
                     label: limitValue(t, fmt, spec, fromStep(spec, under, step)),
                   }))}
                   onChange={(step) =>
-                    save(key, withEnd(current, end, fromStep(spec, under, step), under))
+                    void save(key, withEnd(current, end, fromStep(spec, under, step), under))
                   }
                 />
               ) : (
@@ -131,13 +140,15 @@ export function ActivityLimitsPage({ type }: { type: TourType }) {
                   entry={{
                     title: factorTitle(t, type, key),
                     text: current[end] == null ? '' : String(current[end]),
-                    hint: entryHint(t, fmt, spec, endLabel(t, type, key, end), current[end]),
+                    hint: entryHint(t, fmt, spec, under, endLabel(t, type, key, end), current[end]),
                     never: t('conditions.limits.neverButton'),
                     signed: spec.min < 0,
                     decimal: spec.step < 1,
+                    rejected: rejectedHint(t, fmt, spec, under),
                     onSubmit: (text) => {
-                      const value = parseLimit(spec, under, text);
-                      if (value !== undefined) save(key, withEnd(current, end, value, under));
+                      const value = parseLimit(spec, under, text, t('conditions.limits.never'));
+                      if (value === undefined) return false;
+                      void save(key, withEnd(current, end, value, under));
                     },
                   }}
                 />
@@ -152,7 +163,22 @@ export function ActivityLimitsPage({ type }: { type: TourType }) {
             title={t('conditions.limits.reset')}
             icon="replay"
             chevron={false}
-            onPress={() => void saveLimitOverrides(withoutActivity(overrides, type))}
+            onPress={() => {
+              setUndo(overrides[type] ?? null);
+              void saveLimitOverrides(withoutActivity(overrides, type));
+            }}
+          />
+        </ListSection>
+      ) : undo ? (
+        <ListSection>
+          <ListRow
+            title={t('conditions.limits.undoReset')}
+            icon="undo"
+            chevron={false}
+            onPress={() => {
+              setUndo(null);
+              void saveLimitOverrides({ ...overrides, [type]: undo });
+            }}
           />
         </ListSection>
       ) : null}

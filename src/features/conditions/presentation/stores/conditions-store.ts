@@ -13,6 +13,8 @@ import { useToursStore } from '@/features/tours/presentation/stores/tours-store'
 import { fetchBulletin, type BulletinLanguage } from '../../data/bulletin-service';
 import { fetchForecasts, pointKey, type ForecastPoint } from '../../data/forecast-service';
 import { REGION_OUTLINES } from '../../data/regions';
+import { fetchSnowMap, fetchSnowStations } from '../../data/snow-service';
+import { anchorSnow, snowSourceAt, type SnowMap, type SnowStation } from '../../domain/snow';
 import { useLimitOverrides } from '../use-limits';
 import {
   areaOfRegion,
@@ -44,7 +46,15 @@ type Stored = {
   bulletin: { bulletin: Bulletin; language: BulletinLanguage; at: number } | null;
 };
 
+/**
+ * Today's snow on the ground (`domain/snow.ts`): SLF's map (null out of season, or when it failed)
+ * and AlpineMeteo's stations as of `day`, the local day they were read. Kept apart from the
+ * forecasts: the map is about 1 MB once parsed, written only when it comes.
+ */
+type Snow = { map: SnowMap | null; stations: SnowStation[] | null; day: string; at: number };
+
 type ConditionsState = Stored & {
+  snow: Snow | null;
   /** The day a tour was opened for from the day view: its detail opens on it (once). */
   focusDay: string | null;
   loading: boolean;
@@ -64,6 +74,7 @@ const initial = {
   focusDay: null,
   forecasts: {},
   bulletin: null,
+  snow: null,
   loading: false,
   forecastFailedAt: null,
   bulletinFailed: false,
@@ -82,6 +93,16 @@ let restored: Promise<void> = Promise.resolve();
 // `:<uid>`, so sign-out clears it with the user's other snapshots.
 // ponytail: the old `conditions:<uid>` entry stays until sign-out (a few kB).
 const cacheKey = (uid: string) => `conditions-2:${uid}`;
+const snowKey = (uid: string) => `conditions-snow:${uid}`;
+/** A map not yet of today (it comes out around 07:00) is asked for again after this. */
+const SNOW_RETRY_MS = 60 * 60 * 1000;
+
+/** Whether today's snow should be read (again): never read, old, or the map still yesterday's. */
+export function snowDue(snow: Snow | null, now: number): boolean {
+  if (!snow) return true;
+  if (now - snow.at > STALE_MS || snow.day !== localDayKey(new Date(now))) return true;
+  return !!snow.map && snow.map.day !== snow.day && now - snow.at > SNOW_RETRY_MS;
+}
 const language = (): BulletinLanguage => (i18n.language.startsWith('de') ? 'de' : 'en');
 
 /** Whether SLF has published since `at`: its own next update, else 08:00 or 17:00 local. */
@@ -114,7 +135,7 @@ function ownPlaces(): ForecastPoint[] {
  * opens and the data is older than 6 hours, the bulletin also once SLF has published a new one.
  */
 export const useConditionsStore = create<ConditionsState>()((set, get) => {
-  async function load(points: ForecastPoint[], needBulletin: boolean) {
+  async function load(points: ForecastPoint[], needBulletin: boolean, needSnow = false) {
     const wanted = new Map<string, ForecastPoint>();
     for (const point of points) {
       const key = pointKey(point);
@@ -123,15 +144,23 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
     const lang = language();
     const bulletinKey = `bulletin:${lang}`;
     const bulletinWanted = needBulletin && !inFlight.has(bulletinKey);
-    if (wanted.size === 0 && !bulletinWanted) return;
+    const snowWanted = needSnow && !inFlight.has('snow');
+    if (wanted.size === 0 && !bulletinWanted && !snowWanted) return;
 
     const run = generation;
-    const keys = [...wanted.keys(), ...(bulletinWanted ? [bulletinKey] : [])];
+    const keys = [
+      ...wanted.keys(),
+      ...(bulletinWanted ? [bulletinKey] : []),
+      ...(snowWanted ? ['snow'] : []),
+    ];
     keys.forEach((key) => inFlight.add(key));
     set({ loading: true });
-    const [forecasts, bulletin] = await Promise.allSettled([
+    const today = localDayKey(new Date(Date.now()));
+    const [forecasts, bulletin, map, stations] = await Promise.allSettled([
       wanted.size > 0 ? fetchForecasts([...wanted.values()]) : Promise.resolve([]),
       bulletinWanted ? fetchBulletin(lang) : Promise.resolve(null),
+      snowWanted ? fetchSnowMap(today) : Promise.resolve(null),
+      snowWanted ? fetchSnowStations() : Promise.resolve(null),
     ]);
     keys.forEach((key) => inFlight.delete(key));
     // Signed out meanwhile: the answer is for someone else's places.
@@ -158,8 +187,26 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
       log.warn('Avalanche bulletin unavailable', bulletin.reason);
       patch.bulletinFailed = true;
     }
+    if (snowWanted) {
+      if (map.status === 'rejected') log.warn('SLF snow map unavailable', map.reason);
+      if (stations.status === 'rejected') log.warn('Snow stations unavailable', stations.reason);
+      // Either source alone still corrects the model; one that failed keeps what was read before
+      // today, never another day's readings as today's.
+      const before = get().snow?.day === today ? get().snow : null;
+      if (map.status === 'fulfilled' || stations.status === 'fulfilled')
+        patch.snow = {
+          map: map.status === 'fulfilled' ? map.value : (before?.map ?? null),
+          stations: stations.status === 'fulfilled' ? stations.value : (before?.stations ?? null),
+          day: today,
+          at,
+        };
+    }
     set(patch);
     const uid = sessionUser.getState().id;
+    if (uid && patch.snow)
+      await putCached<Snow>(snowKey(uid), patch.snow).catch((error) =>
+        log.warn('Could not keep the snow readings', error),
+      );
     if (uid && (forecasts.status === 'fulfilled' || bulletin.status === 'fulfilled')) {
       const { forecasts: stored, bulletin: storedBulletin } = get();
       await putCached<Stored>(cacheKey(uid), { forecasts: stored, bulletin: storedBulletin }).catch(
@@ -176,14 +223,18 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
       const run = generation;
       const uid = sessionUser.getState().id;
       restored = (async () => {
-        const stored = uid
-          ? await getCached<Stored>(cacheKey(uid)).catch(() => undefined)
-          : undefined;
+        const [stored, snow] = uid
+          ? await Promise.all([
+              getCached<Stored>(cacheKey(uid)).catch(() => undefined),
+              getCached<Snow>(snowKey(uid)).catch(() => undefined),
+            ])
+          : [undefined, undefined];
         if (stored && run === generation)
           set((s) => ({
             forecasts: { ...stored.forecasts, ...s.forecasts },
             bulletin: s.bulletin ?? stored.bulletin,
           }));
+        if (snow && run === generation) set((s) => ({ snow: s.snow ?? snow }));
       })();
       void restored.then(() => (run === generation ? get().refresh() : undefined));
       const app = AppState.addEventListener('change', (state) => {
@@ -193,9 +244,14 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
       const tours = useToursStore.subscribe((state, previous) => {
         if (state.tours !== previous.tours) void get().refresh();
       });
+      // The bulletin in the new language at once: SLF's own words, the core zone in German under
+      // an English app until the next refresh (round 1 of the follow-up, F-G4-bulletin-text-german-in-en).
+      const onLanguage = () => void get().refresh();
+      i18n.on('languageChanged', onLanguage);
       stop = () => {
         app.remove();
         tours();
+        i18n.off('languageChanged', onLanguage);
       };
     },
 
@@ -206,7 +262,7 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
       if (run !== generation) return;
       const now = Date.now();
       const points = ownPlaces();
-      const { forecasts, bulletin } = get();
+      const { forecasts, bulletin, snow } = get();
       const entries = points.map((p) => forecasts[pointKey(p)]);
       const old = entries.some((e) => e && now - e.at > STALE_MS);
       const due = force || old ? points : points.filter((_, i) => !entries[i]);
@@ -217,16 +273,20 @@ export const useConditionsStore = create<ConditionsState>()((set, get) => {
           bulletin.language !== language() ||
           now - bulletin.at > STALE_MS ||
           bulletinDue(bulletin, now));
-      await load(due, needBulletin);
+      await load(due, needBulletin, points.length > 0 && (force || snowDue(snow, now)));
     },
 
     ensure: async (points) => {
       const run = generation;
       await restored;
       if (run !== generation) return;
-      const { forecasts, bulletin } = get();
+      const { forecasts, bulletin, snow } = get();
       const missing = points.filter((p) => !forecasts[pointKey(p)]);
-      await load(missing, missing.length > 0 && (!bulletin || bulletin.language !== language()));
+      await load(
+        missing,
+        missing.length > 0 && (!bulletin || bulletin.language !== language()),
+        missing.length > 0 && !snow,
+      );
     },
 
     clear: () => {
@@ -245,6 +305,32 @@ export function regionOf(tour: Tour): string | null {
   const key = `${tour.goal.lat},${tour.goal.lng}`;
   if (!regions.has(key)) regions.set(key, regionAt(tour.goal, REGION_OUTLINES));
   return regions.get(key)!;
+}
+
+// Today's snow source per place, for the snow read at `snowAt`: a place's lookup in the map's
+// polygons runs once per reading.
+const snowSources = new Map<string, ReturnType<typeof snowSourceAt>>();
+let snowSourcesAt = -1;
+function snowSourceOf(place: ForecastPoint, snow: Snow | null) {
+  if (!snow) return null;
+  if (snow.at !== snowSourcesAt) {
+    snowSources.clear();
+    snowSourcesAt = snow.at;
+  }
+  const key = pointKey(place);
+  if (!snowSources.has(key)) {
+    // The map covers Switzerland: outside SLF's regions, no class means no map, not no snow.
+    const covered = regionAt(place, REGION_OUTLINES) != null;
+    snowSources.set(
+      key,
+      snowSourceAt(
+        place,
+        { stations: snow.stations, stationsDay: snow.day, map: snow.map },
+        covered,
+      ),
+    );
+  }
+  return snowSources.get(key)!;
 }
 
 /** The SLF area a tour lies in (`CH-423`), or null outside every region. */
@@ -282,6 +368,7 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
   const forecastFailedAt = useConditionsStore((s) => s.forecastFailedAt);
   const forecastFailed = forecastFailedAt != null;
   const bulletinFailed = useConditionsStore((s) => s.bulletinFailed);
+  const snow = useConditionsStore((s) => s.snow);
   // The user's own limits (Profile → Recommendations): a change judges every day again at once.
   const limits = useLimitOverrides();
   const today = localDayKey(new Date());
@@ -310,7 +397,7 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
       for (const place of forecastPlaces(tour)) {
         const entry = forecasts[pointKey(place)];
         if (!entry) continue;
-        byRole[place.role] = entry.forecast;
+        byRole[place.role] = anchorSnow(entry.forecast, snowSourceOf(place, snow));
         if (!tour.completed)
           forecastAt = forecastAt == null ? entry.at : Math.min(forecastAt, entry.at);
       }
@@ -358,5 +445,6 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
     today,
     places,
     limits,
+    snow,
   ]);
 }

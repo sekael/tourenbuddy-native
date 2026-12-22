@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BaseButton } from '@/core/web/base-button.web';
 import { classes } from '@/core/web/classes';
 
+import { unbroken } from '../factor-text';
 import { scoringHelp } from '../scoring-help-text';
 import styles from './conditions.module.css';
 
@@ -17,11 +18,11 @@ export function ScoringHelpSection({ onOpenLimits }: { onOpenLimits: () => void 
   const { bands, groups } = scoringHelp(t);
   return (
     <div className={c('help')}>
-      <p className={c('row-title')}>{t('conditions.score.help.intro')}</p>
-      <h3 className={c('heading')}>{t('conditions.score.help.statusTitle')}</h3>
-      <p className={c('row-title')}>{t('conditions.score.help.status')}</p>
-      <h3 className={c('heading')}>{t('conditions.score.help.scoreTitle')}</h3>
-      <p className={c('row-title')}>{t('conditions.score.help.score')}</p>
+      <p className={c('row-title')}>{unbroken(t('conditions.score.help.intro'))}</p>
+      <h3 className={c('help-heading')}>{t('conditions.score.help.statusTitle')}</h3>
+      <p className={c('row-title')}>{unbroken(t('conditions.score.help.status'))}</p>
+      <h3 className={c('help-heading')}>{t('conditions.score.help.scoreTitle')}</h3>
+      <p className={c('row-title')}>{unbroken(t('conditions.score.help.score'))}</p>
       <ul className={c('rows')}>
         {bands.map((band) => (
           <li key={band.verdict} className={c('status verdict-head', `status--${band.verdict}`)}>
@@ -30,8 +31,9 @@ export function ScoringHelpSection({ onOpenLimits }: { onOpenLimits: () => void 
           </li>
         ))}
       </ul>
-      <p className={c('row-detail')}>{t('conditions.score.help.example')}</p>
-      <h3 className={c('heading')}>{t('conditions.score.help.weightsTitle')}</h3>
+      <p className={c('row-title')}>{unbroken(t('conditions.score.help.example'))}</p>
+      <h3 className={c('help-heading')}>{t('conditions.score.help.weightsTitle')}</h3>
+      <p className={c('row-title')}>{unbroken(t('conditions.score.help.weightsFooter'))}</p>
       <ul className={c('rows')}>
         {groups.map((group) => (
           <li key={group.types[0]}>
@@ -40,7 +42,6 @@ export function ScoringHelpSection({ onOpenLimits }: { onOpenLimits: () => void 
           </li>
         ))}
       </ul>
-      <p className={c('row-detail')}>{t('conditions.score.help.weightsFooter')}</p>
       <BaseButton variant="secondary" onClick={onOpenLimits}>
         {t('conditions.limits.title')}
       </BaseButton>

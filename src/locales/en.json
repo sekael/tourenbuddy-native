@@ -127,7 +127,7 @@
       "coreStart": "From",
       "coreEnd": "Until",
       "minFree": "Free block of at least",
-      "hours": "{{n}} h",
+      "hours": "{{n}}\u00a0h",
       "saveWindow": "Save",
       "savingWindow": "Saving…",
       "savedWindow": "Saved",
@@ -399,9 +399,10 @@
       "accountSection": "Account",
       "helpSection": "Help",
       "languageHint": "Change the language in the Settings app.",
-      "paceHint": "Your pace sets every walking time the app estimates: for tours, drawn tracks and ski routes. 1.0× is the Swiss hiking standard, about 4 km/h on the flat and 300 m of climb an hour. Slower than that? Pick a lower pace. Faster? A higher one.",
+      "paceHint": "Your pace sets every walking time the app estimates: for tours, drawn tracks and ski routes. 1.0× is the Swiss hiking standard, about 4\u00a0km/\u2060h on the flat and 300\u00a0m of climb an hour. Slower than that? Pick a lower pace. Faster? A higher one.",
       "paceExample": "Example: a hike of {{standard}} at the standard takes you {{time}}.",
-      "paceEntry": "Now {{now}}. Between {{min}} and {{max}}."
+      "paceEntry": "Now {{now}}. Between {{min}} and {{max}}.",
+      "paceRejected": "Not saved: enter {{min}} to {{max}}."
     },
     "phoneVerification": {
       "title": "Verify your phone",
@@ -1025,7 +1026,7 @@
       "descentPartFlown": "Descent, partly flown",
       "time": "Estimated time",
       "minutes": "{{m}} min",
-      "hours": "{{h}}:{{m}} h",
+      "hours": "{{h}}:{{m}}\u00a0h",
       "pace": "Pace"
     }
   },
@@ -1051,7 +1052,7 @@
     "retry": "Try again",
     "tooFarDetail": "The forecast covers the next 7 days.",
     "sky": {
-      "title": "{{sky}}, {{min}} to {{max}} °C",
+      "title": "{{sky}}, {{min}} to {{max}}\u00a0°C",
       "freezingLevel": "Freezing level {{height}}",
       "clear": "Sunny",
       "partlyCloudy": "Partly cloudy",
@@ -1077,21 +1078,21 @@
     },
     "precipitation": {
       "none": "No precipitation",
-      "amount": "Precipitation {{mm}} mm",
-      "withSnow": "Precipitation {{mm}} mm, {{cm}} cm new snow",
+      "amount": "Precipitation {{mm}}\u00a0mm",
+      "withSnow": "Precipitation {{mm}}\u00a0mm, {{cm}}\u00a0cm new snow",
       "heavy": "A lot of precipitation: poor visibility, wet paths, deep new snow",
       "some": "Some precipitation",
-      "trace": "Barely any precipitation: {{mm}} mm",
+      "trace": "Barely any precipitation: {{mm}}\u00a0mm",
       "cold": "Cold rain: chills you quickly",
       "snowing": "Snowfall: less sight, not ideal",
       "flyingCaution": "Some precipitation: fly only in dry spells",
       "flyingBad": "Too wet for flying"
     },
     "wind": {
-      "title": "Gusts up to {{speed}} km/h",
+      "title": "Gusts up to {{speed}}\u00a0km/\u2060h",
       "flyingCaution": "Gusty for flying",
       "flyingBad": "Too strong for flying",
-      "withMean": "Wind {{mean}} km/h from {{from}}, gusts up to {{speed}} km/h",
+      "withMean": "Wind {{mean}}\u00a0km/\u2060h from {{from}}, gusts up to {{speed}}\u00a0km/\u2060h",
       "ridgeCaution": "Gusty on ridges and summits",
       "ridgeBad": "Stormy on ridges and summits",
       "ridingCaution": "Gusty: hard work on open stretches",
@@ -1100,10 +1101,10 @@
       "walkingBad": "Stormy: hard going on ridges and summits"
     },
     "snowCover": {
-      "none": "No snow {{where}}",
+      "none": "Snow depth {{where}}: 0\u00a0cm (no snow)",
       "snowCaution": "Thin snow cover",
       "snowBad": "Too little snow for skiing",
-      "title": "Snow depth {{where}}: {{cm}} cm",
+      "title": "Snow depth {{where}}: {{cm}}\u00a0cm",
       "trailCaution": "Snow on the trail: slippery, the path partly hard to find",
       "trailBad": "Snowed in: paths hard to find and slippery",
       "bikeCaution": "Snow on the trail: slippery",
@@ -1112,7 +1113,7 @@
       "rockBad": "Snowed in: holds, ledges and approach under snow"
     },
     "thaw": {
-      "title": "Mild {{where}}: up to {{temp}} °C",
+      "title": "Mild {{where}}: up to {{temp}}\u00a0°C",
       "detail": "Wet, heavy snow and wet-snow avalanches as the day warms"
     },
     "avalanche": {
@@ -1160,6 +1161,21 @@
       "avalanche": "Avalanche danger: SLF bulletin for {{day}}",
       "weatherStale": "Weather: MeteoSwiss models via Open-Meteo.com, as of {{time}}: not current, it could not be updated."
     },
+    "source": {
+      "meteoSwiss": "Source: MeteoSwiss forecast (ICON-CH) via Open-Meteo",
+      "models": "Source: weather models via Open-Meteo (past MeteoSwiss's reach)",
+      "snowModel": "Source: the MeteoSwiss model's snow via Open-Meteo (no measurement close by)",
+      "station": "Source: {{provider}} station {{name}} ({{height}}, {{distance}} away)",
+      "stationLater": "Source: {{provider}} station {{name}} ({{height}}, {{distance}} away) on {{day}}, carried on by the forecast",
+      "slfMap": "Source: SLF snow depth map of {{day}} ({{range}})",
+      "slfMapLater": "Source: SLF snow depth map of {{day}} ({{range}}), carried on by the forecast",
+      "slfBulletin": "Source: SLF avalanche bulletin",
+      "tour": "Source: your tour",
+      "km": "{{km}} km",
+      "range": "{{low}}\u2060–\u2060{{high}}\u00a0cm",
+      "rangeFrom": "{{low}}\u00a0cm or more",
+      "rangeUnder": "under {{high}}\u00a0cm"
+    },
     "disclaimer": "An automatic estimate from forecasts, not advice. It doesn’t know the slope, the snowpack or your group, and is no guarantee of a safe or successful tour. Check the official bulletins and decide for yourself.",
     "list": {
       "title": "Recommendations",
@@ -1179,33 +1195,35 @@
       "goal": "at the goal",
       "startHeight": "at the start, {{height}}",
       "endHeight": "at the end, {{height}}",
-      "goalHeight": "at the goal, {{height}}"
+      "goalHeight": "at the goal, {{height}}",
+      "startEnd": "at the start and end",
+      "startEndHeight": "at the start and end, {{height}}"
     },
     "atPlace": "{{what}} {{where}}",
     "freshSnow": {
-      "title": "{{cm}} cm new snow (day before and on the day)",
+      "title": "{{cm}}\u00a0cm new snow (day before and on the day)",
       "detail": "Fresh snow: good skiing, and often a higher avalanche danger with it",
       "caution": "A lot of new snow: fresh wind slab and new-snow avalanches; the bulletin often lags a day",
       "bad": "Very much new snow: high avalanche activity possible, deep trail breaking"
     },
     "snowWind": {
-      "title": "{{cm}} cm snowfall with gusts up to {{speed}} km/h",
+      "title": "{{cm}}\u00a0cm snowfall with gusts up to {{speed}}\u00a0km/\u2060h",
       "detail": "Blowing snow: hardly any sight, fresh wind slab, biting cold"
     },
     "newSnow": {
-      "title": "{{cm}} cm new snow (day before and on the day)",
+      "title": "{{cm}}\u00a0cm new snow (day before and on the day)",
       "trail": "New snow on the trail: slippery, paths hard to find",
       "rock": "New snow on the rock: not climbable",
       "bike": "New snow on the trail: slippery, not rideable",
       "alpine": "New snow on the route: trail breaking, cornices and avalanches"
     },
     "wetBefore": {
-      "title": "{{mm}} mm rain the day before",
+      "title": "{{mm}}\u00a0mm rain the day before",
       "detail": "Wet, slippery trails and roots",
-      "threeDays": "{{mm}} mm rain in the last 3 days"
+      "threeDays": "{{mm}}\u00a0mm rain in the last 3 days"
     },
     "heat": {
-      "title": "Hot {{where}}: up to {{temp}} °C",
+      "title": "Hot {{where}}: up to {{temp}}\u00a0°C",
       "detail": "Start early and carry water; storms can build in the afternoon"
     },
     "links": {
@@ -1283,7 +1301,7 @@
       "NW": "NW"
     },
     "ice": {
-      "title": "Risk of ice: down to {{temp}} °C on wet ground",
+      "title": "Risk of ice: down to {{temp}}\u00a0°C on wet ground",
       "detail": "Wet paths, roots and rock can glaze over"
     },
     "freezingAbove": {
@@ -1302,6 +1320,7 @@
       "standard": "Default",
       "custom": "Your own",
       "reset": "Restore defaults",
+      "undoReset": "Bring back my values",
       "caution": "Mixed from",
       "bad": "Poor from",
       "cautionUnder": "Mixed under",
@@ -1309,11 +1328,13 @@
       "never": "never",
       "neverButton": "Never",
       "defaults": "Default: {{values}}",
+      "together": "Mixed and poor both from {{value}}: mixed never comes after poor, so the other end moves along.",
+      "togetherUnder": "Mixed and poor both under {{value}}: mixed never comes after poor, so the other end moves along.",
       "unit": {
-        "kmh": "{{value}} km/h",
-        "mm": "{{value}} mm",
-        "cm": "{{value}} cm",
-        "celsius": "{{value}} °C",
+        "kmh": "{{value}}\u00a0km/\u2060h",
+        "mm": "{{value}}\u00a0mm",
+        "cm": "{{value}}\u00a0cm",
+        "celsius": "{{value}}\u00a0°C",
         "level": "{{value}} – {{label}}"
       },
       "factor": {
@@ -1336,25 +1357,27 @@
         "newSnowSki": "Set mixed to never and a powder day after the snowfall stays good.",
         "snowWind": "Snowing with gusts this strong makes the day poor.",
         "avalanche": "Where the SLF bulletin concerns the tour.",
-        "snowfall": "The water in the snow: 10 mm is about 7 cm. Set mixed to never and a snowy day stays good."
+        "snowfall": "The water in the snow: 10\u00a0mm is about 7\u00a0cm. Set mixed to never and a snowy day stays good."
       },
       "entry": "{{end}}, now {{now}}. Between {{min}} and {{max}}.",
-      "rejected": "Not saved: enter {{min}} to {{max}}."
+      "entryNever": "{{end}}, now {{now}}. Between {{min}} and {{max}}; 0 for never.",
+      "rejected": "Not saved: enter {{min}} to {{max}}.",
+      "rejectedNever": "Not saved: enter {{min}} to {{max}}, or 0 for never."
     },
     "score": {
       "a11y": "Score {{score}} of 100",
       "help": {
         "title": "How recommendations work",
-        "intro": "TourenBuddy judges each of your open tours on each of the next 7 days, from the weather forecast (MeteoSwiss's model, through Open-Meteo) and the SLF avalanche bulletin. It looks at the goal, and at the start and end where they matter: the snow for skis, the weather along a flight or a bike ride, the heat in the valley.",
+        "intro": "TourenBuddy judges each of your open tours on each of the next 7 days: from the weather forecast (MeteoSwiss's model, through Open-Meteo), the snow depth (an AlpineMeteo station close by, else the SLF snow depth map, carried into the next days by the forecast) and the SLF avalanche bulletin. It looks at the goal, and at the start and end where they matter: the snow for skis, the weather along a flight or a bike ride, the heat in the valley.",
         "statusTitle": "The colour: the worst factor decides",
-        "status": "Each factor, such as gusts, precipitation, snow or the avalanche danger, is compared with your own limits (Profile → Recommendations). One factor past “Mixed from” makes the day mixed, one past “Poor from” makes it poor, however good the rest is. A thunderstorm, fog when flying and a few others are fixed rules. Poor tours are never recommended.",
+        "status": "Each factor, such as gusts, precipitation, snow or the avalanche danger, is compared with your own limits (Profile → Recommendations). A factor that reaches “Mixed from” makes the day mixed, one that reaches “Poor from” makes it poor, however good the rest is; the snow depth for skis counts the other way, with “Mixed under” and “Poor under”. A limit set to “never” never lowers the colour. A thunderstorm, fog when flying and a few others are fixed rules. Poor tours are never recommended.",
         "scoreTitle": "The score: how close to your limits",
         "score": "Within its colour, the score says how close the day comes to your limits. Each factor counts by how much it matters for the activity (below), and the nearer it comes to its limit, the more it lowers the score; far from its limit it costs nothing. So of two good days, the one with every value well clear of your limits scores higher than one where gusts, rain and snow all sit just under them. Good days score 67 to 100, mixed ones 34 to 66, poor ones 0 to 33, and the recommendations show the highest scores first.",
-        "range": "{{low}}–{{high}}",
-        "example": "Example: on a ski tour, gusts of 30 km/h with “Mixed from 40” lower the score a little; gusts of 38 km/h lower it more, and from 40 km/h the day turns mixed.",
+        "range": "{{low}}\u2060–\u2060{{high}}",
+        "example": "Example: on a ski tour, gusts of 30\u00a0km/\u2060h with “Mixed from 40” lower the score a little; gusts of 38\u00a0km/\u2060h lower it more, and from 40\u00a0km/\u2060h the day turns mixed.",
         "weightsTitle": "What each factor weighs",
         "weightsFooter": "Weights out of 100, from the review by mountain guides and coaches of each sport. A tour with several activities takes the higher weight of each factor. The weights only order tours within a colour: the colour always comes from the worst factor.",
-        "weight": "{{factor}} {{weight}}",
+        "weight": "{{factor}}\u00a0{{weight}}",
         "factor": {
           "avalanche": "Avalanche danger",
           "wind": "Gusts",
@@ -1454,7 +1477,7 @@
       "open": "Show legend",
       "slope": {
         "title": "Slope classes",
-        "range": "{{from}}–{{to}}°",
+        "range": "{{from}}\u2060–\u2060{{to}}°",
         "over": "over {{from}}°"
       }
     },
@@ -1654,11 +1677,11 @@
       "blockSuccess": "User blocked",
       "unblockSuccess": "User unblocked",
       "reportSuccess": "Report submitted",
-      "cooldownError": "Cannot unblock yet — available again in {{hours}} h",
+      "cooldownError": "Cannot unblock yet — available again in {{hours}}\u00a0h",
       "sendRequestFailed": "Could not send request"
     },
     "cooldown": {
-      "remaining": "Available again in {{hours}} h"
+      "remaining": "Available again in {{hours}}\u00a0h"
     },
     "unblockFrom": "Unblock possible from {{date}}"
   },
@@ -1851,7 +1874,7 @@
       "contact2": "Sam Sample",
       "contactsNote": "This is how your contacts appear. Add real ones with +: from your address book or by hand.",
       "tourName": "Piz Palü",
-      "tourDetail": "Example · Ski tour · 3,900 m",
+      "tourDetail": "Example · Ski tour · 3,900\u00a0m",
       "toursNote": "This is how your tours appear. Plan a real one on the map."
     }
   },
@@ -1889,7 +1912,7 @@
       "redownload": "Download again",
       "webUnavailable": "Offline maps are available in the iPhone and Android apps.",
       "showOnMap": "Show on map",
-      "downloading": "Downloading · {{percent}} %",
+      "downloading": "Downloading · {{percent}}\u00a0%",
       "ready": "Available offline · {{size}}",
       "cancelDownload": "Cancel download",
       "keepDownloading": "Keep downloading"
@@ -1917,7 +1940,8 @@
     "actionUnavailable": "This action isn't available offline",
     "writeError": {
       "generic": "Couldn't save your change offline — please try again",
-      "storageFull": "Couldn't save offline — device storage is full. Free up space and try again"
+      "storageFull": "Couldn't save offline — device storage is full. Free up space and try again",
+      "notSaved": "Your change wasn't saved. Please try again."
     }
   },
   "offlineSync": {
@@ -2230,7 +2254,7 @@
               "text": "The app uses your location only when you tap “My location”: to show you on the map and to move the map there. Your phone or browser works out where you are. Your location stays on your device: we never receive it, and the app does not save it. When the map moves there, swisstopo sees that area, as with any area you look at."
             },
             {
-              "text": "For the recommendations for your tours, your device asks OpenMeteo GmbH (Open-Meteo, Switzerland) for the weather forecast at the goals and starts of your open tours, and at the ends of ski tours, flights and bike rides, each place with its height. It does so when you open the app, at most every 6 hours, and for your friends’ tours when you open their list (Friends) or one of their tours. Open-Meteo therefore sees your IP address and these places. It keeps them in its server logs for up to 90 days, not linked to your account. The forecasts stay on your device until you sign out. Your device loads the avalanche bulletin whole from the SLF, the WSL Institute for Snow and Avalanche Research, which therefore sees your IP address but not where your tours are."
+              "text": "For the recommendations for your tours, your device asks OpenMeteo GmbH (Open-Meteo, Switzerland) for the weather forecast at the goals and starts of your open tours, and at the ends of ski tours, flights and bike rides, each place with its height. It does so when you open the app, at most every 6 hours, and for your friends’ tours when you open their list (Friends) or one of their tours. Open-Meteo therefore sees your IP address and these places. It keeps them in its server logs for up to 90 days, not linked to your account. The forecasts stay on your device until you sign out. Your device loads the avalanche bulletin whole from the SLF, the WSL Institute for Snow and Avalanche Research, which therefore sees your IP address but not where your tours are. For the snow on the ground, your device also loads SLF’s snow depth map whole, and the current readings of AlpineMeteo’s snow stations whole (AlpineMeteo, Stefan Moosbrugger, Holzgau, Austria): both see your IP address, but not where your tours are."
             },
             {
               "text": "We show no ads, we do not analyse how you use the app, we do not track you, and we never sell data."
@@ -2270,10 +2294,14 @@
             },
             {
               "label": "SLF (WSL Institute for Snow and Avalanche Research)",
-              "text": "the avalanche bulletin, which your device fetches whole"
+              "text": "the avalanche bulletin and the snow depth map, which your device fetches whole"
             },
             {
-              "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). But Supabase, Cloudflare, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, only Brevo (in France) receives data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
+              "label": "AlpineMeteo (Stefan Moosbrugger, Austria)",
+              "text": "the current snow depth readings of its stations, which your device fetches whole"
+            },
+            {
+              "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). But Supabase, Cloudflare, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, only Brevo (in France) and AlpineMeteo (in Austria, which sees your IP address) receive data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
             }
           ]
         },
@@ -2311,7 +2339,7 @@
         }
       ],
       "title": "Privacy Policy",
-      "updated": "Last updated: 18 December 2026"
+      "updated": "Last updated: 21 December 2026"
     },
     "terms": {
       "sections": [

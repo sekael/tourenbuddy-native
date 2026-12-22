@@ -61,7 +61,23 @@ describe('toForecast', () => {
       windDirection: null,
       snowDepth: 122,
       freezingLevel: 2600,
+      // An answer without a model's suffix is no MeteoSwiss answer.
+      model: 'other',
     });
+  });
+
+  it('should never show gusts below the wind, as a model’s two maxima can say (round 4)', () => {
+    const forecast = toForecast(
+      location(2, (b) => {
+        Object.assign(b.daily, { wind_speed_10m_max: [11.4, 20] });
+        b.daily.wind_gusts_10m_max = [9.6, 45];
+      }),
+    );
+
+    expect(forecast.days.map((d) => [d.wind, d.gusts])).toEqual([
+      [11, 11],
+      [20, 45],
+    ]);
   });
 
   it('should drop a day the model left a gap in rather than guess it', () => {
@@ -106,6 +122,8 @@ describe('toForecast', () => {
       [71, 10, 78, 1200],
       [0, 0, 78, 1300],
     ]);
+    // Their source notes name MeteoSwiss only where its model gave the day.
+    expect(days.map((d) => d.model)).toEqual(['meteoswiss', 'meteoswiss', 'other', 'other']);
   });
 
   it('should leave snow depth and freezing level unknown without a noon hour', () => {

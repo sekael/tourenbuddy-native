@@ -31,6 +31,7 @@ import {
   reasonLine,
   reportsFor,
   sourcesText,
+  unbroken,
 } from '../factor-text';
 import {
   areaOf,
@@ -214,6 +215,7 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
             <p className={c('row-title row-title--verdict')}>
               {t(`conditions.verdict.${shown.verdict}`)}
             </p>
+            <p className={c('row-detail')}>{reasonLine(shown, t, fmt)}</p>
             <p className={c('row-detail')}>{subtitle}</p>
           </div>
           <ScoreRing
@@ -234,7 +236,7 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
               </div>
             </li>
           ) : null}
-          {factorLines(shown.factors, t, fmt).map((line) =>
+          {factorLines(shown.factors, t, fmt, shown).map((line) =>
             line.danger ? (
               // The danger level as SLF shows it (FR-17): its colour, its name, the core zone in full.
               <li key={line.key} className={c('danger')}>
@@ -257,6 +259,7 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
                     </p>
                   ))}
                   <p className={c('row-detail')}>{line.danger.small}</p>
+                  <p className={c('row-source')}>{line.source}</p>
                 </div>
               </li>
             ) : (
@@ -265,6 +268,7 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
                 <div>
                   <p className={c('row-title')}>{line.title}</p>
                   {line.detail ? <p className={c('row-detail')}>{line.detail}</p> : null}
+                  <p className={c('row-source')}>{line.source}</p>
                 </div>
               </li>
             ),
@@ -291,7 +295,7 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
           {reports.snowMaps ? (
             <Link href={pick(SLF_SNOW_MAPS, lang)}>{t('conditions.links.slfSnowMaps')}</Link>
           ) : null}
-          <Link href={OPEN_METEO}>{t('conditions.links.openMeteo')}</Link>
+          <Link href={OPEN_METEO}>{unbroken(t('conditions.links.openMeteo'))}</Link>
         </div>
         <Note view={view} bulletin={reports.bulletin} />
       </>
@@ -465,7 +469,9 @@ export function RecommendationsView({
           )}
           {view.state !== 'ready' ? <PendingState view={view} /> : null}
           <div className={c('links')}>
-            <Link href={pick(METEOSWISS_WEATHER, lang)}>{t('conditions.links.meteoSwiss')}</Link>
+            <Link href={pick(METEOSWISS_WEATHER, lang)}>
+              {unbroken(t('conditions.links.meteoSwiss'))}
+            </Link>
             {avalancheToday ? (
               <Link href={pick(SLF_BULLETIN, lang)}>{t('conditions.links.slfBulletin')}</Link>
             ) : null}
