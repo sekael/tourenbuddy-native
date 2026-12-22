@@ -33,7 +33,8 @@ const map: SnowMap = {
 };
 
 const station = (over: Partial<SnowStation>): SnowStation => ({
-  id: 'am-1',
+  id: '4SM0',
+  provider: 'SLF',
   name: 'Simplon Dorf',
   lat: 46.197,
   lng: 8.055,
@@ -91,7 +92,11 @@ describe('snowSourceAt', () => {
   const snow = { stations: [station({})], stationsDay: '2026-12-21', map };
 
   it('should take a station close by before the map', () => {
-    expect(snowSourceAt(place, snow, true)).toMatchObject({ kind: 'station', cm: 30 });
+    expect(snowSourceAt(place, snow, true)).toMatchObject({
+      kind: 'station',
+      cm: 30,
+      provider: 'SLF',
+    });
   });
 
   it('should take the map without a station close by, where it covers the place', () => {
@@ -135,6 +140,7 @@ describe('anchorSnow', () => {
     kind: 'station',
     day: '2026-12-21',
     cm: 30,
+    provider: 'SLF',
     name: 'Simplon Dorf',
     elevation: 1470,
     km: 0.1,

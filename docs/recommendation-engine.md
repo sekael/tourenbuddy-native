@@ -114,8 +114,9 @@ gusts too.
 
 The model's snow depth is its 1 km cell's, with nothing measured in it (97 cm in Simplon Dorf where
 the village station read 30, 21 December 2026). Before a tour is judged, each place's forecast is
-anchored (`domain/snow.ts`, in `useTourConditions`): today's depth comes from an AlpineMeteo station
-within 3 km and 200 m of height (SLF's IMIS stations left out), else from SLF's snow depth map's
+anchored (`domain/snow.ts`, in `useTourConditions`): today's depth comes from a station within 3 km
+and 200 m of height (SLF's manual stations in Switzerland, AlpineMeteo's abroad; SLF's IMIS stations
+left out), else from SLF's snow depth map's
 class where the map covers the place, and the other days follow the model's change from there (new
 snow adds, settling and melt shrink in proportion):
 

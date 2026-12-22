@@ -1,3 +1,4 @@
+import { env } from '@/core/env';
 import { fetchSnowMap, fetchSnowStations } from '@/features/conditions/data/snow-service';
 import names from '@/features/conditions/data/snow-stations.json';
 
@@ -67,32 +68,120 @@ describe('fetchSnowStations', () => {
   const reading = (over: object) => ({
     result: '_result',
     _internalid: known,
-    _latitude: 46.197,
-    _longitude: 8.055,
-    _altitude: 1470,
+    _latitude: 47.21,
+    _longitude: 11.02,
+    _altitude: 2020,
     _hs: 29.6,
     ...over,
   });
-
-  it('should take the listed stations’ readings, named from the list, in whole cm', async () => {
-    respond({ status: 200, body: [reading({})] });
-
-    expect(await fetchSnowStations()).toEqual([
-      { id: known, name, lat: 46.197, lng: 8.055, elevation: 1470, cm: 30 },
-    ]);
+  const dorf = { code: '4SM0', label: 'Simplon Dorf ', lon: 8.056, lat: 46.197, elevation: 1470 };
+  const murren = { code: '1MR0', label: 'Mürren', lon: 7.89, lat: 46.558, elevation: 1650 };
+  type Answer = { status: number; body?: unknown };
+  /** Answers by the URL's end: SLF's two files through the Worker, AlpineMeteo's readings. */
+  const serve = (answers: { stations?: Answer; measurements?: Answer; alpineMeteo?: Answer }) => {
+    const fetchMock = jest.fn(async (url: string) => {
+      const answer = url.endsWith('/snow/study-plot/stations')
+        ? answers.stations
+        : url.endsWith('/snow/study-plot/measurements')
+          ? answers.measurements
+          : url === 'https://alpinemeteo.com/data/hs.json'
+            ? answers.alpineMeteo
+            : undefined;
+      if (!answer) throw new Error(`unexpected ${url}`);
+      return { ok: answer.status < 400, status: answer.status, json: async () => answer.body };
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    return fetchMock;
+  };
+  const slf = {
+    stations: { status: 200, body: [dorf, murren] },
+    measurements: {
+      status: 200,
+      body: [{ station_code: '4SM0', measure_date: '2026-12-22T06:00:00Z', HS: 29.6 }],
+    },
+  };
+  const slfDorf = {
+    id: '4SM0',
+    provider: 'SLF',
+    name: 'Simplon Dorf',
+    lat: 46.197,
+    lng: 8.056,
+    elevation: 1470,
+    cm: 30,
+  };
+  const abroad = {
+    id: known,
+    provider: 'AlpineMeteo',
+    name,
+    lat: 47.21,
+    lng: 11.02,
+    elevation: 2020,
+    cm: 30,
+  };
+  beforeEach(() => {
+    env.EXPO_PUBLIC_NOTIFY_HOOK_URL = 'https://worker.example';
   });
 
-  it('should leave out an unlisted station (an IMIS one, or a new one) and one without a reading', async () => {
-    respond({
-      status: 200,
-      body: [reading({ _internalid: 'am-unknown' }), reading({ _hs: null }), reading({ _hs: -3 })],
+  it('should take SLF’s stations read today through the Worker, and AlpineMeteo’s abroad', async () => {
+    const fetchMock = serve({ ...slf, alpineMeteo: { status: 200, body: [reading({})] } });
+
+    // Mürren didn't report today: not in SLF's readings, so it doesn't count.
+    expect(await fetchSnowStations()).toEqual([slfDorf, abroad]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
+      expect.arrayContaining([
+        'https://worker.example/snow/study-plot/stations',
+        'https://worker.example/snow/study-plot/measurements',
+      ]),
+    );
+  });
+
+  it('should leave out an unlisted AlpineMeteo station (a Swiss one, or a new one) and readings without a depth', async () => {
+    serve({
+      stations: { status: 200, body: [dorf, murren] },
+      measurements: {
+        status: 200,
+        body: [
+          { station_code: '4SM0', HS: null },
+          { station_code: '1MR0', HS: -1 },
+        ],
+      },
+      alpineMeteo: {
+        status: 200,
+        body: [
+          reading({ _internalid: 'am-unknown' }),
+          reading({ _hs: null }),
+          reading({ _hs: -3 }),
+        ],
+      },
     });
 
     expect(await fetchSnowStations()).toEqual([]);
   });
 
-  it('should fail on an error status', async () => {
-    respond({ status: 500 });
+  it('should keep either network when the other fails, and fail only when both do', async () => {
+    serve({ ...slf, alpineMeteo: { status: 429 } });
+    expect(await fetchSnowStations()).toEqual([slfDorf]);
+
+    serve({
+      ...slf,
+      measurements: { status: 502 },
+      alpineMeteo: { status: 200, body: [reading({})] },
+    });
+    expect(await fetchSnowStations()).toEqual([abroad]);
+
+    serve({
+      ...slf,
+      stations: { status: 200, body: [{ code: '4SM0' }] },
+      alpineMeteo: { status: 500 },
+    });
     await expect(fetchSnowStations()).rejects.toThrow('AlpineMeteo 500');
+  });
+
+  it('should read SLF’s stations only through the Worker: without it, AlpineMeteo’s alone', async () => {
+    env.EXPO_PUBLIC_NOTIFY_HOOK_URL = undefined;
+    const fetchMock = serve({ alpineMeteo: { status: 200, body: [reading({})] } });
+
+    expect(await fetchSnowStations()).toEqual([abroad]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

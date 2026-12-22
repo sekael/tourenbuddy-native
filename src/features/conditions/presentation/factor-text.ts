@@ -212,7 +212,7 @@ function sourceNote(
           range: rangeText(t, source),
         });
       return t(later ? 'conditions.source.stationLater' : 'conditions.source.station', {
-        provider: 'AlpineMeteo',
+        provider: source.provider,
         name: source.name,
         height: fmt.formatElevation(source.elevation),
         distance: t('conditions.source.km', {

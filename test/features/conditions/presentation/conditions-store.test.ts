@@ -259,7 +259,8 @@ describe('useTourConditions', () => {
 describe('snow on the ground (#88 follow-up)', () => {
   const MAP: SnowMap = { day: '2026-12-17', bands: [] };
   const DORF: SnowStation = {
-    id: 'am-1',
+    id: '4SM0',
+    provider: 'SLF',
     name: 'Simplon Dorf',
     lat: 46.197,
     lng: 8.055,

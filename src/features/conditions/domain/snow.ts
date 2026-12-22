@@ -3,8 +3,9 @@ import { inPolygon, type Forecast } from './conditions';
 /**
  * Snow on the ground at a tour's places today from what measures or maps it, not the weather model
  * alone (owner, 2026-12-21): a weather model's 1 km cell put 97 cm in Simplon Dorf where SLF's map
- * had 5–20 cm and the village's station 30. In order: an AlpineMeteo station close by (same slope or
- * valley, about the same height), else SLF's snow depth map, the one White Risk shows; ExoLabs, the
+ * had 5–20 cm and the village's station 30. In order: a station close by (same slope or valley, about
+ * the same height: SLF's in Switzerland, AlpineMeteo's abroad), else SLF's snow depth map, the one
+ * White Risk shows; ExoLabs, the
  * owner's first choice, needs a licence first (docs/recommendations.md, "Snow depth"). The days
  * after today follow the model's change from there.
  */
@@ -12,9 +13,16 @@ import { inPolygon, type Forecast } from './conditions';
 /** SLF's snow depth map for a day: nested classes, each the area with at least `cm`. */
 export type SnowMap = { day: string; bands: { cm: number; polygons: [number, number][][][] }[] };
 
-/** A station's snow depth now (AlpineMeteo; SLF's IMIS stations are left out, owner 2026-12-21). */
+/**
+ * Who measures a station: SLF's manual stations in Switzerland, AlpineMeteo's network abroad (SLF's
+ * automatic IMIS stations are left out, owner 2026-12-21).
+ */
+export type SnowProvider = 'SLF' | 'AlpineMeteo';
+
+/** A station's snow depth now. */
 export type SnowStation = {
   id: string;
+  provider: SnowProvider;
   name: string;
   lat: number;
   lng: number;
@@ -24,7 +32,15 @@ export type SnowStation = {
 
 /** Where a place's snow depth today comes from. */
 export type SnowSource =
-  | { kind: 'station'; day: string; cm: number; name: string; elevation: number; km: number }
+  | {
+      kind: 'station';
+      day: string;
+      cm: number;
+      provider: SnowProvider;
+      name: string;
+      elevation: number;
+      km: number;
+    }
   /** The map's class at the place: `low` to under `high` cm (null: no upper end). */
   | { kind: 'map'; day: string; low: number; high: number | null };
 
@@ -89,6 +105,7 @@ export function snowSourceAt(
       kind: 'station',
       day: snow.stationsDay!,
       cm: near.station.cm,
+      provider: near.station.provider,
       name: near.station.name,
       elevation: near.station.elevation,
       km: near.km,

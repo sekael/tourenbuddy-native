@@ -176,9 +176,14 @@ from (`domain/snow.ts`):
    not used yet. Its point values come only through a customer's server credentials, and its terms
    allow personal use only: the owner asks ExoLabs for a licence (then a Worker route holds the
    credentials).
-2. **An AlpineMeteo station close by:** within 3 km and 200 m of height (the same slope or valley
-   floor), the nearest by distance plus height (100 m weigh as 1 km). SLF's IMIS stations are left
-   out: they often sit in hollows that collect more snow than exposed or valley places hold (owner).
+2. **A station close by:** within 3 km and 200 m of height (the same slope or valley floor), the
+   nearest by distance plus height (100 m weigh as 1 km). In Switzerland SLF's manual stations, read
+   today (SLF's Measurement API, CC BY 4.0, through the Worker's `/snow/study-plot/*`: the API sends
+   no CORS headers and, by SLF's terms, isn't sized to serve every device); abroad AlpineMeteo's
+   (`alpinemeteo.com/data/hs.json`, straight from the device; no licence of its own, the data it
+   shows as open; its Swiss stations are SLF's and left out, `scripts/snow-stations.mjs`). SLF's
+   automatic IMIS stations are left out: they often sit in hollows that collect more snow than
+   exposed or valley places hold (owner). Either network alone still counts when the other fails.
 3. **SLF's snow depth map** (what White Risk shows), inside SLF's warning regions: the model's value
    where it lies in the map's class, else pulled to the class (just under its top, or its bottom).
    Outside the regions no class means no map, not no snow.
@@ -186,8 +191,8 @@ from (`domain/snow.ts`):
 
 The days after (and before) follow the model's change from today: new snow adds as it falls,
 settling and melt shrink the pack in proportion (a model's 12 cm loss off 97 cm is not 12 cm off 30).
-Each snow line names its source in small print ("AlpineMeteo station Simplon Dorf (1470 m, 0.1 km
-away)", "SLF snow depth map of Mon 21 Dec (50–80 cm), carried on by the forecast"). Both are read with
+Each snow line names its source in small print ("SLF station Simplon Dorf (1470 m, 0.1 km away)",
+abroad "AlpineMeteo station …", "SLF snow depth map of Mon 21 Dec (50–80 cm), carried on by the forecast"). Both are read with
 the forecasts (`snowDue`: when older than 6 hours, on a new day, and hourly while the map is still the
 day before's), kept apart from them (`conditions-snow:<uid>`: the map is ~1 MB parsed).
 

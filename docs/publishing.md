@@ -104,7 +104,7 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   | ------------------- | ------------------------------------------------------------------ |
   | `SUPABASE_URL`      | Supabase project URL                                               |
   | `SUPABASE_ANON_KEY` | Supabase anon key                                                  |
-  | `NOTIFY_HOOK_URL`   | Worker URL (account deletion, calendar sync and feed)              |
+  | `NOTIFY_HOOK_URL`   | Worker URL (account deletion, calendar sync and feed, SLF snow)    |
   | `VAPID_PUBLIC_KEY`  | Web Push public key; must equal the Worker's `VAPID_PUBLIC_KEY`    |
 
   Repository variable `WEB_DEPLOY`: `true` deploys the web app with each release (unset: `public/`
@@ -235,8 +235,10 @@ Before the first store submission:
    Open-Meteo when the app opens, at most every 6 hours, and those of friends' tours when the user
    opens the Friends list or one of their tours; Open-Meteo keeps them in its server logs
    for up to 90 days, not linked to the user. The SLF bulletin and SLF's snow depth map are loaded
-   whole and learn nothing, as are AlpineMeteo's snow station readings (`alpinemeteo.com`, Stefan
-   Moosbrugger, Austria; #88 follow-up, 2026-12-21): they see the device's IP address only;
+   whole and learn nothing, as are AlpineMeteo's snow station readings, used for stations outside
+   Switzerland (`alpinemeteo.com`, Stefan Moosbrugger, Austria; #88 follow-up, 2026-12-21): they see
+   the device's IP address only. SLF's snow station readings come whole through the Worker
+   (`/snow/study-plot/*`, 2026-12-22), so SLF sees only Cloudflare;
    swisstopo is asked for a tour's postal code for the MeteoSwiss link. No new
    data type: tour places are already declared as Other User Content. The user's own
    recommendation limits (Profile → Recommendations) are stored on the profile, as the pace: app

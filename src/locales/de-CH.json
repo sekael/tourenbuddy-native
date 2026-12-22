@@ -1368,7 +1368,7 @@
       "a11y": "Bewertung {{score}} von 100",
       "help": {
         "title": "So entstehen Empfehlungen",
-        "intro": "TourenBuddy beurteilt jede deiner offenen Touren für jeden der nächsten 7 Tage: aus der Wetterprognose (dem Modell von MeteoSchweiz, über Open-Meteo), der Schneehöhe (eine Messstation von AlpineMeteo in der Nähe, sonst die Schneehöhenkarte des SLF, für die nächsten Tage mit der Prognose fortgeschrieben) und dem Lawinenbulletin des SLF. Es schaut aufs Ziel und, wo es zählt, auch auf Start und Ende: den Schnee für Ski, das Wetter entlang eines Flugs oder einer Biketour, die Hitze im Tal.",
+        "intro": "TourenBuddy beurteilt jede deiner offenen Touren für jeden der nächsten 7 Tage: aus der Wetterprognose (dem Modell von MeteoSchweiz, über Open-Meteo), der Schneehöhe (eine Messstation in der Nähe: in der Schweiz die des SLF, im Ausland die von AlpineMeteo; sonst die Schneehöhenkarte des SLF; für die nächsten Tage mit der Prognose fortgeschrieben) und dem Lawinenbulletin des SLF. Es schaut aufs Ziel und, wo es zählt, auch auf Start und Ende: den Schnee für Ski, das Wetter entlang eines Flugs oder einer Biketour, die Hitze im Tal.",
         "statusTitle": "Die Farbe: Der schlechteste Faktor entscheidet",
         "status": "Jeder Faktor, etwa Böen, Niederschlag, Schnee oder Lawinengefahr, wird mit deinen eigenen Grenzen verglichen (Profil → Empfehlungen). Erreicht ein Faktor «Durchzogen ab», ist der Tag durchzogen, erreicht er «Ungünstig ab», ungünstig, wie gut der Rest auch ist; die Schneehöhe für Ski zählt umgekehrt, mit «Durchzogen unter» und «Ungünstig unter». Steht eine Grenze auf «nie», senkt dieser Faktor die Farbe nie. Gewitter, Nebel beim Fliegen und einige weitere sind feste Regeln. Ungünstige Touren werden nie empfohlen.",
         "scoreTitle": "Die Bewertung: wie nah an deinen Grenzen",
@@ -2254,7 +2254,7 @@
               "text": "Deinen Standort verwendet die App nur, wenn du auf «Mein Standort» tippst: um dich auf der Karte zu zeigen und die Karte dorthin zu bewegen. Dein Handy oder Browser bestimmt, wo du bist. Dein Standort bleibt auf deinem Gerät: Wir erhalten ihn nie, und die App speichert ihn nicht. Bewegt sich die Karte dorthin, sieht swisstopo diesen Ausschnitt, wie jeden, den du anschaust."
             },
             {
-              "text": "Für die Empfehlungen zu deinen Touren fragt dein Gerät bei der OpenMeteo GmbH (Open-Meteo, Schweiz) die Wetterprognose für die Ziele und Startpunkte deiner offenen Touren ab, bei Skitouren, Gleitschirmflügen und Biketouren auch für das Ende, jeden Ort mit seiner Höhe. Das geschieht, wenn du die App öffnest, höchstens alle 6 Stunden, und für die Touren deiner Freunde, wenn du ihre Liste («Freunde») oder eine ihrer Touren öffnest. Open-Meteo sieht dabei deine IP-Adresse und diese Orte. Es bewahrt sie bis zu 90 Tage in seinen Serverprotokollen auf, nicht mit deinem Konto verknüpft. Die Prognosen bleiben auf deinem Gerät, bis du dich abmeldest. Das Lawinenbulletin lädt dein Gerät als Ganzes beim SLF, dem WSL-Institut für Schnee- und Lawinenforschung, das dabei deine IP-Adresse sieht, aber nicht, wo deine Touren liegen. Für den Schnee am Boden lädt dein Gerät ausserdem die Schneehöhenkarte des SLF als Ganzes und die aktuellen Messwerte der Schneestationen von AlpineMeteo als Ganzes (AlpineMeteo, Stefan Moosbrugger, Holzgau, Österreich): Beide sehen deine IP-Adresse, aber nicht, wo deine Touren liegen."
+              "text": "Für die Empfehlungen zu deinen Touren fragt dein Gerät bei der OpenMeteo GmbH (Open-Meteo, Schweiz) die Wetterprognose für die Ziele und Startpunkte deiner offenen Touren ab, bei Skitouren, Gleitschirmflügen und Biketouren auch für das Ende, jeden Ort mit seiner Höhe. Das geschieht, wenn du die App öffnest, höchstens alle 6 Stunden, und für die Touren deiner Freunde, wenn du ihre Liste («Freunde») oder eine ihrer Touren öffnest. Open-Meteo sieht dabei deine IP-Adresse und diese Orte. Es bewahrt sie bis zu 90 Tage in seinen Serverprotokollen auf, nicht mit deinem Konto verknüpft. Die Prognosen bleiben auf deinem Gerät, bis du dich abmeldest. Das Lawinenbulletin lädt dein Gerät als Ganzes beim SLF, dem WSL-Institut für Schnee- und Lawinenforschung, das dabei deine IP-Adresse sieht, aber nicht, wo deine Touren liegen. Für den Schnee am Boden lädt dein Gerät ausserdem die Schneehöhenkarte des SLF als Ganzes, die Messwerte der Schneestationen des SLF als Ganzes über unseren Dienst bei Cloudflare und die aktuellen Messwerte der Schneestationen von AlpineMeteo als Ganzes, für die ausserhalb der Schweiz (AlpineMeteo, Stefan Moosbrugger, Holzgau, Österreich): Das SLF und AlpineMeteo sehen deine IP-Adresse, aber nicht, wo deine Touren liegen."
             },
             {
               "text": "Wir zeigen keine Werbung, werten nicht aus, wie du die App nutzt, verfolgen dich nicht und verkaufen keine Daten."
@@ -2270,7 +2270,7 @@
             },
             {
               "label": "Cloudflare",
-              "text": "betreibt diese Website und den Dienst, der Benachrichtigungen versendet und deine verbundenen Kalender liest"
+              "text": "betreibt diese Website und den Dienst, der Benachrichtigungen versendet, deine verbundenen Kalender liest und die Messwerte der Schneestationen des SLF weitergibt"
             },
             {
               "label": "Brevo",
@@ -2294,7 +2294,7 @@
             },
             {
               "label": "SLF (WSL-Institut für Schnee- und Lawinenforschung)",
-              "text": "das Lawinenbulletin und die Schneehöhenkarte, die dein Gerät als Ganzes abruft"
+              "text": "das Lawinenbulletin und die Schneehöhenkarte, die dein Gerät als Ganzes abruft, und die Messwerte seiner Schneestationen, die es als Ganzes über unseren Dienst bei Cloudflare abruft"
             },
             {
               "label": "AlpineMeteo (Stefan Moosbrugger, Österreich)",
@@ -2339,7 +2339,7 @@
         }
       ],
       "title": "Datenschutzerklärung",
-      "updated": "Stand: 21. Dezember 2026"
+      "updated": "Stand: 22. Dezember 2026"
     },
     "terms": {
       "sections": [

@@ -95,6 +95,7 @@ describe('source notes (owner, 2026-12-21: the data source of each factor as a s
     kind: 'station',
     day: '2026-12-21',
     cm: 30,
+    provider: 'SLF',
     name: 'Simplon Dorf',
     elevation: 1470,
     km: 0.1,
@@ -134,7 +135,13 @@ describe('source notes (owner, 2026-12-21: the data source of each factor as a s
     const whole = (name: string) => [...name].join('\u2060');
     const sources = (lng: 'en' | 'de-CH', model: 'meteoswiss' | 'other') =>
       factorLines(
-        [wind, snow(station), snow(), { kind: 'avalancheUnavailable', severity: 'caution' }],
+        [
+          wind,
+          snow(station),
+          snow({ ...station, provider: 'AlpineMeteo' }),
+          snow(),
+          { kind: 'avalancheUnavailable', severity: 'caution' },
+        ],
         i18n.getFixedT(lng),
         fmt,
         { day: '2026-12-21', model },
@@ -187,11 +194,21 @@ describe('source notes (owner, 2026-12-21: the data source of each factor as a s
 
   it('should name the station or the map a snow depth comes from, and say when it is carried on', () => {
     expect(notes([snow(station)])).toEqual([
-      'Source: AlpineMeteo station Simplon Dorf (1470 m, 0.1 km away)',
+      'Source: SLF station Simplon Dorf (1470 m, 0.1 km away)',
     ]);
     expect(notes([snow(station)], '2026-12-23')[0]).toMatch(
-      /^Source: AlpineMeteo station Simplon Dorf \(1470 m, 0.1 km away\) on .+, carried on by the forecast$/,
+      /^Source: SLF station Simplon Dorf \(1470 m, 0.1 km away\) on .+, carried on by the forecast$/,
     );
+    // Abroad, AlpineMeteo's network (#88 follow-up, 2026-12-22).
+    const abroad = {
+      ...station,
+      provider: 'AlpineMeteo',
+      name: 'Kühtai',
+      elevation: 2020,
+    } as const;
+    expect(notes([snow(abroad)])).toEqual([
+      'Source: AlpineMeteo station Kühtai (2020 m, 0.1 km away)',
+    ]);
     const map = (low: number, high: number | null) =>
       notes([snow({ kind: 'map', day: '2026-12-21', low, high })])[0];
     expect(map(50, 80)).toMatch(/^Source: SLF snow depth map of .+ \(50–80 cm\)$/);

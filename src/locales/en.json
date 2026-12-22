@@ -1368,7 +1368,7 @@
       "a11y": "Score {{score}} of 100",
       "help": {
         "title": "How recommendations work",
-        "intro": "TourenBuddy judges each of your open tours on each of the next 7 days: from the weather forecast (MeteoSwiss's model, through Open-Meteo), the snow depth (an AlpineMeteo station close by, else the SLF snow depth map, carried into the next days by the forecast) and the SLF avalanche bulletin. It looks at the goal, and at the start and end where they matter: the snow for skis, the weather along a flight or a bike ride, the heat in the valley.",
+        "intro": "TourenBuddy judges each of your open tours on each of the next 7 days: from the weather forecast (MeteoSwiss's model, through Open-Meteo), the snow depth (a station close by: SLF's in Switzerland, AlpineMeteo's abroad; else the SLF snow depth map; carried into the next days by the forecast) and the SLF avalanche bulletin. It looks at the goal, and at the start and end where they matter: the snow for skis, the weather along a flight or a bike ride, the heat in the valley.",
         "statusTitle": "The colour: the worst factor decides",
         "status": "Each factor, such as gusts, precipitation, snow or the avalanche danger, is compared with your own limits (Profile → Recommendations). A factor that reaches “Mixed from” makes the day mixed, one that reaches “Poor from” makes it poor, however good the rest is; the snow depth for skis counts the other way, with “Mixed under” and “Poor under”. A limit set to “never” never lowers the colour. A thunderstorm, fog when flying and a few others are fixed rules. Poor tours are never recommended.",
         "scoreTitle": "The score: how close to your limits",
@@ -2254,7 +2254,7 @@
               "text": "The app uses your location only when you tap “My location”: to show you on the map and to move the map there. Your phone or browser works out where you are. Your location stays on your device: we never receive it, and the app does not save it. When the map moves there, swisstopo sees that area, as with any area you look at."
             },
             {
-              "text": "For the recommendations for your tours, your device asks OpenMeteo GmbH (Open-Meteo, Switzerland) for the weather forecast at the goals and starts of your open tours, and at the ends of ski tours, flights and bike rides, each place with its height. It does so when you open the app, at most every 6 hours, and for your friends’ tours when you open their list (Friends) or one of their tours. Open-Meteo therefore sees your IP address and these places. It keeps them in its server logs for up to 90 days, not linked to your account. The forecasts stay on your device until you sign out. Your device loads the avalanche bulletin whole from the SLF, the WSL Institute for Snow and Avalanche Research, which therefore sees your IP address but not where your tours are. For the snow on the ground, your device also loads SLF’s snow depth map whole, and the current readings of AlpineMeteo’s snow stations whole (AlpineMeteo, Stefan Moosbrugger, Holzgau, Austria): both see your IP address, but not where your tours are."
+              "text": "For the recommendations for your tours, your device asks OpenMeteo GmbH (Open-Meteo, Switzerland) for the weather forecast at the goals and starts of your open tours, and at the ends of ski tours, flights and bike rides, each place with its height. It does so when you open the app, at most every 6 hours, and for your friends’ tours when you open their list (Friends) or one of their tours. Open-Meteo therefore sees your IP address and these places. It keeps them in its server logs for up to 90 days, not linked to your account. The forecasts stay on your device until you sign out. Your device loads the avalanche bulletin whole from the SLF, the WSL Institute for Snow and Avalanche Research, which therefore sees your IP address but not where your tours are. For the snow on the ground, your device also loads SLF’s snow depth map whole, the readings of SLF’s snow stations whole through our service at Cloudflare, and the current readings of AlpineMeteo’s snow stations whole, for those outside Switzerland (AlpineMeteo, Stefan Moosbrugger, Holzgau, Austria): SLF and AlpineMeteo see your IP address, but not where your tours are."
             },
             {
               "text": "We show no ads, we do not analyse how you use the app, we do not track you, and we never sell data."
@@ -2270,7 +2270,7 @@
             },
             {
               "label": "Cloudflare",
-              "text": "runs this website and the service that sends notifications and reads your connected calendars"
+              "text": "runs this website and the service that sends notifications, reads your connected calendars and passes on SLF’s snow station readings"
             },
             {
               "label": "Brevo",
@@ -2294,7 +2294,7 @@
             },
             {
               "label": "SLF (WSL Institute for Snow and Avalanche Research)",
-              "text": "the avalanche bulletin and the snow depth map, which your device fetches whole"
+              "text": "the avalanche bulletin and the snow depth map, which your device fetches whole, and the readings of its snow stations, which it fetches whole through our service at Cloudflare"
             },
             {
               "label": "AlpineMeteo (Stefan Moosbrugger, Austria)",
@@ -2339,7 +2339,7 @@
         }
       ],
       "title": "Privacy Policy",
-      "updated": "Last updated: 21 December 2026"
+      "updated": "Last updated: 22 December 2026"
     },
     "terms": {
       "sections": [
