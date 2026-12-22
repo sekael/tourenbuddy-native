@@ -174,9 +174,17 @@ supabase db push --remote
 CLI 3 targets the **local** database without `--remote`. Link only the main checkout to production
 (`supabase link --project-ref <production ref>`), never a feature worktree.
 
-**New terms of use** go to production last. Raising `terms_current_version()` locks out every app
-that carries an older text, so keep it in a migration of its own and push that once the web, iOS
-and Android versions with the new `TERMS_VERSION` can all be installed.
+**New terms of use** need no database change. Each app asks its user to accept the text it carries:
+change the text (`about.terms`, `public/terms`, `public/de/terms`), set `TERMS_VERSION`
+(`src/features/terms/domain/terms.ts`) to its date, never a future one, and say what changed in
+`terms.whatChanged` of every catalog. TestFlight and Play testers then accept the new terms while
+store users stay on the ones they accepted, until they update.
+
+`terms_current_version()` is the oldest version still let in. Raise it only when everyone must have
+accepted newer terms, whatever app they use: every app with an older text then asks for an update and
+nothing else works. That takes a migration of its own, pushed once the new version is out in both
+stores at 100 % and on the web, not only in the test tracks. `supabase db push` applies every pending
+migration and can't leave one out, so merge it no earlier than that.
 
 ### Cloudflare Pages
 

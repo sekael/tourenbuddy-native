@@ -4,20 +4,31 @@
  */
 export const TERMS_VERSION = '2026-11-22';
 
-/** The version in force (the backend's) and the user's latest accepted one. */
+/**
+ * `current`: the version in force, the oldest one that still lets a user in (the backend's);
+ * `accepted`: the newest one the user accepted, on any device.
+ */
 export type TermsStatus = { current: string; accepted: string | null };
 
 /**
- * - `pass`: the version in force is accepted and this app can show it (or a newer one).
+ * - `pass`: this app's text, or a newer one, is accepted.
  * - `accept`: never accepted; `changed`: an earlier version was accepted.
  * - `update`: this app is older than the version in force and cannot accept it.
- * - `unavailable`: this app is newer than the version in force, which was never accepted.
  */
-export type TermsGate = 'pass' | 'accept' | 'changed' | 'update' | 'unavailable';
+export type TermsGate = 'pass' | 'accept' | 'changed' | 'update';
 
-export function termsGate(bundled: string, status: TermsStatus): TermsGate {
-  if (bundled < status.current) return 'update';
-  if (status.accepted === status.current) return 'pass';
-  if (bundled === status.current) return status.accepted ? 'changed' : 'accept';
-  return 'unavailable';
+/** Each app asks for the text it carries, whatever other versions of the app show (2026-12-22). */
+export function termsGate(bundled: string, { current, accepted }: TermsStatus): TermsGate {
+  if (bundled < current) return 'update';
+  if (accepted === null) return 'accept';
+  return accepted >= bundled ? 'pass' : 'changed';
+}
+
+/**
+ * The gate without the server: an earlier acceptance that is still in force lets the user in, and
+ * this app's text is asked for once online. An app updated overnight must open without a signal.
+ */
+export function termsGateOffline(bundled: string, status: TermsStatus): TermsGate {
+  const gate = termsGate(bundled, status);
+  return gate === 'changed' && status.accepted! >= status.current ? 'pass' : gate;
 }

@@ -14,14 +14,14 @@ function toStatus(rows: unknown): TermsStatus {
   return { current: row.current_version, accepted: row.accepted_version };
 }
 
-/** The version in force and the signed-in user's latest accepted one. */
+/** The version in force and the newest one the signed-in user accepted. */
 export async function fetchTermsStatus(): Promise<TermsStatus> {
-  const { data, error } = await supabase.rpc('terms_status');
+  const { data, error } = await supabase.rpc('terms_gate');
   if (error) throw new Error(error.message);
   return toStatus(data);
 }
 
-/** Records the acceptance on the server (its time, the account's email); only the version in force. */
+/** Records the acceptance on the server (its time, the account's email): the app's own version. */
 export async function acceptTerms(version: string): Promise<TermsStatus> {
   const { data, error } = await supabase.rpc('accept_terms', { p_version: version });
   if (error) throw new Error(error.message);

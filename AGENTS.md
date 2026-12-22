@@ -188,9 +188,10 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   end state as the original did on production (`db push` matches by version, never content); verify
   with `supabase db reset` and `supabase migration list --remote` (Local = Remote, nothing pending),
   and comment the edit (precedent: `20260608062430_friend_tours_realtime_messages_policy.sql`).
-- Raising `terms_current_version()` locks out every app with an older `TERMS_VERSION`: a migration
-  of its own, pushed to production only once web, iOS and Android all ship the new text (it broke
-  production on 2026-12-22).
+- New terms of use need no migration: raise `TERMS_VERSION` with the text, and that app asks for it.
+  `terms_current_version()` is the oldest version still let in: raising it locks out every app with an
+  older text (it broke production on 2026-12-22), so only the owner decides to, in a migration of its
+  own (`docs/publishing.md`, "New terms of use").
 - Never `alter table` Supabase-owned tables (`realtime.*`, `auth.*`, `storage.*`); policy
   statements are fine. Never add `[db.vault]` to `supabase/config.toml`: `db push` would overwrite
   production's Vault with local values. Vault secrets are set by hand per database

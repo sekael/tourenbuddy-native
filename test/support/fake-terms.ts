@@ -27,7 +27,7 @@ function answer(): TermsStatus {
 export const fetchTermsStatus = jest.fn(async () => answer());
 
 export const acceptTerms = jest.fn(async (version: string) => {
-  if (!fakeTerms.failure && version !== fakeTerms.status.current)
+  if (!fakeTerms.failure && version < fakeTerms.status.current)
     throw new Error('terms_version_mismatch');
   answer();
   fakeTerms.status = { ...fakeTerms.status, accepted: version };

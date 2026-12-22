@@ -2096,8 +2096,6 @@
     "updateBtn": "App aktualisieren",
     "updateWeb": "Eine neuere Version von TourenBuddy ist verfügbar. Lade die Seite neu, um die aktuellen Bedingungen zu akzeptieren.",
     "reloadBtn": "Neu laden",
-    "unavailable": "Noch nicht verfügbar. Bitte versuche es in Kürze erneut.",
-    "retryBtn": "Erneut versuchen",
     "offline": "Zum Akzeptieren brauchst du eine Verbindung.",
     "acceptBtn": "Akzeptieren und weiter",
     "accepting": "Wird gespeichert…",
@@ -2109,8 +2107,7 @@
     "whatChanged": {
       "2026-11-22": "der Abschnitt Haftung und wie du die Bedingungen akzeptierst"
     },
-    "signUpNote": "Bevor du TourenBuddy nutzt, akzeptierst du die {{terms}}. Wie wir mit deinen Daten umgehen: {{privacy}}.",
-    "effective": "Diese Fassung gilt ab {{date}}."
+    "signUpNote": "Bevor du TourenBuddy nutzt, akzeptierst du die {{terms}}. Wie wir mit deinen Daten umgehen: {{privacy}}."
   },
   "drafts": {
     "restored": "Ungespeicherte Änderungen wiederhergestellt",

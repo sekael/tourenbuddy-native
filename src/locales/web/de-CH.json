@@ -1499,8 +1499,6 @@
     "read": "Die vollständigen Texte: {{terms}} und {{privacy}}.",
     "update": "Eine neuere Version von TourenBuddy ist verfügbar. Lade die Seite neu, um die aktuellen Bedingungen zu akzeptieren.",
     "updateBtn": "Neu laden",
-    "unavailable": "Noch nicht verfügbar. Bitte versuche es in Kürze erneut.",
-    "retryBtn": "Erneut versuchen",
     "offline": "Zum Akzeptieren brauchst du eine Verbindung.",
     "acceptBtn": "Akzeptieren und weiter",
     "accepting": "Wird gespeichert…",
