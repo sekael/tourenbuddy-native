@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.8.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.7.0...tourenbuddy-native-v1.8.0) (2026-12-23)
+
+
+### Features
+
+* Tour recommendations ([#108](https://github.com/sekael/tourenbuddy-native/issues/108)) ([1ae3030](https://github.com/sekael/tourenbuddy-native/commit/1ae3030090b13ccb56f478b10c7c2bff5fe60cd3))
+
+
+### Bug Fixes
+
+* Preview releases ([#113](https://github.com/sekael/tourenbuddy-native/issues/113)) ([b83841c](https://github.com/sekael/tourenbuddy-native/commit/b83841cfbbd2db7dc4b3b1fdb788cc33bc805dbb))
+* **review-kit:** Keep the Mac's and the sandbox's Chromium apart ([#110](https://github.com/sekael/tourenbuddy-native/issues/110)) ([495523e](https://github.com/sekael/tourenbuddy-native/commit/495523eae015a965d0e1a9f2c445d29ef4bea22f))
+* **terms:** Let each app ask for the terms it carries ([#115](https://github.com/sekael/tourenbuddy-native/issues/115)) ([384b89f](https://github.com/sekael/tourenbuddy-native/commit/384b89f527c5f8af15b498e58015438a2cbe316e)), refs [#114](https://github.com/sekael/tourenbuddy-native/issues/114)
+
 ## [1.7.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.6.0...tourenbuddy-native-v1.7.0) (2026-12-16)
 
 
