@@ -5,6 +5,8 @@ import { MapLayersPanel } from '@/features/map/presentation/web/map-layers-panel
 import { MapLegend } from '@/features/map/presentation/web/map-legend.web';
 import { useMapStore } from '@/features/map/presentation/web/map-store.web';
 
+import { asRead } from '../../../../support/as-read';
+
 beforeEach(() => useMapStore.setState({ activeOverlays: [] }));
 
 describe('map layers panel (web)', () => {
@@ -43,7 +45,7 @@ describe('map legend (web)', () => {
     expect(
       within(section)
         .getAllByRole('listitem')
-        .map((li) => li.textContent),
+        .map((li) => asRead(li.textContent ?? '')),
     ).toEqual(['30–35°', '35–40°', '40–45°', '45–50°', 'over 50°']);
   });
 });

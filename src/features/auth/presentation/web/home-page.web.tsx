@@ -305,7 +305,9 @@ export function SignUpPage() {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState<'password' | 'code' | null>(null);
   const inFlight = useRef(false);
-  const site = `https://tourenbuddy.ch${i18n.language.startsWith('de') ? '/de' : ''}`;
+  // The legal pages of this deployment (`public/`): a preview or a release reads its own terms
+  // (round 17, F-G9-legal-pages-silent: a preview linked to the terms still in force).
+  const site = i18n.language.startsWith('de') ? '/de' : '';
 
   /** With the password, or (`withPassword` false) an account that signs in with codes only. */
   async function create(withPassword: boolean) {
@@ -396,12 +398,12 @@ export function SignUpPage() {
         className={c('hint')}
         slots={{
           terms: (
-            <a href={`${site}/terms`} target="_blank" rel="noopener">
+            <a href={`${site}/terms/`} target="_blank" rel="noopener">
               {tw('terms.termsLink')}
             </a>
           ),
           privacy: (
-            <a href={`${site}/privacy`} target="_blank" rel="noopener">
+            <a href={`${site}/privacy/`} target="_blank" rel="noopener">
               {tw('terms.privacyLink')}
             </a>
           ),

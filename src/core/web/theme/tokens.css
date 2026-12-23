@@ -140,6 +140,18 @@
   --color-success-text: var(--green-800);
   --color-on-success: var(--white);
 
+  /* A day's status for a tour (#88): dark green, bright amber and red, apart in lightness as well
+     as hue, so mixed never reads as poor (O-6). As the apps' statusGood/Mixed/Poor. */
+  --color-status-good: var(--green-800);
+  --color-status-mixed: var(--amber-500);
+  --color-status-poor: var(--red-600);
+
+  /* The SLF avalanche danger scale (#88), as SLF colours it; text on 1-3 dark, on 4-5 white. */
+  --color-danger-1: #ccff66;
+  --color-danger-2: #ffff00;
+  --color-danger-3: #ff9900;
+  --color-danger-4: #ff0000;
+  --color-danger-5: #ff0000;
   --color-warning: var(--amber-500);
   --color-warning-strong: var(--amber-600);
   --color-on-warning: var(--white);

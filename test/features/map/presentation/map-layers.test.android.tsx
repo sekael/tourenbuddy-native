@@ -6,6 +6,8 @@ import { LegendSheet } from '@/features/map/presentation/legend-page';
 import { MapLayersSheet } from '@/features/map/presentation/map-layers-sheet';
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
 
+import { asShown } from '../../../support/as-read';
+
 beforeEach(() => useMapStore.setState({ overlays: [] }));
 
 describe('map layers sheet (Material)', () => {
@@ -40,7 +42,7 @@ describe('legend (Material)', () => {
 
     await act(() => useMapStore.setState({ overlays: ['slope'] }));
     expect(screen.getByText('Slope classes')).toBeOnTheScreen();
-    for (const name of ['30–35°', '35–40°', '40–45°', '45–50°', 'over 50°']) {
+    for (const name of ['30–35°', '35–40°', '40–45°', '45–50°', 'over 50°'].map(asShown)) {
       expect(screen.getByText(name)).toBeOnTheScreen();
     }
 

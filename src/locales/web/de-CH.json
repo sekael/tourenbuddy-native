@@ -117,7 +117,7 @@
       "coreStart": "Von",
       "coreEnd": "Bis",
       "minFree": "Freier Block von mindestens",
-      "hours": "{{n}} h",
+      "hours": "{{n}}\u00a0h",
       "saveWindow": "Speichern",
       "savingWindow": "Speichere…",
       "savedWindow": "Gespeichert",
@@ -551,6 +551,7 @@
       "nextDayBtn": "Nächster Tag",
       "nextDayHint": "Mit Übernachtung? Die nächste Etappe beginnt, wo diese endet.",
       "splitDaysBtn": "In Tagesetappen aufteilen",
+      "splitDaysShort": "Aufteilen",
       "splitDaysHint": "{{count}} Tage: Plane jeden Tag als eigene Etappe – diese behält den ersten.",
       "trackFromGoal": "Am Ziel, wo der Track beginnt"
     },
@@ -583,7 +584,6 @@
       "visibilityMakeFriends": "Freigeben",
       "visibilityMakePrivate": "Privat machen",
       "roundTrip": "Rundtour",
-      "oneWayToGoalIndicator": "Einfache Tour zum Ziel",
       "gpxTrackAvailable": "Track verfügbar",
       "partnerSelf": "Ich",
       "morePartners": "und {{count}} weitere",
@@ -770,6 +770,7 @@
       "segmentOf": "Etappe {{n}} von {{count}}",
       "segmentsHeader": "Etappen",
       "addSegment": "Etappe hinzufügen",
+      "addSegmentShort": "Etappe",
       "addTitle": "Etappe hinzufügen",
       "addNew": "Neue Etappe auf der Karte",
       "addNewHint": "Wähle ihr Ziel – sie beginnt am Tag danach, wo die letzte Etappe endet.",
@@ -805,7 +806,7 @@
       "descentPartFlown": "Abstieg, teils geflogen",
       "time": "Geschätzte Zeit",
       "minutes": "{{m}} min",
-      "hours": "{{h}}:{{m}} h",
+      "hours": "{{h}}:{{m}}\u00a0h",
       "pace": "Tempo"
     }
   },
@@ -889,7 +890,7 @@
       "open": "Legende anzeigen",
       "slope": {
         "title": "Hangneigung",
-        "range": "{{from}}–{{to}}°",
+        "range": "{{from}}\u2060–\u2060{{to}}°",
         "over": "über {{from}}°"
       }
     },
@@ -1049,11 +1050,11 @@
       "blockSuccess": "Person blockiert",
       "unblockSuccess": "Person entsperrt",
       "reportSuccess": "Meldung eingereicht",
-      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}} h",
+      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}}\u00a0h",
       "sendRequestFailed": "Anfrage konnte nicht gesendet werden"
     },
     "cooldown": {
-      "remaining": "Verfügbar in {{hours}} h"
+      "remaining": "Verfügbar in {{hours}}\u00a0h"
     }
   },
   "notifications": {
@@ -1170,7 +1171,8 @@
         "openCalendar": "Kalender öffnen",
         "offlineMap": "Offline-Karten",
         "calendarSync": "Kalender verbinden",
-        "inbox": "Posteingang"
+        "inbox": "Posteingang",
+        "recommendations": "Empfehlungen"
       },
       "nav": {
         "openMenu": "Menü öffnen",
@@ -1203,6 +1205,10 @@
       "inbox": {
         "title": "Alles an einem Ort",
         "body": "Freundschaftsanfragen, Änderungen an geteilten Touren, Vorschläge und Tourenerinnerungen sammeln sich in deinem Posteingang – auch ohne Push und E-Mail. Die Zahl zeigt, was noch auf dich wartet."
+      },
+      "recommendations": {
+        "title": "Wohin heute?",
+        "body": "Über deiner Tourenliste zeigt TourenBuddy, welche deiner Touren heute und morgen passen, aus Wetter, Schnee und Lawinenbulletin; jede Tour trägt ihren Status als farbigen Punkt und zeigt ihre Bedingungen. Hier legst du fest, ab wann ein Tag für deine Aktivitäten durchzogen oder ungünstig ist."
       }
     },
     "demo": {
@@ -1211,7 +1217,7 @@
       "contact2": "Sam Beispiel",
       "contactsNote": "So erscheinen deine Kontakte. Füge echte mit + hinzu: aus deinem Adressbuch oder von Hand.",
       "tourName": "Piz Palü",
-      "tourDetail": "Beispiel · Skitour · 3’900 m",
+      "tourDetail": "Beispiel · Skitour · 3’900\u00a0m",
       "toursNote": "So erscheinen deine Touren. Plane eine echte auf der Karte."
     }
   },
@@ -1261,7 +1267,8 @@
     "actionUnavailable": "Diese Aktion ist offline nicht verfügbar",
     "writeError": {
       "generic": "Deine Änderung konnte offline nicht gespeichert werden — bitte versuche es erneut",
-      "storageFull": "Offline-Speichern fehlgeschlagen — der Gerätespeicher ist voll. Gib Speicher frei und versuche es erneut"
+      "storageFull": "Offline-Speichern fehlgeschlagen — der Gerätespeicher ist voll. Gib Speicher frei und versuche es erneut",
+      "notSaved": "Deine Änderung wurde nicht gespeichert. Bitte versuche es erneut."
     }
   },
   "offlineSync": {
@@ -1491,7 +1498,7 @@
     "lead": "Bevor du TourenBuddy nutzt, lies und akzeptiere bitte die Nutzungsbedingungen. Kurz gesagt:",
     "changedLead": "Wir haben die Nutzungsbedingungen aktualisiert. Geändert: {{changes}}. Kurz gesagt:",
     "points": {
-      "plans": "TourenBuddy speichert und teilt nur deine Pläne.",
+      "plans": "TourenBuddy speichert und teilt deine Pläne. Seine Empfehlungen sind automatische Einschätzungen, keine Garantie für eine sichere oder erfolgreiche Tour.",
       "risk": "Jede Aktivität entscheidest und unternimmst du auf eigene Gefahr und in eigener Verantwortung.",
       "liability": "Soweit gesetzlich zulässig, übernehmen wir dafür keine Haftung, auch nicht für Personenschäden aus leichter und mittlerer Fahrlässigkeit (gewöhnliche Unachtsamkeit).",
       "indemnity": "Verursachst du Ansprüche anderer gegen uns, musst du dafür aufkommen (uns davon freistellen)."
@@ -1508,7 +1515,8 @@
     "termsLink": "Nutzungsbedingungen",
     "privacyLink": "Datenschutzerklärung",
     "whatChanged": {
-      "2026-11-22": "der Abschnitt Haftung und wie du die Bedingungen akzeptierst"
+      "2026-11-22": "der Abschnitt Haftung und wie du die Bedingungen akzeptierst",
+      "2026-12-17": "die Empfehlungen zu deinen Touren, die Einschätzungen und keine Garantie für eine sichere oder erfolgreiche Tour sind"
     }
   },
   "shell": {

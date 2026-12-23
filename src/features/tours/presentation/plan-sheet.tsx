@@ -216,7 +216,7 @@ export function PlanSheet({ back }: { back: boolean }) {
   const activeRef = useLatest(active);
   const [lookups] = useState(() => new PointLookups());
   const search = useLocationSearch(active);
-  useStepSheetInset();
+  const cardOnly = useStepSheetInset();
   // Every change to the route's points can be undone (owner, 2026-11-26); its legs follow.
   const history = useHistory(
     () => ({
@@ -922,69 +922,73 @@ export function PlanSheet({ back }: { back: boolean }) {
           }
         />
 
-        <DayPills onSelect={(i) => void showDay(i)} />
+        {cardOnly ? null : (
+          <>
+            <DayPills onSelect={(i) => void showDay(i)} />
 
-        {numbers ? (
-          // The route's climb, distance and time first, in view at the sheet's half height.
-          <ListSection>
-            <ListRow
-              title={numbers}
-              subtitle={
-                flown > FLOWN_NOTE_M
-                  ? t('map.plan.flightApart', { distance: formatDistance(flown) })
-                  : undefined
-              }
-              icon="elevation"
-              accessibilityLabel={numbers}
-            />
-          </ListSection>
-        ) : null}
+            {numbers ? (
+              // The route's climb, distance and time first, in view at the sheet's half height.
+              <ListSection>
+                <ListRow
+                  title={numbers}
+                  subtitle={
+                    flown > FLOWN_NOTE_M
+                      ? t('map.plan.flightApart', { distance: formatDistance(flown) })
+                      : undefined
+                  }
+                  icon="elevation"
+                  accessibilityLabel={numbers}
+                />
+              </ListSection>
+            ) : null}
 
-        {/* The options, one drag up: the card above holds the points. */}
-        <ListSection>
-          {points.start && !points.end && !landing ? (
-            <ListRow
-              title={t('map.plan.roundTrip')}
-              icon="u_turn_left"
-              onPress={() => {
-                void Haptics.selectionAsync();
-                history.record();
-                setBackSame(true);
-              }}
-            />
-          ) : null}
-          {/* Skip only while there is a step to go on to. */}
-          {active === 'start' && !points.start && nextStep(points, 'start') !== 'start' ? (
-            <ListRow
-              title={t('map.plan.skip')}
-              icon="arrow_forward"
-              onPress={() => setActive(nextStep(points, 'start'))}
-            />
-          ) : null}
-          <ListRow
-            title={t('map.plan.intro.open')}
-            icon="help"
-            chevron={false}
-            onPress={() => showPlanIntro(t)}
-          />
-          {/* The next day from this one's end, without leaving the step (the last day of a new trip). */}
-          {draftState.mode === 'create' && day === days - 1 ? (
-            <ListRow
-              title={t('map.plan.nextDay')}
-              subtitle={t('tours.form.nextDayHint')}
-              icon="add"
-              disabled={!points.goal || waiting || finishing}
-              onPress={() => void planNextDay()}
-            />
-          ) : null}
-        </ListSection>
+            {/* The options, one drag up: the card above holds the points. */}
+            <ListSection>
+              {points.start && !points.end && !landing ? (
+                <ListRow
+                  title={t('map.plan.roundTrip')}
+                  icon="u_turn_left"
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    history.record();
+                    setBackSame(true);
+                  }}
+                />
+              ) : null}
+              {/* Skip only while there is a step to go on to. */}
+              {active === 'start' && !points.start && nextStep(points, 'start') !== 'start' ? (
+                <ListRow
+                  title={t('map.plan.skip')}
+                  icon="arrow_forward"
+                  onPress={() => setActive(nextStep(points, 'start'))}
+                />
+              ) : null}
+              <ListRow
+                title={t('map.plan.intro.open')}
+                icon="help"
+                chevron={false}
+                onPress={() => showPlanIntro(t)}
+              />
+              {/* The next day from this one's end, without leaving the step (the last day of a new trip). */}
+              {draftState.mode === 'create' && day === days - 1 ? (
+                <ListRow
+                  title={t('map.plan.nextDay')}
+                  subtitle={t('tours.form.nextDayHint')}
+                  icon="add"
+                  disabled={!points.goal || waiting || finishing}
+                  onPress={() => void planNextDay()}
+                />
+              ) : null}
+            </ListSection>
 
-        <FollowSection
-          title={t('map.plan.saveTrack.label')}
-          value={following}
-          onChange={setFollowing}
-          status={status}
-        />
+            <FollowSection
+              title={t('map.plan.saveTrack.label')}
+              value={following}
+              onChange={setFollowing}
+              status={status}
+            />
+          </>
+        )}
       </Page>
     </Screen>
   );

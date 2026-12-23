@@ -1,8 +1,16 @@
 diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
-index 8004079..82c7dac 100644
+index 8004079..ba82980 100644
 --- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
 +++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/bottomsheet/SheetDelegate.kt
-@@ -262,6 +262,15 @@ class SheetDelegate(
+@@ -8,6 +8,7 @@ import android.view.WindowManager
+ import android.view.inputmethod.InputMethodManager
+ import androidx.coordinatorlayout.widget.CoordinatorLayout
+ import androidx.core.view.OnApplyWindowInsetsListener
++import androidx.core.view.ViewCompat
+ import androidx.core.view.WindowInsetsCompat
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleEventObserver
+@@ -262,6 +263,15 @@ class SheetDelegate(
                              if (isOnScreenKeyboardVisible) {
                                  useTwoDetents(
                                      state = BottomSheetBehavior.STATE_EXPANDED,
@@ -18,7 +26,7 @@ index 8004079..82c7dac 100644
                                  )
                              } else {
                                  useTwoDetents()
-@@ -353,6 +362,12 @@ class SheetDelegate(
+@@ -353,6 +363,12 @@ class SheetDelegate(
          // This ensures the sheet respects the safe area.
          lastTopInset = maxOf(systemBarsInsets.top, displayCutoutInsets.top)
  
@@ -31,3 +39,116 @@ index 8004079..82c7dac 100644
          if (isImeVisible) {
              isKeyboardVisible = true
              keyboardState = KeyboardVisible(imeInset.bottom)
+@@ -382,12 +398,30 @@ class SheetDelegate(
+         @BottomSheetBehavior.State state: Int,
+     ) = state == BottomSheetBehavior.STATE_HIDDEN
+ 
+-    internal fun tryResolveMaxFormSheetHeight(): Int? =
+-        if (screen.sheetShouldOverflowTopInset) {
++    internal fun tryResolveMaxFormSheetHeight(): Int? {
++        refreshTopInset()
++        return if (screen.sheetShouldOverflowTopInset) {
+             tryResolveContainerHeight()
+         } else {
+             tryResolveSafeAreaSpaceForSheet()
+         }
++    }
++
++    /**
++     * The top inset as the window has it now. The listener above hears insets only from the
++     * fragment's resume on, after the window sent them, so a sheet sized itself without the status
++     * bar until the keyboard next opened or closed, and its middle detent then rested lower than
++     * before (TourenBuddy #88, round 15).
++     */
++    private fun refreshTopInset() {
++        val decorView = screen.reactContext.currentActivity?.window?.decorView ?: return
++        val insets = ViewCompat.getRootWindowInsets(decorView) ?: return
++        lastTopInset =
++            maxOf(
++                insets.getInsets(WindowInsetsCompat.Type.systemBars()).top,
++                insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top,
++            )
++    }
+ 
+     /**
+      * This method tries to resolve the maximum height available for the sheet content,
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt
+index 10b64cf..488cc79 100644
+--- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt
++++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackFragment.kt
+@@ -25,6 +25,7 @@ import com.facebook.react.uimanager.UIManagerHelper
+ import com.google.android.material.appbar.AppBarLayout
+ import com.google.android.material.appbar.AppBarLayout.ScrollingViewBehavior
+ import com.google.android.material.bottomsheet.BottomSheetBehavior
++import com.google.android.material.bottomsheet.ScreensBottomSheetBehavior
+ import com.google.android.material.shape.CornerFamily
+ import com.google.android.material.shape.MaterialShapeDrawable
+ import com.google.android.material.shape.ShapeAppearanceModel
+@@ -399,7 +400,7 @@ class ScreenStackFragment :
+         return sheetDelegate.createSheetExitAnimator(sheetAnimationContext)
+     }
+ 
+-    private fun createBottomSheetBehaviour(): BottomSheetBehavior<Screen> = BottomSheetBehavior<Screen>()
++    private fun createBottomSheetBehaviour(): BottomSheetBehavior<Screen> = ScreensBottomSheetBehavior<Screen>()
+ 
+     private fun resolveBackgroundColor(screen: Screen): Int? {
+         val screenColor =
+diff --git a/node_modules/react-native-screens/android/src/main/java/com/google/android/material/bottomsheet/ScreensBottomSheetBehavior.kt b/node_modules/react-native-screens/android/src/main/java/com/google/android/material/bottomsheet/ScreensBottomSheetBehavior.kt
+new file mode 100644
+index 0000000..f5bd4e8
+--- /dev/null
++++ b/node_modules/react-native-screens/android/src/main/java/com/google/android/material/bottomsheet/ScreensBottomSheetBehavior.kt
+@@ -0,0 +1,53 @@
++package com.google.android.material.bottomsheet
++
++import android.view.MotionEvent
++import android.view.View
++import androidx.coordinatorlayout.widget.CoordinatorLayout
++import androidx.core.view.ViewCompat
++import java.lang.ref.WeakReference
++
++/**
++ * A bottom sheet whose drags do the same in every sheet (TourenBuddy #88, O-23 and the owner's
++ * decision after round 14). In Material's package for `nestedScrollingChildRef` and
++ * `findScrollingChild`.
++ *
++ * - It looks for its scrolling child at every touch, not only when it lays itself out: a page pushed
++ *   inside the sheet, a tab switched or a list replacing its loading state left it watching a list
++ *   that was gone, so a drag down collapsed the sheet instead of scrolling back up.
++ * - A list that fits (nothing to scroll) is no scrolling child: it took no drag, and the sheet took
++ *   none inside it, so the sheet moved only from its handle.
++ * - A drag that starts on a scrolled list only scrolls: reaching the top, it stops there instead of
++ *   going on to move the sheet in the same movement.
++ */
++class ScreensBottomSheetBehavior<V : View> : BottomSheetBehavior<V>() {
++    private var startedScrolled = false
++
++    override fun onInterceptTouchEvent(
++        parent: CoordinatorLayout,
++        child: V,
++        event: MotionEvent,
++    ): Boolean {
++        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
++            val scrolling =
++                findScrollingChild(child)?.takeIf {
++                    it.canScrollVertically(1) || it.canScrollVertically(-1)
++                }
++            nestedScrollingChildRef = if (scrolling != null) WeakReference(scrolling) else null
++            startedScrolled = scrolling?.canScrollVertically(-1) == true
++        }
++        return super.onInterceptTouchEvent(parent, child, event)
++    }
++
++    override fun onNestedPreScroll(
++        coordinatorLayout: CoordinatorLayout,
++        child: V,
++        target: View,
++        dx: Int,
++        dy: Int,
++        consumed: IntArray,
++        type: Int,
++    ) {
++        if (dy < 0 && startedScrolled && type == ViewCompat.TYPE_TOUCH) return
++        super.onNestedPreScroll(coordinatorLayout, child, target, dx, dy, consumed, type)
++    }
++}

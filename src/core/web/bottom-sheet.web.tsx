@@ -29,6 +29,11 @@ export type BottomSheetProps = OverlayProps & {
   fitContent?: boolean;
   /** With `fitContent`: always draggable; snaps to peek, 40 % and 70 % (browse surfaces). */
   resizable?: boolean;
+  /**
+   * With `resizable`: opens at half the screen instead of 40 %, as the app's sheets do, and at least
+   * this many px high (up to the expanded height), where a browser's own bars leave little.
+   */
+  halfFrom?: number;
   /** With `fitContent`: never shrink to shorter content while set; refits once released. */
   holdHeight?: boolean;
 };
@@ -39,7 +44,8 @@ export type BottomSheetProps = OverlayProps & {
  */
 export function BottomSheet(props: BottomSheetProps) {
   'use no memo';
-  const { title, ariaLabel, collapsed, showBack, fitContent, resizable, holdHeight } = props;
+  const { title, ariaLabel, collapsed, showBack, fitContent, resizable, halfFrom, holdHeight } =
+    props;
   const { t } = useTranslation('web');
   const viewportHeight = useWindowHeight();
 
@@ -70,8 +76,11 @@ export function BottomSheet(props: BottomSheetProps) {
     captureEl: null as HTMLElement | null,
   }).current;
 
-  const defaultHeight = Math.round(viewportHeight * 0.4);
   const expandedHeight = Math.round(viewportHeight * 0.7);
+  const defaultHeight =
+    halfFrom === undefined
+      ? Math.round(viewportHeight * 0.4)
+      : Math.min(expandedHeight, Math.max(Math.round(viewportHeight * 0.5), halfFrom));
   /** Fit-content ceiling: room above stays for the status bar and a glimpse of the page. */
   const fullHeight = Math.round(viewportHeight * 0.9);
 

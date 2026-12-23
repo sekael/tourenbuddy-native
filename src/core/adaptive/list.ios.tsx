@@ -1,8 +1,10 @@
 import {
   Button,
+  Circle,
   ContextMenu,
   DatePicker,
   Form,
+  Gauge,
   Host,
   HStack,
   Image,
@@ -36,6 +38,7 @@ import {
   font,
   foregroundStyle,
   frame,
+  gaugeStyle,
   keyboardType as keyboardTypeModifier,
   listRowBackground,
   listSectionMargins,
@@ -47,6 +50,7 @@ import {
   onSubmit as onSubmitModifier,
   pickerStyle,
   refreshable,
+  scaleEffect,
   shapes,
   tag,
   textContentType as textContentTypeModifier,
@@ -63,7 +67,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { create } from 'zustand';
 
 import { useFormatter } from '@/core/i18n/format';
@@ -106,6 +111,8 @@ const tertiary = foregroundStyle({ type: 'hierarchical', style: 'tertiary' });
 const iconFrame = frame({ width: 28 });
 // A second line wraps in full: beside a switch, SwiftUI would rather cut it with "…".
 const wraps = fixedSize({ horizontal: false, vertical: true });
+/** How far a score's ring grows with the text size. */
+const RING_MAX_SCALE = 1.6;
 const ROW_ICON = 22;
 /**
  * A thumb's target (44 pt) around an icon-only button's symbol, which stays at the row's trailing
@@ -197,6 +204,7 @@ function actionButtons(actions: RowAction[], { swipe = false } = {}) {
 export function ListRow({
   title,
   subtitle,
+  note,
   value,
   progress,
   icon,
@@ -206,16 +214,19 @@ export function ListRow({
   chevron,
   destructive,
   badge: count,
+  score,
   checked,
   disabled,
   swipeActions,
   leadingSwipeActions,
   contextActions,
   menu,
+  accent,
   accessory,
   accessibilityLabel,
 }: ListRowProps) {
   const { fontScale } = useWindowDimensions();
+  const ringScale = Math.min(Math.max(fontScale, 1), RING_MAX_SCALE);
   // At the accessibility text sizes a value beside the title leaves neither room (Kalen-der-Sy…):
   // it goes under the title instead, as Settings does.
   const stacked = !!value && fontScale >= ACCESSIBILITY_SCALE;
@@ -234,6 +245,10 @@ export function ListRow({
         opacity(destructive && disabled ? DISABLED_OPACITY : 1),
       ]}
     >
+      {accent ? (
+        // A status dot at the leading edge (owner, 2026-12-18: dots over bars).
+        <Circle modifiers={[foregroundStyle(accent), frame({ width: 10, height: 10 })]} />
+      ) : null}
       {avatar ? (
         // In place of an icon (a friend among contacts), the avatar keeps the icon's column, so
         // titles line up; alone (who the user is), it takes its own width.
@@ -251,8 +266,9 @@ export function ListRow({
         <SwiftText
           modifiers={[
             foregroundStyle(destructive ? color.error : { type: 'hierarchical', style: 'primary' }),
-            // Two lines keep a list even; at the accessibility sizes a title wraps in full.
-            fontScale >= ACCESSIBILITY_SCALE ? wraps : lineLimit(2),
+            // Two lines keep a list even; at the accessibility sizes a title wraps in full, and so
+            // does a recommendation's (at most five rows).
+            fontScale >= ACCESSIBILITY_SCALE || score ? wraps : lineLimit(2),
           ]}
         >
           {title}
@@ -260,6 +276,11 @@ export function ListRow({
         {subtitle ? (
           <SwiftText modifiers={[font({ textStyle: 'subheadline' }), secondary, wraps]}>
             {subtitle}
+          </SwiftText>
+        ) : null}
+        {note ? (
+          <SwiftText modifiers={[font({ textStyle: 'caption' }), secondary, wraps]}>
+            {note}
           </SwiftText>
         ) : null}
         {stacked ? <SwiftText modifiers={[secondary, wraps]}>{value}</SwiftText> : null}
@@ -274,6 +295,26 @@ export function ListRow({
       {/* A count as Settings shows one, before the chevron: text in the row, not SwiftUI's badge,
           a modifier that comes and goes with the count. */}
       {count ? <SwiftText modifiers={[secondary, lineLimit(1)]}>{count}</SwiftText> : null}
+      {score ? (
+        // A score out of 100 as the system's ring, in the status colour of the dot (O-22).
+        <Gauge
+          value={score.value}
+          min={0}
+          max={100}
+          currentValueLabel={
+            <SwiftText modifiers={[monospacedDigit()]}>{String(score.value)}</SwiftText>
+          }
+          modifiers={[
+            gaugeStyle('circularCapacity'),
+            tint(score.color),
+            // The system's ring at three quarters, its frame with it: sized to a row's text, and
+            // growing with the text size up to 1.6× (round 12, F-G19-score-digits-small-large-text).
+            scaleEffect(0.75 * ringScale),
+            frame({ width: 44 * ringScale, height: 44 * ringScale }),
+            a11yLabel(score.label),
+          ]}
+        />
+      ) : null}
       {checked ? <Image systemName="checkmark" size={15} color={color.primary} /> : null}
       {showChevron ? (
         <Image
@@ -656,6 +697,9 @@ export function StepperRow({
   );
 }
 
+/** How long the values of a drag stand still before it counts as let go (see `SliderRow`). */
+const SLIDER_SETTLE_MS = 800;
+
 /**
  * A value along a range, as Settings' brightness: the title and the value on top, the system's
  * slider between the slow and the fast end's icons below. It saves when the finger lifts, not on
@@ -672,7 +716,10 @@ export function SliderRow({
   format,
   minIcon,
   maxIcon,
+  tint: tintColor = color.primary,
+  entry,
 }: SliderRowProps) {
+  const { t } = useTranslation();
   // While dragging, and once let go until the caller's save is done, the row shows the slider's own
   // value: the caller's (a store written when the server answers) is still the old one meanwhile,
   // and showing it flicked the slider back before it jumped to the new value.
@@ -680,7 +727,26 @@ export function SliderRow({
   const draft = useRef(value);
   /** The latest drag: an earlier save's end doesn't let go of a drag that came after it. */
   const drags = useRef(0);
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /**
+   * Whether the slider moved since it was last let go of. A tap on the thumb sends only the end of
+   * editing (iOS 26, logged on the simulator): without a move it saves nothing, or the draft of an
+   * earlier drag, older than a value typed or set to never since, came back (#88 follow-up, round
+   * 6, F-G1-nie-slider-touch).
+   */
+  const moved = useRef(false);
   const shown = held ?? value;
+  const letGoOf = () => {
+    clearTimeout(settle.current);
+    const drag = drags.current;
+    const letGo = () => {
+      if (drags.current === drag) setHeld(null);
+    };
+    if (!moved.current || draft.current === value) return letGo();
+    moved.current = false;
+    // A failed save lets go too: the row shows the caller's value, the old one, again.
+    void Promise.resolve(onChange(draft.current)).then(letGo, letGo);
+  };
   const label = format ? format(shown) : String(shown);
   return (
     <VStack alignment="leading" spacing={space.sm}>
@@ -688,7 +754,50 @@ export function SliderRow({
         {icon ? <RowIcon name={icon} tint={color.primary} /> : null}
         <SwiftText modifiers={[wraps]}>{title}</SwiftText>
         <Spacer />
-        <SwiftText modifiers={[secondary, monospacedDigit()]}>{label}</SwiftText>
+        {entry ? (
+          // Typed instead: the system's prompt on a number pad, its field empty (a prefilled one
+          // can't be selected, so typing added to the old value: "5035"); the message names the
+          // value now, unset is a button of its own. Borderless, so only the value opens it, not
+          // a tap anywhere in the row.
+          <Button
+            label={label}
+            onPress={() =>
+              Alert.prompt(
+                entry.title ?? title,
+                entry.hint,
+                [
+                  {
+                    text: t('common.done'),
+                    onPress: (text?: string) => {
+                      // Nothing typed, or refused: say why, never close without a word.
+                      const ok = text?.trim() ? entry.onSubmit(text) : false;
+                      if (ok === false && entry.rejected)
+                        Alert.alert(entry.title ?? title, entry.rejected);
+                    },
+                  },
+                  ...(entry.never
+                    ? [{ text: entry.never, onPress: () => entry.onSubmit('') }]
+                    : []),
+                  { text: t('common.cancel'), style: 'cancel' },
+                ],
+                'plain-text',
+                '',
+                entry.decimal
+                  ? 'decimal-pad'
+                  : entry.signed
+                    ? 'numbers-and-punctuation'
+                    : 'number-pad',
+              )
+            }
+            modifiers={[
+              buttonStyle('borderless'),
+              monospacedDigit(),
+              a11yLabel(`${title}: ${label}`),
+            ]}
+          />
+        ) : (
+          <SwiftText modifiers={[secondary, monospacedDigit()]}>{label}</SwiftText>
+        )}
       </HStack>
       <Slider
         value={shown}
@@ -697,24 +806,27 @@ export function SliderRow({
         step={step}
         onValueChange={(next) => {
           draft.current = next;
+          moved.current = true;
           setHeld(next);
+          // A drag that starts on the track, not the thumb, never says it ended (iOS 26): a
+          // pause in the values lets go of it too, or the pace sprang back at the next launch
+          // (#88 follow-up, round 3, F-G6-tempo-not-saved).
+          clearTimeout(settle.current);
+          settle.current = setTimeout(letGoOf, SLIDER_SETTLE_MS);
         }}
         onEditingChanged={(editing) => {
-          const drag = editing ? ++drags.current : drags.current;
-          if (editing) {
-            draft.current = shown;
-            return;
-          }
-          const letGo = () => {
-            if (drags.current === drag) setHeld(null);
-          };
-          if (draft.current === value) return letGo();
-          // A failed save lets go too: the row shows the caller's value, the old one, again.
-          void Promise.resolve(onChange(draft.current)).then(letGo, letGo);
+          if (!editing) return letGoOf();
+          drags.current += 1;
+          draft.current = shown;
+          moved.current = false;
         }}
-        minimumValueLabel={<Image systemName={icons[minIcon].sf} modifiers={[secondary]} />}
-        maximumValueLabel={<Image systemName={icons[maxIcon].sf} modifiers={[secondary]} />}
-        modifiers={[tint(color.primary), a11yLabel(title), accessibilityValue(label)]}
+        minimumValueLabel={
+          minIcon ? <Image systemName={icons[minIcon].sf} modifiers={[secondary]} /> : undefined
+        }
+        maximumValueLabel={
+          maxIcon ? <Image systemName={icons[maxIcon].sf} modifiers={[secondary]} /> : undefined
+        }
+        modifiers={[tint(tintColor), a11yLabel(title), accessibilityValue(label)]}
       />
     </VStack>
   );

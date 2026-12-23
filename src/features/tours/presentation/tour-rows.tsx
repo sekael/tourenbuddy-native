@@ -34,9 +34,12 @@ export function TourRow({
   leadingSwipeActions,
   contextActions,
   span,
+  status,
 }: {
   tour: Tour;
   onPress: () => void;
+  /** Its recommendation's status (#88): a dot in its colour, its word for screen readers. */
+  status?: { color: string; label: string };
   /** A day of a multi-day tour (the calendar's day list): "Day 2 of 3" leads the subtitle. */
   span?: { day: number; total: number };
   pendingSuggestions?: number;
@@ -83,6 +86,7 @@ export function TourRow({
       icon={tour.completed ? 'check_circle' : icon}
       iconColor={tour.completed ? color.success : tint}
       badge={pendingSuggestions > 0 ? pendingSuggestions : undefined}
+      accent={status?.color}
       onPress={onPress}
       swipeActions={swipeActions}
       leadingSwipeActions={leadingSwipeActions}
@@ -90,6 +94,7 @@ export function TourRow({
       accessibilityLabel={[
         tour.name ?? t('tours.infoSheet.unnamedTour'),
         tour.completed ? t('tours.infoSheet.completedBtn') : null,
+        status?.label ?? null,
         subtitle.trim() || null,
       ]
         .filter(Boolean)

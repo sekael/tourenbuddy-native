@@ -6,7 +6,13 @@ import {
   CalendarFeedHelpPage,
   CalendarSyncPage,
 } from '@/features/calendar/presentation/calendar-sync-page';
+import {
+  ActivityLimitsPage,
+  RecommendationLimitsPage,
+} from '@/features/conditions/presentation/limits-pages';
+import { ScoringHelpPage } from '@/features/conditions/presentation/scoring-help-page';
 import { NotificationSettingsPage } from '@/features/notifications/presentation/notification-settings-page';
+import type { TourType } from '@/features/tours/data/models/tour-type';
 import { AboutPage } from '@/features/user/presentation/about-pages';
 import {
   AvatarEmojiPage,
@@ -16,7 +22,17 @@ import {
   ProfilePage,
 } from '@/features/user/presentation/profile-pages';
 
-const PAGES = ['edit', 'phone', 'notifications', 'sync', 'privacy', 'terms', 'imprint'];
+const PAGES = [
+  'edit',
+  'phone',
+  'notifications',
+  'sync',
+  'recommendations',
+  'scoring',
+  'privacy',
+  'terms',
+  'imprint',
+];
 
 /** The Profile tab: the overview, its settings pushed over it (`?open=` opens one from a link). */
 export default function ProfileTab() {
@@ -62,6 +78,12 @@ export default function ProfileTab() {
         if (value === 'notifications') return <NotificationSettingsPage />;
         if (value === 'sync') return <CalendarSyncPage onHelp={() => push('sync-help')} />;
         if (value === 'sync-help') return <CalendarFeedHelpPage />;
+        if (value === 'recommendations')
+          return <RecommendationLimitsPage onOpen={(type) => push(`limits:${type}`)} />;
+        if (value === 'scoring')
+          return <ScoringHelpPage onOpenLimits={() => push('recommendations')} />;
+        if (value.startsWith('limits:'))
+          return <ActivityLimitsPage type={value.slice('limits:'.length) as TourType} />;
         if (value === 'privacy' || value === 'terms' || value === 'imprint')
           return <AboutPage name={value} />;
         return null;

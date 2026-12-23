@@ -374,4 +374,52 @@ describe('SliderRow on iOS', () => {
 
     expect(shown()).toBe('1.0×');
   });
+
+  // #88 follow-up, round 6 (F-G1-nie-slider-touch): a tap on the thumb sends only the end of
+  // editing; it saved the draft of an earlier drag over a value set since (never became 12.5 mm).
+  it('should save nothing on a tap, an end of editing without a move', async () => {
+    const onChange = jest.fn();
+    const view = await render(row(1, onChange));
+    await drag(1.3);
+    await view.rerender(row(1.3, onChange));
+    await view.rerender(row(0.8, onChange)); // typed, or set to never, since
+
+    await fireEvent(slider(), 'editingChanged', { nativeEvent: { isEditing: false } });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(shown()).toBe('0.8×');
+  });
+
+  // #88 follow-up, round 3 (F-G6-tempo-not-saved): iOS 26 sends no end of editing for a drag
+  // that starts on the track, so the pace showed 1.2× and was 1.0× again at the next launch.
+  describe('with a clock', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    it('should save a drag that never says it ended once its values rest, and only once', async () => {
+      const onChange = jest.fn();
+      await render(row(1, onChange));
+
+      await fireEvent(slider(), 'editingChanged', { nativeEvent: { isEditing: true } });
+      await fireEvent(slider(), 'valueChanged', { nativeEvent: { value: 1.1, eventCount: 1 } });
+      await act(async () => jest.advanceTimersByTime(500));
+      await fireEvent(slider(), 'valueChanged', { nativeEvent: { value: 1.2, eventCount: 2 } });
+      await act(async () => jest.advanceTimersByTime(500));
+      expect(onChange).not.toHaveBeenCalled(); // still moving
+
+      await act(async () => jest.advanceTimersByTime(500));
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith(1.2);
+    });
+
+    it('should not save a let-go drag a second time when its values come to rest', async () => {
+      const onChange = jest.fn();
+      await render(row(1, onChange));
+
+      await drag(1.3);
+      await act(async () => jest.advanceTimersByTime(2000));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+  });
 });

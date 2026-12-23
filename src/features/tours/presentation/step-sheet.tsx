@@ -1,7 +1,7 @@
 import { useNavigation, type NativeStackNavigationProp } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ListRow, ListSection } from '@/core/adaptive/list';
@@ -98,23 +98,33 @@ function showPlace(result: LocationResult) {
 /**
  * The map frames above the step's sheet at the height it stands at, small or medium. A share of
  * the sheet's full height, which ends under the status bar.
+ *
+ * Returns whether the sheet shows only its card: Android's sheet at its small height. Its small
+ * height is a share of the screen, so the rows below the card showed cut off under the gesture bar
+ * (round 16, F-G19-route-card-clipped); they come with the medium height. iOS shows them as before.
  */
 export function useStepSheetInset() {
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const { height, fontScale } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
+  // It opens at the small height; a new window size or text size keeps the height it stands at.
+  const at = useRef(0);
+  const [small, setSmall] = useState(true);
   useEffect(() => {
     const heights = stepSheetHeightsFor(fontScale);
-    const cover = (index: number) =>
+    const cover = (index: number) => {
+      at.current = index;
       useMapStore.getState().setBottomInset((height - top) * (heights[index] ?? heights[0]!));
-    // It opens at the small height.
-    cover(0);
+      setSmall(index <= 0);
+    };
+    cover(at.current);
     const off = navigation.addListener('sheetDetentChange', (e) => cover(e.data.index));
     return () => {
       off();
       useMapStore.getState().setBottomInset(0);
     };
   }, [navigation, height, top, fontScale]);
+  return Platform.OS === 'android' && small;
 }
 
 const styles = StyleSheet.create({

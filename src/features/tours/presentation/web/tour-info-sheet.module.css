@@ -37,6 +37,31 @@
   flex-wrap: wrap;
 }
 
+/* A phone's sheet: one row across, wrapping only where the labels don't fit. */
+.edit-delete-row--sheet {
+  align-self: stretch;
+  gap: var(--spacing-xs);
+}
+
+.edit-delete-row--sheet > button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  gap: var(--spacing-xxs);
+  padding-inline: var(--spacing-xs);
+  white-space: nowrap;
+}
+
+.edit-delete-row--sheet :global(.base-icon) {
+  font-size: 1rem;
+}
+
+/* The narrowest phones: Edit and Delete say it in words alone, so the row still holds. */
+@media (max-width: 359px) {
+  .edit-delete-row--sheet > button:not(:first-child) :global(.base-icon) {
+    display: none;
+  }
+}
+
 .action-btn {
   display: inline-flex;
   align-items: center;
@@ -196,11 +221,14 @@
   }
 }
 
-.coords {
-  font-variant-numeric: tabular-nums;
+/* What the low sheet shows next to the map: closer together than the blocks below. */
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
 }
 
-/* ── Hero: badge + two text lines, no card ── */
+/* ── Hero: badge + its text lines, no card ── */
 .hero {
   display: flex;
   align-items: flex-start;
@@ -297,6 +325,10 @@
   color: var(--color-on-surface-variant);
 }
 
+.hero-date {
+  color: var(--color-on-surface);
+}
+
 .hero-meta {
   display: flex;
   flex-wrap: wrap;
@@ -304,6 +336,10 @@
   column-gap: var(--spacing-sm);
   font-size: var(--font-size-sm);
   color: var(--color-on-surface-variant);
+}
+
+.hero-meta:empty {
+  display: none;
 }
 
 .status-pill {

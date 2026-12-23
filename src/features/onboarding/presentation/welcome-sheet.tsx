@@ -23,6 +23,8 @@ type Feature = {
     | 'mapLayers'
     | 'offlineMap'
     | 'tours'
+    | 'recommendations'
+    | 'recommendationLimits'
     | 'addContact'
     | 'friendRequests'
     | 'inbox'
@@ -41,6 +43,14 @@ const FEATURES: Feature[] = [
   { key: 'mapLayers', icon: 'layers', href: '/map-layers', overMap: true },
   { key: 'offlineMap', icon: 'download_for_offline', href: '/offline-maps', overMap: true },
   { key: 'tours', icon: 'location_on', href: '/tours', overMap: true },
+  // Where to go (#88, O-11): the day view, and the user's own limits behind it.
+  {
+    key: 'recommendations',
+    icon: 'partly_cloudy_day',
+    href: '/tours?open=recommendations',
+    overMap: true,
+  },
+  { key: 'recommendationLimits', icon: 'tune', href: '/profile?open=recommendations' },
   { key: 'addContact', icon: 'contacts', href: '/contacts' },
   { key: 'friendRequests', icon: 'person_add', href: '/contacts?open=requests' },
   { key: 'inbox', icon: 'inbox', href: '/inbox', overMap: true },

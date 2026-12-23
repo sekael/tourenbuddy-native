@@ -1,0 +1,430 @@
+/* Tour recommendations (#88) on the web: the tour sheet's conditions and the list's view. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) 0 0;
+  border-top: 1px solid var(--divider-color);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-surface-variant);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Icon column + text; the icon sits on the first line. */
+.row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--spacing-sm);
+}
+
+.row-icon {
+  margin-top: 2px;
+}
+
+.row-title {
+  margin: 0;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-on-surface);
+}
+
+.row-title--verdict {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Where a factor's numbers come from: small print under it (owner, 2026-12-21). */
+.row-source {
+  margin: var(--spacing-xxs) 0 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  color: var(--color-on-surface-variant);
+}
+
+.row-detail {
+  display: block;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+  white-space: pre-line;
+}
+
+/* A condition's icon in the colour of the status it gives the day, as the tour's dot (O-9): what is
+   only said (info) leaves the day good. */
+.tone-good,
+.tone-info {
+  color: var(--color-status-good);
+}
+
+.tone-caution {
+  color: var(--color-status-mixed);
+}
+
+.tone-bad {
+  color: var(--color-status-poor);
+}
+
+.tone-neutral {
+  color: var(--color-on-surface-variant);
+}
+
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.day {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  min-height: var(--chip-min-height);
+  padding: var(--spacing-xxs) var(--spacing-sm);
+  border: 1px solid var(--divider-color);
+  border-radius: var(--chip-radius);
+  background: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.day[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  font-size: var(--font-size-sm);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  color: var(--color-primary);
+}
+
+/* The local forecast's link while its place is looked up: about its name's width, one line high. */
+.link-pending {
+  width: 16em;
+  max-width: 100%;
+  height: 1lh;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+  white-space: pre-line;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.retry {
+  align-self: flex-start;
+}
+
+/* The overview above the list: where to go today and tomorrow. */
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-block: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border: 1px solid var(--divider-color);
+  border-radius: var(--radius-md, 12px);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  align-self: flex-start;
+  min-height: var(--chip-min-height);
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* The list's entry, above its order. */
+.entry {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--spacing-sm);
+  width: 100%;
+  margin-block: var(--spacing-xs);
+  padding: var(--spacing-sm);
+  border: 1px solid var(--divider-color);
+  border-radius: var(--radius-md, 12px);
+  background: none;
+  text-align: start;
+  color: var(--color-on-surface);
+  cursor: pointer;
+}
+
+.entry-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.entry-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.entry-hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.view-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.view-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--spacing-sm);
+  width: 100%;
+  padding: var(--spacing-xs) 0;
+  border: none;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.tour-name {
+  display: block;
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-on-surface);
+}
+
+/* The avalanche danger as SLF shows it: the level in its colour, then its name and core zone. */
+.danger {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--spacing-sm);
+}
+
+.danger-level {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  border: 1px solid var(--divider-color);
+  border-radius: var(--radius-sm, 8px);
+  font-weight: var(--font-weight-semibold);
+  /* Black holds 4.5:1 on all five levels. */
+  color: #000;
+}
+
+.danger-level--1 {
+  background-color: var(--color-danger-1);
+}
+
+.danger-level--2 {
+  background-color: var(--color-danger-2);
+}
+
+.danger-level--3 {
+  background-color: var(--color-danger-3);
+}
+
+.danger-level--4,
+.danger-level--5 {
+  background-color: var(--color-danger-4);
+}
+
+/* A status without a score ring beside it (the help's colours): a dot at the leading edge. */
+.status {
+  position: relative;
+  padding-inline-start: calc(10px + var(--spacing-sm));
+}
+
+.status::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--status-color, var(--divider-color));
+}
+
+/* A day's status: the colour of its score ring, its chip's dot or the dot above. */
+.status--good {
+  --status-color: var(--color-status-good);
+}
+
+.status--mixed {
+  --status-color: var(--color-status-mixed);
+}
+
+.status--poor {
+  --status-color: var(--color-status-poor);
+}
+
+/* A day's score out of 100 (O-21, O-22): a ring in its status colour filled to the score, the
+   number inside, as the apps show it. */
+.score {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  /* 36 px, growing with the text size as its number does. */
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-on-surface);
+}
+
+/* Three digits take the apps' caption size and a narrow "1": 21 px in the ring's 27, where 14 px
+   tabular "100" filled it (round 20, F-G19-score-ring-100-cramped). */
+.score--wide {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: normal;
+}
+
+.score svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.score-track,
+.score-fill {
+  fill: none;
+  stroke-width: 3;
+}
+
+.score-track {
+  stroke: var(--status-color);
+  stroke-opacity: 0.25;
+}
+
+.score-fill {
+  stroke: var(--status-color);
+  stroke-linecap: round;
+}
+
+/* The conditions under the tour sheet's hero: the ring centred below its 48 px badge, the words
+   under its facts. */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: start;
+}
+
+button.summary {
+  cursor: pointer;
+}
+
+.summary-title {
+  display: block;
+}
+
+.summary-retry {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  color: var(--color-on-surface);
+}
+
+.summary-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  color: var(--color-on-surface-variant);
+}
+
+/* The verdict beside its score. */
+.verdict-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--status-color);
+}
+
+/* Profile → Help → How recommendations work (O-21). */
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+/* A help part's heading, larger than its text (owner, 2026-12-21: they sat smaller than it). */
+.help-heading {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-normal);
+  color: var(--color-on-surface);
+}

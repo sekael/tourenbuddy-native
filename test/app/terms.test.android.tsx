@@ -26,6 +26,6 @@ it('should open the full terms over the gate and come back to it', async () => {
   expect(screen.getByText(/Outdoor activities, especially in the mountains/)).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-  expect(screen.getByText(/TourenBuddy only stores and shares your plans/)).toBeOnTheScreen();
+  expect(screen.getByText(/TourenBuddy stores and shares your plans. Its recommendations are automatic estimates/)).toBeOnTheScreen();
   expect(screen).toHavePathname('/accept-terms');
 });

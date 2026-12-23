@@ -121,6 +121,13 @@ change `openspec/changes/archive/2026-10-02-calendar-availability-sync/design.md
 - **`GET /calendar/<feed_token>.ics`** — the user's own planned tours as an iCalendar feed. Any
   unknown or malformed token is a bare `404`.
 
+## Snow stations (#88 follow-up)
+
+- **`GET /snow/study-plot/stations`** and **`GET /snow/study-plot/measurements`** — SLF's manual snow
+  stations and today's readings from SLF's Measurement API, passed through unchanged with CORS for
+  the web app and kept 15 minutes (`src/snow.ts`). No auth: public CC BY 4.0 data. The API sends no
+  CORS headers, and SLF's terms say it isn't sized to serve every device directly.
+
 Free plan: ~10 ms CPU and ~50 subrequests per invocation, cron included (≈ users × (feeds + 3)).
 If `last_synced_at` stops advancing with no `last_error`, check the logs for `exceededCpu` /
 "Too many subrequests" before suspecting a code bug.

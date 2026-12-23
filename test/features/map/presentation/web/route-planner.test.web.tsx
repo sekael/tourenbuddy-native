@@ -9,6 +9,7 @@ import {
   type RoutePlannerProps,
 } from '@/features/map/presentation/web/route-planner.web';
 import { createTrackDrawLayer } from '@/features/map/presentation/web/track-draw-layer.web';
+import { getTrackProfile } from '@/features/tours/data/services/swisstopo-profile-service';
 
 // maplibre-gl ships an ES module alone, which Jest can't load: the bounds the planner frames with.
 jest.mock(
@@ -45,6 +46,9 @@ jest.mock('@/features/tours/data/services/swisstopo-profile-service', () => ({
   getTrackProfile: jest.fn().mockResolvedValue(null),
 }));
 jest.mock('@/core/web/use-element-size.web', () => ({ useElementSize: () => ({ height: 300 }) }));
+
+// jsdom has no layout, so nothing to scroll to.
+Element.prototype.scrollIntoView = jest.fn();
 
 // Valley A up past X to the summit B, down past Y to the village C.
 const A: LngLat = [7.8, 46.5];
@@ -300,8 +304,33 @@ describe('route planner (web): save GPX track', () => {
   });
 });
 
+describe('route planner (web): numbers', () => {
+  it('should fade the last line’s numbers until the new line has its own', async () => {
+    const p = planner();
+    const climb = await screen.findByTestId('planner-climb');
+    await waitFor(() => expect(climb.classList).not.toContain('numbers--stale'));
+
+    let answer: (profile: null) => void = () => {};
+    jest
+      .mocked(getTrackProfile)
+      .mockClear()
+      .mockReturnValueOnce(new Promise((r) => (answer = r)));
+    p.click(X);
+    p.click([7.803, 46.515]);
+    // Routed (straight here), its profile still on the way: these are the numbers from before.
+    await waitFor(() => expect(getTrackProfile).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Finding the way…')).toBeNull();
+    expect(climb.classList).toContain('numbers--stale');
+
+    await act(async () => answer(null));
+    expect(climb.classList).not.toContain('numbers--stale');
+  });
+});
+
 describe('route planner (web): how planning works (#91)', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+  });
 
   it('should explain the points and the track the first time, then only on request', () => {
     const first = planner();
@@ -314,6 +343,75 @@ describe('route planner (web): how planning works (#91)', () => {
     expect(screen.queryByTestId('planner-intro')).toBeNull();
     fireEvent.click(again.button('intro-toggle')!);
     expect(screen.queryByTestId('planner-intro')).not.toBeNull();
+  });
+
+  it('should come back until it was closed or a tour planned', async () => {
+    planner();
+    cleanup();
+
+    // A reload with it open: still there.
+    const onDone = jest.fn();
+    const again = planner({ onDone });
+    expect(screen.queryByTestId('planner-intro')).not.toBeNull();
+    fireEvent.click(again.button('done')!);
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    cleanup();
+
+    planner();
+    expect(screen.queryByTestId('planner-intro')).toBeNull();
+  });
+
+  it('should show its beginning when asked for again from out of sight, not close unseen', () => {
+    const p = planner();
+    const title = screen.getByText('How to plan a tour');
+    const scrollIntoView = jest.fn();
+    title.scrollIntoView = scrollIntoView;
+    const box = (top: number, bottom: number) => () => ({ top, bottom }) as DOMRect;
+    screen.getByTestId('planner-body').getBoundingClientRect = box(100, 400);
+
+    title.getBoundingClientRect = box(-60, -30);
+    fireEvent.click(p.button('intro-toggle')!);
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('planner-intro')).not.toBeNull();
+
+    title.getBoundingClientRect = box(110, 140);
+    fireEvent.click(p.button('intro-toggle')!);
+    expect(screen.queryByTestId('planner-intro')).toBeNull();
+  });
+
+  it('should not press the row that moves under a double tap on "Got it"', () => {
+    const p = planner();
+    const now = jest.spyOn(performance, 'now').mockReturnValue(1000);
+
+    fireEvent.click(p.button('intro-ok')!);
+    now.mockReturnValue(1200);
+    fireEvent.click(p.button('step-start')!);
+    expect(p.button('step-start')!.getAttribute('aria-pressed')).toBe('false');
+
+    now.mockReturnValue(1500);
+    fireEvent.click(p.button('step-start')!);
+    expect(p.button('step-start')!.getAttribute('aria-pressed')).toBe('true');
+    now.mockRestore();
+  });
+
+  it('should show the points again once closed from further down', () => {
+    const p = planner();
+    const body = screen.getByTestId('planner-body');
+    body.scrollTop = 240;
+
+    fireEvent.click(p.button('intro-ok')!);
+
+    expect(body.scrollTop).toBe(0);
+  });
+
+  it('should scroll the rows alone: leaving, help and going on stay in reach', () => {
+    const p = planner();
+    const body = screen.getByTestId('planner-body');
+
+    for (const id of ['planner-intro', 'planner-step-goal', 'planner-overlays', 'planner-follow'])
+      expect(body.contains(screen.getByTestId(id))).toBe(true);
+    for (const name of ['cancel', 'intro-toggle', 'done'])
+      expect(body.contains(p.button(name)!)).toBe(false);
   });
 
   it('should not open by itself on a route edited from the form', () => {
@@ -371,4 +469,3 @@ describe('route planner (web): kept across a reload (#40)', () => {
     expect(screen.queryByText(noWay)).toBeNull();
   });
 });
-

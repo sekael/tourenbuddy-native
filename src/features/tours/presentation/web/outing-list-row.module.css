@@ -5,6 +5,7 @@
   align-items: center;
   gap: var(--spacing-md);
   padding: var(--spacing-sm);
+  padding-inline-start: var(--row-lead, var(--spacing-sm));
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--motion-duration-short) var(--motion-ease-standard);
@@ -53,22 +54,21 @@
   min-width: 0;
 }
 
+/* Names wrap too: at large text "QA Sort Aben…" lost the name (round 20 of #88,
+   F-G19-list-names-truncated-large-text). */
 .tour-name {
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   color: var(--color-on-surface);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
+/* They wrap: a cut line lost the dates ("15.–16. D…", round 19 of #88, F-G19-friends-subtitle-truncated). */
 .tour-subtitle,
 .tour-owner {
   font-size: var(--font-size-sm);
   color: var(--color-on-surface-variant);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .tour-owner {

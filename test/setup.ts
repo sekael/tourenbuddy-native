@@ -39,6 +39,12 @@ jest.mock('@expo/ui/swift-ui', () => {
       })[0],
   };
 });
+// Compose's host asks the native module for its palette, which Jest has not: a plain view holds
+// the Compose views, inert and carrying their props as SwiftUI's.
+jest.mock('@expo/ui/jetpack-compose', () => ({
+  ...jest.requireActual('@expo/ui/jetpack-compose'),
+  Host: require('react-native').View,
+}));
 // No push service: permission undetermined, no taps, no token unless a test gives one.
 // The device's key-value store (the language picked in the app, a kept draft), in memory.
 jest.mock('expo-sqlite/kv-store', () => {

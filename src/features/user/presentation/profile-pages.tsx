@@ -33,6 +33,7 @@ import { color, space } from '@/core/theme/tokens';
 import { formatPhoneForDisplay, normalizePhone } from '@/core/utils/phone-normalize';
 import { passkeysSupported, useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
+import { useLimitOverrides } from '@/features/conditions/presentation/use-limits';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
 import { isDeletePhrase } from '@/features/user/domain/delete-phrase';
@@ -40,7 +41,7 @@ import { AVATAR_EMOJIS } from '@/features/user/domain/entities/avatar';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 
 import { pickAvatarPhoto } from './pick-avatar';
-import { useUserProfileStore } from './stores/user-profile-store';
+import { saveSetting, useUserProfileStore } from './stores/user-profile-store';
 import { initialsOf, useAvatar } from './use-avatar';
 
 const log = createLogger('Profile');
@@ -54,6 +55,13 @@ export async function signOutEverywhereHere() {
 /** The pace's range, a speed factor on every estimated time: tortoise to hare (as in the PWA). */
 const PACE_MIN = 0.5;
 const PACE_MAX = 1.5;
+/** A typed pace ("1,2", "1.2×"), to a tenth within the range; `undefined` when it isn't one. */
+export function parsePace(text: string): number | undefined {
+  const value = Number(text.replace(',', '.').replace('×', '').trim());
+  if (!text.trim() || !Number.isFinite(value)) return undefined;
+  return Math.min(PACE_MAX, Math.max(PACE_MIN, Math.round(value * 10) / 10));
+}
+const formatPace = (pace: number) => `${pace.toFixed(1)}×`;
 /** The pace's example: a hike of this many minutes at the standard pace. */
 const PACE_EXAMPLE_MINUTES = 180;
 
@@ -202,6 +210,7 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
   const prefs = useNotificationsStore((s) => s.prefs);
   const pushEnabled = useNotificationsStore((s) => s.pushEnabled);
   const feeds = useCalendarFeedStore((s) => s.feeds);
+  const ownLimits = Object.keys(useLimitOverrides()).length > 0;
 
   useEffect(() => {
     void useCalendarFeedStore.getState().loadFeeds();
@@ -222,7 +231,8 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
     : t('user.profile.addPhoneBtn');
 
   return (
-    <Page largeTitle title={t('user.profile.title')}>
+    // A form: the pace is typed in place on Android, above the keyboard (round 9).
+    <Page form largeTitle title={t('user.profile.title')}>
       <ListSection>
         <ListRow
           title={name || email || ' '}
@@ -277,10 +287,35 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
           min={PACE_MIN}
           max={PACE_MAX}
           step={0.1}
-          onChange={(pace) =>
-            useUserProfileStore.getState().updateProfile({ pace: Math.round(pace * 10) / 10 })
-          }
-          format={(pace) => `${pace.toFixed(1)}×`}
+          onChange={(pace) => saveSetting({ pace: Math.round(pace * 10) / 10 })}
+          format={formatPace}
+          // Typed too, as the limits are (round 9, F-G19-pace-no-typed-entry).
+          entry={{
+            text: (profile?.pace ?? 1).toFixed(1),
+            hint: t('user.profile.paceEntry', {
+              now: formatPace(profile?.pace ?? 1),
+              min: formatPace(PACE_MIN),
+              max: formatPace(PACE_MAX),
+            }),
+            decimal: true,
+            rejected: t('user.profile.paceRejected', {
+              min: formatPace(PACE_MIN),
+              max: formatPace(PACE_MAX),
+            }),
+            onSubmit: (text) => {
+              const pace = parsePace(text);
+              if (pace === undefined) return false;
+              void saveSetting({ pace });
+            },
+          }}
+        />
+      </ListSection>
+      <ListSection footer={t('conditions.limits.entryHint')}>
+        <ListRow
+          title={t('conditions.limits.title')}
+          icon="tune"
+          value={ownLimits ? t('conditions.limits.custom') : t('conditions.limits.standard')}
+          onPress={() => onPush('recommendations')}
         />
       </ListSection>
       <ListSection title={t('user.profile.accountSection')}>
@@ -296,9 +331,16 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
             onPress={() => router.push('/passkeys')}
           />
         ) : null}
+      </ListSection>
+      <ListSection title={t('user.profile.helpSection')}>
+        <ListRow
+          title={t('conditions.score.help.title')}
+          icon="help"
+          onPress={() => onPush('scoring')}
+        />
         <ListRow
           title={t('onboarding.tour.controls.reopen')}
-          icon="help"
+          icon="explore"
           onPress={() => router.push({ pathname: '/welcome', params: { start: 'features' } })}
         />
         <ListRow

@@ -1,5 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
+import { asRead } from './as-read';
+
 // Jest renders SwiftUI as inert native views carrying their props: a button is the view with
 // `onButtonPress`, its label the text view inside it, `disabled` one of its modifiers.
 type Node = ReturnType<typeof screen.container.queryAll>[number];
@@ -40,7 +42,8 @@ export function swiftButtonLabelled(prefix: string): Node {
   return node;
 }
 
-/** Whether SwiftUI text containing `text` is on the screen (rows, footers). */
+/** Whether SwiftUI text containing `text`, as read, is on the screen (rows, footers). */
 export const hasSwiftText = (text: string) =>
-  screen.container.queryAll((n) => typeof n.props.text === 'string' && n.props.text.includes(text))
-    .length > 0;
+  screen.container.queryAll(
+    (n) => typeof n.props.text === 'string' && asRead(n.props.text).includes(text),
+  ).length > 0;

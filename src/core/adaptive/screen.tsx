@@ -260,7 +260,12 @@ export function Page(page: PageProps) {
               {page.header}
             </>
           }
-          onRefresh={page.onRefresh}
+          // Not in Android's bottom sheets: pull to refresh wraps the list in a SwipeRefreshLayout,
+          // which takes part in nested scrolling itself, so the sheet took it for its scrolling
+          // child, never saw the list scrolled, and collapsed on every drag down instead of
+          // scrolling back up (owner, 2026-12-19, O-23). A pull at the top moves the sheet anyway;
+          // the data refreshes when the app comes back and on Retry.
+          onRefresh={inSheet ? undefined : page.onRefresh}
           onScrolled={setScrolled}
           offset={page.offset}
           form={page.form}

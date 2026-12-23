@@ -13,7 +13,7 @@ import { isSwiftDisabled, pressSwift, swiftButton } from '../support/swift-ui';
 import { routes } from './routes';
 
 // The terms gate in the real route tree (terms-acceptance), on iOS.
-const FIRST = /TourenBuddy only stores and shares your plans/;
+const FIRST = /TourenBuddy stores and shares your plans. Its recommendations are automatic estimates/;
 
 beforeEach(() => {
   resetAuth();

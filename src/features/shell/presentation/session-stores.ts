@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { useAvailabilityStore } from '@/features/calendar/presentation/stores/availability-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
+import { useConditionsStore } from '@/features/conditions/presentation/stores/conditions-store';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { useUserBlocksStore } from '@/features/friendships/presentation/stores/user-blocks-store';
@@ -31,6 +32,8 @@ const sessionStores = [
   useTourSuggestionsStore,
   useTourLinksStore,
   useAvailabilityStore,
+  // Recommendations (#88): forecasts for the user's places, kept per user.
+  useConditionsStore,
   useNotificationsStore,
   useInboxStore,
 ];

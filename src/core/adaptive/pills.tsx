@@ -13,6 +13,8 @@ export type PillOption<T extends string> = {
   icon?: IconName;
   /** The icon's own colour (an activity's), kept when the pill is on. */
   iconColor?: string;
+  /** A status colour (a day's recommendation): a short bar before the label. */
+  accent?: string;
 };
 
 /**
@@ -54,6 +56,9 @@ export function Pills<T extends string>({
             }}
             style={({ pressed }) => [styles.pill, on && styles.on, pressed && styles.pressed]}
           >
+            {option.accent ? (
+              <View style={[styles.accent, { backgroundColor: option.accent }]} />
+            ) : null}
             {option.icon ? (
               <Icon
                 name={option.icon}
@@ -85,6 +90,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.background,
   },
   on: { backgroundColor: color.secondaryContainer, borderColor: color.primary },
+  accent: { width: 8, height: 8, borderRadius: radius.pill },
   pressed: { backgroundColor: color.secondaryContainerPressed },
   label: { color: color.onSurface },
   // Same weight as off: a bolder label would widen the pill and move the ones after it under the

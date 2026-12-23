@@ -20,6 +20,7 @@ import {
 } from '@/core/web/use-pace.web';
 import { passkeysSupported } from '@/features/auth/presentation/stores/auth-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
+import { useLimitOverrides } from '@/features/conditions/presentation/use-limits';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 import { useNotificationCapability } from '@/features/notifications/presentation/web/use-notification-capability.web';
 import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
@@ -34,7 +35,8 @@ import { useFullProfile } from './use-full-profile.web';
 
 const c = classes(styles);
 
-export type ProfileSection = 'edit' | 'notifications' | 'calendar' | 'password' | 'passkeys';
+export type ProfileSection =
+  'edit' | 'notifications' | 'calendar' | 'recommendations' | 'scoring' | 'password' | 'passkeys';
 
 /** The profile at a glance: who you are, each setting's state, one tap to the section that changes it. */
 export function ProfileOverview({
@@ -68,6 +70,7 @@ export function ProfileOverview({
   const permission = useNotificationsStore((s) => s.permission);
   const feeds = useCalendarFeedStore((s) => s.feeds);
   const { pushSupported } = useNotificationCapability();
+  const ownLimits = Object.keys(useLimitOverrides()).length > 0;
 
   const email = full?.email ?? '';
   const displayName =
@@ -75,7 +78,9 @@ export function ProfileOverview({
   const phone = full?.phoneNumber;
   const displayPhone = phone ? formatPhoneForDisplay(phone) || phone : null;
   const localeIndex = SUPPORTED_LOCALES.findIndex((l) => l.code === i18n.language);
-  const site = `https://tourenbuddy.ch${i18n.language.startsWith('de') ? '/de' : ''}`;
+  // The legal pages of this deployment (`public/`): a preview or a release reads its own terms
+  // (round 17, F-G9-legal-pages-silent: a preview linked to the terms still in force).
+  const site = i18n.language.startsWith('de') ? '/de' : '';
   const navRow = (
     icon: string,
     label: string,
@@ -254,6 +259,17 @@ export function ProfileOverview({
       </div>
 
       <div>
+        <ul className={c('group')}>
+          {navRow('tune', ta('conditions.limits.title'), () => onOpen('recommendations'), {
+            value: ownLimits ? ta('conditions.limits.custom') : ta('conditions.limits.standard'),
+            tour: 'recommendations',
+            testId: 'profile-recommendations',
+          })}
+        </ul>
+        <p className={c('group-footer')}>{ta('conditions.limits.entryHint')}</p>
+      </div>
+
+      <div>
         <h2 className={c('group-title')}>{ta('user.profile.accountSection')}</h2>
         <ul className={c('group')}>
           {navRow('lock', t('account.password.title'), () => onOpen('password'), {
@@ -263,7 +279,16 @@ export function ProfileOverview({
             navRow('badge', ta('auth.passkey.entryBtn'), () => onOpen('passkeys'), {
               testId: 'profile-passkeys',
             })}
-          {navRow('help', t('onboarding.tour.controls.reopen'), onShowTour)}
+        </ul>
+      </div>
+
+      <div>
+        <h2 className={c('group-title')}>{ta('user.profile.helpSection')}</h2>
+        <ul className={c('group')}>
+          {navRow('help', ta('conditions.score.help.title'), () => onOpen('scoring'), {
+            testId: 'profile-scoring',
+          })}
+          {navRow('explore', t('onboarding.tour.controls.reopen'), onShowTour)}
           {onOpenFeedback &&
             navRow('feedback', t('map.overlay.feedback'), onOpenFeedback, {
               testId: 'profile-feedback',
@@ -274,9 +299,9 @@ export function ProfileOverview({
       <div>
         <h2 className={c('group-title')}>{ta('user.profile.legalSection')}</h2>
         <ul className={c('group')}>
-          {linkRow('privacy_tip', ta('user.profile.privacy'), `${site}/privacy`)}
-          {linkRow('description', ta('user.profile.terms'), `${site}/terms`)}
-          {linkRow('info', ta('user.profile.imprint'), `${site}/imprint`)}
+          {linkRow('privacy_tip', ta('user.profile.privacy'), `${site}/privacy/`)}
+          {linkRow('description', ta('user.profile.terms'), `${site}/terms/`)}
+          {linkRow('info', ta('user.profile.imprint'), `${site}/imprint/`)}
         </ul>
       </div>
 

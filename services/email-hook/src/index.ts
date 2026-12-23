@@ -8,6 +8,7 @@ import { corsHeaders, jsonResponse, resolveLocale } from './config'
 import { handleModerationReport } from './moderation'
 import { handleEvent } from './notify'
 import { handleSmsHook } from './sms'
+import { handleSnowStudyPlots } from './snow'
 
 interface SupabaseHookPayload {
   user: {
@@ -125,6 +126,11 @@ export default {
         console.error(`[calendar] tour feed failed: ${(err as Error).message}`)
         return new Response('Internal error', { status: 500 })
       }
+    }
+
+    // The app's snow stations (SLF), read by every client: GET, CORS for the web app.
+    if (request.method === 'GET' && url.pathname.startsWith('/snow/study-plot/')) {
+      return withCors(await handleSnowStudyPlots(url.pathname.slice('/snow/study-plot/'.length)), request)
     }
 
     if (request.method !== 'POST') {

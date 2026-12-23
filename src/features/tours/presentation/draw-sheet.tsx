@@ -146,7 +146,7 @@ export function DrawSheet() {
   const pickedRef = useLatest(picked);
   // Summits and places first, as for a tour's goal.
   const search = useLocationSearch('goal');
-  useStepSheetInset();
+  const cardOnly = useStepSheetInset();
 
   useEffect(() => {
     useMapStore.getState().beginStep('draw', (point) => {
@@ -372,7 +372,7 @@ export function DrawSheet() {
       >
         {/* A searched place only moves the map: the next tap draws there. */}
         <StepSearchResults search={search} />
-        {drawing.profile && track.points.length > 1 ? (
+        {cardOnly ? null : drawing.profile && track.points.length > 1 ? (
           <ListSection>
             <ContentRow>
               <ElevationProfile
@@ -390,27 +390,31 @@ export function DrawSheet() {
             </ContentRow>
           </ListSection>
         ) : null}
-        <ListSection>
-          {/* The same way back can't be flown: a flight down ends at its landing (as the form). */}
-          {!drawing.closed && track.legs.length > 0 && !landsByAir(draft) ? (
-            <ListRow
-              title={t('map.draw.returnToStart')}
-              subtitle={t('map.draw.returnToStartHint')}
-              icon="u_turn_left"
-              disabled={drawing.busy}
-              onPress={drawing.returnToStart}
-            />
-          ) : null}
-          {track.points.length > 0 ? (
-            <ListRow
-              title={t('map.draw.clear')}
-              icon="delete"
-              destructive
-              onPress={drawing.clear}
-            />
-          ) : null}
-        </ListSection>
-        <FollowSection value={following} onChange={setFollowing} status={status} />
+        {cardOnly ? null : (
+          <>
+            <ListSection>
+              {/* The same way back can't be flown: a flight down ends at its landing (as the form). */}
+              {!drawing.closed && track.legs.length > 0 && !landsByAir(draft) ? (
+                <ListRow
+                  title={t('map.draw.returnToStart')}
+                  subtitle={t('map.draw.returnToStartHint')}
+                  icon="u_turn_left"
+                  disabled={drawing.busy}
+                  onPress={drawing.returnToStart}
+                />
+              ) : null}
+              {track.points.length > 0 ? (
+                <ListRow
+                  title={t('map.draw.clear')}
+                  icon="delete"
+                  destructive
+                  onPress={drawing.clear}
+                />
+              ) : null}
+            </ListSection>
+            <FollowSection value={following} onChange={setFollowing} status={status} />
+          </>
+        )}
       </Page>
     </Screen>
   );

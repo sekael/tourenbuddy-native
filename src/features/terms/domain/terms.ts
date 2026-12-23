@@ -2,7 +2,7 @@
  * The terms of use the app ships (terms-acceptance): the date the text was settled. The backend
  * holds the version in force; both are ISO dates, so they compare as strings.
  */
-export const TERMS_VERSION = '2026-11-22';
+export const TERMS_VERSION = '2026-12-17';
 
 /**
  * `current`: the version in force, the oldest one that still lets a user in (the backend's);

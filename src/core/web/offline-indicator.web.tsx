@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
 import { sessionTrust } from '@/core/auth/session-trust';
+import { clearOfflineWriteError } from '@/core/offline/mutate';
 import { connectivity } from '@/core/offline/online';
 import { offlineSignals } from '@/core/offline/signals';
 
@@ -51,10 +52,15 @@ export function OfflineIndicator() {
   useEffect(() => {
     if (mounted.current && blockedAt) showNotice();
   }, [blockedAt]);
+  // Taken and cleared: the same failure twice in a row (a setting refused again) shows again.
+  const [writeErrorKey, setWriteErrorKey] = useState('');
   useEffect(() => {
-    if (!mounted.current) return;
-    if (writeError) showWriteError();
-    else hideWriteError();
+    if (!writeError) return;
+    if (mounted.current) {
+      setWriteErrorKey(writeError);
+      showWriteError();
+    }
+    clearOfflineWriteError();
   }, [writeError]);
   useEffect(() => {
     mounted.current = true;
@@ -74,7 +80,7 @@ export function OfflineIndicator() {
       />
       <ErrorSnackbar
         visible={writeErrorVisible}
-        message={writeError ? t(writeError as never) : ''}
+        message={writeErrorKey ? t(writeErrorKey as never) : ''}
         onDismiss={hideWriteError}
       />
     </>

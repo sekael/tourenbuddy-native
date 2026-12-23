@@ -61,8 +61,13 @@ import { OutingNavigator } from './outing-navigator.web';
 import { RouteNumbers } from './route-numbers.web';
 import { SegmentAddView } from './segment-add-view.web';
 import { TourAttachmentViewer } from './tour-attachment-viewer.web';
+import { useTourReport } from '@/features/conditions/presentation/use-tour-report';
+import {
+  ConditionsPanel,
+  ConditionsSummary,
+} from '@/features/conditions/presentation/web/conditions.web';
 import { TourAttachmentsStrip } from './tour-attachments-strip.web';
-import { TourFactRows } from './tour-fact-rows.web';
+import { TourFactRows, TourTags } from './tour-fact-rows.web';
 import { TourForm, type TourFormHandle, type TourFormOutput } from './tour-form.web';
 import styles from './tour-info-sheet.module.css';
 import { TourSuggestionHistorySheet } from './tour-suggestion-history-sheet.web';
@@ -151,6 +156,7 @@ export function TourInfoSheet({
   const { t, i18n } = useTranslation('web');
   const { formatElevation } = useFormatter();
   const pace = usePace();
+  const report = useTourReport(tour);
   const isDesktop = useIsDesktop();
   const tours = useToursStore((s) => s.tours);
   const friendTours = useToursStore((s) => s.friendTours);
@@ -634,7 +640,6 @@ export function TourInfoSheet({
     onEditContact(contactId);
   }
 
-  const coordinates = `${tour.goal.lat.toFixed(4)}°N, ${tour.goal.lng.toFixed(4)}°E`;
   // Climb · descent (or flight) · distance beside the date, as the outing hero has them; the
   // track, with the heights it could get, draws the profile under them.
   const { metrics, track } = useTourRoute(tour);
@@ -731,85 +736,80 @@ export function TourInfoSheet({
         {/* Segment of an outing: where it sits, the overview and its neighbours (#338). */}
         <OutingNavigator tour={tour} onOpenOuting={onOpenOuting} />
 
-        {/* Tour link group siblings + pending link requests + collision notice */}
-        <LinkedWithSection
-          siblings={linkSiblings}
-          onOpenTour={navigateToSibling}
-          onViewAll={() => setLinksView(true)}
-        />
-        {linkPendingRequests.map((req) => (
-          <LinkRequestBanner key={req.id} request={req} />
-        ))}
-        {isOwner && <CollisionNotice ownTourId={tour.id} />}
-
-        {/* Hero: led by the goal. Line 1 elevation (or date); line 2 date · coordinates. */}
-        <div className={c('hero', { 'hero--sheet': !isDesktop })}>
-          <TourTypeBadge types={routeOrder(tour)} className={c('hero-badge')}>
-            {/* State stamps on the badge: they pop in when the owner flips a toggle. */}
-            <Transition name="stamp" cls={c}>
-              {tour.completed && (
-                <span key="done" className={c('hero-stamp hero-stamp--done')} aria-hidden="true">
-                  <BaseIcon name="check" size="sm" />
-                </span>
-              )}
-            </Transition>
-            <Transition name="stamp" cls={c}>
-              {tour.visibility === 'private' && (
-                <span
-                  key="private"
-                  className={c('hero-stamp hero-stamp--private')}
-                  aria-hidden="true"
-                >
-                  <BaseIcon name="lock" size="sm" />
-                </span>
-              )}
-            </Transition>
-          </TourTypeBadge>
-          <div className={c('hero-text')}>
-            {(formattedElevation || formattedDate) && (
-              <div className={c('hero-line')}>
-                {formattedElevation ? (
-                  <span className={c('hero-headline')}>
-                    <BaseIcon name="landscape" size="sm" className={c('hero-headline-icon')} />
-                    <span className="visually-hidden">
-                      {t('tours.infoSheet.iconTooltipElevation')}
-                    </span>
-                    {formattedElevation}
+        {/* The top block in the app's order: elevation, date and route numbers, then the score,
+            then the activities and seasons. */}
+        <div className={c('top')}>
+          <div className={c('hero', { 'hero--sheet': !isDesktop })}>
+            <TourTypeBadge types={routeOrder(tour)} className={c('hero-badge')}>
+              {/* State stamps on the badge: they pop in when the owner flips a toggle. */}
+              <Transition name="stamp" cls={c}>
+                {tour.completed && (
+                  <span key="done" className={c('hero-stamp hero-stamp--done')} aria-hidden="true">
+                    <BaseIcon name="check" size="sm" />
                   </span>
-                ) : (
-                  <span className={c('hero-headline hero-headline--date')}>{formattedDate}</span>
                 )}
-              </div>
-            )}
-            {/* Separate items: a wrap leaves no dangling separator. */}
-            <span className={c('hero-meta')}>
-              {formattedElevation && formattedDate && <span>{formattedDate}</span>}
-              <RouteNumbers
-                metrics={metrics}
-                flight={flight(tour)}
-                minutes={minutes}
-                data-testid="hero-route"
-              />
-              <span className={c('coords')}>{coordinates}</span>
-            </span>
-            {tour.isFriendTour && (
+              </Transition>
+              <Transition name="stamp" cls={c}>
+                {tour.visibility === 'private' && (
+                  <span
+                    key="private"
+                    className={c('hero-stamp hero-stamp--private')}
+                    aria-hidden="true"
+                  >
+                    <BaseIcon name="lock" size="sm" />
+                  </span>
+                )}
+              </Transition>
+            </TourTypeBadge>
+            <div className={c('hero-text')}>
+              {(formattedElevation || formattedDate) && (
+                <div className={c('hero-line')}>
+                  {formattedElevation ? (
+                    <span className={c('hero-headline')}>
+                      <BaseIcon name="landscape" size="sm" className={c('hero-headline-icon')} />
+                      <span className="visually-hidden">
+                        {t('tours.infoSheet.iconTooltipElevation')}
+                      </span>
+                      {formattedElevation}
+                    </span>
+                  ) : (
+                    <span className={c('hero-headline hero-headline--date')}>{formattedDate}</span>
+                  )}
+                </div>
+              )}
+              {formattedElevation && formattedDate && (
+                <span className={c('hero-date')}>{formattedDate}</span>
+              )}
               <span className={c('hero-meta')}>
-                <BaseIcon name="person" size="sm" />
-                {ownerResolved ? (
-                  t('tours.infoSheet.createdByLabel', { name: ownerName })
-                ) : (
-                  <span className={c('owner-skeleton')} aria-hidden="true" />
-                )}
+                <RouteNumbers
+                  metrics={metrics}
+                  flight={flight(tour)}
+                  minutes={minutes}
+                  data-testid="hero-route"
+                />
               </span>
-            )}
-            {/* The owner reads the state off the toggle; friends get it spelled out. */}
-            {!isOwner && tour.completed && (
-              <span className={c('status-pill')}>
-                <BaseIcon name="check_circle" size="sm" />
-                {t('tours.infoSheet.completedBtn')}
-              </span>
-            )}
+              {tour.isFriendTour && (
+                <span className={c('hero-meta')}>
+                  <BaseIcon name="person" size="sm" />
+                  {ownerResolved ? (
+                    t('tours.infoSheet.createdByLabel', { name: ownerName })
+                  ) : (
+                    <span className={c('owner-skeleton')} aria-hidden="true" />
+                  )}
+                </span>
+              )}
+              {/* The owner reads the state off the toggle; friends get it spelled out. */}
+              {!isOwner && tour.completed && (
+                <span className={c('status-pill')}>
+                  <BaseIcon name="check_circle" size="sm" />
+                  {t('tours.infoSheet.completedBtn')}
+                </span>
+              )}
+            </div>
           </div>
+
+          <ConditionsSummary report={report} />
+          <TourTags tour={tour} />
         </div>
 
         {/* The track's profile at the top: a finger or the mouse on it shows the place on the map. */}
@@ -824,6 +824,17 @@ export function TourInfoSheet({
             />
           </div>
         )}
+
+        {/* Tour link group siblings + pending link requests + collision notice */}
+        <LinkedWithSection
+          siblings={linkSiblings}
+          onOpenTour={navigateToSibling}
+          onViewAll={() => setLinksView(true)}
+        />
+        {linkPendingRequests.map((req) => (
+          <LinkRequestBanner key={req.id} request={req} />
+        ))}
+        {isOwner && <CollisionNotice ownTourId={tour.id} />}
 
         {/* Owner toggles: completion + visibility */}
         {isOwner && (
@@ -878,6 +889,8 @@ export function TourInfoSheet({
             </button>
           </div>
         )}
+
+        <ConditionsPanel tour={tour} report={report} />
 
         <TourFactRows
           tour={tour}
@@ -1003,8 +1016,8 @@ export function TourInfoSheet({
   const footer =
     mode === 'view' && isOwner && !linksView && !addSegmentView ? (
       <div className={c('view-actions')}>
-        {/* A row of its own, full width like the toggles above: three labels never fit one row. */}
-        {deleteState === 'idle' && canSplit && (
+        {/* In the drawer a row of its own, full width: three labels never fit one row there. */}
+        {deleteState === 'idle' && canSplit && isDesktop && (
           <BaseButton
             variant="secondary"
             size="sm"
@@ -1016,16 +1029,30 @@ export function TourInfoSheet({
             {t('tours.form.splitDaysBtn')}
           </BaseButton>
         )}
-        <div className={c('edit-delete-row')}>
+        <div className={c('edit-delete-row', { 'edit-delete-row--sheet': !isDesktop })}>
+          {/* On a phone one row of short labels, so the facts above keep the room. */}
+          {deleteState === 'idle' && canSplit && !isDesktop && (
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              data-testid="split-days-btn"
+              aria-label={t('tours.form.splitDaysBtn')}
+              onClick={() => onSplitDays(tour.id)}
+            >
+              <BaseIcon name="calendar_view_day" />
+              {t('tours.form.splitDaysShort')}
+            </BaseButton>
+          )}
           {deleteState === 'idle' && !canSplit && (
             <BaseButton
               variant="secondary"
               size="sm"
               data-testid="add-segment-btn"
+              aria-label={t('tours.outing.addSegment')}
               onClick={() => setAddSegmentView(true)}
             >
               <BaseIcon name="add_road" />
-              {t('tours.outing.addSegment')}
+              {isDesktop ? t('tours.outing.addSegment') : t('tours.outing.addSegmentShort')}
             </BaseButton>
           )}
           {deleteState === 'idle' && (
@@ -1152,6 +1179,8 @@ export function TourInfoSheet({
       title={sheetTitle}
       fitContent
       resizable
+      // A stage's switcher takes a row of its own above the facts and the score.
+      halfFrom={outingKey(tour) ? 424 : 340}
       collapsed={sheetCollapsed}
       showBack={sheetShowBack}
       onClose={handleSheetClose}

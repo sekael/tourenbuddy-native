@@ -24,6 +24,8 @@ const tour = (id: string, name: string, plannedDate: Date | null) =>
     name,
     plannedDate,
     endDate: null,
+    goal: { lng: 7.5, lat: 46.5 },
+    elevation: null,
     partnerIds: [],
     tourTypes: [],
     grade: null,

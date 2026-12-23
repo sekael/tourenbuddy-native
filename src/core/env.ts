@@ -12,8 +12,9 @@ const schema = z.object({
   EXPO_PUBLIC_SUPABASE_URL: required(z.url({ protocol: /^https?$/ })),
   EXPO_PUBLIC_SUPABASE_ANON_KEY: required(z.string().min(1)),
   /**
-   * The Worker (`services/email-hook`): account deletion, calendar sync and the outbound calendar
-   * feed. Unset, those actions say they are unavailable. Callers append `/calendar/sync` and the
+   * The Worker (`services/email-hook`): account deletion, calendar sync, the outbound calendar
+   * feed and SLF's snow stations. Unset, those actions say they are unavailable (snow depth then
+   * uses AlpineMeteo's stations and SLF's map alone). Callers append `/calendar/sync` and the
    * like, so a trailing slash is dropped: `//calendar/sync` misses the Worker's routes (and its
    * CORS headers).
    */

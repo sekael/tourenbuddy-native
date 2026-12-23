@@ -154,3 +154,28 @@ describe('NotificationSettingsPage', () => {
     expect(kind.props.on).toBe(false);
   });
 });
+
+describe('ProfilePage: pace', () => {
+  it('should take a typed pace with a comma, to a tenth within the range, and ignore a non-number', async () => {
+    const updateProfile = jest.fn(async () => {});
+    useUserProfileStore.setState({
+      profile: { id: 'u1', pace: 1, updatedAt: null, recommendationLimits: null } as never,
+      updateProfile,
+    });
+    await render(<ProfilePage onPush={jest.fn()} />);
+    const type = async (text: string) => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Pace: 1.0×' }));
+      const field = screen.getByDisplayValue('1.0');
+      await fireEvent.changeText(field, text);
+      await fireEvent(field, 'submitEditing');
+    };
+
+    await type('1,26');
+    expect(updateProfile).toHaveBeenLastCalledWith({ pace: 1.3 });
+    await type('9×');
+    expect(updateProfile).toHaveBeenLastCalledWith({ pace: 1.5 });
+    updateProfile.mockClear();
+    await type('fast');
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+});
