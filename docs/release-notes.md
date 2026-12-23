@@ -37,17 +37,45 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
-- 2026-12-17 · #88 · iOS, Android, web · Where to go today and tomorrow: My Tours recommends up to five of your tours for any of the next 7 days, from weather, snow and avalanche danger, shows every tour's status in colour, and each tour's page has its conditions and the official reports; each recommendation has a score out of 100 in its status colour, explained under Profile → Help; in Profile you can set, on sliders or typed in, from when a day counts as mixed or poor for each activity; the app tour shows the way [partly_cloudy_day]
-- 2026-12-21 · #88 · iOS, Android, web · Snow on the ground now comes from a measuring station close by or SLF's snow depth map instead of a weather model alone, every condition names its source, any limit can be set to never (type 0), a limit or pace that can't be saved says so instead of springing back, a tap on a slider no longer changes it, gusts never read below the wind, and the help page's headings stand out [ac_unit]
-- 2026-12-18 · #88 · iOS, Android · Type your walking pace in Profile by tapping its value; on Android the pace is a slider now [speed]
-- 2026-12-20 · #88 · Android · Sheets scroll back up instead of closing, move the same way everywhere and always open at the same height; search results scroll clear of the keyboard, and the new tour's sheet shows its whole card
-- 2026-12-21 · #88 · web · At larger text sizes the tour list wraps tour names, friends' lines, the tabs, the sort and filter buttons and the search instead of cutting them off, and after filtering it starts at the top again
-- 2026-12-22 · #88 · web · "How to plan a tour" sits under the points, with "Got it" beside its title: map, search results, points and "Continue" stay in sight while it is open, nothing is squeezed, and it comes back until it was closed; long place names take a second line instead of being cut off
-- 2026-12-22 · #88 · iOS, Android, web · A tour's conditions start with the verdict and its score alone; the day and the reasons are right below, no longer said twice; recommendations show a tour's name, region, activity and score, the weather and the rest are on the tour; the day chips are all written the same way
-- 2026-12-23 · #88 · iOS, Android, web · A tour's conditions show at the top of its sheet, next to the map: the score, the verdict and the day picked below
-- 2026-12-23 · #88 · web · A tour's sheet shows its details in the same order as the app; on a phone its buttons share one row
-
 ## Released
+
+### `2026-12-tour-recommendations`
+
+The in-app note for 1.8.0 (release pull request #111): recommendations from your own tours
+[partly_cloudy_day], every tour with its conditions [info], your own limits [tune], measured snow
+and named sources [ac_unit].
+
+- 2026-12-23 · #88 · web · A tour's sheet shows its details in the same order as the app; on a phone
+  its buttons share one row
+- 2026-12-23 · #88 · iOS, Android, web · A tour's conditions show at the top of its sheet, next to
+  the map: the score, the verdict and the day picked below
+- 2026-12-22 · #88 · iOS, Android, web · A tour's conditions start with the verdict and its score
+  alone; the day and the reasons are right below, no longer said twice; recommendations show a
+  tour's name, region, activity and score, the weather and the rest are on the tour; the day chips
+  are all written the same way
+- 2026-12-22 · #88 · web · "How to plan a tour" sits under the points, with "Got it" beside its
+  title: map, search results, points and "Continue" stay in sight while it is open, nothing is
+  squeezed, and it comes back until it was closed; long place names take a second line instead of
+  being cut off
+- 2026-12-21 · #88 · web · At larger text sizes the tour list wraps tour names, friends' lines, the
+  tabs, the sort and filter buttons and the search instead of cutting them off, and after filtering
+  it starts at the top again
+- 2026-12-21 · #88 · iOS, Android, web · Snow on the ground now comes from a measuring station close
+  by or SLF's snow depth map instead of a weather model alone, every condition names its source, any
+  limit can be set to never (type 0), a limit or pace that can't be saved says so instead of
+  springing back, a tap on a slider no longer changes it, gusts never read below the wind, and the
+  help page's headings stand out [ac_unit]
+- 2026-12-20 · #88 · Android · Sheets scroll back up instead of closing, move the same way
+  everywhere and always open at the same height; search results scroll clear of the keyboard, and
+  the new tour's sheet shows its whole card
+- 2026-12-18 · #88 · iOS, Android · Type your walking pace in Profile by tapping its value; on
+  Android the pace is a slider now [speed]
+- 2026-12-17 · #88 · iOS, Android, web · Where to go today and tomorrow: My Tours recommends up to
+  five of your tours for any of the next 7 days, from weather, snow and avalanche danger, shows
+  every tour's status in colour, and each tour's page has its conditions and the official reports;
+  each recommendation has a score out of 100 in its status colour, explained under Profile → Help;
+  in Profile you can set, on sliders or typed in, from when a day counts as mixed or poor for each
+  activity; the app tour shows the way [partly_cloudy_day]
 
 ### `2026-12-free-days-drafts`
 

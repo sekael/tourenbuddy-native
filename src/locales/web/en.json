@@ -1491,6 +1491,28 @@
           "body": "While your lists are empty, the app tour shows an example contact and tour. Skipping a step at sign-in now stays skipped on that device. The planning help is shorter and suggests starting at a bus or train stop."
         }
       }
+    },
+    "2026-12-tour-recommendations": {
+      "title": "Where to go today and tomorrow",
+      "intro": "TourenBuddy now looks at weather, snow and avalanche danger for your saved tours and recommends the ones that suit the day. These are automatic estimates, no guarantee of a safe tour: check the official bulletins and decide for yourself.",
+      "features": {
+        "recommendations": {
+          "title": "Recommendations from your own tours",
+          "body": "My Tours recommends up to five of your tours for any of the next 7 days, each with a score out of 100. A coloured dot on every tour shows whether conditions are good, mixed or poor."
+        },
+        "conditions": {
+          "title": "Every tour with its conditions",
+          "body": "Open a tour to see its score and verdict for the day you pick, the reasons behind them, and links to the official reports."
+        },
+        "limits": {
+          "title": "Your limits count",
+          "body": "Under Profile → Recommendations, set from when a day counts as mixed or poor for each activity: gusts, rain, snow and more. Any limit can be set to “never”. The help in your profile explains the score."
+        },
+        "snow": {
+          "title": "Measured snow, named sources",
+          "body": "Snow depth comes from a measuring station close by or the SLF’s snow depth map where there is one, otherwise from a weather model. Every condition names its source."
+        }
+      }
     }
   },
   "terms": {
