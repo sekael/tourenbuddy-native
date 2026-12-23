@@ -1491,6 +1491,28 @@
           "body": "Solange deine Listen leer sind, zeigt die App-Tour einen Beispielkontakt und eine Beispieltour. Überspringst du bei der Anmeldung einen Schritt, bleibt er auf diesem Gerät übersprungen. Die Planungshilfe ist kürzer und schlägt vor, bei einer Bus- oder Bahnhaltestelle zu starten."
         }
       }
+    },
+    "2026-12-tour-recommendations": {
+      "title": "Wohin heute und morgen?",
+      "intro": "TourenBuddy schaut jetzt für deine gespeicherten Touren auf Wetter, Schnee und Lawinengefahr und empfiehlt die, die zum Tag passen. Das sind automatische Einschätzungen, keine Garantie für eine sichere Tour: Prüfe die offiziellen Bulletins und entscheide selbst.",
+      "features": {
+        "recommendations": {
+          "title": "Empfehlungen aus deinen eigenen Touren",
+          "body": "Meine Touren empfiehlt dir für jeden der nächsten 7 Tage bis zu fünf deiner Touren, jede mit einer Bewertung von 0 bis 100. Ein farbiger Punkt bei jeder Tour zeigt, ob die Bedingungen gut, durchzogen oder ungünstig sind."
+        },
+        "conditions": {
+          "title": "Jede Tour mit ihren Bedingungen",
+          "body": "Öffne eine Tour und sieh Bewertung und Einschätzung für den gewählten Tag, die Gründe dafür und Links zu den offiziellen Berichten."
+        },
+        "limits": {
+          "title": "Deine Grenzen zählen",
+          "body": "Unter Profil → Empfehlungen legst du für jede Aktivität fest, ab wann ein Tag durchzogen oder ungünstig ist: Böen, Regen, Schnee und mehr. Jede Grenze lässt sich auf «nie» setzen. Die Hilfe in deinem Profil erklärt die Bewertung."
+        },
+        "snow": {
+          "title": "Gemessener Schnee, klare Quellen",
+          "body": "Die Schneehöhe stammt von einer Messstation in der Nähe oder aus der Schneehöhenkarte des SLF, wo es sie gibt, sonst aus einem Wettermodell. Bei jeder Bedingung steht die Quelle."
+        }
+      }
     }
   },
   "terms": {

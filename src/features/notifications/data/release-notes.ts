@@ -88,6 +88,16 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { key: 'start', icon: 'help' },
     ],
   },
+  {
+    id: '2026-12-tour-recommendations',
+    since: '2026-12-23',
+    features: [
+      { key: 'recommendations', icon: 'partly_cloudy_day' },
+      { key: 'conditions', icon: 'info' },
+      { key: 'limits', icon: 'tune' },
+      { key: 'snow', icon: 'ac_unit' },
+    ],
+  },
 ];
 
 export function currentReleaseNote(
