@@ -5,6 +5,7 @@
   align-items: center;
   gap: var(--spacing-md);
   padding: var(--spacing-sm);
+  padding-inline-start: var(--row-lead, var(--spacing-sm));
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--motion-duration-short) var(--motion-ease-standard);
@@ -140,14 +141,14 @@
 
 /*
  * A recommendation's status (#88; owner, 2026-12-18): a dot in its colour at the leading edge, in
- * the row's padding, so rows with and without one line up (round 17, F-G19-status-dot-row-offset).
+ * the list's `--row-lead`, so rows with and without one line up (round 17, F-G19-status-dot-row-offset).
  */
 .tour-row--good::before,
 .tour-row--mixed::before,
 .tour-row--poor::before {
   content: '';
   position: absolute;
-  inset-inline-start: calc((var(--spacing-sm) - 10px) / 2);
+  inset-inline-start: var(--spacing-xs);
   top: calc(50% - 5px);
   width: 10px;
   height: 10px;

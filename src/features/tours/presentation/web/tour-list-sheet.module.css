@@ -234,6 +234,9 @@
 }
 
 .tours-list {
+  /* Room for the status dot (10px) with as much space on either side, on every row alike. */
+  --row-lead: calc(2 * var(--spacing-xs) + 10px);
+
   list-style: none;
   display: flex;
   flex-direction: column;
