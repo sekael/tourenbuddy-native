@@ -13,7 +13,6 @@ import {
   type PlaceRole,
   type Recommendation,
   type Severity,
-  type Verdict,
 } from '../domain/conditions';
 import type { SnowSource } from '../domain/snow';
 
@@ -507,42 +506,29 @@ function lineOf(f: Factor, t: TFunction, fmt: Fmt): Omit<FactorLine, 'source'> {
 }
 
 /**
- * Why, in one line: the sky, the avalanche danger where it applies, and the worst other factor
- * ("Sunny · Avalanche danger 2−, moderate · Snow depth at the start 12 cm").
+ * Under a recommended tour's name: its region and activity, nothing on conditions (owner,
+ * 2026-12-23: those are on the tour). A tour outside every SLF region has its activity alone. The dot
+ * stays with the region where the line breaks.
  */
-export function reasonLine(assessment: DayAssessment, t: TFunction, fmt: Fmt): string {
-  const lines = factorLines(assessment.factors, t, fmt);
-  const sky = assessment.factors.find(
-    (f): f is Extract<Factor, { kind: 'sky' }> => f.kind === 'sky',
-  );
-  const avalanche = assessment.factors.find(
-    (f): f is Extract<Factor, { kind: 'avalanche' }> => f.kind === 'avalanche',
-  );
-  const rank = { bad: 2, caution: 1, info: 0, good: 0 } as const;
-  const worst = lines
-    // By kind: a flight's sky line is keyed with its place (`sky-end`).
-    .filter((l) => !['sky', 'avalanche'].includes(l.key.split('-')[0]!) && rank[l.severity] > 0)
-    .sort((a, b) => rank[b.severity] - rank[a.severity])[0];
-  return [
-    sky
-      ? atPlace(
-          t,
-          fmt,
-          t(`conditions.sky.${skyOf(sky.code, sky.mm, sky.tempMin).key}` as 'conditions.sky.clear'),
-          sky,
-        )
-      : null,
-    avalanche ? levelText(t, avalanche) : null,
-    worst?.title,
-  ]
+export const whereLine = (t: TFunction, { tour, area }: Recommendation): string =>
+  [area ? areaName(t, area) : null, activityNames(t, [tour])].filter(Boolean).join('\u00a0· ');
+
+/** A recommendation's row as read aloud: what it shows, its colour as a word. */
+export const recommendationLabel = (
+  t: TFunction,
+  title: string,
+  { verdict, score }: DayAssessment,
+  detail: string,
+): string =>
+  [title, t(`conditions.verdictShort.${verdict}`), t('conditions.score.a11y', { score }), detail]
     .filter(Boolean)
-    .join(' · ');
-}
+    .join(', ');
 
 /**
  * The overview's row for a day, short enough for large text (owner, 2026-12-18): "Today:
- * Simplon" and one line "Good for 2 tours: Ski tour · Sunny", from the day's recommendations (the
- * best tour's area, and how many of them lie there). None: conditions don't suit the day.
+ * Simplon" and "2 tours: Ski Tour" (the best tour's area, and how many recommended ones lie
+ * there), with that best tour's assessment for the score. Nothing on the weather (owner,
+ * 2026-12-23). None: conditions don't suit the day.
  */
 export function overviewRow(
   t: TFunction,
@@ -550,7 +536,7 @@ export function overviewRow(
   recommendations: readonly Recommendation[],
   day: string,
   today: string,
-): { verdict: Verdict; title: string; subtitle: string } {
+): { best: DayAssessment | null; title: string; subtitle: string } {
   const when =
     day === today
       ? t('conditions.today')
@@ -560,34 +546,23 @@ export function overviewRow(
   const [top] = recommendations;
   if (!top)
     return {
-      verdict: 'poor',
+      best: null,
       title: t('conditions.overview.noneOn', { day: when }),
       subtitle: t('conditions.overview.notSuited'),
     };
   const there = recommendations.filter((r) =>
     top.area ? r.area === top.area : r.tour.id === top.tour.id,
   );
-  const sky = top.assessment.factors.find(
-    (f): f is Extract<Factor, { kind: 'sky' }> => f.kind === 'sky',
-  );
   return {
-    verdict: top.assessment.verdict,
+    best: top.assessment,
     title: t('conditions.overview.go', { day: when, areas: areaName(t, top.area, top.tour) }),
-    subtitle: [
-      t('conditions.overview.line', {
-        count: there.length,
-        verdict: t(`conditions.verdictShort.${top.assessment.verdict}`),
-        activities: activityNames(
-          t,
-          there.map((r) => r.tour),
-        ),
-      }),
-      sky
-        ? t(`conditions.sky.${skyOf(sky.code, sky.mm, sky.tempMin).key}` as 'conditions.sky.clear')
-        : null,
-    ]
-      .filter(Boolean)
-      .join(' · '),
+    subtitle: t('conditions.overview.line', {
+      count: there.length,
+      activities: activityNames(
+        t,
+        there.map((r) => r.tour),
+      ),
+    }),
   };
 }
 

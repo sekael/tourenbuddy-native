@@ -90,6 +90,9 @@ export function ToursSheet({ demo = null }: { demo?: DemoTourRow | null }) {
     store.setTab('owned');
   });
   const push = (value: string) => setPath((p) => opened(p, value));
+  // The recommendations as they were left for a tour, for the way back: Material draws the top page
+  // alone, so the page below starts anew.
+  const [left, setLeft] = useState<{ day: string; scroll: number } | null>(null);
   useListedOnMap();
   // Recommendations follow the list: My Tours as its search and filters show it.
   const owned = useTourFiltersStore((s) => s.owned);
@@ -108,8 +111,12 @@ export function ToursSheet({ demo = null }: { demo?: DemoTourRow | null }) {
           return (
             <RecommendationsPage
               tours={ownedListed}
-              initialDay={value.split(':')[1]}
-              onOpenTour={(id) => push(`tour:${id}`)}
+              initialDay={left?.day ?? value.split(':')[1]}
+              initialScroll={left?.scroll}
+              onOpenTour={(id, from) => {
+                setLeft(from);
+                push(`tour:${id}`);
+              }}
             />
           );
         if (value.startsWith('tour:'))
@@ -126,7 +133,13 @@ export function ToursSheet({ demo = null }: { demo?: DemoTourRow | null }) {
         return null;
       }}
     >
-      <ToursListPage onPush={push} demo={demo} />
+      <ToursListPage
+        onPush={(value) => {
+          setLeft(null);
+          push(value);
+        }}
+        demo={demo}
+      />
     </Screen>
   );
 }

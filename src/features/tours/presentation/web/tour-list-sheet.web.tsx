@@ -43,6 +43,7 @@ const FILTERS_PANEL_ID = 'tour-filters-panel';
 
 export function TourListSheet({
   demoTour = null,
+  recommendation = null,
   onClose,
   onSelectTour,
   onSelectOuting,
@@ -50,8 +51,10 @@ export function TourListSheet({
 }: {
   /** The app tour's example for an empty My Tours (#38): non-null only while the tour runs. */
   demoTour?: { id: string; name: string; type: TourType; detail: string } | null;
+  /** Back from a recommended tour: its day's recommendations open again, as they were left. */
+  recommendation?: { tourId: string; day: string; scrollTop: number } | null;
   onClose: () => void;
-  onSelectTour: (id: string) => void;
+  onSelectTour: (id: string, recommendedOn?: { day: string; scrollTop: number }) => void;
   onSelectOuting: (outingKey: string) => void;
   onAddTour: () => void;
 }) {
@@ -93,7 +96,9 @@ export function TourListSheet({
   const [showBackfill, setShowBackfill] = useState(false);
   // Recommendations (#88): swap the body in place too; back returns to the list as it was.
   // Its value: the day to open on (`''` the first).
-  const [showRecommendations, setShowRecommendations] = useState<string | null>(null);
+  const [showRecommendations, setShowRecommendations] = useState<string | null>(
+    recommendation?.day ?? null,
+  );
 
   // Refetch friend tours when the Friends tab is opened.
   const firstTab = useRef(true);
@@ -209,6 +214,7 @@ export function TourListSheet({
     <RecommendationsView
       tours={filteredTours}
       initialDay={showRecommendations || undefined}
+      returnTo={recommendation ?? undefined}
       onBack={() => setShowRecommendations(null)}
       onSelectTour={onSelectTour}
     />

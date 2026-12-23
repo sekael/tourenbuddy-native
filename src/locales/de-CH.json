@@ -1185,7 +1185,6 @@
     "today": "Heute",
     "tomorrow": "Morgen",
     "dayChip": "{{day}} {{date}}.",
-    "plannedTag": "Geplant",
     "plannedLater": "Geplant für {{day}}",
     "disclaimerShort": "Automatische Einschätzungen, keine Garantie für eine sichere Tour.",
     "at": {
@@ -1238,8 +1237,8 @@
       "title": "Wohin heute und morgen?",
       "go": "{{day}}: {{areas}}",
       "more": "Weitere Tage und alle Touren",
-      "line_one": "{{verdict}} für {{count}} Tour: {{activities}}",
-      "line_other": "{{verdict}} für {{count}} Touren: {{activities}}",
+      "line_one": "{{count}} Tour: {{activities}}",
+      "line_other": "{{count}} Touren: {{activities}}",
       "noneOn": "{{day}}: keine Empfehlung",
       "notSuited": "Die Bedingungen eignen sich nicht gut für Outdoor-Aktivitäten."
     },

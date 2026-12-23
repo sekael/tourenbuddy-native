@@ -10,20 +10,21 @@ the refresh or where the engine runs.
 
 - **My Tours → "Where to go today and tomorrow"** (native and web, above the list, always there):
   for today and tomorrow the area of the best recommended tour ("Today: Simplon"), how many of the
-  day's recommendations lie there and for which activities, and the sky in a word. With no
+  day's recommendations lie there and for which activities, and that tour's score. With no
   recommendation: "no recommendation", conditions don't suit outdoor activities. A row opens that
   day; "Other days and all tours" opens today.
 - **The recommendations for a day:** the next 7 days to pick from, then the tours worth a closer
   look that day, the highest score first, **at most five**; poor tours are never listed (owner,
-  2026-12-18). Each row: its area, activity and the reason in a line. A day with none shows no
-  list, only that conditions don't suit outdoor activities. A tour opens its detail on that day.
+  2026-12-18). Each row: its name, area, activity and score; the weather, the danger and the rest
+  are on the tour (owner, 2026-12-23). A day with none shows no list, only that conditions don't
+  suit outdoor activities. A tour opens its detail on that day.
 - **Every tour's status:** each open tour in My Tours carries its status (good, mixed, poor) for its
   planned day in the forecast, else today; friends' tours too, under Friends (owner, 2026-12-19,
   O-18), though only the user's own are recommended (O-17).
-- **Status colours, no icons:** a dot in the status colour at the row's leading edge (dark green
-  good, bright amber mixed, red poor), on the overview, the recommendations, the day chips, a tour's
-  verdict and My Tours (owner, 2026-12-18: dots, not bars, which sat badly in iOS lists and small
-  chips). The three differ in lightness as well as hue (`statusGood/Mixed/Poor` in the tokens, the
+- **Status colours, no icons:** dark green good, bright amber mixed, red poor. Where a score shows
+  (the overview, the recommendations, a tour's verdict), its ring has the colour, with no dot beside
+  it (owner, 2026-12-23); the day chips and My Tours' rows have a dot
+  (owner, 2026-12-18: dots, not bars, which sat badly in iOS lists and small chips). The three differ in lightness as well as hue (`statusGood/Mixed/Poor` in the tokens, the
   web's `--color-status-*`), so mixed never reads as poor on a small dot (O-6: the earlier dark
   amber was as light as the red); `test/core/theme/tokens.test.ts` keeps them apart.
 - **Conditions' icons** take the same colours: a factor that makes the day mixed is amber, poor
@@ -84,8 +85,8 @@ tours ─▶ useTourConditions ─▶ domain/conditions.ts ─▶ tourConditions
 - `data/slf-regions.json` (95 kB, from `scripts/slf-regions.mjs`): the 149 SLF warning regions'
   outlines as SLF draws them (points rounded to ~10 m). Bundled, so areas work in summer, offline and without a bulletin.
 - `presentation/stores/conditions-store.ts`: what is stored, when it is fetched again (below).
-- `presentation/factor-text.ts`: the words, numbers and icons for each factor and the one-line
-  reason, shared by both UIs. Area names: `conditions.areas.<id>` in the catalogs.
+- `presentation/factor-text.ts`: the words, numbers and icons for each factor and the
+  recommendation rows, shared by both UIs. Area names: `conditions.areas.<id>` in the catalogs.
 
 ### Why on the device (and not a Worker or the database)
 
@@ -253,7 +254,7 @@ freerider, alpine climber) and the owner's decisions (2026-12-17):
 - **A mixed tour** (ski tour + hike) takes the ski rules for snow; a tour without an activity counts
   as a hike. Several on-foot activities: the strictest snow rule wins (bike, then running).
 - **Days:** every open tour is judged on every forecast day, whatever its date: a saved tour is a
-  candidate any day. Its planned days are marked; the detail opens on the day picked in the day
+  candidate any day. The detail opens on the day picked in the day
   view, else the planned day, else today.
 - **Recommendations on a day:** good tours, then mixed, ranked by fewest cautions, then by the lower
   avalanche danger (from moderate up), then by name, at

@@ -20,18 +20,17 @@ import {
 } from '../../data/report-links';
 import { recommendedOnDay, type DayAssessment, type Verdict } from '../../domain/conditions';
 import {
-  activityNames,
-  areaName,
   dayChip,
   dayLabel,
   factorLines,
   formatDay,
   localForecastTitle,
   overviewRow,
-  reasonLine,
+  recommendationLabel,
   reportsFor,
   sourcesText,
   unbroken,
+  whereLine,
 } from '../factor-text';
 import {
   useConditionsStore,
@@ -197,7 +196,7 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
     const reports = reportsFor(tour, shown.factors);
     body = (
       <>
-        <div className={c('status verdict-head', `status--${shown.verdict}`)}>
+        <div className={c('verdict-head', `status--${shown.verdict}`)}>
           <p className={c('row-title row-title--verdict')}>
             {t(`conditions.verdict.${shown.verdict}`)}
           </p>
@@ -319,13 +318,17 @@ export function WhereToGo({
           <button
             key={day}
             type="button"
-            className={c('tour status', `status--${row.verdict}`)}
+            className={c('tour', row.best && `status--${row.best.verdict}`)}
+            aria-label={
+              row.best ? recommendationLabel(t, row.title, row.best, row.subtitle) : undefined
+            }
             onClick={() => onOpenDay(day)}
           >
             <span>
               <span className={c('tour-name')}>{row.title}</span>
               <span className={c('row-detail')}>{row.subtitle}</span>
             </span>
+            {row.best ? <ScoreRing score={row.best.score} /> : null}
           </button>
         );
       })}
@@ -344,6 +347,14 @@ export function WhereToGo({
   );
 }
 
+/** The sheet's or drawer's own scroller around `el`. */
+function scrollerOf(el: HTMLElement | null): HTMLElement | null {
+  let node = el?.parentElement ?? null;
+  while (node && !['auto', 'scroll'].includes(getComputedStyle(node).overflowY))
+    node = node.parentElement;
+  return node;
+}
+
 /**
  * Where to go on a day (#88) in place of the list's rows: the days to pick from, the areas best
  * first, each with the user's tours there; a row opens the tour on that day.
@@ -351,17 +362,19 @@ export function WhereToGo({
 export function RecommendationsView({
   tours: listed,
   initialDay,
+  returnTo,
   onBack,
   onSelectTour,
 }: {
   tours: readonly Tour[];
   initialDay?: string;
+  /** Back from a tour's detail: the tour left, its row focused, and where the list was scrolled to. */
+  returnTo?: { tourId: string; scrollTop: number };
   onBack: () => void;
-  onSelectTour: (id: string) => void;
+  onSelectTour: (id: string, from: { day: string; scrollTop: number }) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { t: tw } = useTranslation('web');
-  const fmt = useFormatter();
   const { tours, entries, view, days } = useRecommendations(listed);
   const [picked, setPicked] = useState<string | null>(initialDay ?? null);
   const today = days[0]?.day ?? '';
@@ -376,8 +389,14 @@ export function RecommendationsView({
   // the list was scrolled to (round 19, F-G2-dayview-opens-scrolled). In braces: newer browsers
   // return a promise from `scrollIntoView`, which an effect must not return.
   const root = useRef<HTMLDivElement>(null);
+  const returned = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     root.current?.scrollIntoView({ block: 'start' });
+    if (!returnTo) return;
+    const scroller = scrollerOf(root.current);
+    if (scroller) scroller.scrollTop = returnTo.scrollTop;
+    returned.current?.focus({ preventScroll: true });
+    // As it opens only.
   }, []);
 
   return (
@@ -409,38 +428,29 @@ export function RecommendationsView({
             <section className={c('panel')}>
               <h3 className={c('heading')}>{t('conditions.list.top')}</h3>
               <ul className={c('rows')}>
-                {top.map(({ tour, assessment, area }) => {
-                  const planned =
-                    tour.plannedDate && tour.plannedDate.toISOString().slice(0, 10) === day
-                      ? t('conditions.plannedTag')
-                      : null;
-                  const where = [areaName(t, area, tour), activityNames(t, [tour]), planned]
-                    .filter(Boolean)
-                    .join(' · ');
+                {top.map((recommendation) => {
+                  const { tour, assessment } = recommendation;
+                  const name = tour.name ?? t('tours.infoSheet.unnamedTour');
+                  const where = whereLine(t, recommendation);
                   return (
                     <li key={tour.id}>
                       <button
+                        ref={tour.id === returnTo?.tourId ? returned : undefined}
                         type="button"
-                        className={c('tour status', `status--${assessment.verdict}`)}
-                        aria-label={[
-                          tour.name ?? t('tours.infoSheet.unnamedTour'),
-                          t(`conditions.verdictShort.${assessment.verdict}`),
-                          t('conditions.score.a11y', { score: assessment.score }),
-                          where,
-                        ].join(', ')}
+                        className={c('tour', `status--${assessment.verdict}`)}
+                        aria-label={recommendationLabel(t, name, assessment, where)}
                         onClick={() => {
                           // The tour's sheet opens on the day picked here.
                           useConditionsStore.setState({ focusDay: day });
-                          onSelectTour(tour.id);
+                          onSelectTour(tour.id, {
+                            day,
+                            scrollTop: scrollerOf(root.current)?.scrollTop ?? 0,
+                          });
                         }}
                       >
                         <span>
-                          <span className={c('tour-name')}>
-                            {tour.name ?? t('tours.infoSheet.unnamedTour')}
-                          </span>
-                          <span className={c('row-detail')}>
-                            {[where, reasonLine(assessment, t, fmt)].filter(Boolean).join('\n')}
-                          </span>
+                          <span className={c('tour-name')}>{name}</span>
+                          <span className={c('row-detail')}>{where}</span>
                         </span>
                         <ScoreRing score={assessment.score} />
                       </button>

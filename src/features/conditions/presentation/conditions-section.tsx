@@ -236,10 +236,10 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
         .filter(Boolean)
         .join('\n\n')}
     >
-      {/* The verdict alone: day and reasons stand right below (owner, 2026-12-22). */}
+      {/* The verdict and its score alone, no dot beside the ring (owner, 2026-12-23): day and
+          reasons stand right below. */}
       <ListRow
         title={t(`conditions.verdict.${shown.verdict}`)}
-        accent={verdictColor[shown.verdict]}
         score={scoreRing(t, shown)}
         accessibilityLabel={[
           t(`conditions.verdict.${shown.verdict}`),

@@ -266,8 +266,9 @@ export function ListRow({
         <SwiftText
           modifiers={[
             foregroundStyle(destructive ? color.error : { type: 'hierarchical', style: 'primary' }),
-            // Two lines keep a list even; at the accessibility sizes a title wraps in full.
-            fontScale >= ACCESSIBILITY_SCALE ? wraps : lineLimit(2),
+            // Two lines keep a list even; at the accessibility sizes a title wraps in full, and so
+            // does a recommendation's (at most five rows).
+            fontScale >= ACCESSIBILITY_SCALE || score ? wraps : lineLimit(2),
           ]}
         >
           {title}

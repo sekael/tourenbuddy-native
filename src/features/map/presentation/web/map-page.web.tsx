@@ -303,6 +303,8 @@ export function MapPage() {
     pendingFlyTo: false,
     tourDetailOrigin: null as 'list' | 'outing' | 'cal-seasons' | 'cal-planned' | null,
     tourDetailOriginDay: null as string | null,
+    /** The recommendation the open tour was picked from: Back shows its day again. */
+    recommendation: null as { tourId: string; day: string; scrollTop: number } | null,
     editContactId: null as string | null,
     /** What an open tour's route step changed, for its form. */
     editPicks: null as PointChange[] | null,
@@ -394,6 +396,7 @@ export function MapPage() {
   /** Opens an overlay, closing any previously open overlay first. */
   function openOverlay(name: OverlayName) {
     if (s.activeOverlay === name) return;
+    if (name !== 'tour') s.recommendation = null;
     if (s.activeOverlay === 'tour' && name !== 'tour') {
       mapStore().selectTour(null);
       clearTourPreview();
@@ -411,6 +414,7 @@ export function MapPage() {
 
   /** Closes the open overlay, cleaning up its state. */
   function closeOverlay() {
+    s.recommendation = null;
     if (s.activeOverlay === 'tour') {
       mapStore().selectTour(null);
       clearTourPreview();
@@ -559,7 +563,11 @@ export function MapPage() {
     onboardingTour.startTour(useUserProfileStore.getState().profile?.onboardingTourLastStep ?? 0);
   }, [reopenSignal]);
 
-  function handleTourSelectedFromList(tourId: string) {
+  function handleTourSelectedFromList(
+    tourId: string,
+    recommendedOn?: { day: string; scrollTop: number },
+  ) {
+    s.recommendation = recommendedOn ? { tourId, ...recommendedOn } : null;
     s.tourDetailOrigin = 'list';
     s.tourDetailOriginDay = null;
     mapStore().selectTour(tourId);
@@ -1928,6 +1936,7 @@ export function MapPage() {
       <div key="tours" className="sheet-host">
         <TourListSheet
           demoTour={tourRunning ? demoTour(tk) : null}
+          recommendation={s.recommendation}
           onClose={closeOverlay}
           onSelectTour={handleTourSelectedFromList}
           onSelectOuting={(key) => openOuting(key, 'list')}

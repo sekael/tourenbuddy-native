@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 
@@ -10,37 +10,34 @@ import type { Tour } from '@/features/tours/domain/entities/tour';
 
 import { METEOSWISS_WEATHER, pick, SLF_BULLETIN, SLF_SNOW_MAPS } from '../data/report-links';
 import { recommendedOnDay } from '../domain/conditions';
-import { DayPills, PendingRows, scoreRing, verdictColor } from './conditions-section';
-import {
-  activityNames,
-  areaName,
-  overviewRow,
-  reasonLine,
-  sourcesText,
-  unbroken,
-} from './factor-text';
+import { DayPills, PendingRows, scoreRing } from './conditions-section';
+import { overviewRow, recommendationLabel, sourcesText, unbroken, whereLine } from './factor-text';
 import { useConditionsStore } from './stores/conditions-store';
 import { useRecommendations } from './use-recommendations';
 
 /**
  * The recommendations for a day (#88), pushed from My Tours' overview: the days of the forecast to
  * pick from, then the tours worth a closer look that day, best suited first, at most five (owner,
- * 2026-12-18), each with its status as a dot. Poor tours are left out: they keep their status in My
+ * 2026-12-18), each with its region, activity and score (owner, 2026-12-23). Poor tours are left out: they keep their status in My
  * Tours. A tour opens its detail on that day with every factor and the official reports.
  */
 export function RecommendationsPage({
   tours: listed,
   initialDay,
+  initialScroll = 0,
   onOpenTour,
 }: {
   tours: readonly Tour[];
   initialDay?: string;
-  onOpenTour: (id: string) => void;
+  /** Material: where the list was scrolled to when a tour was opened from it (iOS keeps the page). */
+  initialScroll?: number;
+  onOpenTour: (id: string, from: { day: string; scroll: number }) => void;
 }) {
   const { t, i18n } = useTranslation();
   const fmt = useFormatter();
   const { tours, entries, view, days } = useRecommendations(listed);
   const [picked, setPicked] = useState<string | null>(initialDay ?? null);
+  const scroll = useRef(initialScroll);
   const today = days[0]?.day ?? '';
   const day = days.find((d) => d.day === picked)?.day ?? today;
   const top = useMemo(() => (day ? recommendedOnDay(entries, day) : []), [entries, day]);
@@ -57,7 +54,16 @@ export function RecommendationsPage({
     .join('\n\n');
 
   return (
-    <Page title={t('conditions.list.title')} onRefresh={view.retry}>
+    <Page
+      title={t('conditions.list.title')}
+      onRefresh={view.retry}
+      offset={{
+        initial: initialScroll,
+        onRest: (y) => {
+          scroll.current = y;
+        },
+      }}
+    >
       {tours.length === 0 ? (
         <EmptyState
           icon="partly_cloudy_day"
@@ -85,36 +91,21 @@ export function RecommendationsPage({
             </ListSection>
           ) : (
             <ListSection title={t('conditions.list.top')}>
-              {top.map(({ tour, assessment, area }) => {
+              {top.map((recommendation) => {
+                const { tour, assessment } = recommendation;
                 const name = tour.name ?? t('tours.infoSheet.unnamedTour');
-                const planned =
-                  tour.plannedDate && tour.plannedDate.toISOString().slice(0, 10) === day
-                    ? t('conditions.plannedTag')
-                    : null;
-                const where = [areaName(t, area, tour), activityNames(t, [tour]), planned]
-                  .filter(Boolean)
-                  .join(' · ');
-                const reason = reasonLine(assessment, t, fmt);
+                const where = whereLine(t, recommendation);
                 return (
                   <ListRow
                     key={tour.id}
                     title={name}
-                    subtitle={[where, reason].filter(Boolean).join('\n')}
-                    accent={verdictColor[assessment.verdict]}
+                    subtitle={where}
                     score={scoreRing(t, assessment)}
-                    accessibilityLabel={[
-                      name,
-                      t(`conditions.verdictShort.${assessment.verdict}`),
-                      t('conditions.score.a11y', { score: assessment.score }),
-                      where,
-                      reason,
-                    ]
-                      .filter(Boolean)
-                      .join(', ')}
+                    accessibilityLabel={recommendationLabel(t, name, assessment, where)}
                     onPress={() => {
                       // The detail opens on the day picked here.
                       useConditionsStore.setState({ focusDay: day });
-                      onOpenTour(tour.id);
+                      onOpenTour(tour.id, { day, scroll: scroll.current });
                     }}
                   />
                 );
@@ -189,7 +180,10 @@ export function WhereToGoSection({
             key={day}
             title={row.title}
             subtitle={row.subtitle}
-            accent={verdictColor[row.verdict]}
+            score={row.best ? scoreRing(t, row.best) : undefined}
+            accessibilityLabel={
+              row.best ? recommendationLabel(t, row.title, row.best, row.subtitle) : undefined
+            }
             onPress={() => onOpenDay(day)}
           />
         );

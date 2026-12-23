@@ -502,9 +502,9 @@ and shows its conditions on its own page (owner, 2026-12-19, O-18), but is not r
 ## Step 5: what the user sees
 
 - **Words:** `factorLines` (`presentation/factor-text.ts`) turns each factor into a title and a
-  hint ("Wind 48 km/h from SE, gusts up to 94 km/h · Stormy on ridges and summits"); `reasonLine`
-  picks the sky, the danger level and the worst factor for a list row.
-- **Colours:** the verdict's dot and each factor's icon use the status colours
+  hint ("Wind 48 km/h from SE, gusts up to 94 km/h · Stormy on ridges and summits"). A
+  recommendation's row has none of it, only region, activity and score (`whereLine`).
+- **Colours:** the score's ring, the status dots and each factor's icon use the status colours
   (`verdictColor` and `severityColor` in `presentation/conditions-section.tsx`): dark green, bright
   amber and red, apart in lightness as well as hue so mixed never reads as poor (O-6). The danger
   level keeps SLF's own colours.

@@ -1,12 +1,14 @@
 import i18n from '@/core/i18n';
-import type { Factor } from '@/features/conditions/domain/conditions';
+import type { Factor, Recommendation } from '@/features/conditions/domain/conditions';
 import {
   dayChip,
   factorLines,
   localForecastTitle,
-  reasonLine,
+  overviewRow,
+  recommendationLabel,
   sourcesText,
   unbroken,
+  whereLine,
 } from '@/features/conditions/presentation/factor-text';
 
 import { asRead } from '../../../support/as-read';
@@ -34,6 +36,63 @@ describe('dayChip', () => {
         dayChip(i18n.t, local, d, '2026-12-22'),
       ),
     ).toEqual(chips);
+  });
+});
+
+describe('recommendation rows (owner, 2026-12-23: name, region, activity and score only)', () => {
+  beforeAll(() => i18n.changeLanguage('en'));
+  const DAY = '2026-12-23';
+  const pick = (name: string | null, area: string | null, score = 97, type = 'skitour') =>
+    ({
+      tour: { id: name ?? 'x', name, tourTypes: [type], plannedDate: new Date(`${DAY}T00:00:00Z`) },
+      area,
+      assessment: {
+        day: DAY,
+        verdict: score > 66 ? 'good' : 'mixed',
+        score,
+        factors: [
+          { kind: 'sky', severity: 'good', code: 0, mm: 0, tempMin: 1, tempMax: 8 },
+          { kind: 'wind', severity: 'caution', gusts: 50, mean: null, direction: null },
+        ],
+      },
+    }) as unknown as Recommendation;
+
+  it('should show region and activity, on the planned day too', () => {
+    expect(whereLine(i18n.t, pick('Wasenhorn', 'CH-111'))).toBe('Vaud Alps\u00a0· Ski Tour');
+  });
+
+  it('should not repeat the name of a tour outside every region', () => {
+    expect(whereLine(i18n.t, pick('Mont Blanc', null))).toBe('Ski Tour');
+  });
+
+  it('should read the score and its colour aloud, no conditions', () => {
+    const row = pick('Wasenhorn', 'CH-111', 50);
+    expect(recommendationLabel(i18n.t, 'Wasenhorn', row.assessment, whereLine(i18n.t, row))).toBe(
+      'Wasenhorn, Mixed, Score 50 of 100, Vaud Alps\u00a0· Ski Tour',
+    );
+  });
+
+  it('should sum up a day by its best tour’s region and score, no weather', () => {
+    const best = pick('A', 'CH-111');
+    const row = overviewRow(
+      i18n.t,
+      fmt,
+      [best, pick('B', 'CH-112'), pick('C', 'CH-111', 50, 'hiking')],
+      DAY,
+      DAY,
+    );
+    expect(row).toEqual({
+      best: best.assessment,
+      title: 'Today: Vaud Alps',
+      subtitle: '2 tours: Ski Tour, Hiking',
+    });
+  });
+
+  it('should have no score on a day nothing suits', () => {
+    expect(overviewRow(i18n.t, fmt, [], DAY, DAY)).toMatchObject({
+      best: null,
+      title: 'Today: no recommendation',
+    });
   });
 });
 
@@ -65,9 +124,6 @@ describe('factorLines', () => {
     const [sky, wind] = factorLines(factors, i18n.t, fmt);
     expect(asRead(sky!.title)).toBe('Thunderstorms, 8 to 19 °C at the end, 570 m');
     expect(asRead(wind!.title)).toBe('Gusts up to 10 km/h');
-    expect(
-      asRead(reasonLine({ day: '2026-12-19', verdict: 'poor', score: 10, factors }, i18n.t, fmt)),
-    ).toBe('Thunderstorms at the end, 570 m');
   });
 
   it('should speak of flying, not of wet paths, under a flight’s precipitation (round 18)', () => {

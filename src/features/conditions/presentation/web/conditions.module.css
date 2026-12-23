@@ -230,8 +230,8 @@
 
 .tour {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   column-gap: var(--spacing-sm);
   width: 100%;
   padding: var(--spacing-xs) 0;
@@ -286,8 +286,7 @@
   background-color: var(--color-danger-4);
 }
 
-/* A recommendation's status (owner, 2026-12-18): a dot in its colour at the row's leading edge,
-   level with the first line. */
+/* A status without a score ring beside it (the help's colours): a dot at the leading edge. */
 .status {
   position: relative;
   padding-inline-start: calc(10px + var(--spacing-sm));
@@ -297,13 +296,14 @@
   content: '';
   position: absolute;
   inset-inline-start: 0;
-  top: calc(0.75em - 5px);
+  top: calc(50% - 5px);
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background-color: var(--status-color, var(--divider-color));
 }
 
+/* A day's status: the colour of its score ring, its chip's dot or the dot above. */
 .status--good {
   --status-color: var(--color-status-good);
 }
@@ -316,7 +316,7 @@
   --status-color: var(--color-status-poor);
 }
 
-/* A day's score out of 100 (O-21, O-22): a ring in the dot's colour filled to the score, the
+/* A day's score out of 100 (O-21, O-22): a ring in its status colour filled to the score, the
    number inside, as the apps show it. */
 .score {
   position: relative;
@@ -324,8 +324,9 @@
   place-items: center;
   flex: none;
   align-self: center;
-  width: 36px;
-  height: 36px;
+  /* 36 px, growing with the text size as its number does. */
+  width: 2.25rem;
+  height: 2.25rem;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
@@ -369,21 +370,11 @@
   gap: var(--spacing-sm);
 }
 
-/* Level with the one line beside the score ring. */
-.verdict-head::before {
-  top: calc(50% - 5px);
-}
-
 .chip-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background-color: var(--status-color);
-}
-
-/* A status row has no icon column; its score at the end. */
-.tour.status {
-  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 /* Profile → Help → How recommendations work (O-21). */

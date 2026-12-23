@@ -380,7 +380,8 @@ export function ListRow({
 }: ListRowProps) {
   const [menu, setMenu] = useState(false);
   const stacked = useWindowDimensions().fontScale >= STACKED_SCALE;
-  const lines = stacked ? undefined : 2;
+  // Two lines keep a list even; a recommendation (at most five rows) shows its name in full.
+  const lines = stacked || score ? undefined : 2;
   // Material has no swipe or context menu: a long press (or, for a menu row, a tap) lists them.
   const extra = tapMenu?.length
     ? tapMenu

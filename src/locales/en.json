@@ -1185,7 +1185,6 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "dayChip": "{{day}} {{date}}",
-    "plannedTag": "Planned",
     "plannedLater": "Planned for {{day}}",
     "disclaimerShort": "Automatic estimates, no guarantee of a safe tour.",
     "at": {
@@ -1238,8 +1237,8 @@
       "title": "Where to go today and tomorrow",
       "go": "{{day}}: {{areas}}",
       "more": "Other days and all tours",
-      "line_one": "{{verdict}} for {{count}} tour: {{activities}}",
-      "line_other": "{{verdict}} for {{count}} tours: {{activities}}",
+      "line_one": "{{count}} tour: {{activities}}",
+      "line_other": "{{count}} tours: {{activities}}",
       "noneOn": "{{day}}: no recommendation",
       "notSuited": "Conditions don’t suit outdoor activities well."
     },
