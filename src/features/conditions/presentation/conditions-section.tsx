@@ -1,15 +1,16 @@
 import type { TFunction } from 'i18next';
-import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useStore } from 'zustand';
 
+import { Icon } from '@/core/adaptive/icon';
 import { ContentRow, ListRow, ListSection } from '@/core/adaptive/list';
 import { Pills } from '@/core/adaptive/pills';
+import { ScoreRing } from '@/core/adaptive/score-ring';
 import { Text } from '@/core/adaptive/text';
 import { useFormatter } from '@/core/i18n/format';
 import { connectivity } from '@/core/offline/online';
-import { color, radius, space } from '@/core/theme/tokens';
+import { color, radius, space, strong } from '@/core/theme/tokens';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 
 import {
@@ -23,6 +24,7 @@ import {
 import type { DangerLevel, DayAssessment, Severity, Verdict } from '../domain/conditions';
 import {
   dayChip,
+  dayLabel,
   factorLines,
   formatDay,
   localForecastTitle,
@@ -31,12 +33,9 @@ import {
   unbroken,
   type FactorLine,
 } from './factor-text';
-import {
-  useConditionsStore,
-  useTourConditions,
-  type ConditionsView,
-} from './stores/conditions-store';
+import type { ConditionsView } from './stores/conditions-store';
 import { useLocality } from './use-locality';
+import type { TourReport } from './use-tour-report';
 
 export const verdictColor: Record<Verdict, string> = {
   good: color.statusGood,
@@ -193,36 +192,96 @@ async function openMeteoSwiss(url: string | null, language: string) {
 }
 
 /**
- * A tour's conditions on its detail (#88): the verdict for a day (the one picked in the day view,
- * else its planned day, else today), the next 7 days to pick from, every factor behind it with its
- * numbers, the official reports for the place, where the numbers come from, and that it is an
- * estimate. Nothing for a done tour.
+ * The conditions in a line at the detail's top, in sight with the sheet low (owner, 2026-12-23):
+ * the score, the verdict in words and the day picked on the chips below. Nothing for a done tour.
  */
-export function ConditionsSection({ tour }: { tour: Tour }) {
+export function ConditionsSummary({ report: { view, conditions, shown } }: { report: TourReport }) {
+  const { t } = useTranslation();
+  const fmt = useFormatter();
+  if (!conditions || conditions.kind === 'none') return null;
+  if (conditions.kind === 'pending' || !shown) {
+    const failed = view.state === 'error';
+    const line = (
+      <>
+        <View style={styles.summaryMark}>
+          {failed ? (
+            <Icon name="replay" color={color.primary} />
+          ) : (
+            <ActivityIndicator color={color.onSurfaceVariant} />
+          )}
+        </View>
+        <View style={styles.summaryText}>
+          <Text style={styles.summaryTitle}>{t('conditions.title')}</Text>
+          <Text variant="caption" style={styles.muted}>
+            {t(failed ? 'conditions.error' : 'conditions.loading')}
+          </Text>
+          {failed ? (
+            <Text variant="caption" style={styles.summaryRetry}>
+              {t('conditions.retry')}
+            </Text>
+          ) : null}
+        </View>
+      </>
+    );
+    return failed ? (
+      <Pressable
+        style={styles.summary}
+        role="button"
+        aria-label={`${t('conditions.title')}, ${t('conditions.error')}, ${t('conditions.retry')}`}
+        onPress={() => void view.retry()}
+      >
+        {line}
+      </Pressable>
+    ) : (
+      <View
+        style={styles.summary}
+        accessible
+        role="progressbar"
+        aria-label={`${t('conditions.title')}, ${t('conditions.loading')}`}
+      >
+        {line}
+      </View>
+    );
+  }
+  const verdict = t(`conditions.verdict.${shown.verdict}`);
+  const day = dayLabel(t, fmt, shown.day, conditions.days[0]!.day);
+  const score = scoreRing(t, shown);
+  return (
+    <View style={styles.summary} accessible aria-label={[verdict, score.label, day].join(', ')}>
+      <ScoreRing {...score} />
+      <View style={styles.summaryText}>
+        <Text style={styles.summaryTitle}>{verdict}</Text>
+        <Text variant="caption" style={styles.muted}>
+          {day}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A tour's conditions on its detail (#88): the verdict for the report's day, the next 7 days to
+ * pick from, every factor behind it with its numbers, the official reports for the place, where the
+ * numbers come from, and that it is an estimate. Nothing for a done tour.
+ */
+export function ConditionsSection({ tour, report }: { tour: Tour; report: TourReport }) {
   const { t, i18n } = useTranslation();
   const fmt = useFormatter();
-  const tours = useMemo(() => [tour], [tour]);
-  const view = useTourConditions(tours);
-  const conditions = view.conditions.get(tour.id);
+  const { view, conditions, shown, pickDay } = report;
   // The native row names MeteoSwiss until the place is known.
   const locality = useLocality(tour) ?? null;
-  const [picked, setPicked] = useState<string | null>(() => useConditionsStore.getState().focusDay);
-  // The day view's day holds for this opening only.
-  useEffect(() => useConditionsStore.setState({ focusDay: null }), []);
 
   if (!conditions || conditions.kind === 'none') return null;
   const title = t('conditions.title');
-  if (conditions.kind === 'pending')
+  if (conditions.kind === 'pending' || !shown)
     return (
       <ListSection title={title}>
         <PendingRows view={view} />
       </ListSection>
     );
 
-  const { days, planned } = conditions;
+  const { days } = conditions;
   const today = days[0]!.day;
-  const shown: DayAssessment =
-    days.find((d) => d.day === picked) ?? days.find((d) => d.day === planned[0]) ?? days[0]!;
   const lang = i18n.language;
   const reports = reportsFor(tour, shown.factors);
 
@@ -246,7 +305,7 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
           t('conditions.score.a11y', { score: shown.score }),
         ].join(', ')}
       />
-      <DayPills days={days} value={shown.day} today={today} onChange={setPicked} />
+      <DayPills days={days} value={shown.day} today={today} onChange={pickDay} />
       {conditions.plannedLater ? (
         <ListRow
           title={t('conditions.plannedLater', { day: formatDay(fmt, conditions.plannedLater) })}
@@ -315,6 +374,12 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
   },
   muted: { color: color.onSurfaceVariant },
+  // The ring under the hero's activities, the words under its facts.
+  summary: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  summaryMark: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  summaryText: { flex: 1 },
+  summaryRetry: { ...strong, color: color.primary },
+  summaryTitle: { ...strong, color: color.onSurface },
   danger: { gap: space.xxs, paddingVertical: space.xs },
   dangerHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dangerTitle: { flexShrink: 1 },

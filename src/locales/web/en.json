@@ -551,6 +551,7 @@
       "nextDayBtn": "Next day",
       "nextDayHint": "Staying overnight? The next stage starts where this one ends.",
       "splitDaysBtn": "Split into daily stages",
+      "splitDaysShort": "Split",
       "splitDaysHint": "{{count}} days: plan each day as its own stage – this one keeps the first.",
       "trackFromGoal": "At the goal, where the track begins"
     },
@@ -583,7 +584,6 @@
       "visibilityMakeFriends": "Make visible",
       "visibilityMakePrivate": "Make private",
       "roundTrip": "Round trip",
-      "oneWayToGoalIndicator": "One-way to goal",
       "gpxTrackAvailable": "Track available",
       "partnerSelf": "Me",
       "morePartners": "and {{count}} more",
@@ -770,6 +770,7 @@
       "segmentOf": "Segment {{n}} of {{count}}",
       "segmentsHeader": "Segments",
       "addSegment": "Add segment",
+      "addSegmentShort": "Add segment",
       "addTitle": "Add a segment",
       "addNew": "New segment on the map",
       "addNewHint": "Pick its goal — it starts the next day, where the last segment ends.",

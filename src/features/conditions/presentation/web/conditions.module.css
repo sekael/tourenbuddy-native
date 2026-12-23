@@ -362,6 +362,42 @@
   stroke-linecap: round;
 }
 
+/* The conditions under the tour sheet's hero: the ring centred below its 48 px badge, the words
+   under its facts. */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: start;
+}
+
+button.summary {
+  cursor: pointer;
+}
+
+.summary-title {
+  display: block;
+}
+
+.summary-retry {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: underline;
+  color: var(--color-on-surface);
+}
+
+.summary-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  color: var(--color-on-surface-variant);
+}
+
 /* The verdict beside its score. */
 .verdict-head {
   display: flex;

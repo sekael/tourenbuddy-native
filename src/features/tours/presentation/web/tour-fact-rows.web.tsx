@@ -43,8 +43,76 @@ function linkifyText(text: string): { text: string; url?: string }[] {
   return segments.length > 0 ? segments : [{ text }];
 }
 
+/** The activities with the grade and the seasons as chips, in the sheet's top block as in the app. */
+export function TourTags({ tour }: { tour: Tour }) {
+  const { t } = useTranslation('web');
+  const tk = t as unknown as (key: string) => string;
+  /** Activities as groups: one for an unsplit tour, the way up and the way down for a split one. */
+  const legs = legsApart(tour.legs);
+  const typeGroups = legs
+    ? [
+        { way: 'up' as const, types: legs.ascent },
+        { way: 'down' as const, types: legs.descent },
+      ]
+    : [{ way: null, types: tour.tourTypes }];
+  if (!tour.tourTypes.length && !tour.grade && !tour.seasons?.length) return null;
+  return (
+    <ul className={c('tour-tags')}>
+      {/* Chips carry their own icons, so they take the icon column too. */}
+      {(tour.tourTypes.length > 0 || tour.grade) && (
+        <li className={c('fact-row fact-row--wide')} data-fact="type">
+          <span className={c('visually-hidden')}>{t('tours.infoSheet.iconTooltipType')}</span>
+          {/* A split tour: the way up, then the way down, each led by its arrow. */}
+          {typeGroups.map((group) => (
+            <span
+              key={group.way ?? 'all'}
+              className={c('type-group')}
+              data-leg={group.way ?? undefined}
+            >
+              {group.way && (
+                <>
+                  <BaseIcon
+                    name={group.way === 'up' ? 'arrow_upward' : 'arrow_downward'}
+                    size="sm"
+                    className={c('leg-arrow')}
+                  />
+                  <span className={c('visually-hidden')}>
+                    {group.way === 'up' ? t('tours.infoSheet.wayUp') : t('tours.infoSheet.wayDown')}
+                  </span>
+                </>
+              )}
+              {group.types.map((type) => (
+                <span
+                  key={type}
+                  className={c('tag type-tag')}
+                  style={{ '--tag-color': TOUR_TYPE_COLORS[type] } as CSSProperties}
+                >
+                  <BaseIcon name={TOUR_TYPE_ICONS[type]} size="sm" />
+                  {tk(`tours.type.${TOUR_TYPE_I18N_KEYS[type]}`)}
+                </span>
+              ))}
+            </span>
+          ))}
+          {tour.grade && <GradeBadge grade={tour.grade} />}
+        </li>
+      )}
+      {!!tour.seasons?.length && (
+        <li className={c('fact-row fact-row--wide')} data-fact="seasons">
+          <span className={c('visually-hidden')}>{t('tours.infoSheet.iconTooltipSeasons')}</span>
+          {tour.seasons.map((season) => (
+            <span key={season} className={c('tag season-tag')}>
+              <BaseIcon name={SEASON_ICONS[season]} size="sm" />
+              {tk(`tours.season.${season}`)}
+            </span>
+          ))}
+        </li>
+      )}
+    </ul>
+  );
+}
+
 /**
- * A tour's facts as dense icon-led rows, grouped by what belongs together: activity, route,
+ * A tour's facts as dense icon-led rows, grouped by what belongs together: route,
  * partners, free texts — a divider above each group. Start and End carry a short visible label;
  * every other row is named for assistive tech only. Partners and the route's GPX download come in
  * through slots so the sheet keeps the wiring.
@@ -59,29 +127,19 @@ export function TourFactRows({
   partners?: ReactNode;
 }) {
   const { t } = useTranslation('web');
-  const tk = t as unknown as (key: string) => string;
   const { formatElevation } = useFormatter();
 
   const startPointText = pointText(tour.startPoint);
+  const goalText = pointText(tour.goal);
   const endPointText = pointText(tour.endPoint);
   const isOneWayToGoal = !!tour.startPoint && !tour.endPoint;
   /** Same place as the map's markers and connector take it (within 10 m), not the same digits. */
   const isRoundTrip =
     !!tour.startPoint && !!tour.endPoint && isSameGoal(tour.startPoint, tour.endPoint);
-  /** Activities as groups: one for an unsplit tour, the way up and the way down for a split one. */
-  const legs = legsApart(tour.legs);
-  const typeGroups = legs
-    ? [
-        { way: 'up' as const, types: legs.ascent },
-        { way: 'down' as const, types: legs.descent },
-      ]
-    : [{ way: null, types: tour.tourTypes }];
   /** A flown way down ends in a landing. */
   const landing = landsByAir(tour);
   const endValue = isOneWayToGoal
-    ? landing
-      ? t('tours.infoSheet.landingOpen')
-      : t('tours.infoSheet.oneWayToGoalIndicator')
+    ? t('tours.infoSheet.landingOpen')
     : isRoundTrip
       ? t('tours.infoSheet.roundTrip')
       : (tour.endPointName ?? endPointText);
@@ -90,108 +148,47 @@ export function TourFactRows({
 
   return (
     <div className={c('fact-rows')}>
-      {(tour.tourTypes.length > 0 || tour.grade || !!tour.seasons?.length) && (
-        <ul className={c('fact-group')}>
-          {/* Chips carry their own icons, so they take the icon column too. */}
-          {(tour.tourTypes.length > 0 || tour.grade) && (
-            <li className={c('fact-row fact-row--wide')} data-fact="type">
-              <span className={c('visually-hidden')}>{t('tours.infoSheet.iconTooltipType')}</span>
-              {/* A split tour: the way up, then the way down, each led by its arrow. */}
-              {typeGroups.map((group) => (
-                <span
-                  key={group.way ?? 'all'}
-                  className={c('type-group')}
-                  data-leg={group.way ?? undefined}
-                >
-                  {group.way && (
-                    <>
-                      <BaseIcon
-                        name={group.way === 'up' ? 'arrow_upward' : 'arrow_downward'}
-                        size="sm"
-                        className={c('leg-arrow')}
-                      />
-                      <span className={c('visually-hidden')}>
-                        {group.way === 'up'
-                          ? t('tours.infoSheet.wayUp')
-                          : t('tours.infoSheet.wayDown')}
-                      </span>
-                    </>
-                  )}
-                  {group.types.map((type) => (
-                    <span
-                      key={type}
-                      className={c('tag type-tag')}
-                      style={{ '--tag-color': TOUR_TYPE_COLORS[type] } as CSSProperties}
-                    >
-                      <BaseIcon name={TOUR_TYPE_ICONS[type]} size="sm" />
-                      {tk(`tours.type.${TOUR_TYPE_I18N_KEYS[type]}`)}
-                    </span>
-                  ))}
-                </span>
-              ))}
-              {tour.grade && <GradeBadge grade={tour.grade} />}
-            </li>
-          )}
-          {!!tour.seasons?.length && (
-            <li className={c('fact-row fact-row--wide')} data-fact="seasons">
-              <span className={c('visually-hidden')}>
-                {t('tours.infoSheet.iconTooltipSeasons')}
+      <ul className={c('fact-group')}>
+        {startPointText && (
+          <li className={c('fact-row')} data-fact="start">
+            {/* The form's point icons (D22): ring = start, flag = goal, chequered flag = end. */}
+            <BaseIcon name="trip_origin" size="sm" className={c('row-icon')} />
+            <span className={c('row-value')}>
+              <span className={c('row-label')}>{t('tours.infoSheet.startShort')}</span>
+              <span className={c({ coords: !tour.startPointName })}>
+                {tour.startPointName ?? startPointText}
               </span>
-              {tour.seasons.map((season) => (
-                <span key={season} className={c('tag season-tag')}>
-                  <BaseIcon name={SEASON_ICONS[season]} size="sm" />
-                  {tk(`tours.season.${season}`)}
-                </span>
-              ))}
-            </li>
-          )}
-        </ul>
-      )}
-
-      {(startPointText || endPointText || route) && (
-        <ul className={c('fact-group')}>
-          {/* An end without a start (a connected stage) shows on its own. */}
-          {(startPointText || endPointText) && (
-            <>
-              {startPointText && (
-                <li className={c('fact-row')} data-fact="start">
-                  {/* The form's point icons (D22): ring = start, flag = goal, chequered flag = end. */}
-                  <BaseIcon name="trip_origin" size="sm" className={c('row-icon')} />
-                  <span className={c('row-value')}>
-                    <span className={c('row-label')}>{t('tours.infoSheet.startShort')}</span>
-                    <span className={c({ coords: !tour.startPointName })}>
-                      {tour.startPointName ?? startPointText}
-                    </span>
-                    {tour.startPointName && tour.startPointElevation != null && (
-                      <span className={c('row-sub')}>
-                        {formatElevation(tour.startPointElevation)}
-                      </span>
-                    )}
-                  </span>
-                </li>
+              {tour.startPointName && tour.startPointElevation != null && (
+                <span className={c('row-sub')}>{formatElevation(tour.startPointElevation)}</span>
               )}
-              <li className={c('fact-row')} data-fact="end">
-                <BaseIcon
-                  name={isOneWayToGoal ? 'landscape' : 'sports_score'}
-                  size="sm"
-                  className={c('row-icon')}
-                />
-                <span className={c('row-value')}>
-                  <span className={c('row-label')}>
-                    {landing ? t('tours.infoSheet.landingShort') : t('tours.infoSheet.endShort')}
-                  </span>
-                  <span className={c({ coords: endValue === endPointText })}>{endValue}</span>
-                  {endElevation != null && (
-                    <span className={c('row-sub')}>{formatElevation(endElevation)}</span>
-                  )}
-                </span>
-              </li>
-            </>
-          )}
-          {/* The route's own file (GPX); the sheet owns the download. */}
-          {route && <li data-fact="track">{route}</li>}
-        </ul>
-      )}
+            </span>
+          </li>
+        )}
+        {/* The route as planned: start, goal, end; a one-way tour simply ends at the goal. */}
+        <li className={c('fact-row')} data-fact="goal">
+          <BaseIcon name="landscape" size="sm" className={c('row-icon')} />
+          <span className={c('row-value')}>
+            <span className={c('row-label')}>{t('tours.form.goalLabel')}</span>
+            <span className={c({ coords: !tour.goalName })}>{tour.goalName ?? goalText}</span>
+          </span>
+        </li>
+        {(endPointText || (isOneWayToGoal && landing)) && (
+          <li className={c('fact-row')} data-fact="end">
+            <BaseIcon name="sports_score" size="sm" className={c('row-icon')} />
+            <span className={c('row-value')}>
+              <span className={c('row-label')}>
+                {landing ? t('tours.infoSheet.landingShort') : t('tours.infoSheet.endShort')}
+              </span>
+              <span className={c({ coords: endValue === endPointText })}>{endValue}</span>
+              {endElevation != null && (
+                <span className={c('row-sub')}>{formatElevation(endElevation)}</span>
+              )}
+            </span>
+          </li>
+        )}
+        {/* The route's own file (GPX); the sheet owns the download. */}
+        {route && <li data-fact="track">{route}</li>}
+      </ul>
 
       {partners && (
         <ul className={c('fact-group')}>

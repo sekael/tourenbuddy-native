@@ -18,6 +18,12 @@ the refresh or where the engine runs.
   2026-12-18). Each row: its name, area, activity and score; the weather, the danger and the rest
   are on the tour (owner, 2026-12-23). A day with none shows no list, only that conditions don't
   suit outdoor activities. A tour opens its detail on that day.
+- **At the top of a tour's sheet** (owner, 2026-12-23, `ConditionsSummary`): the score, the verdict in
+  words and the day picked on the chips below, in sight with the sheet low, next to the map. One
+  order everywhere: stage switcher, height, date and route numbers, the score, activities and seasons,
+  the profile. The web phone sheet opens at half the screen like the app's, higher for a stage or a
+  low window, its buttons in one row.
+  Summary and section share one day (`useTourReport`). Without a forecast it offers Retry.
 - **Every tour's status:** each open tour in My Tours carries its status (good, mixed, poor) for its
   planned day in the forecast, else today; friends' tours too, under Friends (owner, 2026-12-19,
   O-18), though only the user's own are recommended (O-17).

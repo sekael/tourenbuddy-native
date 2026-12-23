@@ -551,6 +551,7 @@
       "nextDayBtn": "Nächster Tag",
       "nextDayHint": "Mit Übernachtung? Die nächste Etappe beginnt, wo diese endet.",
       "splitDaysBtn": "In Tagesetappen aufteilen",
+      "splitDaysShort": "Aufteilen",
       "splitDaysHint": "{{count}} Tage: Plane jeden Tag als eigene Etappe – diese behält den ersten.",
       "trackFromGoal": "Am Ziel, wo der Track beginnt"
     },
@@ -583,7 +584,6 @@
       "visibilityMakeFriends": "Freigeben",
       "visibilityMakePrivate": "Privat machen",
       "roundTrip": "Rundtour",
-      "oneWayToGoalIndicator": "Einfache Tour zum Ziel",
       "gpxTrackAvailable": "Track verfügbar",
       "partnerSelf": "Ich",
       "morePartners": "und {{count}} weitere",
@@ -770,6 +770,7 @@
       "segmentOf": "Etappe {{n}} von {{count}}",
       "segmentsHeader": "Etappen",
       "addSegment": "Etappe hinzufügen",
+      "addSegmentShort": "Etappe",
       "addTitle": "Etappe hinzufügen",
       "addNew": "Neue Etappe auf der Karte",
       "addNewHint": "Wähle ihr Ziel – sie beginnt am Tag danach, wo die letzte Etappe endet.",

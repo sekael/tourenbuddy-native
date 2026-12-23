@@ -25,7 +25,6 @@ import {
   type KeyboardTypeOptions,
   type TextInputProps,
 } from 'react-native';
-import Svg, { Circle as SvgCircle } from 'react-native-svg';
 
 import { color, fieldType, radius, size, space, type as typeScale } from '@/core/theme/tokens';
 
@@ -33,6 +32,7 @@ import { Avatar, type AvatarProps } from './avatar';
 import { FieldFocus, FormScrollView } from './form-scroll';
 import { Icon } from './icon';
 import type { IconName } from './icons';
+import { ScoreRing } from './score-ring';
 import { Segments } from './segments';
 import { TrackSlider, type TrackSliderProps } from './slider';
 import { Text } from './text';
@@ -852,58 +852,6 @@ export function EmptyState({ icon, title, description, actionLabel, onAction }: 
   );
 }
 
-const RING = 40;
-const RING_RADIUS = 17;
-const RING_MAX_SCALE = 1.6;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
-
-/**
- * A score out of 100: a ring in its colour, filled to the score, the number inside (O-22); its
- * track a pale shade of the same colour, as the iOS system gauge draws it.
- */
-function ScoreRing({ value, color: tint, label }: NonNullable<ListRowProps['score']>) {
-  const filled = (Math.min(Math.max(value, 0), 100) / 100) * RING_LENGTH;
-  // Growing with the text size, up to 1.6× (round 12, F-G19-score-digits-small-large-text).
-  const scale = Math.min(Math.max(useWindowDimensions().fontScale, 1), RING_MAX_SCALE);
-  const side = RING * scale;
-  return (
-    <View style={[styles.ring, { width: side, height: side }]} role="img" aria-label={label}>
-      <Svg
-        width={side}
-        height={side}
-        viewBox={`0 0 ${RING} ${RING}`}
-        style={StyleSheet.absoluteFill}
-      >
-        <SvgCircle
-          cx={RING / 2}
-          cy={RING / 2}
-          r={RING_RADIUS}
-          stroke={tint}
-          strokeOpacity={0.25}
-          strokeWidth={3}
-          fill="none"
-        />
-        {filled > 0 ? (
-          <SvgCircle
-            cx={RING / 2}
-            cy={RING / 2}
-            r={RING_RADIUS}
-            stroke={tint}
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeDasharray={`${filled} ${RING_LENGTH}`}
-            fill="none"
-            transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-          />
-        ) : null}
-      </Svg>
-      <Text variant="caption" style={styles.ringText} maxFontSizeMultiplier={RING_MAX_SCALE}>
-        {String(value)}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: color.surface },
   listContent: { padding: space.md, gap: space.lg, paddingBottom: space.xxxl },
@@ -947,8 +895,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: color.onContrast, lineHeight: 18 },
-  ring: { alignItems: 'center', justifyContent: 'center' },
-  ringText: { fontVariant: ['tabular-nums'], fontWeight: '600' },
   actions: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.divider },
   action: {
     minHeight: size.touch,

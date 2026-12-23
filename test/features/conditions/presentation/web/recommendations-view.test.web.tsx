@@ -49,7 +49,9 @@ it('should show name, region, activity and score alone, in what is read aloud to
   view({ initialDay: DAYS[1] });
   const row = screen.getByRole('button', { name: /^Berg/ });
   expect(row.textContent).toBe('BergVaud Alps\u00a0· Hiking95');
-  expect(row.getAttribute('aria-label')).toBe('Berg, Good, Score 95 of 100, Vaud Alps\u00a0· Hiking');
+  expect(row.getAttribute('aria-label')).toBe(
+    'Berg, Good, Score 95 of 100, Vaud Alps\u00a0· Hiking',
+  );
 });
 
 it('should open a tour with the day picked, to come back to it', () => {

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import '@/core/i18n';
 import { connectivity } from '@/core/offline/online';
@@ -6,8 +6,12 @@ import { fetchBulletin } from '@/features/conditions/data/bulletin-service';
 import { fetchForecasts } from '@/features/conditions/data/forecast-service';
 import { localityAt } from '@/features/conditions/data/report-links';
 import { addDays, localDayKey, type Forecast } from '@/features/conditions/domain/conditions';
-import { ConditionsSection } from '@/features/conditions/presentation/conditions-section';
+import {
+  ConditionsSection,
+  ConditionsSummary,
+} from '@/features/conditions/presentation/conditions-section';
 import { useConditionsStore } from '@/features/conditions/presentation/stores/conditions-store';
+import { useTourReport } from '@/features/conditions/presentation/use-tour-report';
 import type { Tour } from '@/features/tours/domain/entities/tour';
 
 import { TOUR_FILL } from '../../../fixtures/tour-fill';
@@ -63,6 +67,17 @@ const week: Forecast = {
   })),
 };
 
+/** As the tour's detail: the summary at its top, the section below. */
+function Report({ tour }: { tour: Tour }) {
+  const report = useTourReport(tour);
+  return (
+    <>
+      <ConditionsSummary report={report} />
+      <ConditionsSection tour={tour} report={report} />
+    </>
+  );
+}
+
 beforeEach(() => {
   useConditionsStore.getState().clear();
   forecasts.mockReset();
@@ -75,7 +90,7 @@ beforeEach(() => {
 
 it('should blame the connection only while offline (round 18)', async () => {
   forecasts.mockRejectedValue(new Error('429'));
-  await render(<ConditionsSection tour={tour()} />);
+  await render(<Report tour={tour()} />);
   expect(hasSwiftText('aren’t answering right now. Try again in a few minutes.')).toBe(true);
   expect(hasSwiftText('connection')).toBe(false);
 
@@ -86,7 +101,7 @@ it('should blame the connection only while offline (round 18)', async () => {
 
 it('should say the forecast failed, and show today’s verdict once Retry gets it', async () => {
   forecasts.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([week]);
-  await render(<ConditionsSection tour={tour()} />);
+  await render(<Report tour={tour()} />);
   expect(hasSwiftText('Forecast unavailable')).toBe(true);
 
   await pressSwift('Try again');
@@ -119,14 +134,40 @@ it('should say the forecast failed, and show today’s verdict once Retry gets i
 it('should judge a tour planned beyond the forecast on the coming days and say when it is planned', async () => {
   forecasts.mockResolvedValue([week]);
   const far = tour({ plannedDate: new Date(`${addDays(today, 20)}T00:00:00Z`) });
-  await render(<ConditionsSection tour={far} />);
+  await render(<Report tour={far} />);
   await act(async () => {});
   expect(hasSwiftText('Planned for')).toBe(true);
   expect(hasSwiftText('The forecast covers the next 7 days.')).toBe(true);
 });
 
 it('should show nothing for a done tour', async () => {
-  await render(<ConditionsSection tour={tour({ completed: true })} />);
+  await render(<Report tour={tour({ completed: true })} />);
   expect(hasSwiftText('Conditions')).toBe(false);
   expect(forecasts).not.toHaveBeenCalled();
+});
+
+it('should sum up the day picked on the chips at the top of the detail', async () => {
+  forecasts.mockResolvedValue([week]);
+  await render(<Report tour={tour()} />);
+  await act(async () => {});
+  // Today is stormy; the summary names what the score is about, and its day.
+  expect(screen.getByLabelText(/^Poor conditions, Score 30 of 100, Today, /)).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByText(/^Tomorrow \d+$/));
+
+  expect(screen.getByLabelText(/^Good conditions, Score \d+ of 100, Tomorrow, /)).toBeOnTheScreen();
+  expect(screen.queryByLabelText(/^Poor conditions, .* of 100, Today/)).toBeNull();
+});
+
+it('should offer Retry at the top when the forecast failed, and show no summary for a done tour', async () => {
+  forecasts.mockRejectedValueOnce(new Error('429')).mockResolvedValue([week]);
+  const { rerender } = await render(<Report tour={tour()} />);
+
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Conditions, Forecast unavailable, Try again' }),
+  );
+
+  expect(screen.getByLabelText(/^Poor conditions, Score 30 of 100/)).toBeOnTheScreen();
+  await rerender(<Report tour={tour({ completed: true })} />);
+  expect(screen.queryByLabelText(/conditions, Score/)).toBeNull();
 });

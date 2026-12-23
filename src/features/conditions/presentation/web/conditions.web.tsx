@@ -18,7 +18,7 @@ import {
   SLF_BULLETIN,
   SLF_SNOW_MAPS,
 } from '../../data/report-links';
-import { recommendedOnDay, type DayAssessment, type Verdict } from '../../domain/conditions';
+import { recommendedOnDay, type Verdict } from '../../domain/conditions';
 import {
   dayChip,
   dayLabel,
@@ -32,13 +32,10 @@ import {
   unbroken,
   whereLine,
 } from '../factor-text';
-import {
-  useConditionsStore,
-  useTourConditions,
-  type ConditionsView,
-} from '../stores/conditions-store';
+import { useConditionsStore, type ConditionsView } from '../stores/conditions-store';
 import { useLocality } from '../use-locality';
 import { useRecommendations } from '../use-recommendations';
+import type { TourReport } from '../use-tour-report';
 import styles from './conditions.module.css';
 
 const c = classes(styles);
@@ -170,28 +167,72 @@ function Note({
   );
 }
 
+/**
+ * The conditions in a line under the sheet's hero, in sight with the sheet low (owner, 2026-12-23),
+ * as the native detail's: the score, the verdict in words and the day picked on the chips below.
+ */
+export function ConditionsSummary({ report: { view, conditions, shown } }: { report: TourReport }) {
+  const { t } = useTranslation();
+  const fmt = useFormatter();
+  if (!conditions || conditions.kind === 'none') return null;
+  if (conditions.kind === 'pending' || !shown) {
+    const failed = view.state === 'error';
+    const line = (
+      <>
+        <span className={c('summary-mark')}>
+          <BaseIcon name={failed ? 'replay' : 'schedule'} />
+        </span>
+        <span>
+          <span className={c('row-title row-title--verdict summary-title')}>
+            {t('conditions.title')}
+          </span>
+          <span className={c('row-detail')}>
+            {t(failed ? 'conditions.error' : 'conditions.loading')}
+          </span>
+          {failed ? <span className={c('summary-retry')}>{t('conditions.retry')}</span> : null}
+        </span>
+      </>
+    );
+    return failed ? (
+      <button type="button" className={c('summary')} onClick={() => void view.retry()}>
+        {line}
+      </button>
+    ) : (
+      <p className={c('summary')} aria-busy="true">
+        {line}
+      </p>
+    );
+  }
+  return (
+    <div className={c('summary', `status--${shown.verdict}`)} data-testid="conditions-summary">
+      <span className={c('summary-mark')}>
+        <ScoreRing score={shown.score} label={t('conditions.score.a11y', { score: shown.score })} />
+      </span>
+      <div>
+        <p className={c('row-title row-title--verdict')}>
+          {t(`conditions.verdict.${shown.verdict}`)}
+        </p>
+        <p className={c('row-detail')}>{dayLabel(t, fmt, shown.day, conditions.days[0]!.day)}</p>
+      </div>
+    </div>
+  );
+}
+
 /** A tour's conditions in its sheet (#88), as the native detail's section. Nothing for a done tour. */
-export function ConditionsPanel({ tour }: { tour: Tour }) {
+export function ConditionsPanel({ tour, report }: { tour: Tour; report: TourReport }) {
   const { t, i18n } = useTranslation();
   const fmt = useFormatter();
-  const tours = useMemo(() => [tour], [tour]);
-  const view = useTourConditions(tours);
-  const conditions = view.conditions.get(tour.id);
+  const { view, conditions, shown, pickDay } = report;
   const locality = useLocality(tour);
-  const [picked, setPicked] = useState<string | null>(() => useConditionsStore.getState().focusDay);
-  // The day view's day holds for this opening only.
-  useEffect(() => useConditionsStore.setState({ focusDay: null }), []);
 
   if (!conditions || conditions.kind === 'none') return null;
 
   let body;
-  if (conditions.kind === 'pending') {
+  if (conditions.kind === 'pending' || !shown) {
     body = <PendingState view={view} />;
   } else {
-    const { days, planned } = conditions;
+    const { days } = conditions;
     const today = days[0]!.day;
-    const shown: DayAssessment =
-      days.find((d) => d.day === picked) ?? days.find((d) => d.day === planned[0]) ?? days[0]!;
     const lang = i18n.language;
     const reports = reportsFor(tour, shown.factors);
     body = (
@@ -205,7 +246,7 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
             label={t('conditions.score.a11y', { score: shown.score })}
           />
         </div>
-        <DayPicker days={days} value={shown.day} today={today} onChange={setPicked} />
+        <DayPicker days={days} value={shown.day} today={today} onChange={pickDay} />
         <ul className={c('rows')}>
           {conditions.plannedLater ? (
             <li className={c('row')}>

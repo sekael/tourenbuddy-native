@@ -36,7 +36,11 @@ import { outingKey, outingSegments } from '@/features/tours/domain/outing';
 import { progressNearest, tourMinutes, trackLines } from '@/features/tours/domain/route-metrics';
 import { usePace } from '@/features/user/presentation/stores/user-profile-store';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
-import { ConditionsSection } from '@/features/conditions/presentation/conditions-section';
+import {
+  ConditionsSection,
+  ConditionsSummary,
+} from '@/features/conditions/presentation/conditions-section';
+import { useTourReport } from '@/features/conditions/presentation/use-tour-report';
 
 import { ActivityDisc } from './activity-disc';
 import { AttachmentsSection } from './attachments-section';
@@ -141,6 +145,7 @@ export function TourDetailPage({
       marks: routeShares(tour, at, TOUR_TYPE_COLORS),
     };
   }, [tour, track]);
+  const report = useTourReport(tour);
   // The profile's cursor shows on the map only while a finger is on it.
   useEffect(() => () => useMapStore.setState({ trackCursor: null }), []);
 
@@ -345,6 +350,7 @@ export function TourDetailPage({
           ) : null}
         </View>
       </View>
+      <ConditionsSummary report={report} />
       {chips.length ? (
         // A row of its own, as wide as the card: the chips wrap there.
         <View style={styles.chips}>
@@ -453,7 +459,7 @@ export function TourDetailPage({
         </ListSection>
       ) : null}
 
-      <ConditionsSection tour={tour} />
+      <ConditionsSection tour={tour} report={report} />
 
       <LinkedToursSection tour={tour} onOpenTour={onOpenTour} />
 
