@@ -13,10 +13,43 @@
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--color-background);
   box-shadow: var(--shadow-lg);
-  /* Never taller than the room under the search field (the intro open on a short screen): it
-     scrolls instead of sliding under the field. ponytail: 52px is the field's own min-height. */
+  /* Never taller than the room under the search field (the intro open on a short screen): its
+     body scrolls instead of sliding under the field. ponytail: 52px is the field's own min-height. */
   max-height: calc(100dvh - var(--safe-top) - var(--spacing-md) - 52px - var(--spacing-sm));
-  overflow-y: auto;
+}
+
+/* Between the fixed head and footer, as in the app's sheets. The side insets move inside, so focus
+   rings aren't cut; content fades out in the gap above the footer. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-height: 0;
+  margin: calc(-1 * var(--spacing-xxs)) calc(-1 * var(--spacing-md)) calc(-1 * var(--spacing-sm));
+  padding: var(--spacing-xxs) var(--spacing-md) var(--spacing-sm);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline-variant) transparent;
+  /* No single word left on a text's last line. */
+  text-wrap: pretty;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--spacing-sm)), transparent);
+}
+
+/* Rows keep their height and the body scrolls: a flex column would squeeze them first, the layer
+   chips to nothing (the intro open, 2026-12-22). */
+.body > *,
+.head,
+.discard,
+.actions {
+  flex-shrink: 0;
+}
+
+/* The intro says to tap the map: on a phone it leaves some of it free, and scrolls. */
+@media (max-width: 599px) and (min-height: 480px) {
+  .planner:has(.intro) {
+    max-height: 66dvh;
+  }
 }
 
 .planner-search {
@@ -28,8 +61,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
-  /* Results scroll above the panel instead of running under it. */
-  max-height: calc(100dvh - var(--safe-top) - var(--sheet-inset, 0px) - 2 * var(--spacing-md));
+  /* Results scroll above the panel; one too tall to leave them room, they cover instead. */
+  max-height: max(
+    calc(100dvh - var(--safe-top) - var(--sheet-inset, 0px) - 2 * var(--spacing-md)),
+    min(60dvh, 360px)
+  );
   pointer-events: none;
 }
 
@@ -100,12 +136,55 @@
   min-height: 44px;
 }
 
+/* "Neue Tour", or two days, in full beside the five buttons on a 360 px phone. */
+@media (max-width: 430px) {
+  .head {
+    gap: 2px;
+  }
+
+  .head > .title,
+  .head > .days {
+    margin-left: 6px;
+  }
+
+  .head > .days {
+    gap: 4px;
+  }
+
+  .days > .day {
+    padding-inline: 7px;
+  }
+}
+
+/* "Route ändern" too; on a 320 px one it takes two lines. */
+@media (max-width: 380px) {
+  .head > button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .head > .title {
+    font-size: 17px;
+  }
+}
+
+/* A phone zoomed to 200 %: the title beside the way out, the edits under them, all rows in width. */
+@media (max-width: 260px) {
+  .head {
+    flex-wrap: wrap;
+  }
+
+  .head > .title,
+  .head > .days {
+    flex-basis: calc(100% - 48px);
+  }
+}
+
 .discard {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-sm);
-  margin-top: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--color-error-container) 70%, var(--color-background));
@@ -129,16 +208,23 @@
   margin-left: auto;
 }
 
-/* How a tour comes together (#91), above the points until "Got it". */
+/* How a tour comes together (#91), under the points until "Got it". */
 .intro {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-  margin-top: var(--spacing-sm);
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-md);
   background: var(--color-secondary-container);
   color: var(--color-on-secondary-container);
+}
+
+/* The way out beside the title: in sight without scrolling to the text's end. */
+.intro-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .intro-title {
@@ -146,6 +232,8 @@
   align-items: center;
   gap: var(--spacing-xs);
   margin: 0;
+  /* Scrolled to, it brings the card's edge along. */
+  scroll-margin-top: var(--spacing-sm);
   font-weight: var(--font-weight-medium);
 }
 
@@ -156,21 +244,22 @@
 .intro-body {
   margin: 0;
   font-size: var(--font-size-sm);
-  white-space: pre-line;
 }
 
-.intro-ok {
-  align-self: flex-end;
+/* Its label lines up with the text's right edge; its height adds none to the row. */
+.intro-head > .intro-ok {
+  margin: -6px -8px -6px auto;
+  padding-inline: 8px;
 }
 
 .title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--font-size-lg);
+  /* Still whole at a 200 % text size. */
+  font-size: min(var(--font-size-lg), 5.6vw, 22px);
   font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
 }
 
 /* The trip's days as pills, scrolling sideways past a handful. */
@@ -188,13 +277,15 @@
 .day {
   flex: none;
   min-height: var(--chip-min-height);
-  padding: 0 var(--spacing-sm);
+  /* Two fit beside the buttons. */
+  padding: 0 9px;
   border: 1.5px solid var(--color-outline-variant);
   border-radius: var(--chip-radius);
   background: var(--color-background);
   color: var(--color-on-surface);
   font: inherit;
-  font-size: var(--font-size-sm);
+  /* As the title: two days still fit at a 200 % text size. */
+  font-size: min(var(--font-size-sm), 4vw, 15px);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
@@ -246,8 +337,11 @@
 
 .stop-head {
   display: flex;
+  /* The height goes below the step at a large text size. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  justify-content: center;
+  gap: 0 2px;
   max-width: 100%;
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
@@ -257,28 +351,59 @@
   flex: none;
 }
 
-/* "Start 2864 m" needs 4 px more than a third of a 360 px phone has (as the drawing's figures). */
-@media (max-width: 380px) {
-  .stop-head {
-    font-size: 0.6875rem;
-  }
-}
-
 .stop-height {
   margin-left: 2px;
+  white-space: nowrap;
   font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
   color: var(--color-on-surface-variant);
 }
 
-/* "Meiringen (Luftseilbahn)" ellipsizes in its third of a phone; the name is on the map too. */
+/* "Meiringen (Luftseilbahn)" takes a second line in its third of a phone; a word too long for one
+   hyphenates as German, or ellipsizes where the browser can't. Lines fill up first: evened out,
+   "Grindelwald Grund" would break inside its first word. */
 .stop-value {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: normal;
+  text-wrap: wrap;
+  --stop-size: var(--font-size-sm);
+  font-size: var(--stop-size);
   font-weight: var(--font-weight-regular);
+}
+
+/* "Galmihornhütte" fits a third of a phone. */
+@media (max-width: 430px) {
+  .stop-value {
+    --stop-size: 0.8125rem;
+  }
+}
+
+/* "Start 2864 m" needs 4 px more than a third of a 360 px phone has (as the drawing's figures). */
+@media (max-width: 380px) {
+  .stop-head {
+    font-size: 0.6875rem;
+  }
+
+  .stop-mark {
+    width: 16px;
+    height: 16px;
+  }
+
+  .stop-value {
+    --stop-size: var(--font-size-xs);
+  }
+}
+
+/* "Required" whole at a 200 % text size: not every browser can hyphenate English. */
+.stop:not(.stop--set) .stop-value {
+  font-size: min(var(--stop-size), 5vw, 24px);
 }
 
 .stop--set .stop-value {
@@ -306,6 +431,8 @@
 /* The next step in words, and the one action the point at hand offers beside it. */
 .next {
   display: flex;
+  /* At a large text size the action goes below: the sentence keeps ten letters' width. */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-sm);
 }
@@ -313,11 +440,12 @@
 .next > :global(.base-icon-button),
 .step-action {
   flex: none;
+  margin-left: auto;
 }
 
 .status {
   display: flex;
-  flex: 1;
+  flex: 1 1 10em;
   align-items: center;
   min-width: 0;
   margin: 0;
@@ -332,6 +460,13 @@
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+/* "↑ 6328 m ↓ 4849 m 36.0 km 35:17 h" on one line of a 360 px phone. */
+@media (max-width: 380px) {
+  .numbers {
+    font-size: var(--font-size-sm);
+  }
 }
 
 /* Held while a leg finds its way: the numbers still stand, fainter, until the new ones come. */
@@ -533,6 +668,23 @@
   padding-block: 0;
 }
 
+@media (max-width: 260px) {
+  .actions {
+    gap: 4px;
+  }
+
+  .actions > button:not(.done) {
+    width: 36px;
+    height: 36px;
+  }
+
+  .actions > .done {
+    min-height: 36px;
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+}
+
 /* Floating pill over the map, as in the picker: frosted and lifted, brand ring while typing. */
 .search-field {
   flex-shrink: 0;
@@ -550,6 +702,10 @@
   border-color: var(--color-primary);
   background-color: var(--color-background);
   box-shadow: var(--shadow-lg), var(--input-focus-ring);
+}
+
+.search-field :global(.search-input) {
+  text-overflow: ellipsis;
 }
 
 .search-field :global(.search-icon) {

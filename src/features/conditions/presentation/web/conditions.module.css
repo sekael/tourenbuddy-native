@@ -369,6 +369,11 @@
   gap: var(--spacing-sm);
 }
 
+/* Level with the one line beside the score ring. */
+.verdict-head::before {
+  top: calc(50% - 5px);
+}
+
 .chip-dot {
   width: 8px;
   height: 8px;

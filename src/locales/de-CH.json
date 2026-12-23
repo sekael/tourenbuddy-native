@@ -1042,8 +1042,6 @@
       "mixed": "Durchzogen",
       "poor": "Ungünstig"
     },
-    "planned": "Geplant: {{day}}",
-    "atGoal": "am Ziel, {{height}}",
     "days": "Tage",
     "loading": "Prognose wird geladen …",
     "error": "Prognose nicht verfügbar",
@@ -1186,6 +1184,7 @@
     },
     "today": "Heute",
     "tomorrow": "Morgen",
+    "dayChip": "{{day}} {{date}}.",
     "plannedTag": "Geplant",
     "plannedLater": "Geplant für {{day}}",
     "disclaimerShort": "Automatische Einschätzungen, keine Garantie für eine sichere Tour.",

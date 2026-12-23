@@ -34,7 +34,6 @@ import {
   unbroken,
 } from '../factor-text';
 import {
-  areaOf,
   useConditionsStore,
   useTourConditions,
   type ConditionsView,
@@ -194,30 +193,14 @@ export function ConditionsPanel({ tour }: { tour: Tour }) {
     const today = days[0]!.day;
     const shown: DayAssessment =
       days.find((d) => d.day === picked) ?? days.find((d) => d.day === planned[0]) ?? days[0]!;
-    const area = areaOf(tour);
     const lang = i18n.language;
     const reports = reportsFor(tour, shown.factors);
-    const subtitle = [
-      planned.includes(shown.day)
-        ? t('conditions.planned', { day: dayLabel(t, fmt, shown.day, today) })
-        : dayLabel(t, fmt, shown.day, today),
-      area ? areaName(t, area) : null,
-      tour.elevation != null
-        ? t('conditions.atGoal', { height: fmt.formatElevation(tour.elevation) })
-        : null,
-    ]
-      .filter(Boolean)
-      .join(' · ');
     body = (
       <>
         <div className={c('status verdict-head', `status--${shown.verdict}`)}>
-          <div>
-            <p className={c('row-title row-title--verdict')}>
-              {t(`conditions.verdict.${shown.verdict}`)}
-            </p>
-            <p className={c('row-detail')}>{reasonLine(shown, t, fmt)}</p>
-            <p className={c('row-detail')}>{subtitle}</p>
-          </div>
+          <p className={c('row-title row-title--verdict')}>
+            {t(`conditions.verdict.${shown.verdict}`)}
+          </p>
           <ScoreRing
             score={shown.score}
             label={t('conditions.score.a11y', { score: shown.score })}

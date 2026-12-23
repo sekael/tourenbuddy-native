@@ -22,11 +22,8 @@ import {
 } from '../data/report-links';
 import type { DangerLevel, DayAssessment, Severity, Verdict } from '../domain/conditions';
 import {
-  areaName,
   dayChip,
-  dayLabel,
   factorLines,
-  reasonLine,
   formatDay,
   localForecastTitle,
   reportsFor,
@@ -35,7 +32,6 @@ import {
   type FactorLine,
 } from './factor-text';
 import {
-  areaOf,
   useConditionsStore,
   useTourConditions,
   type ConditionsView,
@@ -228,20 +224,7 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
   const shown: DayAssessment =
     days.find((d) => d.day === picked) ?? days.find((d) => d.day === planned[0]) ?? days[0]!;
   const lang = i18n.language;
-  const area = areaOf(tour);
   const reports = reportsFor(tour, shown.factors);
-  const reason = reasonLine(shown, t, fmt);
-  const subtitle = [
-    planned.includes(shown.day)
-      ? t('conditions.planned', { day: dayLabel(t, fmt, shown.day, today) })
-      : dayLabel(t, fmt, shown.day, today),
-    area ? areaName(t, area) : null,
-    tour.elevation != null
-      ? t('conditions.atGoal', { height: fmt.formatElevation(tour.elevation) })
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
   return (
     <ListSection
@@ -253,18 +236,14 @@ export function ConditionsSection({ tour }: { tour: Tour }) {
         .filter(Boolean)
         .join('\n\n')}
     >
+      {/* The verdict alone: day and reasons stand right below (owner, 2026-12-22). */}
       <ListRow
         title={t(`conditions.verdict.${shown.verdict}`)}
-        // Why, first: a poor day named only its date and region, its cause far below (round 1 of
-        // the follow-up, F-G2-poor-reason-not-named).
-        subtitle={`${reason}\n${subtitle}`}
         accent={verdictColor[shown.verdict]}
         score={scoreRing(t, shown)}
         accessibilityLabel={[
           t(`conditions.verdict.${shown.verdict}`),
           t('conditions.score.a11y', { score: shown.score }),
-          reason,
-          subtitle,
         ].join(', ')}
       />
       <DayPills days={days} value={shown.day} today={today} onChange={setPicked} />

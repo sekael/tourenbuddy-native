@@ -42,6 +42,8 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 - 2026-12-18 · #88 · iOS, Android · Type your walking pace in Profile by tapping its value; on Android the pace is a slider now [speed]
 - 2026-12-20 · #88 · Android · Sheets scroll back up instead of closing, move the same way everywhere and always open at the same height; search results scroll clear of the keyboard, and the new tour's sheet shows its whole card
 - 2026-12-21 · #88 · web · At larger text sizes the tour list wraps tour names, friends' lines, the tabs, the sort and filter buttons and the search instead of cutting them off, and after filtering it starts at the top again
+- 2026-12-22 · #88 · web · "How to plan a tour" sits under the points, with "Got it" beside its title: map, search results, points and "Continue" stay in sight while it is open, nothing is squeezed, and it comes back until it was closed; long place names take a second line instead of being cut off
+- 2026-12-22 · #88 · iOS, Android, web · A tour's conditions start with the verdict and its score alone; the day and the reasons are right below, no longer said twice; the day chips are all written the same way
 
 ## Released
 

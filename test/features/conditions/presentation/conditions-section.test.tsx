@@ -92,10 +92,11 @@ it('should say the forecast failed, and show today’s verdict once Retry gets i
   await pressSwift('Try again');
 
   expect(hasSwiftText('Forecast unavailable')).toBe(false);
-  // Opens on today: stormy, so poor; the area comes from the bundled SLF regions.
+  // Opens on today: stormy, so poor.
   expect(hasSwiftText('Poor conditions')).toBe(true);
-  expect(hasSwiftText('Today, ')).toBe(true);
-  expect(hasSwiftText(' · Simplon · ')).toBe(true);
+  // The verdict alone: the day is on its pill, the reasons in the rows below (owner, 2026-12-22).
+  expect(hasSwiftText('Today, ')).toBe(false);
+  expect(hasSwiftText('Simplon ·')).toBe(false);
   expect(hasSwiftText('Gusts up to 85 km/h')).toBe(true);
   // Its score as a ring in the poor range (O-21, O-22): 85 km/h is past poor, twice the gusts'
   // weight of 10, 20 of 200 points: 33 − 33 × 20 ∕ 200 ≈ 30.

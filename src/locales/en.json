@@ -1042,8 +1042,6 @@
       "mixed": "Mixed",
       "poor": "Poor"
     },
-    "planned": "Planned: {{day}}",
-    "atGoal": "at the goal, {{height}}",
     "days": "Days",
     "loading": "Loading the forecast…",
     "error": "Forecast unavailable",
@@ -1186,6 +1184,7 @@
     },
     "today": "Today",
     "tomorrow": "Tomorrow",
+    "dayChip": "{{day}} {{date}}",
     "plannedTag": "Planned",
     "plannedLater": "Planned for {{day}}",
     "disclaimerShort": "Automatic estimates, no guarantee of a safe tour.",

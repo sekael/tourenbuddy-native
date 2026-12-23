@@ -1,6 +1,7 @@
 import i18n from '@/core/i18n';
 import type { Factor } from '@/features/conditions/domain/conditions';
 import {
+  dayChip,
   factorLines,
   localForecastTitle,
   reasonLine,
@@ -15,6 +16,26 @@ const fmt = {
   formatElevation: (m: number) => `${m} m`,
   formatDate: (d: Date) => d.toISOString(),
 } as unknown as Parameters<typeof factorLines>[2];
+
+describe('dayChip', () => {
+  afterAll(() => i18n.changeLanguage('en'));
+
+  it.each([
+    ['de-CH', ['Heute 22.', 'Morgen 23.', 'Do 24.']],
+    ['en', ['Today 22', 'Tomorrow 23', 'Thu 24']],
+  ])('should write every chip the same way in %s', async (language, chips) => {
+    await i18n.changeLanguage(language);
+    const local = {
+      formatDate: (d: Date, options: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat(language, { ...options, timeZone: 'UTC' }).format(d),
+    } as unknown as typeof fmt;
+    expect(
+      ['2026-12-22', '2026-12-23', '2026-12-24'].map((d) =>
+        dayChip(i18n.t, local, d, '2026-12-22'),
+      ),
+    ).toEqual(chips);
+  });
+});
 
 describe('factorLines', () => {
   beforeAll(() => i18n.changeLanguage('en'));

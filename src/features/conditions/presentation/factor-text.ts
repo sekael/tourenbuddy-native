@@ -92,12 +92,18 @@ export function dayLabel(t: TFunction, fmt: Fmt, day: string, today: string): st
   return date;
 }
 
-/** The day picker's short form: "Today 17", "Tomorrow 18", "Sat 19". */
+/** The day picker's short form, word first on every chip: "Today 17", "Tomorrow 18", "Sat 19". */
 export function dayChip(t: TFunction, fmt: Fmt, day: string, today: string): string {
-  const date = fmt.formatDate(dateOf(day), { day: 'numeric' });
-  if (day === today) return `${t('conditions.today')} ${date}`;
-  if (day === addDays(today, 1)) return `${t('conditions.tomorrow')} ${date}`;
-  return fmt.formatDate(dateOf(day), { weekday: 'short', day: 'numeric' });
+  const name =
+    day === today
+      ? t('conditions.today')
+      : day === addDays(today, 1)
+        ? t('conditions.tomorrow')
+        : fmt.formatDate(dateOf(day), { weekday: 'short' });
+  return t('conditions.dayChip', {
+    day: name,
+    date: fmt.formatDate(dateOf(day), { day: 'numeric' }),
+  });
 }
 
 /**
