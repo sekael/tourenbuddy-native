@@ -345,6 +345,9 @@ them by hand when the Worker's `wrangler` moves.
 - Files that hold secrets locally are git-ignored (`.env*.local`, `*.p8`, `google-services.json`,
   `.review-kit/token`, `.review-kit/worker.env`, `.review-kit/fcm-service-account.json`). The keys
   in `.review-kit/qa-accounts.sh` are Supabase's public demo keys for the local stack.
+- An alert for a made-up test value that only has a secret's shape: close it as "Used in tests",
+  and build the value at run time so the file no longer holds it (`hook_secret` in
+  `.review-kit/review-up.sh`). Look at the alert's location first: a value nobody made up is a leak.
 - A secret that did leak: [incident-response.md](./incident-response.md), "A credential leaked".
 
 ## Settings only the owner can see

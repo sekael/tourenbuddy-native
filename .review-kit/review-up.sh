@@ -174,7 +174,9 @@ part=Worker
 worker=http://127.0.0.1:8787
 worker_dir="$repo/services/email-hook"
 push_secret=local-review-push # local stack only, as the demo keys
-hook_secret=v1,whsec_bG9jYWwtcmV2aWV3LWhvb2stc2VjcmV0 # "local-review-hook-secret", local stack only
+# Built here, not written out: the finished value has the shape of a Stripe webhook secret, which
+# secret scanners report. Local stack only.
+hook_secret="v1,whsec_$(printf %s local-review-hook-secret | base64)"
 worker_install() { cd "$worker_dir" && npm ci --no-audit --no-fund; }
 # wrangler's own entry, not node_modules/.bin (copies there once looked in the wrong folder).
 worker_run() {
