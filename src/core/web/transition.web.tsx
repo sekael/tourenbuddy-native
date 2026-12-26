@@ -76,6 +76,7 @@ export function Transition({
   name,
   cls = (n) => n,
   appear = false,
+  swap = false,
   children,
   onAfterEnter,
   onAfterLeave,
@@ -83,6 +84,12 @@ export function Transition({
   name: string;
   cls?: (name: string) => string;
   appear?: boolean;
+  /**
+   * A changed key replaces the old child at once and the new one enters; no leave first. For a
+   * sheet whose title and buttons follow the same state: with out-in they changed a fifth of a
+   * second ahead of the content, the list's title over the form that was leaving (#100).
+   */
+  swap?: boolean;
   children?: Child;
   onAfterEnter?: () => void;
   onAfterLeave?: () => void;
@@ -105,7 +112,7 @@ export function Transition({
     setPhase('enter');
   } else if (nextKey === shownKey && nextKey !== null && shown !== children) setShown(children);
   else if (nextKey !== shownKey && !leaving) {
-    if (shownKey === null) {
+    if (shownKey === null || (swap && nextKey !== null)) {
       setShown(children);
       setPhase('enter');
     } else setPhase('leave');

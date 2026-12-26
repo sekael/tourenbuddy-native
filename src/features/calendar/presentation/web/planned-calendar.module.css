@@ -96,11 +96,15 @@
   color: var(--color-on-surface);
 }
 
-/* Truncate long names in the detail-list rows. */
+/* Names in the detail-list rows wrap in full: the day panel is where the user reads the title.
+   Breaks fall at spaces; only a word longer than the row breaks inside (the grid's small
+   entries keep their ellipsis). Left-aligned as every other list: the row is a button, which
+   centres its text. */
 .pill-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-align: start;
 }
 
 /* Span position, e.g. `2/3`. Pushed to the row end in the detail list. */

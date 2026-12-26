@@ -14,6 +14,7 @@ import {
   StepperRow,
 } from '@/core/adaptive/list';
 
+import { asRead } from '../../support/as-read';
 import { swiftButton } from '../../support/swift-ui';
 
 describe('ListSection on iOS', () => {
@@ -128,6 +129,39 @@ describe('ListRow on iOS', () => {
     // SwiftUI's badge would come and go with the count: the row built anew, its icon blank.
     expect(types()).toEqual(before);
     expect(counts()).toHaveLength(0);
+  });
+
+  // Review round 9: an inbox row cut after two lines showed the sender's name and none of the
+  // app's own words after it.
+  it('should not limit the lines of its title, however long', async () => {
+    const title = `${'Donaudampfschifffahrtsgesellschaft '.repeat(4)}sent you a friend request`;
+    await render(<ListRow title={title} icon="person_add" onPress={jest.fn()} />);
+
+    const [text] = screen.container.queryAll((node) => asRead(node.props.text ?? '') === title);
+    const types = text!.props.modifiers.map((m: { $type: string }) => m.$type);
+    expect(types).not.toContain('lineLimit');
+    expect(types).toContain('fixedSize');
+  });
+
+  // The same round: German hyphenation gave a row a line too few, and "…" took its last words.
+  it('should leave iOS no place to hyphenate a word, and read the text as it is', async () => {
+    await render(<ListRow title="«Tour 2a» ist in 5 Tagen" subtitle="Corno-Gries" />);
+
+    const texts = screen.container
+      .queryAll((node) => typeof node.props.text === 'string')
+      .map((node) => node.props.text);
+    expect(texts).toEqual([
+      '«T\u2060o\u2060u\u2060r 2\u2060a» i\u2060s\u2060t i\u2060n 5 T\u2060a\u2060g\u2060e\u2060n',
+      'C\u2060o\u2060r\u2060n\u2060o-G\u2060r\u2060i\u2060e\u2060s',
+    ]);
+    const labels = screen.container
+      .queryAll((node) => typeof node.props.text === 'string')
+      .map(
+        (node) =>
+          node.props.modifiers.find((m: { $type: string }) => m.$type === 'accessibilityLabel')
+            .label,
+      );
+    expect(labels).toEqual(['«Tour 2a» ist in 5 Tagen', 'Corno-Gries']);
   });
 
   it('should keep the destructive role in a menu, where it only paints the item red', async () => {

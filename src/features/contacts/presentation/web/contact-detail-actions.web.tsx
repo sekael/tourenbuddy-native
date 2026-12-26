@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
+import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
+import { keepInView } from '@/core/web/keep-in-view.web';
 import { useSnackbar } from '@/core/web/use-snackbar.web';
 import type { Contact } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
@@ -21,18 +23,23 @@ export function ContactDetailActions({
   contact,
   linkedFriendUserId,
   onEdit,
+  onDeleting,
   onDeleted,
 }: {
   contact: Contact;
   linkedFriendUserId?: string | null;
   onEdit: () => void;
+  /** True while a delete is in flight: the page must not offer what the delete is removing. */
+  onDeleting: (deleting: boolean) => void;
   onDeleted: () => void;
 }) {
   const { t } = useTranslation('web');
   const tk = t as unknown as (key: string) => string;
   const friendUserIds = useFriendshipsStore((s) => s.friendUserIds);
-  // ponytail: the PWA shows these messages through a snackbar it never renders here; kept as is.
+  // Blocked, reported, or not: said in a message. The PWA's port set it and never rendered it,
+  // so a block that failed said nothing (#100).
   const snackbar = useSnackbar();
+  const [blockFailed, setBlockFailed] = useState(false);
   const isBlocked = useContactBlocked(contact, linkedFriendUserId);
   const canBlock = !!linkedFriendUserId && !isBlocked;
 
@@ -54,12 +61,14 @@ export function ContactDetailActions({
   async function confirmDelete() {
     setDeleteError(null);
     setDeleteState('loading');
+    onDeleting(true);
     try {
       if (linkedFriendUserId)
         await useFriendshipsStore.getState().removeFriendship(linkedFriendUserId);
       await useContactsStore.getState().deleteContact(contact.id);
       onDeleted();
     } catch (err) {
+      onDeleting(false);
       setDeleteError(err instanceof Error ? err.message : t('contacts.detailView.deleteFailed'));
       setDeleteState('idle');
     }
@@ -80,6 +89,7 @@ export function ContactDetailActions({
     if (!target) return;
     setBlockConfirmOpen(false);
     const blocks = useUserBlocksStore.getState();
+    setBlockFailed(false);
     try {
       await blocks.block(target);
       snackbar.show(t('blocks.snackbar.blockSuccess'));
@@ -88,12 +98,19 @@ export function ContactDetailActions({
         snackbar.show(t('blocks.snackbar.reportSuccess'));
       }
     } catch {
+      setBlockFailed(true);
       snackbar.show(t('blocks.snackbar.sendRequestFailed'));
     }
   }
 
   return (
     <div className={c('detail-actions')}>
+      <ErrorSnackbar
+        info={!blockFailed}
+        message={snackbar.snackbar.message}
+        visible={snackbar.snackbar.visible}
+        onDismiss={snackbar.dismiss}
+      />
       {blockConfirmOpen && canBlock ? (
         <BlockConfirmDialog
           hasFriendship={friendUserIds.has(linkedFriendUserId)}
@@ -102,6 +119,7 @@ export function ContactDetailActions({
         />
       ) : deleteState === 'confirm' ? (
         <div
+          ref={keepInView}
           className={c('delete-confirm')}
           role="group"
           aria-label={t('contacts.detailView.deleteConfirm')}

@@ -31,6 +31,7 @@ import {
   type DrawnTrack,
 } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
+import { nameAtLimit, TOUR_NAME_MAX_LENGTH } from '@/features/tours/domain/entities/tour';
 import {
   dropScales,
   GRADE_MAX_LENGTH,
@@ -167,6 +168,7 @@ export function TourForm({
   stages,
   hidden,
   end,
+  actionsAlert,
   onSubmit,
   onCancel,
   onEditRoute,
@@ -209,6 +211,11 @@ export function TourForm({
   hidden?: boolean;
   /** The host's last word on this form, e.g. a trip's "Remove day 2". */
   end?: ReactNode;
+  /**
+   * The host's word on a failed save, shown right above the form's own Cancel and Save: said at
+   * the form's top, the button that failed was 3,000 px further down on a wide screen (#100).
+   */
+  actionsAlert?: ReactNode;
   onSubmit?: (out: TourFormOutput) => void;
   onCancel?: () => void;
   /**
@@ -1099,7 +1106,7 @@ export function TourForm({
                 value={s.tourName}
                 className={c('input', { 'input--error': s.nameError })}
                 type="text"
-                maxLength={100}
+                maxLength={TOUR_NAME_MAX_LENGTH}
                 placeholder={t('tours.form.namePlaceholder')}
                 aria-required
                 aria-invalid={s.nameError}
@@ -1109,6 +1116,12 @@ export function TourForm({
                 }}
               />
               {s.nameError && <p className={c('field-error')}>{t('tours.form.nameRequired')}</p>}
+              {/* Live region: the hint is read out as it appears at the limit. */}
+              <p className={c('field-hint')} role="status">
+                {nameAtLimit(s.tourName)
+                  ? t('tours.form.nameLimitHint', { max: TOUR_NAME_MAX_LENGTH })
+                  : null}
+              </p>
             </div>
 
             {/* Goal: title and coordinates on one line, its place name, its height beside its label. */}
@@ -1587,6 +1600,7 @@ export function TourForm({
           {end}
         </div>
 
+        {!embedded && actionsAlert}
         {!embedded && (
           <div className={c('actions')}>
             <BaseButton

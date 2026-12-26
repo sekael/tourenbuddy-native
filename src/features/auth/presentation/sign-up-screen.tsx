@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, StyleSheet } from 'react-native';
 
@@ -73,11 +73,19 @@ export function SignUpScreen({ initialEmail = '' }: { initialEmail?: string }) {
     } catch (err) {
       log.warn('Sending the code failed', err);
       setError(sendErrorMessage(err, t));
-    } finally {
+      // Only a failure frees the buttons: the code screen pushed over this one keeps the busy label
+      // until the user comes back (the focus effect below).
       inFlight.current = false;
       setSending(null);
     }
   }
+
+  useFocusEffect(
+    useCallback(() => {
+      inFlight.current = false;
+      setSending(null);
+    }, []),
+  );
 
   return (
     <AuthHero title={t('auth.signUp.title')} subtitle={t('auth.signUp.subtitle')}>

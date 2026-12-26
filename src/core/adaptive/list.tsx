@@ -144,6 +144,8 @@ export type TextRowProps = {
   maxLength?: number;
   /** Shown under the field in the error colour. */
   error?: string;
+  /** Shown under the field, quiet, and read out as it appears (a field at its length limit). */
+  hint?: string;
   onSubmit?: () => void;
   /** Focused as it appears (a row just added): the system scrolls it above the keyboard. */
   autoFocus?: boolean;
@@ -380,8 +382,6 @@ export function ListRow({
 }: ListRowProps) {
   const [menu, setMenu] = useState(false);
   const stacked = useWindowDimensions().fontScale >= STACKED_SCALE;
-  // Two lines keep a list even; a recommendation (at most five rows) shows its name in full.
-  const lines = stacked || score ? undefined : 2;
   // Material has no swipe or context menu: a long press (or, for a menu row, a tap) lists them.
   const extra = tapMenu?.length
     ? tapMenu
@@ -401,9 +401,9 @@ export function ListRow({
         <Icon name={icon} color={iconColor ?? (destructive ? color.error : color.primary)} />
       ) : null}
       <View style={styles.rowText}>
-        <Text style={[styles.title, destructive && styles.destructive]} numberOfLines={lines}>
-          {title}
-        </Text>
+        {/* In full, however long (#100): two lines hid the end of a name, and in the inbox
+            the app's own words behind a sender's. */}
+        <Text style={[styles.title, destructive && styles.destructive]}>{title}</Text>
         {subtitle ? (
           // Whole, as iOS wraps it: a hint cut off mid-sentence says nothing.
           <Text variant="caption" style={styles.muted}>
@@ -522,7 +522,9 @@ export function ToggleRow({
         ) : null}
       </View>
       <Switch
-        aria-label={title}
+        // Not `aria-label`: React Native's switch does not pass it on, so TalkBack read a switch
+        // without a name (#100).
+        accessibilityLabel={title}
         value={value}
         disabled={disabled}
         onValueChange={onValueChange}
@@ -544,6 +546,7 @@ export function TextRow({
   textContentType,
   maxLength,
   error,
+  hint,
   onSubmit,
   autoFocus,
 }: TextRowProps) {
@@ -573,6 +576,11 @@ export function TextRow({
       {error ? (
         <Text variant="caption" role="alert" style={styles.error}>
           {error}
+        </Text>
+      ) : null}
+      {hint ? (
+        <Text variant="caption" accessibilityLiveRegion="polite" style={styles.muted}>
+          {hint}
         </Text>
       ) : null}
     </View>

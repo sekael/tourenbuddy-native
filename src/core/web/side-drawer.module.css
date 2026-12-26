@@ -61,7 +61,29 @@
   font-size: var(--overlay-title-size);
   font-weight: var(--font-weight-semibold);
   flex: 1;
+  min-width: 0;
+  /* A title is often a name someone typed. A word moves whole to the next line and breaks only
+     when it is longer than a line. No `hyphens: auto` (owner, #100): the browser hyphenates in
+     the page language and got place names wrong («Lautera-arhorn»). The same on every overlay
+     title, list row and file name. */
+  overflow-wrap: break-word;
   letter-spacing: var(--overlay-title-tracking);
+}
+
+/* On a short viewport (200 % zoom: 400 px high) a pinned title of several lines and a pinned
+   footer left a slit for the content. There the drawer scrolls as a whole, title and footer with
+   it, so nothing is squeezed and nothing is cut (#100). */
+@media (max-height: 500px) {
+  .side-drawer:not(.side-drawer--collapsed) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .side-drawer:not(.side-drawer--collapsed) .drawer-content {
+    flex: none;
+    overflow: visible;
+    mask-image: none;
+  }
 }
 
 .title-spacer {

@@ -65,7 +65,10 @@ Emitted by the row trigger `fn_notify_friend_request` on `friend_requests`.
 | A sends B a friend request         | `received`  | request `to_user`   | New friend request / Neue Freundschaftsanfrage           | {actor} wants to connect. / {actor} möchte sich mit dir verbinden.              |
 | B accepts (RPC) or denies (direct) | `responded` | request `from_user` | Friend request update / Antwort auf Freundschaftsanfrage | {actor} responded to your request. / {actor} hat auf deine Anfrage geantwortet. |
 
-The outcome is never disclosed. Cancellation notifies nobody.
+The text never says whether the request was accepted. A decline is recorded without the actor's
+name (#100, `docs/security.md`, D8: the name would tell a sender who knew only a number whom they
+asked), so its `{actor}` reads "Someone" / "Jemand"; an accepted request names the new friend. A
+response without a name is therefore a decline. Cancellation notifies nobody.
 
 ### Shared-tour changes — type `tour_updates`
 
@@ -87,7 +90,12 @@ and point elevations are silent; a visibility flip is silent.
 
 **Cleanup on lost access** (`20261010065119`): when a tour goes private, a partner is removed,
 or a friendship ends, the database deletes the entries those users hold about the affected
-tours (a `deleted` notice is kept). A re-share starts over with `created`.
+tours (a `deleted` notice is kept). A re-share starts over with `created`. When a friendship
+ends, every entry from the other user goes as well, on both sides and of every type (a request,
+a suggestion, a link, the link the removal itself dissolves): the inbox keeps nothing that names
+somebody who is no longer a friend (#100, `20261223080000`, D14 in [security.md](./security.md)).
+A friend request its sender withdraws takes its entry out of the recipient's inbox too (D15); a
+request the recipient declined or accepted keeps its entry.
 
 ### Tour interest — type `tour_interest`
 

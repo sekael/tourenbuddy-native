@@ -6,6 +6,7 @@ import { BaseIconButton } from './base-icon-button.web';
 import { classes } from './classes';
 import styles from './full-screen-page.module.css';
 import { useExitAnimation } from './use-exit-animation.web';
+import { useSwallowTapsOnClose } from './swallow-taps.web';
 
 const c = classes(styles);
 
@@ -37,6 +38,7 @@ export function FullScreenPage({
 }) {
   const { t } = useTranslation('web');
   const pageRef = useRef<HTMLDivElement>(null);
+  useSwallowTapsOnClose();
   useExitAnimation(pageRef, (token) => ({
     frames: [
       { opacity: 1, transform: 'none' },

@@ -5,33 +5,55 @@ import type {
 } from '@/features/tour-links/domain/entities/tour-link';
 import type { TourLinksRepository } from '@/features/tour-links/domain/repositories/tour-links-repository';
 import { supabase } from '@/core/supabase';
+import { parseRows } from '@/core/utils/parse-rows';
 import {
   tourLinkMemberRowSchema,
   tourLinkRequestRowSchema,
 } from '@/features/tour-links/data/models/tour-link-schemas';
 
+/** Rows per request, well under the API's cap (1,000 unless the project lowers it). */
+const PAGE = 200;
+
+/**
+ * Every row of a read, page by page: the API cuts a longer answer at its cap without an error,
+ * and the two reads below carry no filter that would keep them short (code review, #100).
+ * ponytail: a short page ends the read, so a cap set below PAGE would cut the list again.
+ */
+async function everyRow<T>(
+  page: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) return rows;
+  }
+}
+
 export class TourLinksRepositoryImpl implements TourLinksRepository {
+  // No list of tour ids goes into the address of these two reads: with 95 tours it passed 8,000
+  // characters, the API refused it, and no link request could be answered (#100). The row-level
+  // rules already answer with the caller's rows only; the ids are matched here.
   async listGroupsForTours(tourIds: string[]): Promise<TourLinkMember[]> {
     if (tourIds.length === 0) return [];
 
-    // First pass: find the group_ids these tours belong to.
-    const { data: own, error: ownErr } = await supabase
-      .from('tour_link_member')
-      .select('group_id, tour_id, joined_at')
-      .in('tour_id', tourIds);
-
-    if (ownErr) throw new Error(ownErr.message);
-    const groupIds = Array.from(new Set((own ?? []).map((r) => r.group_id)));
-    if (groupIds.length === 0) return [];
-
-    // Second pass: every member of those groups (so siblings are included).
-    const { data, error } = await supabase
-      .from('tour_link_member')
-      .select('group_id, tour_id, joined_at')
-      .in('group_id', groupIds);
-
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => tourLinkMemberRowSchema.parse(row));
+    // Every member of each group the caller has a tour in (so siblings are included).
+    const data = await everyRow((from, to) =>
+      supabase
+        .from('tour_link_member')
+        .select('group_id, tour_id, joined_at')
+        .order('group_id')
+        .order('tour_id')
+        .range(from, to),
+    );
+    const members = parseRows(tourLinkMemberRowSchema, data);
+    const wanted = new Set(tourIds);
+    const groupIds = new Set(members.filter((m) => wanted.has(m.tourId)).map((m) => m.groupId));
+    return members.filter((m) => groupIds.has(m.groupId));
   }
 
   async listFriendTourGroupIds(tourIds: string[]): Promise<{ tourId: string; groupId: string }[]> {
@@ -48,15 +70,18 @@ export class TourLinksRepositoryImpl implements TourLinksRepository {
 
   async listPendingRequestsForTours(tourIds: string[]): Promise<TourLinkRequest[]> {
     if (tourIds.length === 0) return [];
-    const ids = tourIds.map((id) => `"${id}"`).join(',');
-    const { data, error } = await supabase
-      .from('tour_link_request')
-      .select('id, initiator_tour_id, target_tour_id, status, created_at, resolved_at')
-      .eq('status', 'pending')
-      .or(`initiator_tour_id.in.(${ids}),target_tour_id.in.(${ids})`);
-
-    if (error) throw new Error(error.message);
-    return (data ?? []).map((row) => tourLinkRequestRowSchema.parse(row));
+    const data = await everyRow((from, to) =>
+      supabase
+        .from('tour_link_request')
+        .select('id, initiator_tour_id, target_tour_id, status, created_at, resolved_at')
+        .eq('status', 'pending')
+        .order('id')
+        .range(from, to),
+    );
+    const wanted = new Set(tourIds);
+    return parseRows(tourLinkRequestRowSchema, data).filter(
+      (r) => wanted.has(r.initiatorTourId) || wanted.has(r.targetTourId),
+    );
   }
 
   async createRequest(initiatorTourId: string, targetTourId: string): Promise<string> {

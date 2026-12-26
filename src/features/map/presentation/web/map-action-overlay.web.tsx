@@ -46,44 +46,6 @@ export function MapActionOverlay({
   const showCompass = !isPickingLocation && !isDrawingRegion && Math.abs(bearing) > 0.5;
   return (
     <>
-      {(showCompass || (locate && showRound)) && (
-        <div className={c('compass-anchor')}>
-          {showCompass && (
-            <BaseTooltip text={t('map.overlay.compassTooltip')}>
-              <button
-                type="button"
-                className={c('round fab-glass')}
-                aria-label={t('map.overlay.compassTooltip')}
-                onClick={onResetBearing}
-              >
-                <BaseIcon
-                  name="explore"
-                  className={c('compass-icon')}
-                  style={{ transform: `rotate(${-bearing}deg)` }}
-                />
-              </button>
-            </BaseTooltip>
-          )}
-          {/* My location right above the map button, as the apps keep it. */}
-          {locate && showRound && (
-            <BaseTooltip text={t('map.location.label')}>
-              <button
-                type="button"
-                className={c('round', locate.centred ? 'locate-fab--on' : 'fab-glass', {
-                  'locate-fab--locating': locate.state === 'locating',
-                })}
-                aria-label={t('map.location.label')}
-                aria-pressed={locate.state !== 'off'}
-                aria-busy={locate.state === 'locating'}
-                data-testid="locate-fab"
-                onClick={locate.onPress}
-              >
-                <BaseIcon name={locate.state === 'on' ? 'my_location' : 'location_searching'} />
-              </button>
-            </BaseTooltip>
-          )}
-        </div>
-      )}
       <div className={c('row')}>
         <div className={c('row-start')}>
           {showRound && (
@@ -102,6 +64,44 @@ export function MapActionOverlay({
         </div>
         {children}
         <div className={c('row-end')}>
+          {(showCompass || (locate && showRound)) && (
+            <div className={c('compass-anchor')}>
+              {showCompass && (
+                <BaseTooltip text={t('map.overlay.compassTooltip')}>
+                  <button
+                    type="button"
+                    className={c('round fab-glass')}
+                    aria-label={t('map.overlay.compassTooltip')}
+                    onClick={onResetBearing}
+                  >
+                    <BaseIcon
+                      name="explore"
+                      className={c('compass-icon')}
+                      style={{ transform: `rotate(${-bearing}deg)` }}
+                    />
+                  </button>
+                </BaseTooltip>
+              )}
+              {/* My location right above the map button, as the apps keep it. */}
+              {locate && showRound && (
+                <BaseTooltip text={t('map.location.label')}>
+                  <button
+                    type="button"
+                    className={c('round', locate.centred ? 'locate-fab--on' : 'fab-glass', {
+                      'locate-fab--locating': locate.state === 'locating',
+                    })}
+                    aria-label={t('map.location.label')}
+                    aria-pressed={locate.state !== 'off'}
+                    aria-busy={locate.state === 'locating'}
+                    data-testid="locate-fab"
+                    onClick={locate.onPress}
+                  >
+                    <BaseIcon name={locate.state === 'on' ? 'my_location' : 'location_searching'} />
+                  </button>
+                </BaseTooltip>
+              )}
+            </div>
+          )}
           {showRound && (
             <BaseTooltip text={t('map.sheet.open')}>
               <button

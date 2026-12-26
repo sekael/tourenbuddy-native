@@ -31,14 +31,9 @@ function hookError(status: number, message: string): Response {
  * the hook.
  */
 export async function handleSmsHook(request: Request, env: Env): Promise<Response> {
-  if (
-    !env.SEND_SMS_HOOK_SECRET
-    || !env.TWILIO_ACCOUNT_SID
-    || !env.TWILIO_AUTH_TOKEN
-    || !env.TWILIO_MESSAGING_SERVICE_SID
-  ) {
+  // The caller first, as for the email hook: the Twilio settings are looked at after the signature.
+  if (!env.SEND_SMS_HOOK_SECRET)
     return hookError(500, 'missing_configuration')
-  }
 
   const body = await request.text()
   try {
@@ -52,6 +47,9 @@ export async function handleSmsHook(request: Request, env: Env): Promise<Respons
   catch {
     return hookError(401, 'invalid_signature')
   }
+
+  if (!env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !env.TWILIO_MESSAGING_SERVICE_SID)
+    return hookError(500, 'missing_configuration')
 
   let payload: SendSmsPayload
   try {

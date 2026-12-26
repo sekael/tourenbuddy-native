@@ -22,9 +22,9 @@
 .viewer__filename {
   font-size: var(--font-size-sm);
   opacity: 0.85;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* The name in full, wrapped: the header is where it is read. */
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .viewer__header-actions {

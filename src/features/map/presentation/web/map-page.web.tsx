@@ -14,6 +14,7 @@ import {
   type KeptDraft,
 } from '@/core/drafts/drafts';
 import { takeLink } from '@/core/links/resolve';
+import { createLogger } from '@/core/logging/logger';
 import { connectivity, isOnline } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
 import { classes } from '@/core/web/classes';
@@ -130,6 +131,7 @@ import { legEnd, skiTilesTemplate, useLegRouter } from './use-leg-router.web';
 import { useTrailLookup } from './use-trail-lookup.web';
 
 const c = classes(styles);
+const log = createLogger('MapPage');
 
 type OverlayName =
   | 'feedback'
@@ -281,6 +283,8 @@ export function MapPage() {
     dayCount: null as number | null,
     /** The creation was brought back after a reload before Save (#40). */
     creationRestored: false,
+    /** The last save was refused or lost: the dialog, opened again, says so at its top (#100). */
+    creationFailed: false,
     planner: null as PlannerState | null,
     plannerRun: 0,
     plannerPoints: null as RoutePoints | null,
@@ -379,6 +383,7 @@ export function MapPage() {
     dropKept('tour-create');
     s.stages = [];
     s.creationRestored = false;
+    s.creationFailed = false;
     s.activeStage = 0;
     s.stageLive = {};
     s.segmentAnchorId = null;
@@ -1453,10 +1458,24 @@ export function MapPage() {
     const keepFirstDay = s.splitAnchor;
     const days = (anchorId ? s.dayOffset : 0) + payloads.length;
     const shown = computeDraftStages();
+    // ponytail: one new tour only. Several days that were saved in part are not opened again.
+    const held = payloads.length === 1 && !anchorId ? keptCreation() : null;
     closeOverlay();
     s.heldPreview = shown;
     try {
       await performCreate(payloads, anchorId, keepFirstDay, days);
+    } catch (error) {
+      // Refused by the server or lost on the way (#100): say so, and open the dialog again with
+      // what it held, as a reload does, instead of losing what was typed.
+      log.error('Tour not saved', error);
+      const userId = useAuthStore.getState().user?.id;
+      if (held && userId) {
+        reopenKeptDraft({ kind: 'tour-create', userId, savedAt: Date.now(), value: held });
+        // Not "the page reloaded before you saved": the dialog says what happened, at its top,
+        // where it covers none of its buttons.
+        s.creationRestored = false;
+        s.creationFailed = true;
+      } else showNotice(t('tours.infoSheet.saveFailed'), false);
     } finally {
       s.heldPreview = null;
     }
@@ -1588,9 +1607,24 @@ export function MapPage() {
   useEffect(() => {
     if (selectedOutingKey && selectedOutingSegments.length === 0) mapStore().selectOuting(null);
   }, [selectedOutingSegments.length, selectedOutingKey]);
+  // The friend whose tour is open last render, if it was one (not the user's own tour, and not
+  // none). When that tour leaves the store with the selection still set, a friend took it away
+  // (removed or blocked the user): the sheet closes, and the map says why. Closing it or deleting
+  // their own tour clears the selection first, so neither reaches the notice.
+  const openFriendTourId = useRef<string | null>(null);
   useEffect(() => {
-    if (!selectedTour && selectedTourId !== null) mapStore().selectTour(null);
-  }, [selectedTour, selectedTourId]);
+    if (selectedTour) {
+      openFriendTourId.current = friendTours.some((x) => x.id === selectedTour.id)
+        ? selectedTour.id
+        : null;
+      return;
+    }
+    if (selectedTourId === null) return;
+    const takenAway = openFriendTourId.current === selectedTourId;
+    openFriendTourId.current = null;
+    mapStore().selectTour(null);
+    if (takenAway) showNotice(t('tours.infoSheet.gone'), true);
+  }, [selectedTour, selectedTourId, friendTours]);
   useEffect(() => {
     if (s.sheetMounted && s.pendingFlyTo) void flyToSelectedTour();
   }, [s.sheetMounted]);
@@ -1683,7 +1717,7 @@ export function MapPage() {
   // A tour being created, every day of it, kept for a reload before Save (#40), and the route
   // step or drawing open over it. The forms keep their own uploads; a picked file not yet
   // uploaded is not kept.
-  useKeptDraft('tour-create', (): KeptCreation | null => {
+  function keptCreation(): KeptCreation | null {
     const step = keptStep(false);
     return (s.activeOverlay === 'tour-creation' && s.stages.length) || step
       ? {
@@ -1700,7 +1734,8 @@ export function MapPage() {
           step,
         }
       : null;
-  });
+  }
+  useKeptDraft('tour-create', keptCreation);
 
   /** After a reload (#40): the form the page was left on opens again with what it held. */
   function reopenKeptDraft(kept: KeptDraft) {
@@ -1993,6 +2028,8 @@ export function MapPage() {
           onStageChange={handleStageChange}
           onHandoverMoved={(i, p) => void handleHandoverMoved(i, p)}
           restored={s.creationRestored}
+          failed={s.creationFailed}
+          onDismissFailed={() => (s.creationFailed = false)}
         />
       </div>
     );

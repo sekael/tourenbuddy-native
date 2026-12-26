@@ -19,6 +19,7 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { classes } from '@/core/web/classes';
+import { keepInView } from '@/core/web/keep-in-view.web';
 import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
 import { useFlipMove } from '@/core/web/use-flip-move.web';
@@ -791,6 +792,7 @@ export function ContactDetailView({
                   <button
                     type="button"
                     className={c('primary-star')}
+                    aria-label={t('contacts.detailView.setAsPrimaryTooltip')}
                     onClick={() => void setPrimaryPhone(method)}
                   >
                     <BaseTooltip text={t('contacts.detailView.setAsPrimaryTooltip')}>
@@ -843,7 +845,7 @@ export function ContactDetailView({
               </div>
 
               {s.methodDeleteConfirm?.methodId === method.id && (
-                <div className={c('method-delete-confirm')}>
+                <div ref={keepInView} className={c('method-delete-confirm')}>
                   <p className={c('delete-confirm-text')}>
                     {t('contacts.detailView.removeMethodConfirm')}
                   </p>
@@ -888,7 +890,7 @@ export function ContactDetailView({
                 )}
 
               {s.methodEvictConfirm?.methodId === method.id && (
-                <div className={c('method-delete-confirm')}>
+                <div ref={keepInView} className={c('method-delete-confirm')}>
                   {relationWarning(s.methodEvictConfirm, 'editEvict')}
                   <div className={c('delete-actions')}>
                     <BaseButton

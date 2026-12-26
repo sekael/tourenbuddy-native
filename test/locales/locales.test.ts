@@ -1,5 +1,7 @@
 import deCH from '@/locales/de-CH.json';
 import en from '@/locales/en.json';
+import webDeCH from '@/locales/web/de-CH.json';
+import webEn from '@/locales/web/en.json';
 
 // Arrays (the About pages' sections) flatten by index.
 type Catalog = { [key: string]: string | Catalog | Catalog[] };
@@ -34,7 +36,79 @@ function localeProblems(source: Catalog, target: Catalog): string[] {
   return problems;
 }
 
+// One way of writing "and so on" (#100): the ellipsis character, in German after a space
+// (Duden), in English attached to the word. Never three dots.
+function ellipsisProblems(catalog: Catalog, german: boolean): string[] {
+  const wrong = german ? /\.\.\.|[\p{L}\d]…/u : /\.\.\.|[\p{L}\d] …/u;
+  return [...flatten(catalog)].filter(([, text]) => wrong.test(text)).map(([key]) => key);
+}
+
+// English labels are in sentence case (#100; owner, 2026-12-23): after the first word only names
+// carry a capital. "Tour Partners" beside "Start point" read as two apps. Names: products, apps
+// and places, and the two legal documents (their own titles; `about.*`, `terms.*`).
+const NAMES = new Set([
+  'Calendar',
+  'Face',
+  'GitHub',
+  'Open-Meteo',
+  'Open-Meteo.com',
+  'Switzerland',
+  'TourenBuddy',
+]);
+const NAMED_KEYS =
+  /^conditions\.areas\.|^offlineMap\.regions\.|\.demo\.|seasons\.range\.|Placeholder$|^about\.|^terms\./;
+
+function titleCaseProblems(catalog: Catalog): string[] {
+  return [...flatten(catalog)]
+    .filter(([key, text]) => {
+      const words = text.split(/\s+/);
+      // Labels only: a sentence is judged by its reader, not by this rule.
+      if (NAMED_KEYS.test(key) || words.length < 2 || words.length > 6 || text.endsWith('.'))
+        return false;
+      return words.slice(1).some(
+        (word, i) =>
+          /^[A-Z][a-z]/.test(word) &&
+          // A new part starts after these: "Source: MeteoSwiss", "Valais · West".
+          !/[:.·–(/?!]$/.test(words[i]!) &&
+          !NAMES.has(word.replace(/[,:!?)]+$/, '')),
+      );
+    })
+    .map(([key]) => key);
+}
+
 describe('locale catalogs', () => {
+  it('should write English labels in sentence case', () => {
+    expect(titleCaseProblems(en as unknown as Catalog)).toEqual([]);
+    expect(titleCaseProblems(webEn as unknown as Catalog)).toEqual([]);
+  });
+
+  it('should report a label in title case and keep names and new parts', () => {
+    expect(
+      titleCaseProblems({
+        a: 'Tour Partners',
+        b: 'Report a Bug on GitHub',
+        c: 'Report a bug on GitHub',
+        d: 'Source: MeteoSwiss forecast',
+        e: 'Open the Tours tab now.',
+      }),
+    ).toEqual(['a', 'b']);
+  });
+
+  it('should write the ellipsis one way in every catalog', () => {
+    expect(ellipsisProblems(en as unknown as Catalog, false)).toEqual([]);
+    expect(ellipsisProblems(webEn as unknown as Catalog, false)).toEqual([]);
+    expect(ellipsisProblems(deCH as unknown as Catalog, true)).toEqual([]);
+    expect(ellipsisProblems(webDeCH as unknown as Catalog, true)).toEqual([]);
+  });
+
+  it('should report three dots and a misplaced space at the ellipsis', () => {
+    expect(ellipsisProblems({ a: 'Saving...', b: 'Loading …', c: 'Loading…' }, false)).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(ellipsisProblems({ a: 'Lädt…', b: 'Lädt …' }, true)).toEqual(['a']);
+  });
+
   it('should have the same keys, placeholders and no vue-i18n syntax', () => {
     expect(localeProblems(en as unknown as Catalog, deCH as unknown as Catalog)).toEqual([]);
   });

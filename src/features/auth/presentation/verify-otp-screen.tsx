@@ -14,15 +14,15 @@ import { color, fieldType, space, strong } from '@/core/theme/tokens';
 import { AuthHero } from './auth-hero';
 import { isOffline, passwordFailureReason, rateLimitWait } from './auth-errors';
 import { CODE_NEXT, CODE_TITLE, type CodeReason } from './code-reason';
-import { useAuthStore } from './stores/auth-store';
+import { lastCodeSentAt, useAuthStore } from './stores/auth-store';
 
 const log = createLogger('VerifyOtp');
 
 const CODE_LENGTH = 6;
 
 /**
- * Supabase refuses a second code to the same address within 60 s. The code was sent just before
- * this screen opened, so the resend button starts cooling down at once.
+ * Supabase refuses a second code to the same address within 60 s. The cooldown runs from this
+ * session's send (the sign-in step made it); a reloaded screen starts with none.
  */
 export const RESEND_COOLDOWN_S = 60;
 
@@ -48,8 +48,8 @@ export function VerifyOtpScreen({
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
   // A deadline, not a count: iOS pauses timers while the user is in Mail fetching the code, and
-  // the server's limit runs on the clock.
-  const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_COOLDOWN_S * 1000);
+  // the server's limit runs on the clock. Starts from this session's send, if it made one.
+  const [resendAt, setResendAt] = useState(() => lastCodeSentAt(email) + RESEND_COOLDOWN_S * 1000);
   const [now, setNow] = useState(Date.now);
   const cooldown = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const counting = cooldown > 0;
@@ -75,6 +75,7 @@ export function VerifyOtpScreen({
     inFlight.current = true;
     attempted.current = value;
     setError(null);
+    setResent(false);
     setVerifying(true);
     try {
       // Signed in either way; the user is already on the map when this alert shows.
@@ -92,15 +93,16 @@ export function VerifyOtpScreen({
       }
     } catch (err) {
       log.warn('Verification failed', err);
+      // Only a failure gives the button back: a verified code leaves this screen (the routes follow
+      // the session), and the busy label stays until then, not flashing back.
+      inFlight.current = false;
+      setVerifying(false);
       if (isOffline(err)) {
         setError(t('offline.actionUnavailable'));
       } else {
+        // The digits stay: the message asks the user to check them, and a fix resubmits itself.
         setError(t('auth.verifyOtp.verifyError'));
-        setCode('');
       }
-    } finally {
-      inFlight.current = false;
-      setVerifying(false);
     }
   }
 
@@ -138,9 +140,19 @@ export function VerifyOtpScreen({
       // Each way to this screen titled as its own: signing in, confirming, a new password.
       title={t(CODE_TITLE[reason])}
       subtitle={
+        // Claims a sent code only when this session sent one.
         <>
-          {t('auth.verifyOtp.sentPrefix')} <Text style={styles.email}>{email}</Text>
-          {t('auth.verifyOtp.sentSuffix')} {t(CODE_NEXT[reason])}
+          {lastCodeSentAt(email) ? (
+            <>
+              {t('auth.verifyOtp.sentPrefix')} <Text style={styles.email}>{email}</Text>
+              {t('auth.verifyOtp.sentSuffix')}
+            </>
+          ) : (
+            <>
+              {t('auth.verifyOtp.emailedTo')} <Text style={styles.email}>{email}</Text>.
+            </>
+          )}{' '}
+          {t(CODE_NEXT[reason])}
         </>
       }
     >

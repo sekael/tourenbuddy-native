@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { classes } from '@/core/web/classes';
 import { useFormatter } from '@/core/web/use-formatter.web';
-import { SWISSTOPO_STYLES } from '@/features/map/data/swisstopo-styles';
+import { SWISSTOPO_ATTRIBUTION, SWISSTOPO_STYLES } from '@/features/map/data/swisstopo-styles';
 import { TRAIL_OVERLAYS } from '@/features/map/data/trail-overlays';
 import { keptInFrame } from '@/features/map/domain/camera-flight';
 import { toursOnMap } from '@/features/map/domain/tours-on-map';
@@ -331,6 +331,8 @@ export function TourenbuddyMap({
       zoom: 8,
       minZoom: 5.8,
       renderWorldCopies: false,
+      // The sources' own credit from the first paint, not MapLibre's default first (see SWISSTOPO_ATTRIBUTION).
+      attributionControl: { compact: true, customAttribution: SWISSTOPO_ATTRIBUTION },
     });
     m.map = map;
     onMap?.(map);
@@ -411,7 +413,11 @@ export function TourenbuddyMap({
   const first = useRef(true);
   useEffect(() => {
     if (first.current) return;
-    m.markerLayer?.swapScene(drawScene, (visible: boolean) => m.gpxLayer?.setVisible(visible));
+    m.markerLayer?.swapScene(
+      drawScene,
+      (visible: boolean) => m.gpxLayer?.setVisible(visible),
+      selectedTourId,
+    );
   }, [scene]);
   const inDrawnScene = () => scene === m.drawnScene;
   useEffect(() => {

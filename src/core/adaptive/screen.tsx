@@ -58,6 +58,11 @@ export type PageProps = {
   /** Material: where the list starts (a form back from the map) and where it comes to rest. */
   offset?: { initial: number; onRest: (y: number) => void };
   confirm?: { label: string; onPress: () => void; disabled?: boolean };
+  /**
+   * Material, a pushed page: the back arrow and the system back call this instead of leaving, so
+   * a form can ask before it drops what was typed. iOS: the system's back leaves at once.
+   */
+  onBack?: () => void;
   search?: { value: string; onChange: (text: string) => void; prompt: string };
   /** A segmented choice in place of the title (iOS: in the bar, as Phone's "All | Missed"). */
   titleControl?: {
@@ -112,7 +117,8 @@ export function Screen({ children, path = [], onPathChange, renderPage }: Screen
 /** One page: its bar (title or segmented control, buttons), search field and grouped list. */
 export function Page(page: PageProps) {
   const { t } = useTranslation();
-  const onBack = useContext(BackContext);
+  const pop = useContext(BackContext);
+  const onBack = pop && (page.onBack ?? pop);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   // Material's top bar takes a tint while the list scrolls under it.
   const [scrolled, setScrolled] = useState(false);
@@ -154,7 +160,8 @@ export function Page(page: PageProps) {
         {page.titleInHeader ? (
           <View style={styles.title} />
         ) : (
-          <Text variant="title" role="heading" style={styles.title} numberOfLines={1}>
+          // Two lines: beside a close button «Tour-Überschneidungen prüfen» was cut on one (#100).
+          <Text variant="title" role="heading" style={styles.title} numberOfLines={2}>
             {page.title}
           </Text>
         )}

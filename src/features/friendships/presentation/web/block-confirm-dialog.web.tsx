@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
+import { keepInView } from '@/core/web/keep-in-view.web';
 
 import styles from './block-confirm-dialog.module.css';
 
@@ -23,7 +24,12 @@ export function BlockConfirmDialog({
   const [reportEnabled, setReportEnabled] = useState(false);
   const [reportReason, setReportReason] = useState('');
   return (
-    <div className={c('inline-confirm')} role="group" aria-label={t('blocks.confirm.title')}>
+    <div
+      ref={keepInView}
+      className={c('inline-confirm')}
+      role="group"
+      aria-label={t('blocks.confirm.title')}
+    >
       <p className={c('confirm-title')}>{t('blocks.confirm.title')}</p>
       <p className={c('confirm-body')}>
         {hasFriendship ? t('blocks.confirm.bodyWithFriend') : t('blocks.confirm.bodyWithoutFriend')}

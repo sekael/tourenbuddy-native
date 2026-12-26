@@ -131,6 +131,8 @@ export function ContactDetailPage({
   // A friend's own picture or emoji (#90); a blocked one shows none.
   const look = useAvatar(friend && !blocked ? friend : null);
   const [busy, setBusy] = useState(false);
+  // A delete in flight: the friendship goes first, so its connect section must not show meanwhile.
+  const [deleting, setDeleting] = useState(false);
 
   // Deleted here or elsewhere: back to the list.
   useEffect(() => {
@@ -399,7 +401,7 @@ export function ContactDetailPage({
           />
         </ListSection>
       ) : null}
-      {connect.matched && !blockedUser && (connect.pending || !connect.dismissed) ? (
+      {connect.matched && !blockedUser && !deleting && (connect.pending || !connect.dismissed) ? (
         <ListSection
           title={connect.pending ? undefined : t('friendships.prompt.title')}
           footer={connect.pending ? undefined : t('friendships.prompt.securityNote')}
@@ -470,7 +472,7 @@ export function ContactDetailPage({
           icon="delete"
           destructive
           disabled={busy}
-          onPress={() => void confirmDeleteContact(t, id, friend)}
+          onPress={() => void confirmDeleteContact(t, id, friend, setDeleting)}
         />
       </ListSection>
     </Page>

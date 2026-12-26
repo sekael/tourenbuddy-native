@@ -23,21 +23,19 @@ interface SupabaseHookPayload {
 }
 
 async function handleEmailHook(request: Request, env: Env): Promise<Response> {
-  if (
-    !env.BREVO_API_KEY
-    || !env.SEND_EMAIL_HOOK_SECRET
-    || !env.BREVO_TEMPLATE_EN
-    || !env.BREVO_TEMPLATE_DE
-  ) {
+  // The caller first: nobody without the hook's secret learns anything else, not even whether the
+  // mail keys are set.
+  if (!env.SEND_EMAIL_HOOK_SECRET)
     return jsonResponse(500, { error: 'missing_configuration' })
-  }
 
   const webhookId = request.headers.get('webhook-id') ?? ''
   const webhookTimestamp = request.headers.get('webhook-timestamp') ?? ''
   const webhookSignature = request.headers.get('webhook-signature') ?? ''
   const body = await request.text()
 
-  const wh = new Webhook(env.SEND_EMAIL_HOOK_SECRET)
+  // Supabase shows the secret as `v1,whsec_<base64>`; the library takes it without the `v1,`. Both
+  // forms verify, as in sms.ts: a secret pasted as shown during a rotation must not stop sign-in mail.
+  const wh = new Webhook(env.SEND_EMAIL_HOOK_SECRET.replace(/^v1,/, ''))
   try {
     wh.verify(body, {
       'webhook-id': webhookId,
@@ -48,6 +46,9 @@ async function handleEmailHook(request: Request, env: Env): Promise<Response> {
   catch {
     return jsonResponse(401, { error: 'invalid_signature' })
   }
+
+  if (!env.BREVO_API_KEY || !env.BREVO_TEMPLATE_EN || !env.BREVO_TEMPLATE_DE)
+    return jsonResponse(500, { error: 'missing_configuration' })
 
   let payload: SupabaseHookPayload
   try {
@@ -166,10 +167,8 @@ export default {
     }
     catch (err) {
       console.error(`[worker] uncaught error on ${url.pathname}:`, err)
-      return withCors(
-        jsonResponse(500, { error: 'internal_error', message: (err as Error).message }),
-        request,
-      )
+      // The error stays in the log: its text can name hosts, keys or rows and is no caller's to read.
+      return withCors(jsonResponse(500, { error: 'internal_error' }), request)
     }
   },
 

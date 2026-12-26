@@ -25,6 +25,9 @@
   top: calc(var(--spacing-lg) + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
+  /* Centred from `left: 50%`, it would shrink to half the screen and wrap. */
+  width: max-content;
+  max-width: 90vw;
   padding: var(--spacing-xs) var(--spacing-md);
   border-radius: var(--radius-md);
   font-weight: var(--font-weight-semibold);
@@ -40,6 +43,8 @@
   bottom: calc(var(--spacing-lg) + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
   display: flex;
   gap: var(--spacing-md);
   pointer-events: auto;

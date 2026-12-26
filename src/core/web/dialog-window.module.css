@@ -28,6 +28,14 @@
     padding var(--motion-duration-medium) var(--motion-ease-emphasized);
 }
 
+/* A window too narrow to centre the card clear of the navigation rail (200 % zoom, a small
+   tablet): the card starts beside the rail, not under it (#100). Wider windows keep it centred. */
+@media (max-width: 800px) {
+  .dialog-backdrop {
+    padding-left: max(var(--spacing-xl), calc(var(--nav-inset-left) + var(--spacing-sm)));
+  }
+}
+
 /* When picking a location: remove backdrop, pin the card to the top edge */
 .dialog-backdrop--collapsed {
   background: transparent;
@@ -84,7 +92,24 @@
   font-size: var(--overlay-title-size);
   font-weight: var(--font-weight-semibold);
   flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
   letter-spacing: var(--overlay-title-tracking);
+}
+
+/* On a short viewport (200 % zoom: 400 px high) the card scrolls as a whole, title and footer
+   with it, as the side drawer does: pinned, they left a slit for the content (#100). */
+@media (max-height: 500px) {
+  .dialog-card:not(.dialog-card--collapsed) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dialog-card:not(.dialog-card--collapsed) .dialog-content {
+    flex: none;
+    overflow: visible;
+    mask-image: none;
+  }
 }
 
 .title-spacer {

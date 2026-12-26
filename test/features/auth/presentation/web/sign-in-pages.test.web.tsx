@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { router } from 'expo-router';
 
 import '@/core/i18n';
+import { markAccountDeleted } from '@/core/auth/account-deleted';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { SignInPage, SignUpPage, StartPage } from '@/features/auth/presentation/web/home-page.web';
 
@@ -11,6 +12,9 @@ import { supabase } from '../../../../support/fake-supabase';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
+  // The page's own mount stands in for its focus here (a real back navigation is not in Jest).
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(effect, []),
 }));
 
 beforeEach(() => resetAuth());
@@ -66,6 +70,41 @@ describe('sign-in pages (web, polish-web)', () => {
     });
   });
 
+  it('should keep the code button busy once the code page is pushed over it', async () => {
+    render(<SignInPage />);
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'anna@example.com' },
+    });
+
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Get a code by email' })),
+    );
+
+    expect(router.push).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Sending…' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('should free the code button again when sending the code fails', async () => {
+    jest.mocked(router.push).mockClear();
+    supabase.auth.signInWithOtp.mockResolvedValueOnce({
+      data: {},
+      error: new AuthApiError('boom', 500, 'unexpected_failure'),
+    });
+    render(<SignInPage />);
+    fireEvent.change(screen.getByLabelText('Email address'), {
+      target: { value: 'anna@example.com' },
+    });
+
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Get a code by email' })),
+    );
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'Get a code by email' }).hasAttribute('disabled'),
+    ).toBe(false);
+  });
+
   it('should ask for the address before sending a code for a forgotten password', async () => {
     render(<SignInPage />);
 
@@ -118,6 +157,28 @@ describe('sign-in pages (web, polish-web)', () => {
     render(<StartPage />);
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('TourenBuddy');
+  });
+
+  it('should say on the start page that the account was deleted, marked after it is up', () => {
+    // The server ends the session first: the start page is there before the app marks it.
+    render(<StartPage />);
+    expect(screen.queryByRole('status')).toBeNull();
+
+    act(() => markAccountDeleted());
+
+    expect(screen.getByRole('status').textContent).toBe(
+      'Your account is deleted, with everything in it. Thanks for planning with TourenBuddy.',
+    );
+  });
+
+  it('should not say it again after the user went on to sign in', () => {
+    markAccountDeleted();
+    const signIn = render(<SignInPage />);
+    signIn.unmount();
+
+    render(<StartPage />);
+
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('should show nothing about passkeys away from tourenbuddy.ch', () => {

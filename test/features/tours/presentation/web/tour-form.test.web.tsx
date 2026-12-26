@@ -78,7 +78,7 @@ describe('tour form (web): start, goal and end move in the route step only', () 
   it('should offer no pick, remove, suggestion or round trip of its own', () => {
     form();
 
-    expect(screen.queryByRole('button', { name: /^(Pick|Change|Round Trip)$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Pick|Change|Round trip)$/ })).toBeNull();
     expect(screen.queryByTestId('remove-start-btn')).toBeNull();
     expect(screen.queryByTestId('remove-end-btn')).toBeNull();
     expect(screen.getByTestId('change-route-btn')).toBeTruthy();
@@ -160,7 +160,7 @@ describe("tour form (web): the goal's name is apart from the tour's (owner, 2026
   it('should keep the goal named when the tour is renamed', () => {
     const { ref } = form({ initialDraft: { ...(saved as object), goalName: 'Silberen' } as never });
 
-    fireEvent.change(screen.getByLabelText(/Tour Name/), { target: { value: 'Herbstwanderung' } });
+    fireEvent.change(screen.getByLabelText(/Tour name/), { target: { value: 'Herbstwanderung' } });
 
     // The goal's own field still reads the place.
     expect(screen.getByDisplayValue('Silberen').id).toMatch(/-goal-name$/);

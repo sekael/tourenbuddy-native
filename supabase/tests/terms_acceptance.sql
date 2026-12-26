@@ -23,7 +23,8 @@ select is(
      join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
       and c.relkind in ('r', 'p')
-      and c.relname <> 'terms_acceptances'
+      -- phone_lookup_usage counts read-only lookups (#100): gated, those reads would fail.
+      and c.relname not in ('terms_acceptances', 'phone_lookup_usage')
       and not exists (
         select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'a_require_terms'
       )),

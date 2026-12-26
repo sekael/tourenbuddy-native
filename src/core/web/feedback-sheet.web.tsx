@@ -55,6 +55,10 @@ export function FeedbackSheet({ onClose, onBack }: { onClose: () => void; onBack
           <BaseButton variant="secondary" onClick={() => openIssue(BUG_REPORT_GITHUB_ISSUE_URL)}>
             {t('core.feedback.sheet.openBugReport')}
           </BaseButton>
+          {/* The issue form is public: a security problem goes by mail (SECURITY.md, #100). */}
+          <p className={c('hint')}>
+            {t('core.feedback.sheet.securityHint', { email: FEEDBACK_EMAIL })}
+          </p>
           <BaseButton variant="text" onClick={() => openIssue(FEEDBACK_GITHUB_ISSUE_URL)}>
             {t('core.feedback.sheet.openIssue')}
           </BaseButton>

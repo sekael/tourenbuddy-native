@@ -85,4 +85,20 @@ describe('TrackHandles', () => {
     await fireEvent(handle('leg-0'), 'dragEnd', at(to, [150, 240]));
     expect(handles.pull).toHaveBeenCalledWith(0, to);
   });
+
+  // Review round 12 (iOS): the map lists each handle as a button of its own, and it had no name.
+  it('should name every handle: which stop it is, a waypoint, or the middle of a line', async () => {
+    show(null);
+    await render(<TrackHandles />);
+    const names = ['point-0', 'point-1', 'point-2', 'leg-0', 'leg-1'].map(
+      (id) => handle(id).props.title,
+    );
+    expect(names).toEqual([
+      'Start',
+      'Waypoint',
+      'Goal',
+      'Middle of the line',
+      'Middle of the line',
+    ]);
+  });
 });

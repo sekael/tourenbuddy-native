@@ -2,6 +2,7 @@ import type { TourOuting } from '@/features/tours/data/models/tour-schema';
 import type { Tour, TourDraft } from '@/features/tours/domain/entities/tour';
 import type { ToursRepository } from '@/features/tours/domain/repositories/tours-repository';
 import { supabase } from '@/core/supabase';
+import { parseRows } from '@/core/utils/parse-rows';
 import { friendTourRowSchema, tourRowSchema } from '@/features/tours/data/models/tour-schema';
 
 /** `p_outing` (design D12): null keeps the membership, `{}` = standalone, object = segment. */
@@ -29,7 +30,7 @@ export class ToursRepositoryImpl implements ToursRepository {
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => tourRowSchema.parse(row));
+    return parseRows(tourRowSchema, data);
   }
 
   async listFriendTours(): Promise<Tour[]> {
@@ -38,7 +39,7 @@ export class ToursRepositoryImpl implements ToursRepository {
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => friendTourRowSchema.parse(row));
+    return parseRows(friendTourRowSchema, data);
   }
 
   async createTourWithPartners(

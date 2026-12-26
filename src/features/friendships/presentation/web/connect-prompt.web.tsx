@@ -39,6 +39,10 @@ export function ConnectPrompt({
   const acceptRequestId = useFriendshipsStore(
     (s) => s.incoming.find((r) => r.fromUserId === matchedUserId)?.id ?? null,
   );
+  // A request already sent to this user shows as sent, here and after a reload (the native row does too).
+  const outgoingPending = useFriendshipsStore((s) =>
+    s.outgoing.some((r) => r.toUserId === matchedUserId && r.status === 'pending'),
+  );
   const [state, setState] = useState<State>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBlockedByTarget, setIsBlockedByTarget] = useState(false);
@@ -106,10 +110,10 @@ export function ConnectPrompt({
   const sending = state === 'sending';
   return (
     <div className={c('connect-prompt', className)}>
-      {state === 'sent' || state === 'accepted' ? (
+      {state === 'sent' || state === 'accepted' || outgoingPending ? (
         <p className={c('sent-msg')}>
           <BaseIcon name="check_circle" className={c('sent-icon')} />
-          {state === 'sent' ? t('friendships.requestSent') : t('friendships.nowFriends')}
+          {state === 'accepted' ? t('friendships.nowFriends') : t('friendships.requestSent')}
         </p>
       ) : (
         <>

@@ -18,6 +18,26 @@ beforeEach(() => {
 });
 
 describe('keeping an open form', () => {
+  it('should not leave the kept draft on the device after sign-out', () => {
+    keepWhileOpen('contact', () => ({ first: 'Lena', phone: '+41 79 000 00 00' }));
+    storeOpenDrafts();
+    expect(draftStorage.read('kept-draft')).toContain('Lena');
+
+    sessionUser.setState({ id: null });
+
+    expect(draftStorage.read('kept-draft')).toBeFalsy();
+  });
+
+  it('should not write a form left open at sign-out under the next account', () => {
+    keepWhileOpen('contact', () => ({ first: 'Lena', phone: '+41 79 000 00 00' }));
+
+    sessionUser.setState({ id: null });
+    sessionUser.setState({ id: 'ben' });
+    storeOpenDrafts();
+
+    expect(draftStorage.read('kept-draft')).toBeFalsy();
+  });
+
   it('should keep the newest form with unsaved values, for the signed-in user', () => {
     keepWhileOpen('tour', () => ({ name: 'Piz Palü' }));
     keepWhileOpen('contact', () => null); // open, nothing changed

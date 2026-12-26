@@ -25,6 +25,9 @@ let from: [number, number] | null | undefined = null;
  * the first touch (the MapLibre patch): a drag that started elsewhere still pans the map. A touch on
  * it that doesn't move is that tap. While a handle is dragged the line runs straight through it; the
  * drop routes the legs it touches anew.
+ *
+ * `title` is each handle's name for VoiceOver: the map's annotation view is a button of its own,
+ * whatever its children say, and was one without a name (#100). It shows no callout.
  */
 export function TrackHandles() {
   const { t } = useTranslation();
@@ -78,6 +81,7 @@ export function TrackHandles() {
           <ViewAnnotation
             key={`leg-${i}-${mid.join()}`}
             id={`leg-${i}`}
+            title={t('map.plan.handle.leg')}
             lngLat={mid}
             {...dragging({ leg: i }, (to) => handles.pull(i, to))}
             onPress={() => handles.pick({ leg: i })}
@@ -99,6 +103,9 @@ export function TrackHandles() {
           <ViewAnnotation
             key={`point-${i}-${point.at.join()}`}
             id={`point-${i}`}
+            title={
+              point.kind === 'via' ? t('map.plan.handle.via') : t(`map.plan.step.${point.kind}`)
+            }
             lngLat={point.at}
             {...dragging({ point: i }, (to) => handles.move(i, to))}
             onPress={() => handles.pick({ point: i })}

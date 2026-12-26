@@ -96,6 +96,19 @@ describe('native push', () => {
     expect(JSON.parse(init!.body as string).url).toBe('https://tourenbuddy.ch/?notification=n-1')
   })
 
+  it('words an answer without a name in the recipient\'s language', async () => {
+    const german: Route = url => (url.includes('/rest/v1/user_profile') ? json(200, [{ notif_email_enabled: false, notif_muted_types: [], locale: 'de-CH' }]) : undefined)
+    const fetchFn = stubFetch([german, tokensRoute([iosRow]), url => (url.includes('push.apple.com') ? new Response(null, { status: 200 }) : undefined)])
+    const declined = new Request('https://worker.example.com/notify/event', {
+      method: 'POST',
+      headers: { 'x-notify-secret': 'notify-secret', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 'n-2', recipient_id: USER, type: 'friend_requests', action: 'responded', actor_name: null, tour_name: null }),
+    })
+    await worker.fetch(declined, { ...BASE_ENV, APNS_KEY_ID: 'KEY', APNS_TEAM_ID: 'TEAM', APNS_PRIVATE_KEY: apnsKey } as never)
+    const [[, init]] = calls(fetchFn, 'push.apple.com')
+    expect(JSON.parse(init!.body as string).aps.alert.body).toBe('Jemand hat auf deine Anfrage geantwortet.')
+  })
+
   it('badges the app icon with the unread count, and still pushes when the count fails', async () => {
     const apns = { ...BASE_ENV, APNS_KEY_ID: 'KEY', APNS_TEAM_ID: 'TEAM', APNS_PRIVATE_KEY: apnsKey } as never
     const sent: Route = url => (url.includes('push.apple.com') ? new Response(null, { status: 200 }) : undefined)

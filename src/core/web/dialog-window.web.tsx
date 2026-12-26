@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BaseIconButton } from './base-icon-button.web';
 import { classes } from './classes';
 import styles from './dialog-window.module.css';
+import { useSwallowTapsOnClose } from './swallow-taps.web';
 
 const c = classes(styles);
 
@@ -45,6 +46,7 @@ export function DialogWindow({
   const [bodyHeight, setBodyHeight] = useState<number | null>(null);
   const [glide, setGlide] = useState(false);
 
+  useSwallowTapsOnClose();
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       setBodyHeight(

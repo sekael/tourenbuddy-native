@@ -14,6 +14,7 @@ import type { Tour } from '@/features/tours/domain/entities/tour';
 import type { DetailMarker } from '@/features/tours/domain/tour-detail-markers';
 import * as maplibregl from 'maplibre-gl';
 import { haversineMeters } from '@/core/utils/haversine';
+import { controlTopBelow } from '@/core/web/keep-clear-of-controls.web';
 import { TOUR_TYPE_COLORS, TOUR_TYPE_PREVIEW_COLORS } from '@/features/tours/data/models/tour-type';
 import { toursToGeoJson } from '@/features/tours/domain/entities/tour';
 import { routeOrder } from '@/features/tours/domain/legs';
@@ -58,6 +59,11 @@ import {
   tourColors,
 } from './pie-marker.web';
 import { createStackList } from './stack-list.web';
+import {
+  breakIntoLines,
+  LABEL_LINE_CHARS,
+  wrapLongWords,
+} from '@/features/map/presentation/wrap-long-words';
 
 export { CLUSTER_RADIUS };
 
@@ -127,6 +133,7 @@ const SCENE_LAYER_IDS = [
 const MARKER_CIRCLE_RADIUS = 14;
 /** A handover ring (D21): small enough to read as a waypoint, not a destination. */
 const VIA_CIRCLE_RADIUS = 6;
+
 const SELECTED_CIRCLE_RADIUS = 18;
 const PREVIEW_CIRCLE_RADIUS = 16;
 const MARKER_CIRCLE_OPACITY = 0.9;
@@ -146,6 +153,8 @@ const CLUSTER_FIT_PADDING = { top: 64, right: 64, bottom: 112, left: 64 };
 const STACK_LIST_MARGIN = { top: 64, right: 8, bottom: 112, left: 8 };
 /** A list this far into its margin stays put: stacked goals metres apart anchor it a pixel off. */
 const STACK_LIST_SLACK = 8;
+/** The least height of the list's rows in a short window: two rows, so it reads as a list. */
+const STACK_LIST_MIN_ROWS = 96;
 /** A cluster tap frames its tours no closer than this, unless its split needs it (no street level). */
 const CLUSTER_FIT_MAX_ZOOM = 15.5;
 /** Tours this close to the selected one share its spot: its "+N" chip counts and lists them. */
@@ -156,6 +165,12 @@ export const SCENE_FADE_OUT_MS = 200;
 export const SCENE_FADE_IN_MS = 300;
 /** On the map container while the scene is faded out: hides the DOM clusters and chip too. */
 const SCENE_HIDDEN_CLASS = 'tours-scene-hidden';
+/**
+ * The marker that stays through a scene change (#100): the tour that opens, on copies of the
+ * layers that draw an open tour, which the fade leaves alone.
+ */
+const KEPT_SOURCE_ID = 'tour-kept';
+const keptLayerId = (id: string) => `${id}-kept`;
 const OPACITY_PROPS: Partial<Record<string, string[]>> = {
   circle: ['circle-opacity', 'circle-stroke-opacity'],
   symbol: ['icon-opacity', 'text-opacity'],
@@ -187,6 +202,12 @@ export function fadeLayer(
 const LABEL_FONT = ['Frutiger Neue Medium'];
 const LABEL_SUB_FONT = ['Frutiger Neue Regular'];
 const IS_SELECTED: ExpressionSpecification = ['==', ['get', 'selected'], true];
+/** A tour name on the map: its size in px and its line length in ems. */
+const LABEL_SIZE = 13;
+const LABEL_MAX_WIDTH = 12;
+/** A letter of a tour name on the map, on average with some to spare, and the room left around a name. */
+const LABEL_CHAR_PX = 7;
+const LABEL_MARGIN = 12;
 
 /** Localised text the layer shows; owned by the map component (i18n + formatting). */
 export interface MarkerText {
@@ -387,6 +408,12 @@ export function createToursMarkerLayer(
   let sceneOpacity: [layer: string, prop: string, value: unknown][] = [];
   let sceneSwaps = 0;
   let sceneTimer: ReturnType<typeof setTimeout> | undefined;
+  /** A marker is on the kept layers. */
+  let keptShown = false;
+  /** The tours last drawn, to cut the open ones' names again when their strip of map changes. */
+  let drawnTours: GeoJSON.FeatureCollection | null = null;
+  /** The letters the open tour's label line held when its name was last cut. */
+  let focusChars = LABEL_LINE_CHARS;
   let lastFrame: { tree: TreeNode | null; zoom: number; byNodeId: Map<string, RenderedNode> } = {
     tree: null,
     zoom: 0,
@@ -481,7 +508,34 @@ export function createToursMarkerLayer(
       if (map.getLayer(id) && JSON.stringify(map.getFilter(id)) !== JSON.stringify(filter))
         map.setFilter(id, filter);
     }
+
+    // The strip changed under an open tour (its drawer opened, the window was resized): its name
+    // is set for the new line. Only then, as the filters above: this runs on `idle`.
+    const chars = focusLabelChars();
+    if (chars !== focusChars && drawnTours && pinnedIds.size) {
+      focusChars = chars;
+      for (const { properties } of drawnTours.features) {
+        const name = tourDataCache.get(properties?.id)?.name;
+        if (name && pinnedIds.has(properties!.id)) properties!.label = focusLabel(name, chars);
+      }
+      map.getSource<GeoJSONSource>(SOURCE_ID)?.setData(drawnTours);
+    }
   }
+
+  /**
+   * The letters a line of an open tour's name may have. Its marker stands in the strip of map
+   * left beside the rail and the drawer; at 200 % text size that strip is narrower than a label
+   * line, and the name ran under both (#100).
+   */
+  function focusLabelChars() {
+    const { left = 0, right = 0 } = getCovered();
+    const room = map.getContainer().clientWidth - left - right - 2 * LABEL_MARGIN;
+    return Math.max(8, Math.min(LABEL_LINE_CHARS, Math.floor(room / LABEL_CHAR_PX)));
+  }
+
+  /** An open tour's name: in lines of its own where it has less room than a label line. */
+  const focusLabel = (name: string, chars: number) =>
+    chars < LABEL_LINE_CHARS ? breakIntoLines(name, chars) : wrapLongWords(name);
 
   function spawnTemp(
     element: HTMLElement,
@@ -579,7 +633,7 @@ export function createToursMarkerLayer(
     );
     if (!popup) return;
     const box = map.getContainer().getBoundingClientRect();
-    const list = popup.getBoundingClientRect();
+    let list = popup.getBoundingClientRect();
     const pad = paddingBeside(getCovered(), STACK_LIST_MARGIN);
     const dx = overflow(
       list.left - box.left,
@@ -587,12 +641,20 @@ export function createToursMarkerLayer(
       pad.left,
       box.width - pad.right,
     );
-    const dy = overflow(
-      list.top - box.top,
-      list.bottom - box.top,
-      pad.top,
+    // The app's buttons lie over the map: the list ends above those in its columns (#100).
+    const control = controlTopBelow(popup, box, list.left - dx, list.right - dx);
+    const bottom = Math.min(
       box.height - pad.bottom,
+      control === null ? Infinity : control - box.top - STACK_LIST_MARGIN.right,
     );
+    // A window too short for the whole list: its rows scroll in the room there is.
+    const rows = popup.querySelector<HTMLElement>('.stack-list__rows');
+    const spare = bottom - pad.top - list.height;
+    if (rows && spare < 0) {
+      rows.style.maxHeight = `${Math.max(rows.clientHeight + spare, STACK_LIST_MIN_ROWS)}px`;
+      list = popup.getBoundingClientRect();
+    }
+    const dy = overflow(list.top - box.top, list.bottom - box.top, pad.top, bottom);
     if (Math.abs(dx) > STACK_LIST_SLACK || Math.abs(dy) > STACK_LIST_SLACK)
       map.panBy([dx, dy], { duration: reducedMotion ? 0 : 300 });
   }
@@ -927,10 +989,9 @@ export function createToursMarkerLayer(
     if (!visible) stackList.close();
   }
 
-  /** Calls `done` once the tours and detail sources have drawn their latest data (or after 1 s). */
-  function whenDrawn(done: () => void) {
-    const drawn = () =>
-      [SOURCE_ID, DETAIL_SOURCE_ID].every((id) => !map.getSource(id) || map.isSourceLoaded(id));
+  /** Calls `done` once `sources` (the tours and their details) have drawn their latest data (or after 1 s). */
+  function whenDrawn(done: () => void, sources = [SOURCE_ID, DETAIL_SOURCE_ID]) {
+    const drawn = () => sources.every((id) => !map.getSource(id) || map.isSourceLoaded(id));
     const fallback = setTimeout(finish, 1000);
     map.on('render', check);
     map.triggerRepaint();
@@ -946,27 +1007,88 @@ export function createToursMarkerLayer(
   }
 
   /**
-   * Show another tour or outing (D20): fade the scene out, `draw` the next one while hidden and
-   * fade it in once drawn. `fade` fades what other layers draw with it (the tracks). A swap
-   * started meanwhile takes over; reduced motion draws at once.
+   * Calls `done` once the map is idle: every tile loaded, every symbol placed and every fade
+   * ended (or after 5 s: a map the user keeps moving is never idle).
    */
-  function swapScene(draw: () => void, fade: (visible: boolean) => void = () => {}) {
+  function whenIdle(done: () => void) {
+    const fallback = setTimeout(finish, 5000);
+    map.once('idle', finish);
+
+    function finish() {
+      map.off('idle', finish);
+      clearTimeout(fallback);
+      done();
+    }
+  }
+
+  /**
+   * Draw `tourId`'s marker as the open tour's on the kept layers, which a scene change leaves
+   * alone; null, or a tour the map does not show as a marker of its own, takes it away. Says
+   * whether a marker is kept.
+   */
+  function keepMarker(tourId: string | null): boolean {
+    const shown = tourId && currentIndividualIds.has(tourId) && !animatingIds.has(tourId);
+    const feature = shown && drawnTours?.features.find((f) => f.properties?.id === tourId);
+    if (!feature && !keptShown) return false;
+    keptShown = !!feature;
+    map.getSource<GeoJSONSource>(KEPT_SOURCE_ID)?.setData({
+      type: 'FeatureCollection',
+      features: feature
+        ? [
+            {
+              ...feature,
+              properties: {
+                ...feature.properties,
+                selected: true,
+                label: focusLabel(tourDataCache.get(tourId!)!.name, focusLabelChars()),
+              },
+            },
+          ]
+        : [],
+    });
+    return keptShown;
+  }
+
+  /**
+   * Show another tour or outing (D20): fade the scene out, `draw` the next one while hidden and
+   * fade it in once drawn. `fade` fades what other layers draw with it (the tracks). The marker
+   * of `openingId`, the tour that opens, stays through it: it is what was tapped, and it
+   * vanished under the finger for half a second (#100). A swap started meanwhile takes over;
+   * reduced motion draws at once.
+   */
+  function swapScene(
+    draw: () => void,
+    fade: (visible: boolean) => void = () => {},
+    openingId: string | null = null,
+  ) {
     const swap = ++sceneSwaps;
     clearTimeout(sceneTimer);
     if (reducedMotion) {
       draw();
       return;
     }
-    setSceneVisible(false);
-    fade(false);
-    sceneTimer = setTimeout(() => {
-      draw();
-      whenDrawn(() => {
-        if (swap !== sceneSwaps) return;
-        setSceneVisible(true);
-        fade(true);
-      });
-    }, SCENE_FADE_OUT_MS);
+    const fadeOut = () => {
+      if (swap !== sceneSwaps) return;
+      setSceneVisible(false);
+      fade(false);
+      sceneTimer = setTimeout(() => {
+        draw();
+        whenDrawn(() => {
+          if (swap !== sceneSwaps) return;
+          setSceneVisible(true);
+          fade(true);
+          // The kept marker goes unseen once the scene's own, drawn alike on the same spot, is in
+          // for certain. Loaded data is not that: the symbols are placed and faded in after it,
+          // and on a slow device a fixed wait took the kept marker away before they were (#100).
+          whenIdle(() => {
+            if (swap === sceneSwaps) keepMarker(null);
+          });
+        });
+      }, SCENE_FADE_OUT_MS);
+    };
+    // The kept marker is on the map before the one under it starts to fade.
+    if (keepMarker(openingId)) whenDrawn(fadeOut, [KEPT_SOURCE_ID]);
+    else fadeOut();
   }
 
   async function setup() {
@@ -1006,6 +1128,12 @@ export function createToursMarkerLayer(
       type: 'geojson',
       data: { type: 'FeatureCollection', features: [] },
     });
+
+    map.addSource(KEPT_SOURCE_ID, {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
+    keptShown = false;
 
     map.addSource(CLUSTER_SPOT_SOURCE_ID, {
       type: 'geojson',
@@ -1249,10 +1377,12 @@ export function createToursMarkerLayer(
       // Also the layout font: without it MapLibre requests its Open Sans default, which the
       // Swisstopo glyph server doesn't have.
       'text-font': ['literal', LABEL_FONT],
-      'text-size': 13,
-      'text-max-width': 12,
+      'text-size': LABEL_SIZE,
+      'text-max-width': LABEL_MAX_WIDTH,
       'text-line-height': 1.15,
-      'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+      // Below the marker, else above it, as on iOS and Android; never beside it, where a marker
+      // in the middle of a phone left half the screen and a long name ran off its edge (#100).
+      'text-variable-anchor': ['top', 'bottom'],
       // Clear of the circle: 14 px radius (18 selected) + a few px, in ems of the 13 px text.
       'text-radial-offset': ['case', IS_SELECTED, 1.75, 1.45],
       'text-justify': 'auto',
@@ -1282,6 +1412,7 @@ export function createToursMarkerLayer(
         type: 'symbol',
         source: SOURCE_ID,
         filter: none,
+        // A layer of its own: an open tour's name shows at every zoom.
         layout: labelLayout,
         paint: labelPaint,
       },
@@ -1311,6 +1442,9 @@ export function createToursMarkerLayer(
       0,
       MARKER_CIRCLE_RADIUS + 2 - ACTIVITY_GLYPH_SIZE / 2,
     ]);
+    // The start/end names draw over the markers, not under them: where the goal and the end point
+    // meet, the goal's circle covered "End point" (text-allow-overlap does not lift it in layer order).
+    map.moveLayer(DETAIL_LABEL_LAYER_ID);
 
     sceneOpacity = SCENE_LAYER_IDS.flatMap((id) => {
       const type = map.getLayer(id)?.type;
@@ -1319,6 +1453,39 @@ export function createToursMarkerLayer(
           [id, prop, map.getPaintProperty(id, prop as never) ?? 1] as [string, string, unknown],
       );
     });
+
+    // The kept marker's layers: copies of those that draw an open tour, under the start and end
+    // names as they are. They neither give way to other symbols nor claim their place, so the
+    // scene under them is placed as without them and the kept marker can go unseen.
+    const kept: [layer: string, filter?: ExpressionSpecification][] = [
+      [SELECTED_LAYER_ID],
+      [SELECTED_SPLIT_LAYER_ID, IS_SPLIT],
+      [ACTIVITY_LAYER_ID],
+      [
+        FRIEND_LAYER_ID,
+        ['all', ['==', ['get', 'isFriendTour'], true], ['!=', ['get', 'isLinked'], true]],
+      ],
+      [LINK_LAYER_ID, ['==', ['get', 'isLinked'], true]],
+      [CHECK_LAYER_ID, ['==', ['get', 'completed'], true]],
+      [SEGMENT_BADGE_LAYER_ID, ['has', 'segmentBadge']],
+      [FOCUS_LABEL_LAYER_ID],
+    ];
+    for (const [id, filter] of kept) {
+      const layer = map.getLayer(id)?.serialize();
+      if (!layer || !('source' in layer)) continue;
+      const copy = { ...layer, id: keptLayerId(id), source: KEPT_SOURCE_ID };
+      if (filter) copy.filter = filter;
+      else delete copy.filter;
+      if (copy.type === 'symbol')
+        copy.layout = {
+          ...copy.layout,
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        };
+      map.addLayer(copy, DETAIL_LABEL_LAYER_ID);
+    }
 
     // A tap on a goal circle or its label selects the tour.
     for (const id of TOUR_LAYER_IDS) {
@@ -1391,17 +1558,21 @@ export function createToursMarkerLayer(
     currentSelectedId = selectedTourId;
 
     const geoJson = toursToGeoJson(focused.length ? focused : tours, { linkedTourIds });
+    focusChars = focusLabelChars();
     for (const feature of geoJson.features) {
       const props = feature.properties!;
       const id = props.id as string;
       const data = tourDataCache.get(id)!;
       props.pieImage = pieImageId(data.colors);
       props.selected = id === selectedTourId;
-      props.label = data.name;
+      props.label = pinnedIds.has(id)
+        ? focusLabel(data.name, focusChars)
+        : wrapLongWords(data.name);
       props.labelSub = data.sub;
       if (props.tourType) props.activityImage = `${ACTIVITY_IMAGE_PREFIX}${props.tourType}`;
       if (segmentIds.includes(id)) props.segmentBadge = segmentBadgeId(segmentIds.indexOf(id) + 1);
     }
+    drawnTours = geoJson;
     source.setData(geoJson);
     commitFrame(currentTree, map.getZoom());
   }
@@ -1442,7 +1613,9 @@ export function createToursMarkerLayer(
         geometry: { type: 'Point', coordinates: [m.lngLat.lng, m.lngLat.lat] },
         properties: {
           pointKind: m.pointKind,
-          ...(m.pointKind !== 'via' && labels[m.pointKind] ? { label: labels[m.pointKind] } : {}),
+          ...(m.pointKind !== 'via' && labels[m.pointKind]
+            ? { label: wrapLongWords(labels[m.pointKind] ?? '') }
+            : {}),
           tourType: m.tourTypes[0] ?? null,
           draft: m.draft,
           // ponytail: a handover ring takes the primary colour only, no split.

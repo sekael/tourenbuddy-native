@@ -43,50 +43,50 @@ resets it.
 
 ## Authorization model — two layers
 
-A read decision has two independent questions, enforced in two different places:
+A read decision has two independent questions:
 
-| Question     | "May I see this tour at all?"                                         | "May I see _these fields_?"                               |
-| ------------ | --------------------------------------------------------------------- | --------------------------------------------------------- |
-| Concern      | **row** access                                                        | **column / detail** gating                                |
-| Enforced in  | **RLS policy on `tours`**                                             | **`friend_tours_view` body**                              |
-| Rule         | accepted `friendship(owner, viewer)` **AND** `visibility = 'friends'` | viewer must be a **partner** on the tour                  |
-| Gated fields | —                                                                     | `planned_date`, `end_date`, `gpx_filepath`, partner names |
+| Question     | "May I see this tour at all?"                                         | "May I see _these fields_?"                                             |
+| ------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Concern      | **row** access                                                        | **column / detail** gating                                              |
+| Rule         | accepted `friendship(owner, viewer)` **AND** `visibility = 'friends'` | viewer must be a **partner** on the tour                                |
+| Gated fields | —                                                                     | `planned_date`, `end_date`, `start_time`, `gpx_filepath`, partner names |
 
-RLS is row-level — it cannot null individual columns — which is _why_ the gating lives
-in the view, not the policy.
+RLS is row-level — it cannot null individual columns. So both questions are answered in
+one place a client cannot go around: the definer function `fn_friend_tours()`
+(`20261223080000_risk_assessment_hardening.sql`, D11). It selects the friends-visible
+tours of the caller's friends and returns the gated fields as `null` unless the caller is
+a partner. `friend_tours_view` is `select * from fn_friend_tours()`.
 
-### Why `friend_tours_view` MUST be `security_invoker`
+The **table** `tours` gives a friend a row only when they are a **partner**
+(`tours_select_friend`: friendship, `visibility = 'friends'` and `is_tour_partner(id)`).
+A partner may see every field, so the whole row is theirs to read; the attachment and
+storage policies below look that row up.
 
-> **This is the load-bearing detail.** Get it wrong and everything leaks.
+### Why the predicates live in the function
 
-`friend_tours_view` is declared `WITH (security_invoker = true)`, so it runs with the
-**caller's** privileges and the `tours_select_friend` RLS policy filters its rows.
+Until D11 the view read `tours` directly, with the caller's rights, and the row policy
+let **any** friend read a friends-visible row. The view nulled the gated columns; a
+direct `GET /rest/v1/tours?id=eq.<tour>` did not, so a friend who was no partner read the
+date and the track's path. The fix moved the row rule into the function and narrowed
+the policy to partners.
 
-A view _without_ `security_invoker` runs as its owner (`postgres`, a superuser) and
-**bypasses RLS entirely**. If this view lost that flag it would return **every tour of
-every user** — strangers included — and, because both the friendship check _and_ the
-`visibility = 'friends'` check live only in the RLS policy, **private tours would leak
-too**. The column gating in the view body would still run, but that's irrelevant once
-every row is exposed.
+**Predicate location determines blast radius:** know which layer enforces each predicate,
+and you know exactly what leaks when a layer is removed.
 
-**Predicate location determines blast radius:** know which layer enforces each
-predicate, and you know exactly what leaks when a layer is removed.
-
-This is not hypothetical: the owner view `tours_view` was created without the flag and was
-granted to `anon`, so until `20261012144059_security_hardening.sql` anyone with the public
-anon key could read, update and delete every tour through it. It is now
-`security_invoker`, filtered to `user_id = auth.uid()`, and granted SELECT to
-`authenticated` only.
-
-### Known gap: Layer 2 is presentation-level for friends
-
-The `tours_select_friend` RLS policy grants an accepted friend the **whole row** of a
-friends-visible tour on the base table. A non-partner friend who queries `tours` directly
-(rather than `friend_tours_view`) therefore still reads `planned_date`, `end_date` and the
-`gpx_filepath` string — the storage policy still blocks the GPX download itself. Closing it
-means dropping `tours_select_friend` and serving friends through a definer read path
-(definer view or RPC), with the attachment / storage / realtime policies that currently
-rely on that policy rewritten onto a definer helper. Tracked as a follow-up.
+- `fn_friend_tours()` is `security definer`, so it bypasses RLS: the friendship test, the
+  `visibility = 'friends'` test and `user_id <> auth.uid()` in its `where` clause are
+  **all** that keeps strangers' and private tours out. Dropping one of them leaks rows.
+- It is callable by `authenticated` (the view needs that), also directly as an RPC: it
+  must never return more than the view shows.
+- The view stays `security_invoker = true`, as every view here
+  ([supabase-rpc-authorization.md](./supabase-rpc-authorization.md)). A view _without_
+  that flag runs as its owner and bypasses RLS entirely. This is not hypothetical: the
+  owner view `tours_view` was created without the flag and was granted to `anon`, so
+  until `20261012144059_security_hardening.sql` anyone with the public anon key could
+  read, update and delete every tour through it. It is now `security_invoker`, filtered
+  to `user_id = auth.uid()`, and granted SELECT to `authenticated` only.
+- Adding a column to the view: a function's result cannot change in place. Create a new
+  function with the longer result, `create or replace view` on it, then drop the old one.
 
 ### Why the partner resolver is `security_definer`
 

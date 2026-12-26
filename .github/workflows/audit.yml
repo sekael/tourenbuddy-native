@@ -1,0 +1,67 @@
+name: Dependency audit
+
+# Known vulnerabilities in what we ship (docs/security.md, "Dependencies"): every weekday morning,
+# and on each change to a manifest or to the rule itself. `scripts/audit.mjs` fails on a high or
+# critical advisory in a runtime dependency that scripts/audit-accepted.json does not accept.
+# A failed scheduled run opens an issue (or adds to the open one), and GitHub mails whoever last
+# changed this schedule: the owner hears of it without looking.
+
+on:
+  schedule:
+    - cron: '17 5 * * 1-5'
+  pull_request:
+    paths:
+      - '**/package.json'
+      - '**/package-lock.json'
+      - scripts/audit.mjs
+      - scripts/audit-accepted.json
+      - .github/workflows/audit.yml
+  push:
+    branches: [main]
+    paths:
+      - '**/package.json'
+      - '**/package-lock.json'
+      - scripts/audit.mjs
+      - scripts/audit-accepted.json
+      - .github/workflows/audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # the scheduled run's issue
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/audit.mjs --self-test
+      # Reads the lockfiles only: nothing is installed, no dependency's code runs.
+      - run: |
+          set -o pipefail
+          node scripts/audit.mjs | tee audit.txt
+      - name: Tell the owner
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Vulnerable dependency found"
+          {
+            cat audit.txt 2>/dev/null || echo "The audit could not run."
+            printf '\nRun: %s\nWhat to do: docs/security.md, "When an alert arrives".\n' "$RUN_URL"
+          } > body.md
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md
+          fi

@@ -10,6 +10,7 @@ import type {
 import { createLogger } from '@/core/logging/logger';
 import { uploadWithProgress } from '@/core/utils/storage-upload';
 import { supabase } from '@/core/supabase';
+import { parseRows } from '@/core/utils/parse-rows';
 import { tourSuggestionRowSchema } from '@/features/tours/data/models/tour-suggestion';
 import { gpxStorageKey } from '@/features/tours/data/services/gpx-storage-service';
 
@@ -68,7 +69,7 @@ export class SupabaseTourSuggestionsRepository implements TourSuggestionsReposit
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => tourSuggestionRowSchema.parse(row));
+    return parseRows(tourSuggestionRowSchema, data);
   }
 
   async upsertBatch(tourId: string, batchId: string, items: SuggestionItem[]): Promise<void> {

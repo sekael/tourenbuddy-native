@@ -113,4 +113,29 @@ describe('getElevation', () => {
     await jest.advanceTimersByTimeAsync(1);
     expect(await result).toBeNull();
   });
+
+  // Review round 10 (Android): the app's own 10 s limit reached the log as an error, because
+  // Android's fetch rejects an aborted request with a plain error, not an AbortError.
+  it('should log its own timeout as one, whatever error the platform raises for the abort', async () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.mocked(fetch).mockImplementationOnce(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () =>
+            reject(new Error('fetch failed: Fetch request has been canceled')),
+          );
+        }),
+    );
+
+    const result = getElevation({ lng: 8.0, lat: 46.5 });
+    await jest.advanceTimersByTimeAsync(10_000);
+
+    expect(await result).toBeNull();
+    expect(warn).toHaveBeenCalledWith('[SwisstopoElevation]', 'Swisstopo elevation API timed out');
+    expect(error).not.toHaveBeenCalled();
+    warn.mockRestore();
+    error.mockRestore();
+  });
 });

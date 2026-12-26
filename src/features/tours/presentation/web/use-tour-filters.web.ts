@@ -30,7 +30,10 @@ try {
 useTourFiltersStore.subscribe((s, prev) => {
   if (s.tab === prev.tab) return;
   try {
-    localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, s.tab);
+    // My tours is where the list opens anyway: nothing to keep, and nothing left behind when the
+    // account changes (#100).
+    if (s.tab === 'owned') localStorage.removeItem(ACTIVE_TAB_STORAGE_KEY);
+    else localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, s.tab);
   } catch {
     // Not persisted this time.
   }

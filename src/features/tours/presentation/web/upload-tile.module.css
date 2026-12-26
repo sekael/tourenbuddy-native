@@ -29,9 +29,9 @@
 
 .upload-tile__name {
   font-size: var(--font-size-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  /* The whole name wraps in its tile; a word too long for it breaks inside. */
+  overflow-wrap: break-word;
 }
 
 .upload-tile__progress {

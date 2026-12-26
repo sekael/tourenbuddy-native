@@ -1,3 +1,10 @@
+/**
+ * Swisstopo's credit, exactly as its styles and tiles state it. MapLibre merges identical
+ * attributions only, so the map's own `customAttribution` must be this string too: then the
+ * credit reads the same from the first paint, not "MapLibre" first and "© swisstopo" added later.
+ */
+export const SWISSTOPO_ATTRIBUTION = '© swisstopo';
+
 /** Available Swisstopo base map styles for MapLibre. */
 export interface MapStyle {
   labelKey: string;

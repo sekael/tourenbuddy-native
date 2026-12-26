@@ -21,6 +21,13 @@ describe('TourRow', () => {
     expect(screen.getByLabelText('Haute Route, Day 2 of 3 · ZS')).toBeOnTheScreen();
   });
 
+  // Review round 9: lists cut a name after two lines, so two tours that differ at the end read alike.
+  it('should show a name of the longest length in full', async () => {
+    const name = `${'Überschreitung Wildstrubel–Lämmerenhütte '.repeat(2)}ab Engstligenalp`;
+    await render(<TourRow tour={{ ...tour, name }} onPress={jest.fn()} />);
+    expect(screen.getByText(name).props.numberOfLines).toBeUndefined();
+  });
+
   it('should leave the subtitle alone without a span', async () => {
     await render(<TourRow tour={tour} onPress={jest.fn()} />);
     expect(screen.getByLabelText('Haute Route, ZS')).toBeOnTheScreen();

@@ -43,7 +43,8 @@ export async function getElevation(
   } catch (err) {
     // The caller stopped waiting (field typed into, point re-picked): nothing to report.
     if (signal?.aborted) return null;
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    // Our own timer: Android's fetch reports the abort as a plain error, not an AbortError.
+    if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
       logger.warn('Swisstopo elevation API timed out');
     } else {
       logger.error('Swisstopo elevation API error', err);

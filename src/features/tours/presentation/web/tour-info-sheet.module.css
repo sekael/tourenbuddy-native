@@ -421,3 +421,24 @@
   padding: 0 var(--spacing-md);
   margin-bottom: calc(-1 * var(--spacing-md));
 }
+
+/* The "Discard your changes?" question over a changed edit (#100). Its host, teleported to body,
+   stacks on the full-screen edit page (z-index 60), as the link warning's does. */
+.discard-host {
+  z-index: 60;
+}
+
+/* Its buttons: the link warning's actions. */
+.discard-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+}
+
+@media (min-width: 600px) {
+  .discard-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}

@@ -5,6 +5,8 @@ import { ListRow, ListSection } from '@/core/adaptive/list';
 import { Page, Screen } from '@/core/adaptive/screen';
 import '@/core/i18n';
 
+import { asRead } from '../../support/as-read';
+
 type Geometry = { contentHeight: number; contentOffsetY: number };
 type Modifier = { $type: string; eventListener?: (g: Geometry) => void };
 
@@ -129,7 +131,9 @@ describe('Screen on iOS, a page pushed into a fitted sheet', () => {
 
     await view.rerender(sheet(['offline']));
     // No waiting and no growing first: the page is there, in the same full-size host.
-    expect(screen.container.queryAll((n) => n.props.text === 'Download a region').length).toBe(1);
+    expect(
+      screen.container.queryAll((n) => asRead(n.props.text ?? '') === 'Download a region').length,
+    ).toBe(1);
     expect(swiftHostHeight()).toBe(largest);
 
     // The pushed page reports its own height, its bar known already (no offset yet at its first
@@ -158,7 +162,8 @@ describe('Screen on iOS, a page pushed into a fitted sheet', () => {
   it("should keep a popped page's content while it slides away, then drop it", async () => {
     jest.useFakeTimers();
     const shown = () =>
-      screen.container.queryAll((n) => n.props.text === 'Download a region').length > 0;
+      screen.container.queryAll((n) => asRead(n.props.text ?? '') === 'Download a region').length >
+      0;
     const view = await render(sheet(['offline']));
 
     await view.rerender(sheet([]));

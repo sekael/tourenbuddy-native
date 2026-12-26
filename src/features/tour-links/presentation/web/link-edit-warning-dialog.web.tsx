@@ -46,7 +46,7 @@ export function LinkEditWarningDialog({
 
   // Desktop: centred modal; phone: a bottom sheet stacked above the edit sheet.
   return (
-    <ModalOverlay title={title} fitContent onClose={onCancel}>
+    <ModalOverlay className={c('sheet-host--modal')} title={title} fitContent onClose={onCancel}>
       <div className={c('body')}>
         <p>{body}</p>
         <p className={c('hint')}>{t('tourLinks.editWarningHint')}</p>

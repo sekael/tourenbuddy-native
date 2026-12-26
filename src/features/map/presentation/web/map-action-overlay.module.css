@@ -29,6 +29,9 @@
 
 .row-end {
   justify-self: end;
+  /* The locate and compass stack hangs above the map button, in this cell: wherever the row puts
+     the button (a sheet can push it to the edge), the stack goes with it and never over it. */
+  position: relative;
 }
 
 /* Wider: the three as one group in the middle of the map beside the rail, a short reach from one to
@@ -62,24 +65,47 @@
   }
 }
 
+/* A place's panel leaves a narrow strip of map: the group above (its spacer reserves the panel's
+   width) no longer fits in it, and would run past the window's edge with the capsule squeezed to
+   nothing. Up to the width the group needs beside the panel, the round buttons sit at the strip's
+   two ends and the capsule steps aside. 842 px: the group (about 315 px) starts 12 px past the panel
+   and ends one edge margin from the window's right edge. */
+@media (min-width: 600px) and (max-width: 842px) {
+  :global(:root.place-open) .row {
+    left: calc(var(--map-left) + var(--spacing-xs) + var(--safe-left));
+    right: calc(var(--spacing-xs) + var(--safe-right));
+    justify-content: space-between;
+  }
+
+  :global(:root.place-open) .row::before,
+  :global(:root.place-open) .row::after {
+    display: none;
+  }
+
+  :global(:root.place-open) .row :global(.tour-action-pill) {
+    display: none;
+  }
+}
+
+/* Below about 616 px the two round buttons (104 px) do not fit the strip beside the panel once the
+   row's edge margins are in: the search button steps aside, the map button keeps its place. */
+@media (min-width: 600px) and (max-width: 615px) {
+  :global(:root.place-open) .row-start {
+    display: none;
+  }
+}
+
 /* My location right above the map button, and the compass above it, where a rotated map is set
    straight in reach. */
 .compass-anchor {
-  position: fixed;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--spacing-sm));
   z-index: 20;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
   animation: control-in var(--motion-duration-medium) var(--motion-ease-emphasized) backwards;
-  right: calc(var(--map-row-edge) + var(--safe-right));
-  bottom: calc(var(--map-floor) + var(--spacing-sm) + var(--map-control-size) + var(--spacing-sm));
-}
-
-/* Wider: the map button sits in the middle group; the two keep to the corner, out of it. */
-@media (min-width: 600px) {
-  .compass-anchor {
-    bottom: calc(var(--map-floor) + var(--spacing-sm));
-  }
 }
 
 .round {

@@ -340,6 +340,17 @@
   color: var(--color-error);
 }
 
+/* Quiet, under the field: the name at its length limit. Kept in place (a live region) and empty until then. */
+.field-hint {
+  margin-top: var(--spacing-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.field-hint:empty {
+  margin-top: 0;
+}
+
 .textarea {
   resize: vertical;
   min-height: 72px;

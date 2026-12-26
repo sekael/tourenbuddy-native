@@ -106,3 +106,12 @@ export function toursToGeoJson(
     features: tours.map((t) => tourToGeoJsonFeature(t, opts)),
   };
 }
+
+/**
+ * DB CHECKs `tours_name_check` and `tours_outing_name_check`: a tour's and an outing's name stay
+ * under 100 characters. A field that takes more loses the whole save (#100).
+ */
+export const TOUR_NAME_MAX_LENGTH = 99;
+
+/** The field holds no more: a name at the limit is cut short by the next key (the hint says so). */
+export const nameAtLimit = (name: string): boolean => name.length >= TOUR_NAME_MAX_LENGTH;

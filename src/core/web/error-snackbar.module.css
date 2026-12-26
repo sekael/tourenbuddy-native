@@ -9,7 +9,10 @@
   gap: var(--spacing-md);
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-sm);
-  max-width: 90vw;
+  /* Centred from `left: 50%`, it would shrink to half the screen: a sentence ran to 13 lines in
+     195 of 390 px (#100). */
+  width: max-content;
+  max-width: min(90vw, 30rem);
   z-index: 200;
   box-shadow: var(--shadow-lg);
 }

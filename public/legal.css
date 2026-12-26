@@ -35,6 +35,21 @@ ul { padding-left: 1.25rem; }
 a { color: var(--link); }
 .updated, footer { color: var(--muted); font-size: 0.9rem; }
 footer { border-top: 1px solid var(--rule); margin-top: 40px; padding-top: 16px; }
-footer a { margin-right: 16px; }
+footer a { display: inline-block; margin-right: 16px; }
 table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--rule); }
+/* A long German word must wrap inside its cell: a table with `width: 100%` still grows past the screen otherwise. */
+th, td { overflow-wrap: anywhere; }
+/* In a narrow column a long word breaks at a syllable where the browser can (the pages carry
+   their `lang`), instead of anywhere. */
+th, td { hyphens: auto; }
+/* On a phone the two columns stack, the first as the heading of the second: the narrow first
+   column cut a long word right before its comma (a line starting with ", E-Mail-Adressen)") and
+   ran a label over eight lines. Stacked, the row of column titles says nothing and goes. */
+@media (max-width: 30rem) {
+  table, tbody, tr, td { display: block; }
+  tr:first-child { display: none; }
+  tr { border-bottom: 1px solid var(--rule); padding: 10px 0; }
+  td { border-bottom: 0; padding: 0; hyphens: manual; }
+  td:first-child { font-weight: 600; padding-bottom: 2px; }
+}

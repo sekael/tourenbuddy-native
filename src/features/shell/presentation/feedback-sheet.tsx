@@ -42,7 +42,7 @@ export function FeedbackSheet() {
         </ListSection>
         <ListSection
           title={t('core.feedback.sheet.githubSection')}
-          footer={t('core.feedback.sheet.githubFooter')}
+          footer={`${t('core.feedback.sheet.githubFooter')} ${t('core.feedback.sheet.securityHint', { email: FEEDBACK_EMAIL })}`}
         >
           <ListRow
             title={t('core.feedback.sheet.openIssue')}

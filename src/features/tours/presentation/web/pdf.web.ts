@@ -20,7 +20,7 @@ export async function openPdf(url: string): Promise<PdfDocument> {
   const pdfjs = await import('pdfjs-dist');
   pdfjs.GlobalWorkerOptions.workerSrc = `/pdf.worker.min.mjs?v=${pdfjs.version}`;
   // The full proxy carries far more than the members used here: widen through `unknown`.
-  return (await pdfjs.getDocument(url).promise) as unknown as PdfDocument;
+  return (await pdfjs.getDocument({ url }).promise) as unknown as PdfDocument;
 }
 
 /** Draws page `n` into `canvas` at `scale`. */

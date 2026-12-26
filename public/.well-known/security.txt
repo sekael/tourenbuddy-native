@@ -1,0 +1,6 @@
+# How to report a security problem in TourenBuddy (RFC 9116).
+Contact: mailto:feedback@tourenbuddy.ch
+Expires: 2027-12-23T00:00:00.000Z
+Preferred-Languages: en, de
+Canonical: https://tourenbuddy.ch/.well-known/security.txt
+Policy: https://github.com/sekael/tourenbuddy-native/blob/main/SECURITY.md

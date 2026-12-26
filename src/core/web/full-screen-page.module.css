@@ -46,7 +46,20 @@
   font-weight: var(--font-weight-semibold);
   flex: 1;
   min-width: 0;
+  overflow-wrap: break-word;
   letter-spacing: var(--overlay-title-tracking);
+}
+
+/* On a short viewport (the keyboard open on Android) a long title would take the bar's whole
+   height, and the bar stays pinned for its Save action: two lines there. What the page edits
+   or shows is in full in its content, and the whole title stays in the accessibility tree. */
+@media (max-height: 500px) {
+  .title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
 
 .title-spacer {

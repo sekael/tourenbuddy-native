@@ -123,6 +123,35 @@ describe('email-hook worker', () => {
     expect(response.status).toBe(401)
   })
 
+  it('verifies with the secret as Supabase shows it (`v1,whsec_…`) and as the library takes it', async () => {
+    const { Webhook } = await import('standardwebhooks')
+    for (const secret of ['v1,whsec_dGVzdHNlY3JldA==', 'whsec_dGVzdHNlY3JldA==']) {
+      vi.mocked(Webhook).mockClear()
+      await worker.fetch(makeRequest(VALID_PAYLOAD), { ...VALID_ENV, SEND_EMAIL_HOOK_SECRET: secret } as never)
+      expect(vi.mocked(Webhook)).toHaveBeenCalledWith('whsec_dGVzdHNlY3JldA==')
+    }
+  })
+
+  it('keeps the text of an unexpected error out of the response', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new Error('connect ECONNREFUSED db.internal:5432 key=abc'))
+    const response = await worker.fetch(makeRequest(VALID_PAYLOAD), VALID_ENV as never)
+    expect(response.status).toBe(500)
+    expect(await response.text()).toBe('{"error":"internal_error"}')
+  })
+
+  it('refuses a wrong signature before it looks at the mail settings', async () => {
+    const { Webhook } = await import('standardwebhooks')
+    vi.mocked(Webhook).mockImplementationOnce(class {
+      verify = vi.fn().mockImplementation(() => {
+        throw new Error('invalid sig')
+      })
+    } as never)
+    const env = { SEND_EMAIL_HOOK_SECRET: VALID_ENV.SEND_EMAIL_HOOK_SECRET }
+    const response = await worker.fetch(makeRequest(VALID_PAYLOAD), env as never)
+    expect(response.status).toBe(401)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('returns 500 when env config is missing', async () => {
     const env = { ...VALID_ENV, BREVO_API_KEY: '' }
     const response = await worker.fetch(makeRequest(VALID_PAYLOAD), env as never)
@@ -226,6 +255,22 @@ describe('notify/event', () => {
     await worker.fetch(eventRequest({ ...ROW, type: 'tour_interest', action: 'backfill' }), env as never)
     const brevo = (fetch as ReturnType<typeof vi.fn>).mock.calls.find(c => c[0] === 'https://api.brevo.com/v3/smtp/email')
     expect(JSON.parse(brevo![1].body as string).params.action).toBe('backfill_digest')
+  })
+
+  it('should send a name typed by another user to the mail template without markup', async () => {
+    mockSupabase({ notif_email_enabled: true, notif_muted_types: [], locale: 'en' })
+    const env = { ...ENV, BREVO_TEMPLATE_TOUR_UPDATES_EN: '41' }
+    await worker.fetch(eventRequest({
+      ...ROW,
+      type: 'tour_updates',
+      action: 'created',
+      actor_name: 'Eve <a href="https://evil.example">Sign in again</a>',
+      tour_name: '<img src=x onerror=alert(1)> Piz Palü',
+    }), env as never)
+    const brevo = (fetch as ReturnType<typeof vi.fn>).mock.calls.find(c => c[0] === 'https://api.brevo.com/v3/smtp/email')
+    const { params } = JSON.parse(brevo![1].body as string)
+    expect(params.actorName).toBe('Eve a href="https://evil.example"Sign in again/a')
+    expect(params.tourName).toBe('img src=x onerror=alert(1) Piz Palü')
   })
 
   describe('actor-less job entries', () => {

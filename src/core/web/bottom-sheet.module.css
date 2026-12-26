@@ -93,6 +93,9 @@
   font-size: var(--overlay-title-size);
   font-weight: var(--font-weight-semibold);
   flex: 1;
+  /* A long title wraps inside the sheet instead of pushing the close button out. */
+  min-width: 0;
+  overflow-wrap: break-word;
   letter-spacing: var(--overlay-title-tracking);
 }
 

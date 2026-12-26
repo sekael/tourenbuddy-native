@@ -8,15 +8,22 @@ for a way to report, to block, and a timely response.
 ## What users can do
 
 - **Block** anyone who reached them (a friend request, a friend, a contact linked to an account):
-  the social cut is immediate and complete (`openspec/specs/user-blocks`).
+  the social cut is immediate and complete (`openspec/specs/user-blocks`). The list of blocked
+  accounts names an account only to someone who was connected with it or got a request from it; a
+  number shows only then or from the user's own contacts (#100, `docs/security.md`, D1).
 - **Report** while blocking: "Also report this user" with an optional reason (`report_user`).
 - **Write** to `feedback@tourenbuddy.ch` (in-app feedback, store listings).
 
 ## What reaches the operator
 
-Every new or repeated report emails `MODERATION_EMAIL` (Worker secret) with the report id, both
-accounts (name, email, id) and the reason (`/moderation/report`, change: add-native-backend). A
-report of a deleted account names it as such; reports outlive both accounts, anonymized.
+Every new report emails `MODERATION_EMAIL` (Worker secret) with the report id, both accounts
+(name, email, id) and the reason (`/moderation/report`, change: add-native-backend). A report of a
+deleted account names it as such; reports outlive both accounts, anonymized.
+
+A report repeated within a day of the last mail about it (`abuse_reports.alerted_at`), and a
+reporter's reports once ten of them were mailed that day, are stored (`abuse_reports`) but send no
+mail, so nobody can flood the inbox or use up the mail quota that sign-in codes share (#100,
+`docs/security.md`, D6). A repeat a day or more after the last mail mails again.
 
 ## Response
 

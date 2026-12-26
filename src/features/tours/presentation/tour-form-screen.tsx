@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as Haptics from 'expo-haptics';
 import { router, useNavigation } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform } from 'react-native';
@@ -30,6 +30,7 @@ import { resolveContactName } from '@/features/contacts/domain/entities/contact'
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { lineLength } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
+import { nameAtLimit, TOUR_NAME_MAX_LENGTH } from '@/features/tours/domain/entities/tour';
 import { gradeScales, toggleGrade, gradeLeads } from '@/features/tours/data/models/grade';
 import { SEASON_VALUES } from '@/features/tours/data/models/season';
 import {
@@ -351,7 +352,19 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
     }
   }
 
+  /** Two taps in one frame both see `saving` false: the second would save a second tour (#100). */
+  const saveStarted = useRef(false);
   async function save() {
+    if (saveStarted.current) return;
+    saveStarted.current = true;
+    try {
+      await saveOnce();
+    } finally {
+      saveStarted.current = false;
+    }
+  }
+
+  async function saveOnce() {
     if (days > 1) {
       await saveDays();
       return;
@@ -485,7 +498,8 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
       confirm={{
         label:
           mode === 'suggest'
-            ? t('tours.suggestions.submitBtn')
+            ? // Short: beside "Suggest changes" the bar had no room for the title (#100).
+              t('tours.suggestions.submitShortBtn')
             : days > 1
               ? t('tours.creation.saveDays', { count: spanDays ? dayOffset + days : days })
               : t('tours.infoSheet.saveLabel'),
@@ -519,7 +533,13 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
             update({ name });
           }}
           autoCapitalize="words"
+          maxLength={TOUR_NAME_MAX_LENGTH}
           error={nameError?.draftId === draftId ? nameError.text : undefined}
+          hint={
+            nameAtLimit(draft.name ?? '')
+              ? t('tours.form.nameLimitHint', { max: TOUR_NAME_MAX_LENGTH })
+              : undefined
+          }
         />
         <TextRow
           label={t('tours.form.elevationLabel')}

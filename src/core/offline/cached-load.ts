@@ -1,3 +1,5 @@
+import { sessionUser } from '@/core/auth/session-user';
+
 import { getCached, putCached } from './entity-cache';
 import { isReachable } from './online';
 
@@ -10,13 +12,15 @@ const seenFresh = new Set<string>();
  * from the PWA. The request starts at once when reachable and runs beside the cache read; the cache
  * paints first on a cold load or offline; offline (or on an unverified session) no request is made
  * and the snapshot stands. A failed fetch keeps the painted snapshot and rethrows, so the store's
- * `error` records it. The cache is best effort: its failures never fail a load.
+ * `error` records it. The cache is best effort: its failures never fail a load. A snapshot is
+ * stored only while the user who asked is still the one signed in.
  */
 export async function cachedLoad<T>(
   key: string,
   fetcher: () => Promise<T>,
   assign: (value: T) => void,
 ): Promise<void> {
+  const user = sessionUser.getState().id;
   const fresh = isReachable() ? fetcher() : undefined;
   void fresh?.catch(() => {});
 
@@ -30,6 +34,9 @@ export async function cachedLoad<T>(
   const result = await fresh;
   assign(result);
   seenFresh.add(key);
+  // A snapshot is its user's, and sign-out deleted theirs: an answer that arrives after it (or
+  // under the next account) is not written back to the device (#100).
+  if (sessionUser.getState().id !== user) return;
   await putCached(key, result).catch(() => {});
 }
 

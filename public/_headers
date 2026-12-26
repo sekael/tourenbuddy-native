@@ -1,8 +1,16 @@
-# As the PWA: no framing (the sign-in form takes passwords), no MIME sniffing.
+# As the PWA: no framing (the sign-in form takes passwords), no MIME sniffing. Since #100
+# (docs/security.md, C6): HTTPS only once a browser has been here, no plugins and no <base> (two
+# ways injected markup turns into script), no camera, microphone, payment or USB: the app uses none.
+# Report-Only: the script rule that would stop injected script, not enforced yet. It only logs to
+# the browser console; enforcing it is docs/security.md, "Open".
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+  Strict-Transport-Security: max-age=31536000
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), payment=(), usb=()
+  Content-Security-Policy-Report-Only: script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:
 
 # Apple reads the association file as JSON; it has no extension to say so.
 /.well-known/apple-app-site-association

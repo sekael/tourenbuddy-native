@@ -164,14 +164,17 @@ fi
 # The Worker (this repo's services/email-hook, since move-backend) for account deletion and
 # calendar sync, on the LOCAL stack only: its own env file (the local demo service key, public as
 # in qa-accounts.sh) stands in for .dev.vars, which wrangler then doesn't read (it would win over
-# --var). Email and moderation stay off, their secrets unset; Android push is on with the Firebase
-# service account in fcm-service-account.json (gitignored): the Worker sends through FCM, and the
-# local database hands it every new inbox row. Its own npm package: a fresh checkout or worktree
-# installs it here, on the Mac.
+# --var). Email, SMS and moderation stay off, their supplier keys unset; Android push is on with the
+# Firebase service account in fcm-service-account.json (gitignored): the Worker sends through FCM,
+# and the local database hands it every new inbox row. The hooks' secrets are fixed test values
+# (public, as the demo keys), so the routes check their caller as in production: a review sees an
+# unsigned or wrongly signed request refused (#100), and a signed one still sends nothing. Its own
+# npm package: a fresh checkout or worktree installs it here, on the Mac.
 part=Worker
 worker=http://127.0.0.1:8787
 worker_dir="$repo/services/email-hook"
 push_secret=local-review-push # local stack only, as the demo keys
+hook_secret=v1,whsec_bG9jYWwtcmV2aWV3LWhvb2stc2VjcmV0 # "local-review-hook-secret", local stack only
 worker_install() { cd "$worker_dir" && npm ci --no-audit --no-fund; }
 # wrangler's own entry, not node_modules/.bin (copies there once looked in the wrong folder).
 worker_run() {
@@ -185,9 +188,11 @@ elif [ -f "$worker_dir/wrangler.toml" ]; then
     run_step 300 'installing its dependencies (once per checkout)' "$kit/worker.log" worker_install
   printf 'SUPABASE_URL=http://127.0.0.1:54321\nSUPABASE_SERVICE_ROLE_KEY=%s\n' \
     "$(grep '^service=' "$kit/qa-accounts.sh" | cut -d= -f2)" >"$kit/worker.env"
+  printf 'NOTIFY_WEBHOOK_SECRET=%s\nSEND_EMAIL_HOOK_SECRET=%s\nSEND_SMS_HOOK_SECRET=%s\n' \
+    "$push_secret" "$hook_secret" "$hook_secret" >>"$kit/worker.env"
   # One line, single-quoted: the key's \n escapes stay for JSON.parse.
   [ ! -f "$kit/fcm-service-account.json" ] ||
-    printf "NOTIFY_WEBHOOK_SECRET=%s\nFCM_SERVICE_ACCOUNT='%s'\n" "$push_secret" \
+    printf "FCM_SERVICE_ACCOUNT='%s'\n" \
       "$(node -e 'process.stdout.write(JSON.stringify(require(process.argv[1])))' "$kit/fcm-service-account.json")" \
       >>"$kit/worker.env"
   worker_run >"$kit/worker.log" 2>&1 &

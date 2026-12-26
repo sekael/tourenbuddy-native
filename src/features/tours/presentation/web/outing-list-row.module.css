@@ -60,7 +60,7 @@
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   color: var(--color-on-surface);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* They wrap: a cut line lost the dates ("15.–16. D…", round 19 of #88, F-G19-friends-subtitle-truncated). */

@@ -4,12 +4,17 @@ import { Alert, Keyboard, type AlertButton } from 'react-native';
 import { sessionTrust } from '@/core/auth/session-trust';
 import { env } from '@/core/env';
 import '@/core/i18n';
+import { Page, Screen } from '@/core/adaptive/screen';
 import { connectivity } from '@/core/offline/online';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
 import { NotificationSettingsPage } from '@/features/notifications/presentation/notification-settings-page';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
-import { DeleteAccountPage, ProfilePage } from '@/features/user/presentation/profile-pages';
+import {
+  DeleteAccountPage,
+  EditProfilePage,
+  ProfilePage,
+} from '@/features/user/presentation/profile-pages';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -177,5 +182,46 @@ describe('ProfilePage: pace', () => {
     updateProfile.mockClear();
     await type('fast');
     expect(updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+// Review round 10 (Android): back on the profile form dropped typed names without a question,
+// while the tour and contact forms ask.
+describe('EditProfilePage: back with typed names', () => {
+  const profile = { id: 'u1', firstName: 'Anna', lastName: 'Muster' } as never;
+  const open = (onDone: () => void) =>
+    render(
+      <Screen
+        path={['edit']}
+        renderPage={() => <EditProfilePage onDone={onDone} onPush={jest.fn()} />}
+      >
+        <Page title="Profile" />
+      </Screen>,
+    );
+
+  it('should ask before leaving, and leave only on Discard', async () => {
+    useUserProfileStore.setState({ profile });
+    const onDone = jest.fn();
+    await open(onDone);
+
+    await fireEvent.changeText(screen.getByDisplayValue('Anna'), 'Annina');
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+
+    expect(onDone).not.toHaveBeenCalled();
+    const [keep, discard] = buttons('Discard your changes?');
+    expect(keep!.text).toBe('Keep editing');
+    discard!.onPress!();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('should leave at once when nothing was typed', async () => {
+    useUserProfileStore.setState({ profile });
+    const onDone = jest.fn();
+    await open(onDone);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+
+    expect(alert).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 });

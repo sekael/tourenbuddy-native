@@ -462,7 +462,7 @@ describe('code screen', () => {
     expect(isSwiftDisabled(swiftButton('Verify'))).toBe(true);
   });
 
-  it('should clear a rejected code, and not resubmit it when autofill brings it back', async () => {
+  it('should keep a rejected code to check, and not resubmit it when autofill brings it back', async () => {
     supabase.auth.verifyOtp.mockResolvedValueOnce({ data: { session: null }, error: rejected() });
 
     await type('Code from the email', '123456');
@@ -471,7 +471,7 @@ describe('code screen', () => {
         'That code is wrong or has expired. Check the digits or have a new code sent below.',
       ),
     ).toBeOnTheScreen();
-    expect(field('Code from the email')).toHaveDisplayValue('');
+    expect(field('Code from the email')).toHaveDisplayValue('123456');
 
     await type('Code from the email', '123456');
     expect(supabase.auth.verifyOtp).toHaveBeenCalledTimes(1);
@@ -503,7 +503,25 @@ describe('code screen', () => {
 describe('resending the code', () => {
   beforeEach(async () => {
     jest.useFakeTimers();
+    // The sign-in step sent the code this screen follows; the cooldown runs from that send.
+    await useAuthStore.getState().sendEmailOtp('anna@example.com');
     await renderRouter(routes, { initialUrl: '/auth/verify-otp?email=anna%40example.com' });
+  });
+
+  it('should drop the resend notice when a wrong code shows its error', async () => {
+    await wait(RESEND_COOLDOWN_S);
+    await pressSwift('Resend code');
+    expect(screen.getByText('Code resent! Check your email.')).toBeOnTheScreen();
+
+    supabase.auth.verifyOtp.mockResolvedValueOnce({ data: { session: null }, error: rejected() });
+    await type('Code from the email', '123456');
+
+    expect(screen.queryByText('Code resent! Check your email.')).toBeNull();
+    expect(
+      screen.getByText(
+        'That code is wrong or has expired. Check the digits or have a new code sent below.',
+      ),
+    ).toBeOnTheScreen();
   });
 
   const wait = (seconds: number) => act(() => jest.advanceTimersByTimeAsync(seconds * 1000));
@@ -580,5 +598,17 @@ describe('resending the code', () => {
     await type('Code from the email', '123456');
 
     expect(supabase.auth.verifyOtp).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('code screen opened without a send (reload)', () => {
+  beforeEach(() =>
+    renderRouter(routes, { initialUrl: '/auth/verify-otp?email=hal%40example.com' }),
+  );
+
+  it('should not claim a code was sent, and leave Resend open', () => {
+    expect(screen.getByText(/Your 6-digit code goes to/)).toBeOnTheScreen();
+    expect(screen.queryByText(/We sent a 6-digit code/)).toBeNull();
+    expect(isSwiftDisabled(swiftButton('Resend code'))).toBe(false);
   });
 });

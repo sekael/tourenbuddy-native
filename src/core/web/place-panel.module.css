@@ -100,6 +100,21 @@
   background: var(--glass-surface-strong);
 }
 
+/* On a short viewport (200 % zoom: 400 px high) the page scrolls as a whole, title and footer
+   with it, as the drawer and the dialog do: pinned, a long name and a question in the footer left
+   its buttons below the window, out of reach (#100). */
+@media (max-height: 500px) {
+  .place-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .body {
+    flex: none;
+    overflow: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .place-panel--full,
   .place-panel--side {

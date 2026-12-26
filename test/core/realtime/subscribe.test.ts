@@ -30,6 +30,7 @@ let channels: FakeChannel[];
 let appState: (state: AppStateStatus) => void;
 let realtime: typeof import('@/core/realtime/subscribe');
 let trust: typeof import('@/core/auth/session-trust');
+let online: typeof import('@/core/offline/online');
 let supabase: Fake['supabase'];
 
 /** The primitive as loaded at launch, with fresh module state. */
@@ -51,6 +52,7 @@ function load(state: AppStateStatus = 'active') {
     supabase.removeChannel.mockResolvedValue('ok');
     realtime = jest.requireActual('@/core/realtime/subscribe');
     trust = jest.requireActual('@/core/auth/session-trust');
+    online = jest.requireActual('@/core/offline/online');
   });
 }
 
@@ -300,5 +302,27 @@ describe('app lifecycle', () => {
     trust.sessionTrust.setState({ unverified: false });
 
     expect(onSubscribed).toHaveBeenCalledTimes(1);
+  });
+
+  // Review round 13 (Android): the system said "no internet", the backend answered. The channel
+  // joined while the app counted as offline, so its refetch read the device's snapshot only, and
+  // inbox entries the server had deleted stayed after every relaunch.
+  it('should refetch when the app counts as online again, the channel having never dropped', () => {
+    online.connectivity.setState({ online: false });
+    const { onSubscribed } = subscribe();
+    last().status!('SUBSCRIBED');
+
+    online.connectivity.setState({ online: true });
+
+    expect(onSubscribed).toHaveBeenCalledTimes(2);
+  });
+
+  it('should not refetch a topic that has not joined yet when the app comes online', () => {
+    online.connectivity.setState({ online: false });
+    const { onSubscribed } = subscribe();
+
+    online.connectivity.setState({ online: true });
+
+    expect(onSubscribed).not.toHaveBeenCalled();
   });
 });

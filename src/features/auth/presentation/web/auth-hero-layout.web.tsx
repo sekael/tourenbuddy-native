@@ -19,10 +19,6 @@ export function AuthHeroLayout({
 }) {
   return (
     <div className={c('auth-hero')}>
-      <picture className={c('background')}>
-        <source media="(max-width: 768px)" srcSet="/app/background-mobile.webp" />
-        <img src="/app/background-desktop.webp" alt="" aria-hidden="true" />
-      </picture>
       <div className={c('overlay')} aria-hidden="true" />
       <div className={c('content')}>
         {brand && <h1 className={c('hero-title')}>TourenBuddy</h1>}

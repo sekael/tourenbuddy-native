@@ -6,16 +6,21 @@ import { newId } from '@/core/files';
 import { createLogger } from '@/core/logging/logger';
 import { clearOfflineWriteError } from '@/core/offline/mutate';
 import { BaseButton } from '@/core/web/base-button.web';
+import { ModalOverlay } from '@/core/web/modal-overlay.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BottomSheet } from '@/core/web/bottom-sheet.web';
 import { classes } from '@/core/web/classes';
+import { FormAlert } from '@/core/web/form-alert.web';
 import { FullScreenPage } from '@/core/web/full-screen-page.web';
+import { keepInView } from '@/core/web/keep-in-view.web';
 import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { SideDrawer } from '@/core/web/side-drawer.web';
+import { swallowTaps } from '@/core/web/swallow-taps.web';
 import { Transition } from '@/core/web/transition.web';
 import { useFormatter } from '@/core/web/use-formatter.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { usePace } from '@/core/web/use-pace.web';
+import { useScrollTopOnChange } from '@/core/web/use-scroll-top-on-change.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { resolveContactName } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
@@ -245,6 +250,7 @@ export function TourInfoSheet({
     editBaseAttachmentIds.current = new Set(
       (useTourAttachmentsStore.getState().attachmentsByTour[tour.id] ?? []).map((a) => a.id),
     );
+    setSaveFailed(false);
     setMode('edit');
     onEditModeChange(true);
   }
@@ -312,7 +318,14 @@ export function TourInfoSheet({
   }
 
   // Shared by the edit save and the suggestion submit.
-  const [saveError, setSaveError] = useState<string | null>(null);
+  // A save the server refuses: said in the app's words beside the Save that was pressed
+  // (`FormAlert`): under the page's top bar on a phone, above the form's own buttons on a wide
+  // screen. The error's own text (a constraint's name) went over the first label, and out of
+  // sight for whoever had scrolled down to the last field (#100). The store logs the cause.
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Details, editor, links, review: each opens at its top, whatever was scrolled before.
+  const viewTop = useScrollTopOnChange<HTMLSpanElement>(`${mode}:${linksView}:${addSegmentView}`);
+  const saySaveFailed = () => setSaveFailed(true);
   const [, setIsSaving] = useState(false);
 
   // ── Suggestions ────────────────────────────────────────────────────────────
@@ -338,6 +351,7 @@ export function TourInfoSheet({
     setPendingTrack(null);
     // The partner needs the owner's attachments loaded to propose a removal against them.
     void useTourAttachmentsStore.getState().load(tour.id);
+    setSaveFailed(false);
     setMode('suggest');
     onEditModeChange(true);
   }
@@ -356,7 +370,7 @@ export function TourInfoSheet({
     if (!batchId) return;
     const suggestions = useTourSuggestionsStore.getState();
     const attachments = useTourAttachmentsStore.getState();
-    setSaveError(null);
+    setSaveFailed(false);
     setIsSaving(true);
     try {
       // Upload first: a staged file has no `storagePath` until it lands in the suggester's prefix.
@@ -378,13 +392,13 @@ export function TourInfoSheet({
       await suggestions.submitBatch(tour.id, batchId, items);
       const error = useTourSuggestionsStore.getState().error;
       if (error) {
-        setSaveError(error);
+        saySaveFailed();
         return;
       }
       attachments.clearStaged(draftId);
       cancelSuggest();
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t('tours.infoSheet.saveFailed'));
+    } catch {
+      saySaveFailed();
     } finally {
       setIsSaving(false);
     }
@@ -460,15 +474,18 @@ export function TourInfoSheet({
   }
 
   async function performEditSubmit(draft: TourDraft, gpxRemoved: boolean) {
-    setSaveError(null);
+    setSaveFailed(false);
     setIsSaving(true);
     try {
       await useToursStore.getState().updateTour(tour.id, draft, pendingGoal, gpxRemoved);
       setRestoredEdit(null);
+      // The editor gives way to the details in the same drawer: a second tap on Save must not
+      // press what takes its place.
+      swallowTaps();
       setMode('view');
       onEditModeChange(false);
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : t('tours.infoSheet.saveFailed'));
+    } catch {
+      saySaveFailed();
     } finally {
       setIsSaving(false);
     }
@@ -480,12 +497,16 @@ export function TourInfoSheet({
     if (run) await run();
   }
 
+  /** A download the server refused or that never arrived: said under the button, as on native. */
+  const [downloadFailed, setDownloadFailed] = useState(false);
   async function handleDownloadGpx() {
     if (!tour.gpxFilepath) return;
+    setDownloadFailed(false);
     try {
       await shareOriginal(tour.gpxFilepath, `${tour.name ?? 'track'}.gpx`);
     } catch (err) {
       log.error('GPX download failed', err);
+      setDownloadFailed(true);
     }
   }
 
@@ -550,10 +571,22 @@ export function TourInfoSheet({
   // On phones an edit takes a full-screen page; a pick collapses it in place (no remount, #337).
   const editAsPage = !isDesktop && (mode === 'edit' || mode === 'suggest');
 
-  function handleSheetClose() {
+  function leaveSheet() {
     // In page mode the top-bar cancel returns to view mode through the form's cleanup.
     if (editAsPage) editForm.current?.cancel();
     else onClose();
+  }
+  /** The close button over a changed edit asks first, as the native form does (#100). */
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  function handleSheetClose() {
+    const form = editForm.current;
+    const changed =
+      modeRef.current === 'edit' &&
+      !!form &&
+      editBaseline.current !== null &&
+      JSON.stringify([form.snapshot(), pendingGoal]) !== editBaseline.current;
+    if (changed) setConfirmingDiscard(true);
+    else leaveSheet();
   }
 
   const sheetTitle = (() => {
@@ -562,12 +595,13 @@ export function TourInfoSheet({
     }
     if (linksView) return t('tourLinks.linkedWithHeader');
     if (addSegmentView) return t('tours.outing.addTitle');
-    if (mode === 'suggest') return `${t('tours.suggestions.suggestTitlePrefix')}: ${displayName}`;
+    // The editors name what they do, as on iOS and Android. With the tour's name in it, the bar
+    // of the phone's editor, pinned for its Save button, grew to eight lines over a long name
+    // (#100); the name is the form's first field.
+    if (mode === 'suggest') return t('tours.suggestions.suggestBtn');
     if (mode === 'review') return t('tours.suggestions.reviewTitle');
     if (mode === 'history') return t('tours.suggestions.historyTitle');
-    return mode === 'edit'
-      ? `${t('tours.infoSheet.editTitlePrefix')}: ${displayName}`
-      : displayName;
+    return mode === 'edit' ? t('tours.infoSheet.editTitle') : displayName;
   })();
 
   // linksView / addSegmentView / review / history win on both viewports: back returns to the details.
@@ -662,8 +696,15 @@ export function TourInfoSheet({
   const formattedElevation = tour.elevation == null ? null : formatElevation(tour.elevation);
 
   // ── Body ───────────────────────────────────────────────────────────────────
+  const saveAlert = (
+    <FormAlert
+      message={saveFailed ? t('tours.infoSheet.saveFailed') : null}
+      onDismiss={() => setSaveFailed(false)}
+    />
+  );
   const formProps = {
     embedded: editAsPage,
+    actionsAlert: saveAlert,
     currentGoal: pendingGoal,
     tourId: tour.id,
     pick: pendingPick,
@@ -681,8 +722,8 @@ export function TourInfoSheet({
   if (mode === 'edit')
     body = (
       <>
-        {saveError && <p className={c('save-error')}>{saveError}</p>}
         {restoredEdit && <RestoredNotice onDiscard={() => void cancelEdit()} />}
+        {editAsPage && saveAlert}
         <TourForm
           {...formProps}
           ref={editForm}
@@ -697,7 +738,7 @@ export function TourInfoSheet({
   else if (mode === 'suggest')
     body = (
       <>
-        {saveError && <p className={c('save-error')}>{saveError}</p>}
+        {editAsPage && saveAlert}
         <TourForm
           {...formProps}
           ref={editForm}
@@ -896,15 +937,22 @@ export function TourInfoSheet({
           tour={tour}
           route={
             tour.gpxFilepath ? (
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                className={c('gpx-download-btn')}
-                onClick={() => void handleDownloadGpx()}
-              >
-                <BaseIcon name="route" />
-                {t('tours.infoSheet.downloadGpxBtn')}
-              </BaseButton>
+              <>
+                <BaseButton
+                  variant="secondary"
+                  size="sm"
+                  className={c('gpx-download-btn')}
+                  onClick={() => void handleDownloadGpx()}
+                >
+                  <BaseIcon name="route" />
+                  {t('tours.infoSheet.downloadGpxBtn')}
+                </BaseButton>
+                {downloadFailed && (
+                  <p className={c('save-error')} role="alert">
+                    {t('tours.infoSheet.downloadGpxFailed')}
+                  </p>
+                )}
+              </>
             ) : undefined
           }
           partners={
@@ -1076,7 +1124,7 @@ export function TourInfoSheet({
                   {t('tourLinks.deleteUnlinkWarning', { count: linkSiblings.length })}
                 </span>
               )}
-              <div className={c('delete-confirm-row')}>
+              <div ref={keepInView} className={c('delete-confirm-row')}>
                 <BaseButton
                   variant="secondary"
                   size="sm"
@@ -1116,12 +1164,43 @@ export function TourInfoSheet({
 
   const extras = (
     <>
+      <span ref={viewTop} hidden />
       {viewer && (
         <TourAttachmentViewer
           attachments={viewer.attachments}
           startIndex={viewer.startIndex}
           onClose={() => setViewer(null)}
         />
+      )}
+      {confirmingDiscard && (
+        <ModalOverlay
+          className={c('discard-host')}
+          title={t('tours.form.discardTitle')}
+          fitContent
+          onClose={() => setConfirmingDiscard(false)}
+        >
+          <div className={c('discard-actions')}>
+            <BaseButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setConfirmingDiscard(false)}
+            >
+              {t('tours.infoSheet.cancelBtn')}
+            </BaseButton>
+            <BaseButton
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                setConfirmingDiscard(false);
+                leaveSheet();
+              }}
+            >
+              {t('contacts.shared.discardBtn')}
+            </BaseButton>
+          </div>
+        </ModalOverlay>
       )}
       {editWarning && (
         <LinkEditWarningDialog

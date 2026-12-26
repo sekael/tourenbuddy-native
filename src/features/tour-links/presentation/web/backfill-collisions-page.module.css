@@ -84,15 +84,12 @@
   font-weight: var(--font-weight-medium);
 }
 
+/* A tour's name in full (#100): it was cut after two lines, and nothing here opens the tour. */
 .field-value {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .field-value--muted {

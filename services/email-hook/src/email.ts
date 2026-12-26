@@ -1,6 +1,15 @@
 import type { Env } from './config'
 import { resolveLocale } from './config'
 
+/**
+ * A name another user typed (their own, a tour's) goes into a mail template as text. Without `<`
+ * and `>` it can't become markup (a link, an image) in a mail that carries our sender name,
+ * whatever the template does with it.
+ */
+export function plainText(value: string | null | undefined): string {
+  return (value ?? '').replace(/[<>]/g, '')
+}
+
 export interface FriendNotificationEmailParams {
   toEmail: string
   locale: string | null | undefined
@@ -39,7 +48,7 @@ export async function sendFriendNotificationEmail(
       to: [{ email: params.toEmail }],
       templateId,
       params: {
-        actorName: params.actorName,
+        actorName: plainText(params.actorName),
         appUrl: params.appUrl,
       },
     }),
@@ -102,8 +111,8 @@ export async function sendTourNotificationEmail(
       templateId,
       params: {
         action: params.action,
-        actorName: params.actorName,
-        tourName: params.tourName,
+        actorName: plainText(params.actorName),
+        tourName: plainText(params.tourName),
         appUrl: params.appUrl,
         moreCount: params.moreCount ?? 0,
       },
@@ -152,8 +161,8 @@ export async function sendTourLinkDeletedEmail(
       to: [{ email: params.toEmail }],
       templateId,
       params: {
-        actorName: params.actorName,
-        tourName: params.tourName,
+        actorName: plainText(params.actorName),
+        tourName: plainText(params.tourName),
         appUrl: params.appUrl,
       },
     }),

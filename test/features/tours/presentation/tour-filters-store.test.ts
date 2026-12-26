@@ -171,3 +171,34 @@ describe('sort choice', () => {
     });
   });
 });
+
+describe('another account on the same device (#100)', () => {
+  const { sessionUser } = require('@/core/auth/session-user');
+  const friendFilter = () => useTourFiltersStore.getState().friends.filters.ownerIds.size;
+
+  afterEach(() => sessionUser.setState({ id: null }));
+
+  it('should open on My tours without the previous account’s search and friend filter', () => {
+    sessionUser.setState({ id: 'first' });
+    useTourFiltersStore.getState().showFriendTours('a-friend-of-the-first');
+    useTourFiltersStore.getState().setQuery('friends', 'Niesen');
+
+    sessionUser.setState({ id: null });
+    sessionUser.setState({ id: 'second' });
+
+    expect(useTourFiltersStore.getState().tab).toBe('owned');
+    expect(useTourFiltersStore.getState().friends.query).toBe('');
+    expect(friendFilter()).toBe(0);
+  });
+
+  it('should keep the tab and the filters when the same account’s session is restored', () => {
+    // A launch: nobody, then the stored session's user.
+    sessionUser.setState({ id: 'first' });
+    useTourFiltersStore.getState().showFriendTours('a-friend-of-the-first');
+
+    sessionUser.setState({ id: 'first' });
+
+    expect(useTourFiltersStore.getState().tab).toBe('friends');
+    expect(friendFilter()).toBe(1);
+  });
+});

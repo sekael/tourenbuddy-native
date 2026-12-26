@@ -12,6 +12,7 @@ import { createLogger } from '@/core/logging/logger';
 import { color, space } from '@/core/theme/tokens';
 import { useFriendDisplayName } from '@/features/friendships/presentation/use-friend-display-name';
 import { useMapStore } from '@/features/map/presentation/stores/map-store';
+import { nameAtLimit, TOUR_NAME_MAX_LENGTH } from '@/features/tours/domain/entities/tour';
 import {
   outingDateConflicts,
   outingDisplayName,
@@ -150,6 +151,12 @@ export function OutingPage({
             placeholder={t('tours.outing.namePlaceholder')}
             value={name}
             onChangeText={setName}
+            maxLength={TOUR_NAME_MAX_LENGTH}
+            hint={
+              nameAtLimit(name)
+                ? t('tours.form.nameLimitHint', { max: TOUR_NAME_MAX_LENGTH })
+                : undefined
+            }
             onSubmit={() => void run(() => store.renameOuting(segments, name))}
           />
         </ListSection>

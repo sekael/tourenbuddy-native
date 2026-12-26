@@ -21,6 +21,7 @@ import { OfflineSyncStatus } from '@/core/web/offline-sync-status.web';
 import { UpdatePrompt } from '@/core/web/update-prompt.web';
 import { registerServiceWorker } from '@/core/web/use-pwa-update.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
+import { AuthPhoto, hasAuthPhoto } from '@/features/auth/presentation/web/auth-photo.web';
 import { MapPage } from '@/features/map/presentation/web/map-page.web';
 import { forgetSignedOutDevice } from '@/features/notifications/presentation/stores/notifications-store';
 import { useSessionStores } from '@/features/shell/presentation/session-stores';
@@ -80,6 +81,11 @@ export default function WebRootLayout() {
   }, [isLoading, userId]);
 
   const pathname = usePathname();
+  // A page opens at its top: the browser keeps the document's scroll position from one route to
+  // the next, so at 200 % the code screen opened 231 px down, its heading out of view (#100).
+  useEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [pathname]);
   const params = useGlobalSearchParams<{ notification?: string }>();
   const target = isLoading
     ? 'wait'
@@ -92,7 +98,14 @@ export default function WebRootLayout() {
         cannotLoad: !online || unverified,
       });
 
-  if (target === 'wait') return null;
+  // Waiting for the profile after a redirect was issued (`/map?notification=…`): the navigator stays
+  // mounted, hidden, so the redirect lands; unmounted, expo-router sends it to `/` and drops the link.
+  if (target === 'wait')
+    return isLoading ? null : (
+      <div style={{ display: 'none' }}>
+        <Slot />
+      </div>
+    );
   // A notification link (`/?notification=<id>`) keeps its entry on the way to the map.
   const query =
     target === '/map' && params.notification ? `?notification=${params.notification}` : '';
@@ -104,6 +117,9 @@ export default function WebRootLayout() {
   const settled = !target;
   return (
     <>
+      {/* Above the route, not in its page: the sign-in pages change under one photo. Not on the
+          way elsewhere: signed in at `/`, the photo would flash before the map. */}
+      {!target && hasAuthPhoto(pathname) && <AuthPhoto />}
       <div style={{ display: target ? 'none' : 'contents' }}>
         {settled && isMapPlace(pathname) ? <MapPage /> : null}
         <Slot />

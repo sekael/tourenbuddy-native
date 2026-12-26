@@ -42,11 +42,13 @@ export function useInboxStaleness() {
   const linkRequests = useTourLinksStore((s) => s.pendingRequests);
   const tours = useToursStore((s) => s.tours);
   const friendTours = useToursStore((s) => s.friendTours);
+  const friendToursLoaded = useToursStore((s) => s.friendToursLoaded);
 
   const friendsReady = ready.friends || incoming.length > 0;
   const batchesReady = ready.batches || suggestions.length > 0;
   const linksReady = ready.links || linkRequests.length > 0;
-  const toursReady = ready.tours || tours.length + friendTours.length > 0;
+  // Own tours alone do not tell whether a friend's tour is gone.
+  const toursReady = ready.tours || (friendToursLoaded && tours.length + friendTours.length > 0);
 
   return (entry: InboxNotification): InboxStaleReason | null => {
     const subject = PENDING_SUBJECT[entry.action];
@@ -74,16 +76,28 @@ export function useInboxStaleness() {
       return 'resolved';
     }
     const tourId = targetTourId(entry);
-    if (tourId && entry.action !== 'deleted' && toursReady && !canOpenTour(tourId))
+    // From the lists this hook renders from: read from the store, the answer stayed as it was
+    // when the lists changed and nothing else did (#100).
+    if (
+      tourId &&
+      entry.action !== 'deleted' &&
+      toursReady &&
+      !canOpenTour(tourId, { tours, friendTours })
+    )
       return 'tourGone';
     return null;
   };
 }
 
-/** Unread and still actionable: what the badges count. */
+/**
+ * Unread and still actionable: what the badges count. Nothing until what makes an entry stale has
+ * loaded (`settled`): the number shows once, as it will stay.
+ */
 export function useInboxAttention() {
   const entries = useInboxStore((s) => s.entries);
+  const settled = useInboxStore((s) => s.settled);
   const stale = useInboxStaleness();
+  if (!settled) return 0;
   return entries.filter((e) => e.readAt === null && stale(e) === null).length;
 }
 

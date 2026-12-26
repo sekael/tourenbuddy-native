@@ -1,12 +1,19 @@
 import { AuthApiError, AuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 
 import { sessionTrust } from '@/core/auth/session-trust';
+import { draftStorage } from '@/core/drafts/storage';
 import i18n from '@/core/i18n';
-import { SESSION_BOUND_MS, useAuthStore } from '@/features/auth/presentation/stores/auth-store';
+import { getCached, putCached } from '@/core/offline/entity-cache';
+import {
+  lastCodeSentAt,
+  SESSION_BOUND_MS,
+  useAuthStore,
+} from '@/features/auth/presentation/stores/auth-store';
 
 import { resetAuth } from '../../../../support/auth';
 import { authStorage, holdStorage, memory } from '../../../../support/fake-auth-storage';
 import { fakeAuth, sessionKey, supabase, testSession } from '../../../../support/fake-supabase';
+import { fakeTables } from '../../../../support/fake-tables';
 
 const offline = () => new AuthRetryableFetchError('Failed to fetch', 0);
 const store = () => useAuthStore.getState();
@@ -129,6 +136,69 @@ describe('auth store: session restore', () => {
   });
 });
 
+// What the last account left on the device (#100): its cached lists and an unsaved form.
+describe('auth store: a session that ended while the app was closed', () => {
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const leftovers = async () => ({
+    tours: await getCached('tours:user-1'),
+    draft: draftStorage.read('kept-draft'),
+  });
+
+  beforeEach(async () => {
+    fakeTables.reset();
+    await putCached('tours:user-1', ['Piz Palü']);
+    draftStorage.write('kept-draft', JSON.stringify({ kind: 'tour', userId: 'user-1', value: 1 }));
+  });
+
+  it('should leave nothing of its account when the server rejects the refresh token', async () => {
+    storeSession();
+    failRestore(new AuthApiError('Invalid Refresh Token', 400, 'refresh_token_not_found'));
+
+    await store().initialize();
+    await settle();
+
+    expect(await leftovers()).toEqual({ tours: undefined, draft: null });
+  });
+
+  it('should leave nothing when no session is stored at all', async () => {
+    await store().initialize();
+    await settle();
+
+    expect(await leftovers()).toEqual({ tours: undefined, draft: null });
+  });
+
+  it('should keep everything when the refresh is only unreachable', async () => {
+    storeSession();
+    failRestore(offline());
+
+    await store().initialize();
+    await settle();
+
+    expect(await leftovers()).toMatchObject({ tours: ['Piz Palü'], draft: expect.any(String) });
+  });
+
+  it('should keep everything when the session could not be read', async () => {
+    // Signed out for this run only: the next launch may well read it, perhaps without a network.
+    supabase.auth.getSession.mockRejectedValueOnce(new Error('Keychain unavailable'));
+
+    await store().initialize();
+    await settle();
+
+    expect(await leftovers()).toMatchObject({ tours: ['Piz Palü'], draft: expect.any(String) });
+  });
+
+  it('should keep the snapshots of the account that is restored', async () => {
+    await putCached('tours:somebody-else', ['Eiger']);
+    fakeAuth.session = testSession();
+
+    await store().initialize();
+    await settle();
+
+    expect(await getCached('tours:user-1')).toEqual(['Piz Palü']);
+    expect(await getCached('tours:somebody-else')).toBeUndefined();
+  });
+});
+
 describe('auth store: auth events', () => {
   beforeEach(async () => {
     storeSession();
@@ -168,6 +238,16 @@ describe('auth store: sign-in', () => {
     const error = new AuthApiError('rate limited', 429, 'over_email_send_rate_limit');
     supabase.auth.signInWithOtp.mockResolvedValueOnce({ data: {}, error });
     await expect(store().sendEmailOtp('anna@example.com')).rejects.toBe(error);
+  });
+
+  it('should count a code as sent only once the server accepted it', async () => {
+    const error = new AuthApiError('rate limited', 429, 'over_email_send_rate_limit');
+    supabase.auth.signInWithOtp.mockResolvedValueOnce({ data: {}, error });
+    await expect(store().sendEmailOtp('dan@example.com')).rejects.toBe(error);
+    expect(lastCodeSentAt('dan@example.com')).toBe(0);
+
+    await store().sendEmailOtp('dan@example.com');
+    expect(lastCodeSentAt('dan@example.com')).toBeGreaterThan(0);
   });
 
   it('should verify the code as an email OTP and hand a rejection to the screen', async () => {

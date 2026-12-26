@@ -1,0 +1,587 @@
+# Incident response
+
+For the owner, alone, when something is wrong: a credential leaked, a user sees another user's
+data, somebody abuses the service, or a supplier account is no longer yours.
+
+## Do this first
+
+1. **Write down the time (UTC) and what you know**, in a new private note. Every later step adds a
+   line: what you did, when, what you saw. The authorities and the users will ask.
+2. **Keep the evidence before you change anything**: [Keep the evidence](#keep-the-evidence).
+   Supabase keeps its logs for one day. Ten minutes, not an hour.
+3. **Stop it getting worse** with the smallest switch that does: [Switches](#switches). A leaked
+   credential: replace it now, [Credentials](#credentials).
+4. **Find the case** and follow it: [A credential leaked](#a-a-credential-leaked) ·
+   [A user saw another user's data](#b-a-user-saw-another-users-data) ·
+   [Abuse in progress](#c-abuse-in-progress) ·
+   [A supplier account is taken over or lost](#d-a-supplier-account-is-taken-over-or-lost).
+5. **Decide who must be told, and by when**: [Who to tell](#who-to-tell). The clock starts when you
+   know personal data was affected, not when you have finished.
+
+Not sure it is an incident? Treat it as one until step 2 is done. Keeping evidence costs nothing.
+
+Background on what protects the data: [security.md](./security.md). A report from outside arrives
+at `feedback@tourenbuddy.ch` or as a private report on GitHub ([SECURITY.md](../SECURITY.md)):
+answer it within two working days, even if only to say you are looking.
+
+## How an incident shows up
+
+- A mail to `feedback@tourenbuddy.ch`, a private vulnerability report on GitHub, an app review.
+- GitHub: a secret scanning alert, the issue "Vulnerable dependency found", a workflow run you did
+  not start, a push you did not make.
+- A supplier's mail: a sign-in from a new place, a changed setting, a bill or usage far above
+  normal (Twilio SMS, Brevo mails, Cloudflare requests).
+- A moderation mail (`docs/moderation.md`) describing something a user should not have seen.
+- Sign-in codes that stop arriving, for everybody.
+
+## Keep the evidence
+
+Read only. Nothing here changes the system. Save into one folder outside the repository, named by
+date.
+
+Console paths on this page follow the suppliers' own documentation as of 2026-12-23. Consoles get
+rearranged: if a menu is not where this page says, search the console for the setting's name.
+
+| What | Where | Kept for |
+| --- | --- | --- |
+| The report itself | The mail with its headers, screenshots the reporter sent | |
+| Database API requests: time, status, caller's IP address, address called, user agent | Supabase dashboard → Logs → Logs Explorer. Run the query below, then download the result | **1 day** (Free plan) |
+| File downloads (tour attachments, GPX tracks, profile pictures): who asked for a link, who fetched it | Logs Explorer, the third query below | **1 day** (Free plan) |
+| Connections to the database with its password | Logs Explorer, the fourth query below. **Only if "Log connections" was on before** (Supabase dashboard → Database → Settings → Log connections; off on a new project, [security.md](./security.md), O8) | **1 day** (Free plan) |
+| Sign-ins and sessions | Supabase dashboard → SQL Editor, the queries below; copy the results | Until the session ends |
+| Sign-in codes asked for (by mail and by SMS), sign-ins refused | Supabase dashboard → Logs → Auth. Or Logs Explorer: `select timestamp, event_message from auth_logs order by timestamp desc limit 1000` | **1 day** (Free plan) |
+| What the Worker did | Cloudflare dashboard → Workers & Pages → `tourenbuddy-email-hook` → Logs. Live: `cd services/email-hook && npx wrangler@latest tail` | 7 days |
+| What the database sent to the Worker | SQL Editor: `select id, status_code, error_msg, created from net._http_response order by created desc limit 200;` | Hours |
+| Deployments and settings changes | Cloudflare → Manage Account → Audit Logs; Workers & Pages → `tourenbuddy-native` → Deployments | |
+| Repository and Actions | `https://github.com/settings/security-log`; the repository's Actions tab; `git log --all --since='7 days ago'` | |
+| SMS sent | Twilio console → Monitor → Logs → Messaging | |
+| Mails sent | Brevo → Transactional → Logs | |
+
+Logs Explorer, every call of one function, table, view or file in the kept day. Each line holds the
+method, the status, the caller's IP address, the address called and the user agent; the fields by
+name: `https://supabase.com/docs/guides/observability/log-field-reference`.
+
+The address depends on what was called, and the wrong pattern finds nothing, which reads as
+"nobody called it":
+
+- a **function** is called at `/rest/v1/rpc/<name>`: the first query, with the function's name in
+  place of `list_blocked_users`;
+- a **table or a view** is called at `/rest/v1/<name>`, without `rpc/`: the second query, with its
+  name in place of `friend_tours`. It also finds every name that begins the same
+  (`friend_tours_…`): read the address in each line;
+- a **file** (a tour attachment, a GPX track, a profile picture) is read at
+  `/storage/v1/object/…`, never under `/rest/v1/`: the third query, with the bucket
+  (`tour-attachments`, `tour-gpx` or `avatars`) and the account id of the file's owner in place
+  of the zeros. A file's path begins with its owner's id, so one query finds every file of that
+  account. Each download leaves two lines. `POST …/object/sign/…` is a signed-in app asking for a
+  link: that line's IP address is the reader's, match it to an account with the sessions query
+  below. `GET …/object/sign/…?token=…` is the download, which anybody who holds the link can make
+  until it runs out. The apps ask for short links (attachments 5 minutes, tracks 1 hour, pictures
+  1 minute), but the lifetime is named by whoever asks, and Supabase sets no upper limit: an
+  account that may read a file can ask the API directly for a link that lasts years. Such a link
+  keeps returning that file after the account's access has ended (unfriended, blocked, banned),
+  until the file's owner deletes or replaces it, or until you end every link (the switch "End
+  every download link"). The log does not keep the lifetime asked for. A download with no request
+  for a link to the same file in the hour before it was made with a kept link.
+
+```sql
+-- A function
+select timestamp, event_message
+from edge_logs
+where event_message like '%/rest/v1/rpc/list_blocked_users%'
+order by timestamp desc
+limit 1000
+```
+
+```sql
+-- A table or a view
+select timestamp, event_message
+from edge_logs
+where event_message like '%/rest/v1/friend_tours%'
+order by timestamp desc
+limit 1000
+```
+
+```sql
+-- The files of one account in one bucket
+select timestamp, event_message
+from edge_logs
+where event_message like '%/storage/v1/object/%tour-attachments/00000000-0000-0000-0000-000000000000/%'
+order by timestamp desc
+limit 1000
+```
+
+No line although you know a file was opened: the file service keeps a log of its own (Logs →
+Storage; in the Logs Explorer the source `storage_logs` in place of `edge_logs`). Search it for
+the same path.
+
+```sql
+-- Connections to the database. Empty unless "Log connections" was on.
+select timestamp, event_message
+from postgres_logs
+where event_message like '%connection received%'
+   or event_message like '%connection authorized%'
+order by timestamp desc
+limit 1000
+```
+
+Supabase's own services connect all the time, as `authenticator`, `supabase_auth_admin`,
+`supabase_storage_admin` and others. A connection as `postgres` at a time when you neither ran
+the CLI (`supabase db push --remote`, `supabase migration list --remote`) nor had the dashboard's
+SQL Editor open is not yours.
+
+Not sure whether it is a function or a table: `select proname from pg_proc where pronamespace = 'public'::regnamespace and
+proname = '<name>';` in the SQL Editor answers with a row for a function and with none for a table
+or a view.
+
+SQL Editor. The account id is in Authentication → Users:
+
+```sql
+-- One account's sessions: when, from where, with what.
+select created_at, refreshed_at, ip, user_agent
+from auth.sessions where user_id = '00000000-0000-0000-0000-000000000000' order by created_at;
+
+-- Every account that has a session from one address (an address seen in the API log).
+select user_id, created_at, user_agent from auth.sessions where ip = '203.0.113.7';
+
+-- Recent sign-in events, where the project records them.
+select created_at, ip_address, payload from auth.audit_log_entries order by created_at desc limit 200;
+```
+
+## Switches
+
+From the narrowest to the widest. Use the first that stops the harm. Every switch says what stops
+working and how to take it back; taking it back is also what you do when it turns out it was not
+needed.
+
+| Switch | Where | What stops meanwhile | Shows it worked | Take it back |
+| --- | --- | --- | --- | --- |
+| **Ban one account** | Supabase dashboard → Authentication → Users → the user's menu → Ban user. Or SQL Editor: `update auth.users set banned_until = now() + interval '100 years' where id = '00000000-0000-0000-0000-000000000000';` (a date, never `'infinity'`: sign-in then fails for that account with a server error) | That account cannot sign in or renew its session. A session it already has keeps working for up to an hour (`jwt_expiry = 3600`) | The user list shows it as banned; its sign-in answers "User is banned" (tried on the local stack) | Same menu → Unban user, or `update auth.users set banned_until = null where id = '00000000-0000-0000-0000-000000000000';` |
+| **Close one database function** | A migration with `revoke execute on function public.<name>(<argument types>) from authenticated;` (the exact signature: `select oid::regprocedure from pg_proc where proname = '<name>';`). `supabase migration new close_<name>`, write it, `supabase db reset` locally, then `supabase db push --remote --dry-run` and `supabase db push --remote`. In an emergency push before the merge, and merge the same file right after | The one feature that calls it shows an error or an empty list, in every app | In the app, the feature fails; in the API log the call answers 403 or 404 | A migration that grants it again |
+| **Close the files shared with others** | A migration with `drop policy "<name>" on storage.objects;` for each rule that lets somebody other than the owner read a bucket. Their names: `select policyname from pg_policies where schemaname = 'storage' and cmd = 'SELECT';` (today `tour-attachments partner friend select`, `tour-gpx partner friend select`, `avatars connected select` and the two `… suggestion owner select`; the `… owner select` and `…_select_own` rules stay). Written and pushed as "Close one database function" is | Friends and tour partners no longer see an owner's attachments, tracks or profile picture. Every owner keeps their own files. A link handed out before keeps working until it runs out: an hour at most for a link the apps asked for, as long as its holder chose for one asked for directly ([Keep the evidence](#keep-the-evidence)). To end those as well: the next switch | The download you reproduced answers an error; a new link is refused | A migration that creates the rule again: its text is in `supabase/migrations/`, search for the rule's name |
+| **End every download link** | Supabase dashboard → Storage → URL signing keys (`https://supabase.com/dashboard/project/_/storage/signing-keys`): rotate the signing key, then revoke the previous one. A file somebody already opened through a link can still come from Supabase's cache: purge the cache of the bucket as well (Supabase's guide "URL signing keys"). From Supabase's documentation, not tried: the local stack has no such page | Every download link handed out so far, the apps' own included: an open app shows a file as unavailable until the tour is opened again, which asks for a new link. An upload in progress at that moment fails and has to be sent again (upload links use the same key). Sign-in and sessions are not touched: they use another key | A link kept from before answers `InvalidJWT`; a file opened in the app loads | Nothing to take back: new links work at once |
+| **Stop push and notification mail** | SQL Editor: `delete from vault.secrets where name = 'notify_hook_url';` (`services/email-hook/SETUP-NOTIFICATIONS.md`, "Rollback") | No push, no notification mail. The inbox in the app still fills | `net._http_response` gets no new rows | `select vault.create_secret('<Worker URL>', 'notify_hook_url');` Copy the URL **before** you delete it: `select decrypted_secret from vault.decrypted_secrets where name = 'notify_hook_url';`. Already gone: Cloudflare dashboard → Workers & Pages → `tourenbuddy-email-hook` → Settings → Domains & Routes shows the `workers.dev` address (`https://tourenbuddy-email-hook.<account>.workers.dev`, no path, as `services/email-hook/SETUP-NOTIFICATIONS.md` sets it) |
+| **Stop SMS** | Supabase dashboard → Authentication → Sign In / Providers → Phone → off. In Twilio as well: console → Messaging → Settings → Geo Permissions, untick every country | Nobody can add or confirm a phone number, so no new friend connections by number. Existing ones stay | Twilio's message log stops growing | Switch both back on |
+| **Text through Supabase instead of the Worker** | Supabase dashboard → Authentication → Hooks → Send SMS hook → off (`services/email-hook/SETUP-SMS.md`, "Rolling back") | Codes come in German only | A phone code arrives | Hook on |
+| **Roll the website back** | Cloudflare dashboard → Workers & Pages → `tourenbuddy-native` → Deployments → All deployments → the last good one → ⋯ → Rollback to this deployment | Web users get the older build; the iOS and Android apps are untouched | `https://tourenbuddy.ch`, after a reload: the Profile page's version line shows the older version | Roll forward to the newest deployment the same way, or release |
+| **Turn the Worker off** | First both Auth hooks off (Supabase → Authentication → Hooks), so codes fall back to Supabase. Then Cloudflare dashboard → Workers & Pages → `tourenbuddy-email-hook` → Settings → Domains & Routes → `workers.dev` → Disable | Push and notification mail, calendar sync and calendar feeds, account deletion, snow stations on the web, moderation mail. Sign-in mails then come from Supabase's own mail service, which sends only a few an hour: a stopgap | The Worker's URL answers with Cloudflare's error page | Enable in the same place, or `cd services/email-hook && npx wrangler@latest deploy`; then both hooks on |
+| **Close the database API** | Supabase dashboard → Integrations → Data API → Enable Data API → off | Every app: no tours, contacts or friends load or save (the apps show what they stored for offline use, and queue changes). Sign-in still works. The Worker's notifications stop too. **Files stay reachable**: this switch closes the database's addresses (`/rest/v1/`) only, attachments, tracks and pictures come from the file service (`/storage/v1/`). For them: Close the files shared with others, or Pause the project | The app shows its offline state; an API call answers an error | Switch on. Queued changes are sent when the apps reconnect |
+| **Pause the project** | Supabase dashboard → Project Settings → General → Pause project | Everything, sign-in included | The dashboard shows the project as paused | Resume project on the project's page; it takes a few minutes |
+
+## A. A credential leaked
+
+A key, token or password is somewhere it should not be: a commit, a log, a screenshot, a chat, a
+compromised dependency, a lost laptop. Treat it as used.
+
+1. **Evidence** (owner, 5 minutes): where it was exposed and since when (the commit and its time:
+   `git log -S'<a few characters of it>' --all`), and who could read it (this repository is
+   public: everybody). Screenshot the place. Then [Keep the evidence](#keep-the-evidence) for the
+   supplier it belongs to.
+2. **Contain = rotate** (owner): find the credential in [Credentials](#credentials) and follow its
+   row now. The row says where the new one comes from, where it goes, what stops meanwhile and
+   what shows it worked. Do not wait to understand how it leaked.
+3. **Remove the exposure** (owner): delete the message, log or file. From git history a secret
+   cannot be removed reliably, and forks and caches keep it: the rotation is the fix. Removing it
+   from the latest commit is still worth a pull request, so scanners stop reporting it.
+4. **Look for use** (owner): the supplier's log for the time between exposure and rotation.
+   - Supabase server key: Logs Explorer, calls from addresses that are not Cloudflare's or yours;
+     treat every table as read ([whose data](#whose-data-was-read)).
+   - Production database password: nothing records its use unless "Log connections" was on
+     before it leaked ([Keep the evidence](#keep-the-evidence), the fourth query; switching it
+     on now shows only what comes after). With it on: a connection as `postgres` that you did
+     not make. With it off, or the day already gone: you cannot know, so treat it as used and
+     every table as read ([whose data](#whose-data-was-read)). The preview database password:
+     the same, in the preview project.
+   - Cloudflare token: Audit Logs and the Deployments of `tourenbuddy-native` and
+     `tourenbuddy-data`: a deployment you did not make means the website served somebody else's
+     code. Roll back ([Switches](#switches)) and treat every web session since then as stolen
+     (step 6 of case B).
+   - Brevo, Twilio: their logs for sends you did not cause.
+   - Notify secret, the two hook secrets: the Worker's log ([Keep the evidence](#keep-the-evidence),
+     "What the Worker did", kept 7 days): calls that answered 200 to `/notify/event` (Notify
+     secret), `/sms` (SMS hook secret) and `/` (Email hook secret).
+     A notify call is yours when the database made it: "What the database sent to the Worker"
+     in the same table lists its calls by time, for some hours. Older than that, an inbox row
+     written at that time (`public.notifications`, `created_at`) shows the call was yours, but a
+     missing row shows nothing: rows go when a friendship ends, a block is set or an account is
+     deleted.
+     A hook call is yours when the Auth log ("Sign-in codes asked for" in the same table, kept
+     1 day) shows a code asked for at that time.
+     A call you cannot match counts as the holder's. What it sent (a mail or an SMS, with the
+     holder's words in place of a name or a code) shows in Brevo's and Twilio's logs. A push
+     leaves no record of its own.
+   - Expo token: expo.dev → the project → Builds and Submissions you did not start.
+   - GitHub token: the security log, new workflow files, new deploy keys.
+5. **Recover**: undo what the holder did (delete rogue deployments, keys, users, webhooks), check
+   the credential's "shows it worked", and run the audit once: `node scripts/audit.mjs`.
+   **After a database password:** the database keeps no record of what a connection changed, and
+   the Free plan has no backup to compare with ([security.md](./security.md), O2). What you can
+   still see, and must look at, because each would let the holder back in after the rotation:
+   - changed functions, triggers, rules, grants and tables: `supabase db diff --remote` prints
+     every difference between production and the repository's migrations. Anything it prints
+     that no migration explains is not yours: keep the output, then remove it with a migration;
+   - new database users: SQL Editor, `select rolname, rolcanlogin from pg_roles where rolname !~
+     '^(pg_|supabase|postgres$|anon$|authenticated$|authenticator$|service_role$|dashboard_user$|pgbouncer$)';`
+     expects no row;
+   - scheduled jobs: `select jobname, command from cron.job;` expects the four the migrations
+     make (`purge-old-notifications`, `terms-acceptances-retention`, `tour-reminders`,
+     `weekly-availability-summary`) and nothing else;
+   - accounts made or changed in that time: `select id, email, created_at, updated_at from
+     auth.users where updated_at > '<time of the leak>' order by updated_at;`
+   - rows: tables with a `created_at` or `updated_at` column show what was written since the
+     leak (`select id, updated_at from public.tours where updated_at > '<time of the leak>';`); a
+     deletion leaves no trace. Tell the affected users what you cannot rule out.
+
+   The password also read the Vault and every session: rotate the **Notify secret**
+   ([Credentials](#worker-secrets)) and end all sessions (case B, step 6).
+6. **Notify**: [Who to tell](#who-to-tell). A leaked credential with no sign of use is still a
+   breach of confidentiality if it could read personal data. What each one opens, so that you
+   need not guess; the names are those of [Credentials](#credentials):
+
+   | Leaked | Personal data it opens | Notification |
+   | --- | --- | --- |
+   | **Supabase server key**, **production database password** | Everything in the database: every account's email, phone number, contacts, tours, password hash and the secret calendar addresses users connected | Assess for the FDPIC and the users, used or not. The notice asks users to change their password and to renew the calendar address in their calendar service, and you end every session (case B, step 6) |
+   | **Twilio Auth Token** | Twilio's message log: the phone numbers that were sent a code and the texts, as far back as the log goes (Monitor → Logs → Messaging, its date filter). It also sends SMS at your cost | Phone numbers are personal data: assess for the FDPIC and the people in the log, used or not. Their notice says the number may be known and to expect SMS that pretend to be TourenBuddy |
+   | **Brevo API key** | Brevo's log of sent mails: the addresses and subjects of the sign-in and notification mails (Transactional → Logs), and any contact list in the account. It also sends mail from the TourenBuddy sender | Email addresses are personal data: assess for the FDPIC and the people in the log, used or not. Their notice warns of mails that pretend to be TourenBuddy |
+   | **Cloudflare token** | Nothing by itself. It can replace the website and the Worker: a changed website reads what its visitors see and their sessions, a changed Worker uses every Worker secret | Only if Audit Logs or Deployments show a change you did not make: then as the first row. Without one, none |
+   | **Brevo SMTP key**, **hook secrets**, **Notify secret**, **Vault secrets** | Nothing to read back. They make the mail supplier or the Worker send a mail, an SMS or a push | None, unless the logs show sends you cannot explain: then warn those recipients |
+   | **Web Push keys**, **Apple push key**, **Firebase service account** | Nothing to read; a push also needs the device's address, which is in the database | None |
+   | **Preview database password** | The preview project's test accounts | None, unless real data was ever loaded there |
+   | **Expo token**, **App Store Connect API key**, signing keys, **Project token**, `GOOGLE_SERVICES_JSON` | No user data | None, unless a build you did not make went out: then treat the app as the changed website above |
+
+   "Assess" is the test in [Who to tell](#who-to-tell): how many people, which data, how likely
+   the use. Write the answer and the reason into your note either way.
+
+**Several at once** (a laptop, the whole Worker): in this order, most damaging first:
+
+1. Supabase server key (`SUPABASE_SERVICE_ROLE_KEY`) and database passwords: all user data.
+2. GitHub access (your account, `ADD_TO_PROJECT_PAT`) and `CLOUDFLARE_API_TOKEN`: they can change
+   what users run.
+3. `EXPO_TOKEN` and the store keys: they can ship an app.
+4. `TWILIO_AUTH_TOKEN`: money.
+5. `BREVO_API_KEY`: mail in our name.
+6. `NOTIFY_WEBHOOK_SECRET`, the two hook secrets, the push keys (APNs, FCM, VAPID).
+
+**If a step fails:** note it and take the next wider switch in [Switches](#switches) for that
+supplier (the Worker off, the Data API off) until the rotation works. A `wrangler` command that
+fails on sign-in: `npx wrangler@latest login` first. **If you cannot get into the supplier's
+account:** [case D](#d-a-supplier-account-is-taken-over-or-lost).
+
+**If it was a false alarm:** a rotated credential needs no undo: the new one stays. Take back any
+switch you flipped, in its "Take it back" column.
+
+## B. A user saw another user's data
+
+A report, a screenshot or your own test shows one account reading or changing what belongs to
+another.
+
+1. **Evidence first** (owner, 10 minutes): the report with the reporter's account, the time, what
+   they saw and how. Then the API log for the function or table involved and the sessions of the
+   accounts named ([Keep the evidence](#keep-the-evidence)). Do not fix, ban or delete before this:
+   the log is gone in a day and a fix changes what you can still reproduce.
+2. **Reproduce it locally, never on production** (owner): `supabase start`, the two QA accounts
+   (`.review-kit/qa-accounts.sh`), the reporter's steps. Write down exactly which call returns
+   what it should not. If you cannot reproduce it, keep the evidence and ask the reporter for the
+   steps; go on with step 3 if the report is credible.
+3. **Contain** (owner) with the narrowest switch that closes it:
+   - One account doing it on purpose: Ban one account.
+   - One function or table rule is wrong: Close one database function, or a migration that
+     tightens the rule. Shows it worked: the call from step 2, repeated locally after
+     `supabase db reset` and then against production, returns nothing. On production use two
+     accounts of your own with a password, never a user's: make them as the App Review account is
+     made (`docs/publishing.md`, "Supabase auth", step 5), and delete them afterwards.
+   - A file (attachment, track, picture) is readable by the wrong account: Close the files shared
+     with others. Close the database API does not close files. If that account may hold links
+     from before (it could read the file once, or the rule was wrong for a while): End every
+     download link.
+   - You cannot tell where it leaks: Close the database API until you can, and Close the files
+     shared with others if files may be part of it.
+4. **Whose data was read:** [below](#whose-data-was-read).
+5. **Fix** (any contributor): a migration with a pgTAP test that fails without it
+   (`supabase/tests/`, as `risk_assessment_hardening.sql` does), through a pull request; then
+   `supabase db push --remote` from `main`. A Worker fix: `cd services/email-hook && npx
+   wrangler@latest deploy`. An app fix: a release (`docs/publishing.md`, "Release flow"), and the
+   update gate if old builds must stop (`public/app-config.json`, `min_supported_ios`,
+   `min_supported_android`).
+6. **Recover** (owner): take back the switch from step 3. If sessions may have been stolen (a
+   changed website, a script flaw), end them all: SQL Editor, `delete from auth.sessions;`. Every
+   user signs in again; access already issued runs out within the hour. If content was changed or
+   deleted, there is no backup on the Free plan ([security.md](./security.md), O2): tell the
+   affected users what is lost.
+7. **Notify**: [Who to tell](#who-to-tell).
+
+### Whose data was read
+
+The database does not record reads. What can be established, in this order:
+
+1. **What the flaw could reach.** From step 2: for which accounts, which data. A flaw that needs
+   a relationship (a friend, a shared tour) reaches fewer people than one that takes any id.
+2. **Who used it.** The API log shows every call of the function or table, and every request for
+   a file, in the last day ([Keep the evidence](#keep-the-evidence), three queries): time, IP
+   address, user agent. Match the address to accounts with the sessions query. Calls from the
+   reporter are the report itself.
+3. **Since when.** The flaw exists since the migration or release that introduced it
+   (`git log --follow -- <file>`, and when it reached production: `supabase migration list
+   --remote`, the release date).
+4. **Count the worst case.** If the log does not cover the whole time, assume everyone the flaw
+   could reach was affected. The queries, in the SQL Editor:
+
+```sql
+-- Everyone connected with one account (if the flaw needs a connection).
+select case when request_user_id = '00000000-0000-0000-0000-000000000000'
+            then response_user_id else request_user_id end as friend
+from public.friendships
+where '00000000-0000-0000-0000-000000000000' in (request_user_id, response_user_id);
+
+-- Everyone (if it took any id): how many, and their addresses for the notice.
+select count(*) from auth.users;
+select id, email from auth.users where deleted_at is null;
+```
+
+Write the result into the note: which data, how many people, since when, how sure you are.
+
+## C. Abuse in progress
+
+- **A burst of SMS (pumping) or a Twilio bill:** Stop SMS ([Switches](#switches)). In Twilio:
+  Geo Permissions and SMS Pumping Protection ([security.md](./security.md), "Twilio"), then switch
+  SMS back on.
+- **A burst of mail:** Brevo → Transactional → Logs shows which template. Notification mail:
+  Stop push and notification mail. Sign-in codes: Supabase → Authentication → Rate Limits, lower
+  "emails sent"; ban the accounts asking.
+- **One account harassing or spamming:** `docs/moderation.md`, "Response".
+- **Somebody trying every phone number:** a budget already limits it ([security.md](./security.md),
+  D3). The account: `select user_id, day, lookups from public.phone_lookup_usage order by lookups
+  desc limit 20;`, then Ban one account.
+- **The site or the Worker is flooded:** Cloudflare absorbs most of it. The Worker's free plan
+  stops at 100,000 requests a day; the Workers & Pages overview shows the count.
+
+## D. A supplier account is taken over or lost
+
+Somebody else is in the account, or you are locked out.
+
+1. **You can still sign in:** change the password, end the other sessions, turn on two-factor
+   sign-in, remove members, tokens and keys you did not create. Then rotate every credential of
+   that supplier in [Credentials](#credentials).
+2. **You are locked out:** use the supplier's recovery, from a device you trust:
+
+   | Supplier | Recovery |
+   | --- | --- |
+   | Supabase | `https://supabase.com/support` |
+   | Cloudflare | `https://developers.cloudflare.com/fundamentals/user-profiles/2fa/` (recovery codes), then Cloudflare support |
+   | Twilio | `https://help.twilio.com` |
+   | Brevo | `https://help.brevo.com` |
+   | GitHub | `https://docs.github.com/authentication/securing-your-account-with-two-factor-authentication-2fa/recovering-your-account-if-you-lose-your-2fa-credentials` |
+   | Expo | `https://expo.dev/contact` |
+   | Apple | `https://developer.apple.com/contact/` |
+   | Google (Play, Firebase) | `https://support.google.com/accounts/answer/7682439` |
+
+3. **Meanwhile, cut what that supplier holds from the other side:**
+   - Supabase lost: nothing else can close the database. Tell users at once ([Who to
+     tell](#who-to-tell)) and take the website down to a notice (Roll the website back does not
+     help; deploy a page that says so).
+   - Cloudflare lost: the domain's registrar can point `tourenbuddy.ch` elsewhere
+     ([Accounts](#accounts), "The domain's registrar"). Mail to `feedback@tourenbuddy.ch` stops
+     arriving too: watch the GitHub Security tab for reports meanwhile. In Supabase, turn both Auth hooks off so the Worker gets
+     nothing, and rotate the server key so the Worker's copy is dead.
+   - Twilio lost: Stop SMS in Supabase. Brevo lost: the Send Email hook off.
+   - GitHub lost: rotate every repository secret at its supplier
+     ([Credentials](#credentials), "GitHub Actions secrets"): the copies in GitHub are then dead.
+4. Treat everything the account could read as read: case A, step 6.
+
+## Credentials
+
+Every credential the project's documents name: **20 credentials** (9 in the Worker, 3 for the
+databases and the preview project, 3 in GitHub Actions, 4 for the stores, 1 local) and the
+**10 accounts** (Supabase, Cloudflare, Twilio, Brevo, GitHub, Expo, Apple, Google, the domain's
+registrar, the mailbox that receives `feedback@tourenbuddy.ch`). Values
+that look like secrets but are public are listed under each table. "Put it" commands run in `services/email-hook` for
+Worker secrets (`npx wrangler@latest secret put <NAME>` takes effect at once, no deploy) and
+anywhere in the repository for GitHub secrets (`gh secret set <NAME>`). New before old wherever
+the supplier allows two at a time: then nothing stops.
+
+### Worker secrets
+
+| Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
+| --- | --- | --- | --- | --- | --- |
+| **Supabase server key** `SUPABASE_SERVICE_ROLE_KEY` | Supabase dashboard → Settings → API Keys → create a secret key (`sb_secret_…`). See the note below if the old one is the legacy key | `npx wrangler@latest secret put SUPABASE_SERVICE_ROLE_KEY`, then delete the old secret key in the dashboard | Nothing, if the new key is in before the old is deleted. With a wrong key: push and notification mail, calendar sync, account deletion, moderation mail. Sign-in codes are not affected | The local `.review-kit` uses its own local key: nothing | In the app, with a calendar connected: Calendar sync → Sync now ends with "Synced"; `npx wrangler@latest tail` shows no `[verifySupabaseJwt] 401` |
+| **Brevo API key** `BREVO_API_KEY` | Brevo → the account menu → SMTP & API → API Keys → Generate a new API key | `npx wrangler@latest secret put BREVO_API_KEY`, then delete the old key in Brevo | Nothing, in that order. With a wrong key: no sign-in codes by mail, no notification or moderation mail | The preview Supabase project's SMTP settings, if they use the same Brevo account (`docs/publishing.md`, "Preview backend") | Ask for a sign-in code for your own account: it arrives |
+| **Send Email hook secret** `SEND_EMAIL_HOOK_SECRET` | Supabase dashboard → Authentication → Hooks → Send Email hook → generate a new secret | Right away: `npx wrangler@latest secret put SEND_EMAIL_HOOK_SECRET`, pasted as shown (`v1,whsec_…`) | Sign-in codes by mail, for the minute between the two steps. Do it at a quiet time unless it leaked | | A sign-in code arrives |
+| **Send SMS hook secret** `SEND_SMS_HOOK_SECRET` | Same page, Send SMS hook (`services/email-hook/SETUP-SMS.md`, step 3) | `npx wrangler@latest secret put SEND_SMS_HOOK_SECRET` | Phone codes, for that minute | | A phone code arrives on a test account |
+| **Notify secret** `NOTIFY_WEBHOOK_SECRET` | `openssl rand -base64 32` | `npx wrangler@latest secret put NOTIFY_WEBHOOK_SECRET`, then at once in the SQL Editor: `select vault.update_secret(id, '<the value>') from vault.secrets where name = 'notify_webhook_secret';` | Push and notification mail for events between the two steps (the inbox still shows them) | | A friend request between two test accounts sends a push; `select status_code, created from net._http_response order by created desc limit 5;` shows 200 |
+| **Twilio Auth Token** `TWILIO_AUTH_TOKEN` | Twilio console → Account Info → Go to account settings → Keys & Credentials → API keys & tokens → Auth Tokens → Request a secondary token | `npx wrangler@latest secret put TWILIO_AUTH_TOKEN` with the secondary; the same value in Supabase dashboard → Authentication → Sign In / Providers → Phone; then Promote to primary in Twilio (the old primary is deleted, and calls using it fail) | Nothing, in that order. If it leaked, promote first and accept that phone codes fail until both places have it | `TWILIO_ACCOUNT_SID` and `TWILIO_MESSAGING_SERVICE_SID` are not secret and stay | A phone code arrives |
+| **Web Push keys** `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` | `npx web-push generate-vapid-keys` | Both as Worker secrets; the public one also as the repository secret `VAPID_PUBLIC_KEY` (`gh secret set VAPID_PUBLIC_KEY`), then release the web app | Web push for every browser until it subscribes again with the new key (Profile → Notifications off and on). iOS and Android push are not affected | `docs/publishing.md`, GitHub secrets | A web push arrives after subscribing again |
+| **Apple push key** `APNS_PRIVATE_KEY`, `APNS_KEY_ID` | developer.apple.com → Certificates, Identifiers & Profiles → Keys → new key with Apple Push Notifications service | `npx wrangler@latest secret put APNS_KEY_ID` and `APNS_PRIVATE_KEY` (the whole `.p8`), then revoke the old key: Keys → the key → Revoke | Nothing, in that order. With a wrong key: no iOS push | | A push arrives on an iPhone |
+| **Firebase service account** `FCM_SERVICE_ACCOUNT` | Firebase console → Project settings → Service accounts → Generate new private key | `npx wrangler@latest secret put FCM_SERVICE_ACCOUNT` (the whole JSON), then delete the old key in Google Cloud console → IAM & Admin → Service Accounts → the account → Keys | Nothing, in that order. With a wrong key: no Android push | The Mac's `.review-kit/fcm-service-account.json` | A push arrives on an Android phone |
+
+Not secret, though stored as Worker secrets (nothing to rotate): `SUPABASE_URL`, the
+`BREVO_TEMPLATE_…` ids, `VAPID_SUBJECT`, `APNS_TEAM_ID`, `TWILIO_ACCOUNT_SID`,
+`TWILIO_MESSAGING_SERVICE_SID`, `MODERATION_EMAIL`, `APP_URL`.
+
+**The legacy Supabase keys.** If the Worker still holds the legacy `service_role` key (a long
+`eyJ…` value), it cannot be revoked alone: disabling the legacy keys (Settings → API Keys) also
+disables the legacy `anon` key that every installed app carries, and the apps stop until they are
+rebuilt with a new key. Rotating the JWT secret (Project Settings → JWT Keys) does the same and
+signs every user out. So, in that case: create an `sb_secret_…` key and put it in the Worker
+first (above), then close the door the leaked key opens with Close the database API only if the
+log shows it being used, and plan the move of the apps to a publishable key as a release.
+[security.md](./security.md), O3, asks to make that move before it is needed.
+
+### Database
+
+| Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
+| --- | --- | --- | --- | --- | --- |
+| **Production database password** | Supabase dashboard → Database → Settings → Reset database password | Your password manager; the CLI asks for it at the next `supabase db push --remote` | Nothing for users: only your CLI connects with it | | `supabase migration list --remote` connects |
+| **Preview database password** (in `PREVIEW_SUPABASE_DB_URL`) | The preview project, same page | `gh secret set PREVIEW_SUPABASE_DB_URL` with the new connection string (`docs/publishing.md`, "Preview backend", step 2) | Preview migrations on pull requests | | The "Web preview" workflow's `migrate` job passes |
+| **Brevo SMTP key** (`BREVO_SMTP_API_KEY` in the local `supabase/.env`; the preview project's SMTP settings) | Brevo → the account menu → SMTP & API → SMTP → generate a new SMTP key, then delete the old one | Preview project → Authentication → Emails → SMTP Settings (`docs/publishing.md`, "Preview backend", step 3) | Sign-in codes by mail on previews, until it is in | The local `supabase/.env`, then `supabase stop && supabase start` | A sign-in code arrives on a pull request's preview |
+| **Vault secrets** `notify_webhook_secret`, `notify_hook_url` | See "Notify secret" above; the URL is not secret | | | | |
+
+A preview Worker, if one is deployed (`PREVIEW_NOTIFY_HOOK_URL`), holds its own set of the Worker
+secrets, with the preview project's server key: rotate each as in the first table, adding
+`--name <that Worker's name>` to the command.
+
+The apps' key (`EXPO_PUBLIC_SUPABASE_ANON_KEY`, repository secrets `SUPABASE_ANON_KEY`,
+`PREVIEW_SUPABASE_ANON_KEY`) is public by design: it ships in every app and gives only what a
+signed-out visitor gets. It is not rotated in an incident.
+
+The key that signs download links (Supabase dashboard → Storage → URL signing keys) is Supabase's
+own and never leaves it: there is nothing to replace after a leak elsewhere. Rotating and revoking
+it is a switch: "End every download link".
+
+### GitHub Actions secrets
+
+| Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
+| --- | --- | --- | --- | --- | --- |
+| **Cloudflare token** `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → profile icon → Profile → API Tokens → the token's menu → Roll (the old value dies at once) | `gh secret set CLOUDFLARE_API_TOKEN` | Previews on pull requests, the website deploy of a release, the weekly ski-route data. The live sites stay up | | Re-run "Web preview" on an open pull request: it deploys |
+| **Expo token** `EXPO_TOKEN` | `https://expo.dev/settings/access-tokens`: delete the old one, create a new one | `gh secret set EXPO_TOKEN` | Store builds and submissions of a release | | The next release builds, or `EXPO_TOKEN=<the value> npx eas-cli@latest whoami` |
+| **Project token** `ADD_TO_PROJECT_PAT` | `https://github.com/settings/tokens`: regenerate | `gh secret set ADD_TO_PROJECT_PAT` | New `bug` and `user-feedback` issues are not put on the backlog project | | A new labeled issue appears on the project |
+| `GOOGLE_SERVICES_JSON` | Not a credential: Firebase's app configuration, restricted to the app. Replaced only when the Firebase project changes (`docs/publishing.md`, "Android") | | | | |
+
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NOTIFY_HOOK_URL`, `VAPID_PUBLIC_KEY`, `CLOUDFLARE_ACCOUNT_ID`
+and the `PREVIEW_…` URL and keys are stored as secrets but are public values.
+
+### Stores and signing
+
+| Credential | New one from | Put it | Stops meanwhile | Shows it worked |
+| --- | --- | --- | --- | --- |
+| **App Store Connect API key** | App Store Connect → Users and Access → Integrations → revoke the key, create a new one (App Manager) | `npx eas-cli@latest credentials --platform ios`, profile `production` | iOS submissions | The next release submits |
+| **iOS distribution certificate** | The same command: let EAS create a new one; revoke the old at developer.apple.com → Certificates | Held by EAS | iOS builds until it is replaced. Installed apps keep working | The next build is signed |
+| **Android upload key** | Play Console → the app → Test and release → App integrity → Play app signing → Request upload key reset; `npx eas-cli@latest credentials --platform android` for the new keystore | Held by EAS; its SHA-256 into `public/.well-known/assetlinks.json` (`docs/publishing.md`, "Android", App Links) | Android uploads until Google has registered the new key. Installed apps keep working: Google holds the app signing key | An upload is accepted |
+| **Play service account key** | Google Cloud console → IAM & Admin → Service Accounts → the account → Keys → add a JSON key, delete the old | `npx eas-cli@latest credentials --platform android` | Android submissions | The next release submits |
+
+### Accounts
+
+Your sign-in at Supabase, Cloudflare, Twilio, Brevo, GitHub, Expo, Apple and Google: password and
+two-factor sign-in. Compromised or lost: [case D](#d-a-supplier-account-is-taken-over-or-lost).
+
+Two more that no credential table names, because nothing in the repository holds them:
+
+- **The domain's registrar.** Where `tourenbuddy.ch` is registered and where its name servers are
+  set to Cloudflare's. Whoever holds this account can move the website and the mail elsewhere.
+  It is Hostinger (owner, 2026-12-23): hPanel → Domains → `tourenbuddy.ch`. Keep its password and
+  two-factor sign-in like a supplier's. Lost: Hostinger's account recovery (sign-in page →
+  "Forgot password"; without access to the account's mail address, their support with proof of
+  identity); until it is back, nothing changes for users as long as the name servers stay.
+- **The mailbox that receives `feedback@tourenbuddy.ch`.** The address has no mailbox of its own
+  (`docs/feedback-email.md`): Cloudflare Email Routing forwards it to your mailbox at Hostinger
+  (hPanel → Emails; owner, 2026-12-23), and you answer as `feedback@` through Brevo's SMTP relay
+  ("Send mail as"). Vulnerability reports, users' questions and the moderation alerts arrive
+  there. It hangs on three sign-ins: Cloudflare (the forwarding rule), Hostinger (the mailbox; the
+  same account as the registrar above, so that one sign-in guards both), Brevo (the SMTP key the
+  mailbox sends with: the row "Brevo SMTP key" above, then enter the new key in the mailbox's
+  "Send mail as" settings). Mailbox lost or taken over: Cloudflare dashboard → `tourenbuddy.ch` →
+  Email → Email Routing → Routing rules: point `feedback` at another mailbox you hold (Cloudflare
+  mails that address a confirmation first), then recover the old one in Hostinger (hPanel → Emails
+  → the mailbox → change password; with the Hostinger account itself lost, its account recovery
+  as for the registrar).
+  **Mailing many users at once** (the notice below): not from this mailbox. Export the addresses
+  in the SQL Editor (`select u.email, p.locale from auth.users u join public.user_profile p on
+  p.id = u.id where u.id in (…);`) and send through Brevo, one mail per recipient, never one mail
+  with every address in To or Cc. Brevo's free plan sends 300 mails a day
+  (`docs/feedback-email.md`): for more, upgrade the plan for that month, or send over several days,
+  the most affected first.
+
+**Command-line sign-ins on a lost laptop.** Each tool keeps its own sign-in, separate from the
+credentials above. From another device:
+
+| Tool | End its sign-in |
+| --- | --- |
+| Supabase CLI (`supabase login`) | `https://supabase.com/dashboard/account/tokens`: delete the token |
+| GitHub CLI (`gh auth login`) and git over SSH | github.com → Settings → Applications → Authorized OAuth Apps → GitHub CLI → Revoke. Settings → SSH and GPG keys: delete the laptop's key. Settings → Sessions: revoke the laptop's web sessions |
+| Wrangler (`wrangler login`) | Cloudflare documents no switch for it from another device (`wrangler logout` runs on the laptop itself). Dashboard → My Profile → Sessions → Revoke ends the dashboard sign-ins; change the password, and ask Cloudflare support to revoke Wrangler's access. Until they confirm, treat the laptop as able to deploy: watch Audit Logs and the Deployments of the Worker and the two Pages projects (case A, step 4) |
+| EAS CLI (`eas login`) | `https://expo.dev/settings/access-tokens`: delete every token. Change the account password: Expo's documentation implies that this signs out every session, but does not say so outright, so check Builds and Submissions afterwards (case A, step 4) |
+
+### Local copies
+
+- After any rotation, update the copies on the Mac that hold the old value:
+  `services/email-hook/.dev.vars`, `supabase/.env`, `.env.local`,
+  `.review-kit/fcm-service-account.json`. All are git-ignored. A lost or stolen laptop means every
+  value in them leaked: [case A](#a-a-credential-leaked), "Several at once".
+- **Review bridge token** (`.review-kit/token`): lets whoever holds it drive the Simulator and the
+  emulator on this Mac while `review-up.sh` runs. New one: stop `review-up.sh`, delete
+  `.review-kit/token`, run `.review-kit/setup-mac.sh` again (`.review-kit/README.md`, "One-time
+  setup: iOS (Mac)"),
+  start `review-up.sh`. Nothing else uses it.
+
+Named in `supabase/config.toml` but not in use, so nothing to rotate: `OPENAI_API_KEY`, the S3 keys,
+`SUPABASE_AUTH_EXTERNAL_APPLE_SECRET` (the provider is off), `TWILIO_VERIFY_SERVICE_SID`.
+`SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN` is a placeholder for the local stack.
+
+## Who to tell
+
+Not legal advice: read the article named before you send. The Swiss texts:
+Data Protection Act (FADP), `https://www.fedlex.admin.ch/eli/cc/2022/491/en#art_24`; Data Protection
+Ordinance, `https://www.fedlex.admin.ch/eli/cc/2022/568/en#art_15`.
+
+| Whom | When it is required | By when | How |
+| --- | --- | --- | --- |
+| **FDPIC** (Swiss data protection authority) | A breach of data security that is likely to lead to a **high risk** for the people affected (Art. 24 FADP). High risk is likely when contacts, phone numbers, locations of planned tours or account access of many people reached somebody they should not have | **As soon as possible** after you know | The online form `https://databreach.edoeb.admin.ch/report`. Guidance: `https://www.edoeb.admin.ch/en/guidelines-data-breach` |
+| **The people affected** | When it is needed to protect them (they must change a password, watch for phishing, know their number is out), or the FDPIC asks (Art. 24 para. 4 FADP) | With the FDPIC notice, sooner if they can act | Mail from `feedback@tourenbuddy.ch` to the account addresses; the text below |
+| **An EU data protection authority** | Only if the GDPR applies. The apps are offered in Switzerland only (`docs/publishing.md`, "App Store Connect"), and the legal pages follow the FADP alone. If people in the EU or EEA were affected and the service was offered to them, Art. 33 GDPR applies | **72 hours** after you know (Art. 33); the people affected without undue delay when the risk is high (Art. 34) | Without an establishment in the EU there is no single lead authority: the authority of each country where affected people live (EDPB Guidelines 9/2022). Take advice before filing |
+| **Suppliers** | When their credential or service was involved | At once | Supabase: `https://supabase.com/support`. Twilio: `https://help.twilio.com`. Brevo: `https://help.brevo.com`. Cloudflare: support in the dashboard. GitHub (a secret in a public repository): rotate first; `https://support.github.com` only to remove cached views. Apple and Google, if a store key was involved: their developer contact pages (case D) |
+| **The reporter** | Always | Within two working days, and again when it is fixed | A reply: what you found, what changed, thanks |
+
+**What the FDPIC notice holds** (Art. 15 of the Data Protection Ordinance; the form asks for the
+same): the kind of breach; when it happened and for how long; which kinds of personal data and
+roughly how many records; which groups of people and roughly how many; the consequences and risks
+for them; what you did and what you will do; a contact (`feedback@tourenbuddy.ch`). Send what you
+know now and add the rest later: do not wait until everything is known. Keep your note and the
+notice for at least two years.
+
+**The notice to affected users.** Fill in every gap in square brackets from your note; send in the user's
+language (the account's language is `user_profile.locale`).
+
+> **Subject:** Security notice about your TourenBuddy account
+>
+> On [date] we found that [what happened, in one sentence, without technical terms]. This
+> concerned [which of your data: for example your name and phone number]. It did not concern
+> [what was not affected: for example your password or your tours].
+>
+> We closed the gap on [date] and [what else was done].
+>
+> What you can do: [the one concrete thing, or "You do not need to do anything."]
+>
+> We are sorry. If you have questions, write to feedback@tourenbuddy.ch.
+>
+> Selim Kälin, TourenBuddy
+
+> **Betreff:** Sicherheitshinweis zu deinem TourenBuddy-Konto
+>
+> Am [Datum] haben wir festgestellt, dass [was passiert ist, in einem Satz, ohne Fachbegriffe].
+> Betroffen waren [welche deiner Daten: zum Beispiel dein Name und deine Telefonnummer]. Nicht
+> betroffen waren [was nicht betroffen war: zum Beispiel dein Passwort oder deine Touren].
+>
+> Wir haben die Lücke am [Datum] geschlossen und [was sonst getan wurde].
+>
+> Was du tun kannst: [die eine konkrete Sache, oder «Du musst nichts tun.»]
+>
+> Es tut uns leid. Bei Fragen schreib an feedback@tourenbuddy.ch.
+>
+> Selim Kälin, TourenBuddy
+
+## Afterwards
+
+1. Close the note with what happened, when, what was affected, what was done and who was told.
+   Keep it with the evidence for at least two years.
+2. A pull request that makes the same thing impossible or visible: a test, a switch, a line in
+   [security.md](./security.md) under "found and fixed".
+3. Correct this page where it was wrong or slow.

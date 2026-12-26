@@ -1,9 +1,12 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import '@/core/i18n';
+import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { handOver } from '@/core/drafts/drafts';
 import type { Contact } from '@/features/contacts/domain/entities/contact';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
+import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
+import { useUserBlocksStore } from '@/features/friendships/presentation/stores/user-blocks-store';
 import { ContactDetailActions } from '@/features/contacts/presentation/web/contact-detail-actions.web';
 import { ContactsListSheet } from '@/features/contacts/presentation/web/contacts-list-sheet.web';
 
@@ -119,5 +122,113 @@ describe('ContactsListSheet (web) after a reload', () => {
     expect(screen.getByDisplayValue('Lea')).toBeTruthy();
     expect(screen.getByText('Unsaved changes restored')).toBeTruthy();
     expect(ContactDetailActions).not.toHaveBeenCalled();
+  });
+});
+
+// Adding a number already on a contact, when the number belongs to a TourenBuddy account that is
+// not yet a friend: the request goes out from that contact, the new form is dropped.
+describe('ContactsListSheet (web) adding a number already on a contact', () => {
+  const BEN = '00000000-0000-4000-8000-00000000000b';
+  const LENA_PHONE = '+41 79 111 22 33';
+  const LENA_E164 = '+41791112233';
+  const pending = {
+    id: 'request-1',
+    fromUserId: 'user-1',
+    toUserId: BEN,
+    status: 'pending' as const,
+    createdAt: '2026-12-01T10:00:00Z',
+    respondedAt: null,
+  };
+  const sendRequest = jest.fn();
+  const addContact = jest.fn();
+
+  beforeEach(() => {
+    // A verified caller, so the phone lookup runs.
+    useAuthStore.setState({ user: { phone_confirmed_at: '2026-12-01' } as never });
+    useContactsStore.setState({
+      contacts: [
+        {
+          id: 'c1',
+          userId: 'user-1',
+          firstName: 'Lena',
+          lastName: null,
+          displayName: null,
+          updatedAt: null,
+          contactMethods: [{ id: 'm1', methodType: 'phone', value: LENA_E164, label: null }],
+        } as unknown as Contact,
+      ],
+      addContact,
+    } as never);
+    useFriendshipsStore.setState({
+      friendUserIds: new Set(),
+      incoming: [],
+      outgoing: [],
+      findUserByPhone: jest.fn(async () => BEN),
+      findUsersByPhones: jest.fn(async () => [{ phone: LENA_E164, userId: BEN }]),
+      sendRequest,
+    } as never);
+    useUserBlocksStore.setState({
+      blockedUserIds: new Set(),
+      isBlockedBy: jest.fn(async () => false),
+      isBlockedByCache: new Map(),
+    } as never);
+  });
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.clearAllMocks();
+  });
+
+  /** Opens the add form, types a new contact with the given number, lets the lookup answer. */
+  async function typeNewContact(phone: string) {
+    sheet(null);
+    fireEvent.click(screen.getByTestId('add-contact-btn'));
+    fireEvent.change(screen.getByPlaceholderText('First name'), { target: { value: 'Anna' } });
+    fireEvent.change(screen.getByPlaceholderText('+41 79 012 34 56 (optional)'), {
+      target: { value: phone },
+    });
+    await act(() => jest.advanceTimersByTimeAsync(500)); // the lookup is debounced
+  }
+
+  it('should send the request once from the existing contact, save nothing and open that contact', async () => {
+    sendRequest.mockImplementation(async () => {
+      useFriendshipsStore.setState({ outgoing: [pending] } as never);
+      return pending;
+    });
+    await typeNewContact(LENA_PHONE);
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send request' })));
+
+    expect(sendRequest).toHaveBeenCalledTimes(1);
+    expect(sendRequest).toHaveBeenCalledWith(BEN);
+    expect(addContact).not.toHaveBeenCalled();
+    expect(screen.queryByDisplayValue('Anna')).toBeNull();
+    expect(screen.getByText('Request sent')).toBeTruthy();
+  });
+
+  it('should keep the form as typed and show the failure when the request does not go out', async () => {
+    sendRequest.mockRejectedValue(new Error('offline'));
+    await typeNewContact(LENA_PHONE);
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send request' })));
+
+    expect(sendRequest).toHaveBeenCalledTimes(1);
+    expect(addContact).not.toHaveBeenCalled();
+    expect(screen.getByDisplayValue('Anna')).toBeTruthy();
+    expect(screen.getByDisplayValue(LENA_PHONE)).toBeTruthy();
+    expect(screen.getByText("Couldn't send — please try again.")).toBeTruthy();
+    expect(screen.queryByText('Request sent')).toBeNull();
+  });
+
+  it('should show the duplicate dialog, and send nothing, on a plain save', async () => {
+    await typeNewContact(LENA_PHONE);
+
+    await act(async () => fireEvent.submit(document.getElementById('contact-add-form')!));
+
+    expect(sendRequest).not.toHaveBeenCalled();
+    expect(addContact).not.toHaveBeenCalled();
+    expect(screen.getByText('Contact already exists')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit existing' })).toBeTruthy();
   });
 });

@@ -16,6 +16,12 @@
   color: var(--color-on-surface-variant);
 }
 
+/* Said once after an account is deleted: the success colour, as the other confirmations. */
+.notice {
+  font-size: var(--font-size-sm);
+  color: var(--color-success-text);
+}
+
 /* A page's title with the line under it, closer together than the card's sections. */
 .heading {
   display: flex;

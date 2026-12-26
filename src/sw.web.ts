@@ -121,20 +121,16 @@ registerRoute(
   }),
 );
 
-// GPX files in Supabase storage
+// A user's files (GPX tracks, tour attachments) MUST NOT be cached here: a copy in this worker's
+// cache outlives sign-out and answers whoever asks for the URL next. The app keeps their bytes
+// itself (`core/offline/file-cache.web.ts`), deleted when the user signs out.
 registerRoute(
-  ({ url }) => /\/storage\/v1\/object\/(?:sign\/)?tour-gpx\//i.test(url.pathname),
-  new StaleWhileRevalidate({
-    cacheName: 'tour-gpx-files',
-    plugins: [new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 })],
-  }),
-);
-
-// Tour attachments: signed URLs are short-lived and MUST NOT be cached.
-registerRoute(
-  ({ url }) => /\/storage\/v1\/object\/(?:sign\/)?tour-attachments\//i.test(url.pathname),
+  ({ url }) =>
+    /\/storage\/v1\/object\/(?:sign\/)?(?:tour-gpx|tour-attachments)\//i.test(url.pathname),
   new NetworkOnly(),
 );
+// GPX files were cached here until #100: what a browser still holds goes with this version.
+self.addEventListener('activate', (event) => event.waitUntil(caches.delete('tour-gpx-files')));
 
 // Push: ONLY shows the notification. No postMessage, no fetch, no store state; Realtime keeps
 // the open app current, push is for the OS.

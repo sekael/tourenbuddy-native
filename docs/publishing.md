@@ -65,6 +65,9 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   request.
 - `worker.yml`: the Worker's tests (`npm test` in `services/email-hook/`), when a pull request
   changes it.
+- `audit.yml`: known vulnerabilities in the three lockfiles (`node scripts/audit.mjs`), when a pull
+  request changes a manifest or a lockfile, and every weekday on `main`; a scheduled failure opens
+  the issue "Vulnerable dependency found" (`docs/security.md`, "Dependencies").
 - `web-preview.yml`: the pull request's web build on the Pages project `tourenbuddy-native` at its
   branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
   deleted once the pull request closes. It runs against the **preview** Supabase project and first
@@ -91,6 +94,10 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
 - Settings → Rules: protect `main` with required pull requests, signed commits and squash merges.
   Do not require status checks: the release pull request never gets any (see the release flow), so
   it could not be merged.
+- Settings → Security and quality → Advanced Security: turn on Dependabot alerts, Dependabot
+  security updates, push protection (secret scanning itself runs on its own for a public
+  repository) and private vulnerability reporting (`SECURITY.md` points reporters there). What
+  each does and what to do when one fires: `docs/security.md`.
 - Settings → Secrets and variables → Actions, repository secrets for the public pages:
 
   | Secret                  | Value                                                       |
@@ -248,7 +255,11 @@ app, so it is not a secret.
 
 Each release deploys `public/`: the privacy policy, terms of use,
 imprint and account deletion, in English at the root and in German under `/de/`
-(`/privacy`, `/de/privacy`, …), one stylesheet (`/legal.css`), and `/app-config.json`.
+(`/privacy`, `/de/privacy`, …), one stylesheet (`/legal.css`), `/app-config.json`, and
+`/.well-known/security.txt` (where to report a vulnerability: `feedback@tourenbuddy.ch`, the
+contact of the imprint; renew its `Expires` date before 2027-12-23). `public/_headers` sets the
+security headers of every page and of the web app (HTTPS only, no framing, no plugins; a script
+rule in report-only mode until it is enforced: `docs/security.md`, O1).
 
 Before the first store submission:
 
@@ -314,7 +325,10 @@ Before the first store submission:
    swisstopo is asked for a tour's postal code for the MeteoSwiss link. No new
    data type: tour places are already declared as Other User Content. The user's own
    recommendation limits (Profile → Recommendations) are stored on the profile, as the pace: app
-   settings, no data type of their own (the privacy policy names them). Decide before submitting
+   settings, no data type of their own (the privacy policy names them). Finding friends by phone
+   number counts how many numbers an account has looked up today (`phone_lookup_usage`, #100: one
+   count per account, never the numbers, deleted with the account), so nobody can test whole number
+   ranges: abuse prevention inside App Functionality, no data type of its own. Decide before submitting
    whether Open-Meteo's logs make it a third-party partner for that type (then add "Not linked to
    you" for Other User Content). The listing then shows "Data Linked to You" and "Data Not Used to Track You".
 

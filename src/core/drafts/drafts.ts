@@ -30,7 +30,7 @@ export const KEPT_DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const log = createLogger('Drafts');
 
 /** The open forms, the newest last; a snapshot returns null while there is nothing unsaved. */
-const open: { kind: string; snapshot: () => unknown }[] = [];
+const open: { kind: string; snapshot: () => unknown; userId: string | null }[] = [];
 
 function read(): KeptDraft | null {
   try {
@@ -51,7 +51,10 @@ function remove() {
 
 /** A form's unsaved values, offered while it is open; returns its close. */
 export function keepWhileOpen(kind: string, snapshot: () => unknown): () => void {
-  const entry = { kind, snapshot };
+  // Whose form it is: one left open while the account changes is never written under the next
+  // account (#100). Registered before anybody signed in (a store, for the app's lifetime): it is
+  // anybody's, and such a store empties itself at sign-out.
+  const entry = { kind, snapshot, userId: sessionUser.getState().id };
   open.push(entry);
   return () => {
     const i = open.indexOf(entry);
@@ -89,7 +92,8 @@ export function storeOpenDrafts({ clear = true }: { clear?: boolean } = {}) {
   const userId = sessionUser.getState().id;
   if (!userId) return;
   for (let i = open.length - 1; i >= 0; i--) {
-    const { kind, snapshot } = open[i]!;
+    const { kind, snapshot, userId: owner } = open[i]!;
+    if (owner && owner !== userId) continue;
     let value: unknown;
     try {
       value = snapshot();
@@ -139,6 +143,19 @@ export function claimRestored<T>(
   restoring = null;
   return value as T;
 }
+
+/** Nobody's form may stay on the device: the kept draft and a write still pending go. */
+export function forgetKeptDraft() {
+  clearTimeout(soon);
+  remove();
+}
+
+// Sign-out, or another account: the kept draft was the previous user's and must not stay on the
+// device (#100).
+sessionUser.subscribe((state, previous) => {
+  if (!previous.id || previous.id === state.id) return;
+  forgetKeptDraft();
+});
 
 let registered = false;
 

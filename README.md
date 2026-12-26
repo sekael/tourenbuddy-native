@@ -85,6 +85,16 @@ A fourth, only for testing the update gate, replaces `https://tourenbuddy.ch/app
 `EXPO_PUBLIC_*` values are compiled into the app, so restart the dev server with `npm start -- --clear` after changing them.
 Releases get them from EAS environment variables and GitHub secrets: see [docs/publishing.md](./docs/publishing.md).
 
+## Security
+
+- **Found a vulnerability?** [SECURITY.md](./SECURITY.md): write to `feedback@tourenbuddy.ch`.
+- **An incident is happening** (a leaked key, a user seeing another's data, an attack):
+  [docs/incident-response.md](./docs/incident-response.md). Its first screen says what to do first.
+- **What protects users' data,** the risk assessment, each supplier's requirements and how
+  vulnerable libraries are reported: [docs/security.md](./docs/security.md).
+  `node scripts/audit.mjs` checks the three lockfiles for known vulnerabilities, as CI does every
+  weekday.
+
 ## Android
 
 Android comes after iOS: keep it building and correct, try changes on the emulator, and check a phone before a release.

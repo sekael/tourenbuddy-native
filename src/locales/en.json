@@ -1,7 +1,7 @@
 {
   "calendar": {
-    "title": "Planned Tours",
-    "subtitle": "Adventure Planner",
+    "title": "Planned tours",
+    "subtitle": "Adventure planner",
     "back": "Back to map",
     "featureNotice": {
       "title": "New: Calendar planning",
@@ -42,7 +42,7 @@
       "noPreference": "Tap to say what you would like to do"
     },
     "seasons": {
-      "title": "Seasonal Planner",
+      "title": "Seasonal planner",
       "empty": "No seasons scheduled",
       "emptyState": "No tours yet — add some to see your seasonal overview",
       "scrollHint": "Scroll to view full year",
@@ -188,15 +188,16 @@
     "feedback": {
       "sheet": {
         "title": "Feedback",
-        "openBugReport": "Report a Bug on GitHub",
-        "openIssue": "Provide Feedback on GitHub",
+        "openBugReport": "Report a bug on GitHub",
+        "openIssue": "Provide feedback on GitHub",
         "errorOpening": "Could not open the GitHub page. Please email us at {{email}}",
         "errorMail": "No mail app could open. Write to us at:\n{{email}}",
         "emailSection": "No account needed",
         "emailBtn": "Write us an email",
         "emailFooter": "The easiest way: tell us your idea or what went wrong. We read every message.",
         "githubSection": "With a GitHub account",
-        "githubFooter": "Opens GitHub in your browser, where you need a free GitHub account. No account? Write us an email instead."
+        "githubFooter": "Opens GitHub in your browser, where you need a free GitHub account. No account? Write us an email instead.",
+        "securityHint": "Security problem? Email {{email}} instead of opening a public issue."
       }
     },
     "drawer": {
@@ -225,13 +226,13 @@
       "emailLabel": "Email address",
       "emailPlaceholder": "you@example.com",
       "invalidEmail": "Please enter a valid email address",
-      "sendCodeBtn": "Send Code",
+      "sendCodeBtn": "Send code",
       "sendError": "Failed to send code. Please try again.",
       "rateLimited_one": "Please wait {{count}} second before requesting another code.",
       "rateLimited_other": "Please wait {{count}} seconds before requesting another code."
     },
     "shared": {
-      "sendingBtn": "Sending...",
+      "sendingBtn": "Sending…",
       "backBtn": "Back"
     },
     "verifyOtp": {
@@ -249,6 +250,7 @@
       "titleSignUp": "Confirm your email address",
       "sentPrefix": "We sent a 6-digit code to",
       "sentSuffix": ".",
+      "emailedTo": "Your 6-digit code goes to",
       "nextSignIn": "Enter it here to sign in.",
       "nextSignUp": "Enter it here to create your account.",
       "nextReset": "Enter it here; then you'll choose a new password.",
@@ -412,11 +414,11 @@
       "incompleteCode": "Please enter the full 6-digit code",
       "invalidCode": "Invalid code. Please try again.",
       "resendSuccess": "Code resent!",
-      "verifyingBtn": "Verifying...",
+      "verifyingBtn": "Verifying…",
       "verifyBtn": "Verify",
       "resendError": "Failed to resend code.",
       "resendCountdown": "Resend in",
-      "sendingBtn": "Sending...",
+      "sendingBtn": "Sending…",
       "resendBtn": "Resend code",
       "verifiedMsg": "Phone verified!",
       "alreadyRegisteredError": "This phone number is already registered on TourenBuddy. If you believe you have another account with this number, contact feedback@tourenbuddy.ch.",
@@ -435,7 +437,7 @@
       "phonePlaceholder": "+41 79 012 34 56",
       "optional": "(optional)",
       "required": "*",
-      "savingBtn": "Saving...",
+      "savingBtn": "Saving…",
       "cancelBtn": "Cancel",
       "saveBtn": "Save"
     },
@@ -474,14 +476,14 @@
       "invalidPhoneWarning": "Could not add invalid phone number"
     },
     "form": {
-      "firstNameLabel": "First Name",
+      "firstNameLabel": "First name",
       "firstNamePlaceholder": "First name",
       "firstNameRequired": "First name is required",
-      "lastNameLabel": "Last Name",
+      "lastNameLabel": "Last name",
       "lastNamePlaceholder": "Last name (optional)",
-      "displayNameLabel": "Display Name",
+      "displayNameLabel": "Display name",
       "displayNamePlaceholder": "Nickname (optional)",
-      "phonesLabel": "Phone Numbers",
+      "phonesLabel": "Phone numbers",
       "primaryPhoneTooltip": "Primary phone",
       "setAsPrimaryTooltip": "Set as primary",
       "phonePlaceholder": "+41 79 012 34 56 (optional)",
@@ -494,7 +496,7 @@
       "newTitle": "New contact"
     },
     "addDialog": {
-      "title": "Add Contact",
+      "title": "Add contact",
       "importedBadge": "imported",
       "skippedBadge": "skipped",
       "importedLabel": "Imported",
@@ -529,11 +531,11 @@
         "iosStep1": "Open the Contacts app and select the contacts you want to import.",
         "iosStep2": "Scroll down and tap \"Share Contact\".",
         "iosStep3": "Choose \"Save to Files\" and save the contact on your device.",
-        "iosStep4": "In Tourenbuddy, tap \"Import from file\" and select the previously saved file.",
+        "iosStep4": "In TourenBuddy, tap \"Import from file\" and select the previously saved file.",
         "androidStep1": "If you see an \"Import from contacts\" button above, click it to select contacts directly.",
         "androidStep2": "Otherwise open the Contacts app and select the contact you want.",
         "androidStep3": "Tap the menu, then \"Share\" or \"Export\", and save the file on your device.",
-        "androidStep4": "In Tourenbuddy, tap \"Import from file\" and select the previously saved file.",
+        "androidStep4": "In TourenBuddy, tap \"Import from file\" and select the previously saved file.",
         "desktopStep1": "macOS Contacts: select the contacts, then File → Export → Export vCard.",
         "desktopStep2": "Google Contacts: select the contacts, then Export and choose the vCard format.",
         "desktopStep3": "Outlook: open the contact, then File → Save As and choose vCard.",
@@ -543,7 +545,7 @@
     "detailView": {
       "title": "Contact details",
       "nameSection": "Name",
-      "savingBtn": "Saving...",
+      "savingBtn": "Saving…",
       "saveNameBtn": "Save name",
       "methodsSection": "Contact methods",
       "noMethods": "No contact methods yet.",
@@ -561,7 +563,7 @@
       "emailTypeBtn": "Email",
       "emailPlaceholder": "email@example.com",
       "labelExamplePlaceholder": "Label (optional, e.g. Mobile)",
-      "addingBtn": "Adding...",
+      "addingBtn": "Adding…",
       "addBtn": "Add",
       "editBtn": "Edit",
       "cancelBtn": "Cancel",
@@ -572,13 +574,13 @@
       "deletePendingWarning": "You have a pending friend request with this contact. Deleting it will cancel the pending request.",
       "deleteFriendAndPendingWarning": "This contact is linked to a TourenBuddy friend. Deleting it will remove your friendship connection and cancel the pending request.",
       "deleteBtn": "Delete contact",
-      "deletingBtn": "Deleting...",
+      "deletingBtn": "Deleting…",
       "removeMethodConfirm": "Remove this contact method?",
       "removeMethodFriendWarning": "This phone number is linked to a TourenBuddy friend. Removing it will also terminate the friendship connection.",
       "removeMethodPendingWarning": "You have a pending friend request linked to this phone number. Removing it will cancel the pending request.",
       "removeMethodFriendAndPendingWarning": "This phone number is linked to a TourenBuddy friend and has a pending request. Removing it will terminate the friendship and cancel the pending request.",
       "removeBtn": "Remove",
-      "removingMethodBtn": "Removing...",
+      "removingMethodBtn": "Removing…",
       "editEvictFriendWarning": "Saving this change will remove your friendship with the previously linked contact.",
       "editEvictPendingWarning": "Saving this change will cancel the pending friend request linked to the previous number.",
       "editEvictFriendAndPendingWarning": "Saving this change will remove your friendship and cancel the pending friend request linked to the previous number.",
@@ -597,7 +599,7 @@
       "editBtn": "Edit contact"
     },
     "shared": {
-      "savingBtn": "Saving...",
+      "savingBtn": "Saving…",
       "cancelBtn": "Cancel",
       "duplicateTitle": "Contact already exists",
       "duplicateText": "{{name}} already has this value.",
@@ -647,15 +649,16 @@
       "cancelBtn": "Cancel"
     },
     "form": {
-      "nameLabel": "Tour Name",
+      "nameLabel": "Tour name",
       "namePlaceholder": "e.g. Rigi Kulm",
       "nameRequired": "Tour name is required.",
+      "nameLimitHint": "No more fits: the name is limited to {{max}} characters.",
       "goalLabel": "Goal",
       "changeGoalBtn": "Change",
       "elevationLabel": "Elevation (m)",
       "elevationPlaceholder": "Elevation in meters",
-      "startPointLabel": "Start Point",
-      "endPointLabel": "End Point",
+      "startPointLabel": "Start point",
+      "endPointLabel": "End point",
       "pointNotSet": "Not set",
       "sameAsEnd": "same as end",
       "pickBtn": "Pick",
@@ -663,10 +666,10 @@
       "removeEndBtn": "Remove end point",
       "roundTrip": "round trip",
       "addEndPointBtn": "Add end point",
-      "roundTripBtn": "Round Trip",
+      "roundTripBtn": "Round trip",
       "pointNameLabel": "Name",
       "pointElevationLabel": "Elevation (m)",
-      "partnersLabel": "Tour Partners",
+      "partnersLabel": "Tour partners",
       "visibilityLabel": "Visibility",
       "visibilityFriends": "Friends",
       "visibilityPrivate": "Private",
@@ -683,12 +686,12 @@
       "plannedDateLabel": "Start date",
       "endDateLabel": "End date (optional)",
       "endDateBeforeStartError": "The end date cannot be before the start date",
-      "descriptionLabel": "Description / Guide",
+      "descriptionLabel": "Description / guide",
       "descriptionPlaceholder": "Route description, links, notes…",
       "equipmentLabel": "Equipment",
-      "equipmentPlaceholder": "Gear list...",
+      "equipmentPlaceholder": "Gear list…",
       "notesLabel": "Notes",
-      "notesPlaceholder": "Any other info...",
+      "notesPlaceholder": "Any other info…",
       "gpxLabel": "Track",
       "gpxUploadBtn": "Upload GPX track",
       "gpxReplaceBtn": "Replace",
@@ -749,9 +752,9 @@
       "allContacts": "All contacts"
     },
     "creation": {
-      "title": "New Tour",
-      "pickingTitle": "New Tour: {{name}}",
-      "saveBtn": "Save Tour",
+      "title": "New tour",
+      "pickingTitle": "New tour: {{name}}",
+      "saveBtn": "Save tour",
       "alreadyThere": "You already have this tour planned.",
       "day": "Day {{n}}",
       "dayOf": "Day {{n}} of {{count}}",
@@ -769,11 +772,11 @@
     },
     "infoSheet": {
       "editTitlePrefix": "Edit",
-      "editTitle": "Edit Tour",
+      "editTitle": "Edit tour",
       "unnamedTour": "Unnamed tour",
       "createdByLabel": "Created by {{name}}",
       "completedBtn": "Completed",
-      "completeTourBtn": "Complete Tour",
+      "completeTourBtn": "Complete tour",
       "visibilityMakeFriends": "Make visible",
       "visibilityMakePrivate": "Make private",
       "roundTrip": "Round trip",
@@ -792,7 +795,7 @@
       "cancelBtn": "Cancel",
       "deleteBtn": "Delete",
       "deletingBtn": "Deleting…",
-      "saveFailed": "Failed to save",
+      "saveFailed": "Couldn't save. Try again.",
       "deleteFailed": "Failed to delete",
       "backToTours": "Tours",
       "backToCalendar": "Back to the calendar",
@@ -841,15 +844,15 @@
     "type": {
       "skiing": "Skiing",
       "snowboarding": "Snowboarding",
-      "skitour": "Ski Tour",
+      "skitour": "Ski tour",
       "splitboarding": "Splitboarding",
-      "skiMountaineering": "Ski Mountaineering",
+      "skiMountaineering": "Ski mountaineering",
       "paragliding": "Paragliding",
       "hiking": "Hiking",
       "mountaineering": "Mountaineering",
       "climbing": "Climbing",
-      "mountainBiking": "Mountain Biking",
-      "trailrunning": "Trail Running"
+      "mountainBiking": "Mountain biking",
+      "trailrunning": "Trail running"
     },
     "season": {
       "winter": "Winter",
@@ -860,9 +863,9 @@
     "picker": {
       "cancelBtn": "Cancel",
       "confirmBtn": "Confirm",
-      "goalTitle": "Tour Goal",
-      "startTitle": "Start Point",
-      "endTitle": "End Point",
+      "goalTitle": "Tour goal",
+      "startTitle": "Start point",
+      "endTitle": "End point",
       "search": {
         "placeholder": "Search summit, place or address",
         "placeholderAccess": "Search stop, village or hut",
@@ -905,9 +908,9 @@
       "dismissUpload": "Remove file",
       "loadFailed": "Could not load the files for this tour.",
       "reorderHandle": "Move {{name}}",
-      "fromPhotos": "Photo Library",
-      "fromCamera": "Take Photo",
-      "fromFiles": "Choose File",
+      "fromPhotos": "Photo library",
+      "fromCamera": "Take photo",
+      "fromFiles": "Choose file",
       "cameraDenied": "Camera access is off. Allow it in Settings to take a photo.",
       "share": "Share",
       "unavailableOffline": "This file isn’t on this device yet. Connect to the internet to open it."
@@ -916,6 +919,7 @@
       "suggestBtn": "Suggest changes",
       "suggestTitlePrefix": "Suggest",
       "submitBtn": "Suggest changes",
+      "submitShortBtn": "Suggest",
       "reviewTitle": "Suggested changes",
       "historyTitle": "Suggestion history",
       "historyBtn": "Suggestion history",
@@ -1393,7 +1397,7 @@
   },
   "map": {
     "actionBar": {
-      "myTours": "My Tours",
+      "myTours": "My tours",
       "addTourAriaLabel": "Add tour"
     },
     "overlay": {
@@ -1533,6 +1537,10 @@
         "landing": "Landing"
       },
       "removeStep": "Remove {{step}}",
+      "handle": {
+        "via": "Waypoint",
+        "leg": "Middle of the line"
+      },
       "measuring": "Working out the route…",
       "nextDay": "Next day",
       "saveTrack": {
@@ -1573,7 +1581,7 @@
     },
     "a11y": {
       "label": "Map of Switzerland with your tours",
-      "hint": "Your tours are also listed under My Tours.",
+      "hint": "Your tours are also listed under My tours.",
       "legendHint": "Explains the markers, colours and lines.",
       "toursHint": "Lists your tours and your friends' tours.",
       "addHint": "Pick the goal on the map or search for a place.",
@@ -1642,9 +1650,10 @@
     "requestsTab": "Requests",
     "contactCreated": "Contact created for new friend",
     "tooltip": "Friend on TourenBuddy",
-    "acceptConfirm": "Accept this friend request?",
-    "acceptWarning": "Accepted friendships cannot be deleted. To remove this friend, you must delete the linked contact.",
-    "acceptingBtn": "Accepting...",
+    "acceptedNotice": "You and {{name}} are now friends.",
+    "acceptConfirm": "Accept the friend request from {{name}}?",
+    "acceptWarning": "You can't end an accepted friendship directly. To remove this friend, delete the linked contact.",
+    "acceptingBtn": "Accepting…",
     "verificationNotice": {
       "title": "Phone discoverability notice",
       "body": "Once verified, other verified TourenBuddy users who add this number to their contacts will know an account exists for it and can send a friend request. Your identity is not revealed beyond this. Unverified phones are never discoverable. You can deny any incoming request.",
@@ -1721,7 +1730,7 @@
     "back": "Back",
     "cancel": "Cancel",
     "done": "Done",
-    "openSettings": "Open Settings",
+    "openSettings": "Open settings",
     "more": "More",
     "genericError": "Something went wrong. Please try again.",
     "retry": "Try again"
@@ -2006,7 +2015,8 @@
       "updated": "{{actor}} updated “{{tour}}”",
       "deleted": "{{actor}} removed “{{tour}}”",
       "collision": "{{actor}} planned the same tour as “{{tour}}”",
-      "backfill": "You and {{actor}} planned {{count}} of the same tours",
+      "backfill_one": "You and {{actor}} planned the same tour",
+      "backfill_other": "You and {{actor}} planned {{count}} of the same tours",
       "link_created": "{{actor}} wants to link “{{tour}}” with their tour",
       "link_declined": "{{actor}} declined your link request for “{{tour}}”",
       "group_joined": "{{actor}} added a tour to your link for “{{tour}}”",

@@ -125,7 +125,7 @@ describe('my location: no position', () => {
     expect(alert).toHaveBeenCalledWith(
       'No access to your location',
       expect.any(String),
-      expect.arrayContaining([expect.objectContaining({ text: 'Open Settings' })]),
+      expect.arrayContaining([expect.objectContaining({ text: 'Open settings' })]),
     );
   });
 

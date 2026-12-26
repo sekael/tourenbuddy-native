@@ -128,9 +128,7 @@
 .request-user {
   font-size: var(--font-size-sm);
   color: var(--color-on-surface);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .request-phone-sub {

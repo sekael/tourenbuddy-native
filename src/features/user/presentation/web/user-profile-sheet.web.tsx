@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
+import { markAccountDeleted } from '@/core/auth/account-deleted';
 import { claimRestored, dropKept, useKeptDraft } from '@/core/drafts/drafts';
 import { InvalidPhoneNumberError, PhoneAlreadyRegisteredError } from '@/core/exceptions';
 import { connectivity } from '@/core/offline/online';
@@ -15,6 +16,7 @@ import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { classes } from '@/core/web/classes';
 import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
+import { keepInView } from '@/core/web/keep-in-view.web';
 import { Transition } from '@/core/web/transition.web';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
@@ -235,6 +237,8 @@ export function UserProfileSheet({
       return;
     }
     setShowDeleteAccount(false);
+    // Before the sign-out: the start page it leads to says the account is gone, once.
+    markAccountDeleted();
     await useAuthStore.getState().signOut();
     onClose();
     router.replace('/');
@@ -315,7 +319,7 @@ export function UserProfileSheet({
 
       {/* Inline remove-phone confirmation (verified only) */}
       {showRemovePhoneConfirm && (
-        <div className={c('remove-phone-confirm')}>
+        <div ref={keepInView} className={c('remove-phone-confirm')}>
           <div className={c('remove-phone-warning')}>
             <BaseIcon name="warning" className={c('warn-icon')} />
             <div className={c('remove-phone-disclaimers')}>
@@ -398,7 +402,7 @@ export function UserProfileSheet({
         }
       >
         {/* Sections push/pop: forward slides in from the right, back from the left. */}
-        <Transition name={view === 'overview' ? 'view-pop' : 'view-push'}>
+        <Transition swap name={view === 'overview' ? 'view-pop' : 'view-push'}>
           {view === 'overview' ? (
             <div key="overview">
               <ProfileOverview
