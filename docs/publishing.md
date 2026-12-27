@@ -261,7 +261,7 @@ Before the first store submission:
    `public/de/imprint/index.html`, and put the same lines (name, street and number, postcode and
    place) into `OPERATOR` in `src/features/user/presentation/about-pages.tsx`; until then the app's
    imprint leaves its "operated by" lines out.
-3. **Store listings.** Use these URLs:
+3. **Store listings.** Texts to paste, German and English: `docs/store-listing.md`. Use these URLs:
 
    | Field                    | URL                                                      |
    | ------------------------ | -------------------------------------------------------- |
