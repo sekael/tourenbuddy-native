@@ -6,12 +6,16 @@ import { useFriendshipsStore } from '@/features/friendships/presentation/stores/
 
 /**
  * The phone → user id directory for the contacts' numbers (the PWA's `useContactFriendshipMap`):
- * asks for the numbers it does not know yet, once the caller's phone is verified.
+ * asks for the numbers it does not know yet, once the caller's phone is verified. Each number is
+ * asked once per open list: the server counts lookups against a daily budget (docs/security.md,
+ * D3), and asking again for the numbers without an account at every reload of the list used it up.
+ * A number whose owner signs up meanwhile, or whose lookup failed, shows at the next opening.
  */
 export function usePhoneDirectory(contacts: Contact[], verified: boolean) {
   const [map, setMap] = useState(() => new Map<string, string>());
   const known = useRef(map);
   known.current = map;
+  const asked = useRef(new Set<string>());
   useEffect(() => {
     if (!verified || contacts.length === 0) return;
     const unknown = new Set<string>();
@@ -19,9 +23,11 @@ export function usePhoneDirectory(contacts: Contact[], verified: boolean) {
       for (const m of contact.contactMethods) {
         if (m.methodType !== 'phone') continue;
         const norm = normalizePhone(m.value);
-        if (norm.ok && !known.current.has(norm.e164)) unknown.add(norm.e164);
+        if (norm.ok && !known.current.has(norm.e164) && !asked.current.has(norm.e164))
+          unknown.add(norm.e164);
       }
     if (unknown.size === 0) return;
+    for (const phone of unknown) asked.current.add(phone);
     void useFriendshipsStore
       .getState()
       .findUsersByPhones([...unknown])

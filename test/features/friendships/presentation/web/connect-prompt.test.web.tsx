@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { TooManyFriendRequestsError } from '@/core/exceptions';
 import '@/core/i18n';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { useUserBlocksStore } from '@/features/friendships/presentation/stores/user-blocks-store';
@@ -46,5 +47,30 @@ describe('ConnectPrompt (web)', () => {
 
     expect(sendRequest).toHaveBeenCalledWith(BEN);
     expect(screen.getByText('Request sent')).toBeTruthy();
+  });
+
+  it('should say why when the server refuses a further request to the same person', async () => {
+    const sendRequest = jest.fn(async () => {
+      throw new TooManyFriendRequestsError();
+    });
+    useFriendshipsStore.setState({ sendRequest } as never);
+    render(<ConnectPrompt matchedUserId={BEN} />);
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send request' })));
+
+    expect(screen.getByText(/sent this person several requests/)).toBeTruthy();
+    expect(screen.queryByText(/please try again/)).toBeNull();
+  });
+
+  it('should keep the general message for any other failure', async () => {
+    const sendRequest = jest.fn(async () => {
+      throw new Error('network');
+    });
+    useFriendshipsStore.setState({ sendRequest } as never);
+    render(<ConnectPrompt matchedUserId={BEN} />);
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send request' })));
+
+    expect(screen.getByText(/please try again/)).toBeTruthy();
   });
 });

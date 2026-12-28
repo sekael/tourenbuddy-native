@@ -1,0 +1,72 @@
+name: Health check
+
+# Is the service up? (docs/security.md, "Backups and alerts".) Every 15 minutes: the website, the
+# database's API, and the Worker's own check of the database and of the Brevo and Twilio
+# credentials (GET /health, services/email-hook/src/health.ts): what sign-in codes, push and mail
+# need. A failed run is mailed by GitHub to whoever last changed this schedule, so the owner hears
+# of an outage before a user writes. What to do then: docs/incident-response.md, "The health check
+# failed".
+# GitHub may start a scheduled run some minutes late, and it stops the schedule of a repository
+# without activity for 60 days. No action runs here, and nothing is checked out.
+# The schedule does nothing until the repository variable HEALTH_CHECK is `true`, the last step of
+# the setup (docs/publishing.md, "Health check"); a run started by hand needs no variable.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || vars.HEALTH_CHECK == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Website
+        run: >-
+          curl --fail --silent --show-error --max-time 20
+          --retry 2 --retry-delay 20 --retry-all-errors
+          --output /dev/null https://tourenbuddy.ch/
+
+      - name: Database API
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: >-
+          curl --fail --silent --show-error --max-time 20
+          --retry 2 --retry-delay 20 --retry-all-errors
+          --output /dev/null -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/auth/v1/health"
+
+      # In production every part must answer "ok": "off" there means a secret of the Worker is gone.
+      # Three tries, half a minute apart, so one slow answer of a supplier is no alert.
+      - name: Worker, and what it sends with
+        if: always()
+        env:
+          WORKER_URL: ${{ secrets.NOTIFY_HOOK_URL }}
+          HEALTH_SECRET: ${{ secrets.HEALTH_SECRET }}
+        run: |
+          if [ -z "$HEALTH_SECRET" ] || [ -z "$WORKER_URL" ]; then
+            echo '::error::Not set up: docs/publishing.md, "Health check".'
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            rm -f health.json
+            status=$(curl --silent --show-error --max-time 30 --output health.json \
+              --write-out '%{http_code}' -H "Authorization: Bearer $HEALTH_SECRET" \
+              "$WORKER_URL/health") || true
+            if [ "$status" = 200 ] && jq -e '[.checks[]] | length == 3 and all(. == "ok")' health.json >/dev/null; then
+              echo "ok"
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $status $(head -c 300 health.json 2>/dev/null)"
+            [ "$attempt" = 3 ] || sleep 30
+          done
+          echo '::error::The Worker health check failed: docs/incident-response.md, "The health check failed".'
+          exit 1

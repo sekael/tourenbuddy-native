@@ -1,0 +1,101 @@
+name: Database backup
+
+# A daily dump of the production database (docs/security.md, "Backups and alerts"): the Supabase
+# Free plan keeps none. `supabase db dump` writes roles, schema and data; the three files are
+# encrypted for a key that only the owner holds (age: its private half is never in GitHub) and
+# stored in a private Cloudflare R2 bucket, where a lifecycle rule deletes them after 30 days.
+#
+# The repository is public: a dump is never an artifact, a cache entry or a log line. The secrets
+# live in the environment `backup`, which only `main` may use, so no pull request's workflow can
+# read the production database password. No action runs here, and nothing is checked out.
+#
+# Not in the dump: the files in Storage (attachments, tracks, pictures), and the Vault secrets.
+# schema.sql is a record of production's tables and functions, not what a restore uses: the CLI
+# leaves the storage rules and the scheduled jobs out of it, and the migrations have them all.
+# Setup: docs/publishing.md, "Database backup". Restore: docs/incident-response.md, "Restore the
+# database". A failed run is mailed by GitHub to whoever last changed this schedule.
+# The schedule does nothing until the repository variable DB_BACKUP is `true`, the last step of the
+# setup; a run started by hand needs no variable.
+
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.event_name == 'workflow_dispatch' || vars.DB_BACKUP == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: backup
+    steps:
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      # The CLI runs pg_dump in the database's own Postgres version (Docker), as the role
+      # `postgres`: the connection string is the Session pooler's, as for the preview database
+      # (GitHub's runners have no IPv6).
+      - name: Dump
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "$BACKUP_DB_URL" ]; then
+            echo '::error::Not set up: docs/publishing.md, "Database backup".'
+            exit 1
+          fi
+          # GitHub hides the secret as stored; the password alone, decoded, would not be hidden.
+          password=$(node -e 'try { process.stdout.write(decodeURIComponent(new URL(process.env.BACKUP_DB_URL).password)) } catch { process.exit(1) }')
+          if [ -n "$password" ]; then echo "::add-mask::$password"; fi
+          mkdir dump
+          cd dump
+          npx --yes supabase@3.7.0 db dump --remote="$BACKUP_DB_URL" --role-only -f roles.sql
+          npx --yes supabase@3.7.0 db dump --remote="$BACKUP_DB_URL" -f schema.sql
+          # Left out: two tables of Supabase's own that the restoring role may not write (both
+          # empty), and the scheduled jobs with their run history (the migrations create the jobs).
+          npx --yes supabase@3.7.0 db dump --remote="$BACKUP_DB_URL" --data-only --use-copy \
+            -x storage.buckets_vectors -x storage.vector_indexes -x cron.job -x cron.job_run_details \
+            -f data.sql
+          # An empty or cut-off dump must not pass for a backup.
+          grep -Eq '^CREATE TABLE (IF NOT EXISTS )?"?public"?\."?tours"? ' schema.sql
+          grep -Eq '^COPY "?auth"?\."?users"? ' data.sql
+          grep -Eq '^COPY "?public"?\."?tours"? ' data.sql
+          [ "$(tail -n 1 data.sql)" = 'RESET ALL;' ]
+
+      - name: Encrypt
+        env:
+          BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          name="tourenbuddy-$(date -u +%Y-%m-%dT%H%MZ).tar.gz.age"
+          tar -C dump -czf - roles.sql schema.sql data.sql | age -r "$BACKUP_AGE_RECIPIENT" -o "$name"
+          rm -r dump
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+
+      - name: Store
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # Checksums only where S3 asks for them, as AWS CLIs did until 2025: not every
+          # S3-compatible store took the ones newer CLIs add to each upload.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ENDPOINT: ${{ secrets.BACKUP_R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 cp "$BACKUP_FILE" "s3://$R2_BUCKET/$BACKUP_FILE" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          # What is stored must be what was made.
+          stored=$(aws s3api head-object --bucket "$R2_BUCKET" --key "$BACKUP_FILE" \
+            --endpoint-url "$R2_ENDPOINT" --query ContentLength --output text)
+          [ "$stored" = "$(stat -c %s "$BACKUP_FILE")" ]
+          echo "Stored $BACKUP_FILE ($stored bytes)."

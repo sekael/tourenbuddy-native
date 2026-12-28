@@ -5,6 +5,7 @@ import { verifySupabaseJwt } from './auth'
 import { handleTourFeed } from './calendar/outbound'
 import { purgePastAvailability, syncAllUsers, syncUser } from './calendar/sync'
 import { corsHeaders, jsonResponse, resolveLocale } from './config'
+import { handleHealth } from './health'
 import { handleModerationReport } from './moderation'
 import { handleEvent } from './notify'
 import { handleSmsHook } from './sms'
@@ -117,6 +118,10 @@ export default {
     }
 
     const url = new URL(request.url)
+
+    // The scheduled check (.github/workflows/health.yml): GET, its own secret, no CORS.
+    if (request.method === 'GET' && url.pathname === '/health')
+      return await handleHealth(request, env)
 
     // Subscribed by calendar apps server-side: GET, no CORS, no JSON errors.
     if (request.method === 'GET' && url.pathname.startsWith('/calendar/')) {

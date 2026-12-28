@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
+import { TooManyFriendRequestsError } from '@/core/exceptions';
 import { connectivity } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
@@ -67,12 +68,18 @@ export function ConnectPrompt({
       await useFriendshipsStore.getState().sendRequest(matchedUserId);
       setState('sent');
       onSent?.();
-    } catch {
+    } catch (error) {
       setState('error');
       setIsBlockedByTarget(
         useUserBlocksStore.getState().isBlockedByCache.get(matchedUserId)?.value ?? false,
       );
-      setErrorMsg(t('friendships.sendFailedRetry'));
+      setErrorMsg(
+        t(
+          error instanceof TooManyFriendRequestsError
+            ? error.i18nKey
+            : 'friendships.sendFailedRetry',
+        ),
+      );
     }
   }
 

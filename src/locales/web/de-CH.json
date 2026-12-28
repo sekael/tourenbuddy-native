@@ -1009,6 +1009,7 @@
     "requestSent": "Anfrage gesendet",
     "nowFriends": "Ihr seid jetzt befreundet",
     "sendFailedRetry": "Konnte nicht gesendet werden – bitte erneut versuchen.",
+    "tooManyRequests": "Du hast dieser Person schon mehrere Anfragen gesendet. In ein paar Tagen kannst du eine weitere senden.",
     "learnMore": "Mehr erfahren",
     "inboxEmpty": "Keine ausstehenden Freundschaftsanfragen.",
     "inboxDenyRightsNote": "Du kannst jede Anfrage ohne Begründung ablehnen. Eine Ablehnung hat keine Konsequenzen und gibt deine Identität nicht preis.",

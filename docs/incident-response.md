@@ -14,7 +14,9 @@ data, somebody abuses the service, or a supplier account is no longer yours.
 4. **Find the case** and follow it: [A credential leaked](#a-a-credential-leaked) ·
    [A user saw another user's data](#b-a-user-saw-another-users-data) ·
    [Abuse in progress](#c-abuse-in-progress) ·
-   [A supplier account is taken over or lost](#d-a-supplier-account-is-taken-over-or-lost).
+   [A supplier account is taken over or lost](#d-a-supplier-account-is-taken-over-or-lost) ·
+   [The health check failed](#e-the-health-check-failed). Lost or damaged rows:
+   [Restore the database](#restore-the-database).
 5. **Decide who must be told, and by when**: [Who to tell](#who-to-tell). The clock starts when you
    know personal data was affected, not when you have finished.
 
@@ -33,6 +35,8 @@ answer it within two working days, even if only to say you are looking.
   normal (Twilio SMS, Brevo mails, Cloudflare requests).
 - A moderation mail (`docs/moderation.md`) describing something a user should not have seen.
 - Sign-in codes that stop arriving, for everybody.
+- A mail from GitHub that a run of "Health check" or "Database backup" failed:
+  [The health check failed](#e-the-health-check-failed), [Restore the database](#restore-the-database).
 
 ## Keep the evidence
 
@@ -214,8 +218,9 @@ compromised dependency, a lost laptop. Treat it as used.
    - GitHub token: the security log, new workflow files, new deploy keys.
 5. **Recover**: undo what the holder did (delete rogue deployments, keys, users, webhooks), check
    the credential's "shows it worked", and run the audit once: `node scripts/audit.mjs`.
-   **After a database password:** the database keeps no record of what a connection changed, and
-   the Free plan has no backup to compare with ([security.md](./security.md), O2). What you can
+   **After a database password:** the database keeps no record of what a connection changed. The
+   nightly backup is the only older copy to compare with
+   ([Restore the database](#restore-the-database)). What you can
    still see, and must look at, because each would let the holder back in after the rotation:
    - changed functions, triggers, rules, grants and tables: `supabase db diff --remote` prints
      every difference between production and the repository's migrations. Anything it prints
@@ -247,6 +252,9 @@ compromised dependency, a lost laptop. Treat it as used.
    | **Brevo SMTP key**, **hook secrets**, **Notify secret**, **Vault secrets** | Nothing to read back. They make the mail supplier or the Worker send a mail, an SMS or a push | None, unless the logs show sends you cannot explain: then warn those recipients |
    | **Web Push keys**, **Apple push key**, **Firebase service account** | Nothing to read; a push also needs the device's address, which is in the database | None |
    | **Preview database password** | The preview project's test accounts | None, unless real data was ever loaded there |
+   | **Backup key** (the age private key) | Nothing by itself: the backups are in the private bucket. With the bucket's files or the R2 token as well: everything in the database, as the first row | As the first row if the bucket's files could be read too (R2 has no log of reads on the free plan: assume so if the token leaked with it) |
+   | **R2 token** of the backup bucket | Encrypted backups, unreadable without the backup key. It can delete them | None, unless the backup key leaked too |
+   | **Health secret** | Nothing: the answer names which of three parts fail | None |
    | **Expo token**, **App Store Connect API key**, signing keys, **Project token**, `GOOGLE_SERVICES_JSON` | No user data | None, unless a build you did not make went out: then treat the app as the changed website above |
 
    "Assess" is the test in [Who to tell](#who-to-tell): how many people, which data, how likely
@@ -254,7 +262,8 @@ compromised dependency, a lost laptop. Treat it as used.
 
 **Several at once** (a laptop, the whole Worker): in this order, most damaging first:
 
-1. Supabase server key (`SUPABASE_SERVICE_ROLE_KEY`) and database passwords: all user data.
+1. Supabase server key (`SUPABASE_SERVICE_ROLE_KEY`) and database passwords: all user data. The
+   backup key with the R2 token: the same data, as of each night.
 2. GitHub access (your account, `ADD_TO_PROJECT_PAT`) and `CLOUDFLARE_API_TOKEN`: they can change
    what users run.
 3. `EXPO_TOKEN` and the store keys: they can ship an app.
@@ -306,8 +315,8 @@ another.
 6. **Recover** (owner): take back the switch from step 3. If sessions may have been stolen (a
    changed website, a script flaw), end them all: SQL Editor, `delete from auth.sessions;`. Every
    user signs in again; access already issued runs out within the hour. If content was changed or
-   deleted, there is no backup on the Free plan ([security.md](./security.md), O2): tell the
-   affected users what is lost.
+   deleted: [Restore the database](#restore-the-database) gives back the rows of the last nightly
+   backup, never the files. Tell the affected users what is lost.
 7. **Notify**: [Who to tell](#who-to-tell).
 
 ### Whose data was read
@@ -385,13 +394,141 @@ Somebody else is in the account, or you are locked out.
      nothing, and rotate the server key so the Worker's copy is dead.
    - Twilio lost: Stop SMS in Supabase. Brevo lost: the Send Email hook off.
    - GitHub lost: rotate every repository secret at its supplier
-     ([Credentials](#credentials), "GitHub Actions secrets"): the copies in GitHub are then dead.
+     ([Credentials](#credentials), "GitHub Actions secrets" and "Backup"): the copies in GitHub
+     are then dead. The production database password is one of them (`BACKUP_DB_URL`).
 4. Treat everything the account could read as read: case A, step 6.
+
+## E. The health check failed
+
+GitHub mailed that a run of "Health check" failed (`.github/workflows/health.yml`, every 15
+minutes; [security.md](./security.md), "Backups and alerts"). An outage is not yet an incident:
+find the part first. Open the run from the mail. Each of its three steps is one part, and each
+tried three times before it failed.
+
+| Failed step | It means | Look at | Do |
+| --- | --- | --- | --- |
+| **Website** | `https://tourenbuddy.ch/` did not load | `https://www.cloudflarestatus.com`; Cloudflare dashboard → Workers & Pages → `tourenbuddy-native` → Deployments | After a release: Roll the website back ([Switches](#switches)). Cloudflare is down: wait. The installed iOS and Android apps do not need the website |
+| **Database API** | Supabase did not answer: no app can sign in, load or save | `https://status.supabase.com`; the dashboard: is the project paused, or over a limit of the Free plan? | Paused: Resume project. Otherwise wait, and tell users if it lasts ([Who to tell](#who-to-tell) only if data was affected) |
+| **Worker, and what it sends with** | The Worker did not answer `200` with every part `ok`. The step's log prints its answer | The answer, below | Below |
+
+The Worker's answer, as the log prints it:
+
+- `"database":"failed"`: the Worker's server key is refused, or the database is down (then the step
+  "Database API" failed too). Push, notification mail, calendar sync and account deletion stop.
+  [Credentials](#credentials), "Supabase server key".
+- `"mail":"failed"`: Brevo refuses the Worker's key, or Brevo is down (`https://status.brevo.com`).
+  No sign-in codes by mail, so nobody new can sign in on the web. "Brevo API key".
+- `"sms":"failed"`: Twilio refuses the request (`https://status.twilio.com`): the Auth Token
+  changed, the messaging service is gone, or the account is suspended (an unpaid balance). No
+  phone codes. Twilio console → the account's banner and Monitor → Logs → Errors; "Twilio Auth
+  Token".
+- `"off"`: a secret of the Worker is missing. In `services/email-hook`:
+  `npx wrangler@latest secret list`, then `SETUP-NOTIFICATIONS.md` and `SETUP-SMS.md` there.
+- `HTTP 401`: the secret `HEALTH_SECRET` differs between GitHub and the Worker: set both again
+  ("Health secret"). "Not set up": it is missing in GitHub.
+- `HTTP 000`, `404`, `405` or `5xx`: the Worker does not run, or an older version is deployed.
+  Cloudflare dashboard → Workers & Pages → `tourenbuddy-email-hook` → Deployments and Logs; deploy
+  again: `cd services/email-hook && npx wrangler@latest deploy`.
+
+A key that is refused though you did not change it is a sign of case
+[A](#a-a-credential-leaked) or [D](#d-a-supplier-account-is-taken-over-or-lost): somebody else may
+have rotated it.
+
+The next run passes without your doing: a short outage of at least a minute. Nothing to do; note
+it if it repeats. No mail for weeks proves nothing by itself: GitHub pauses the schedules of a
+repository without activity for 60 days (Actions → Health check shows the last run; "Enable
+workflow" there). To stop the mails while you work on a known outage:
+`gh variable set HEALTH_CHECK --body false`, and `true` again afterwards.
+
+## Restore the database
+
+One file a night in the private R2 bucket (`.github/workflows/db-backup.yml`):
+`tourenbuddy-<date>.tar.gz.age`, encrypted for the backup key, holding `roles.sql`, `schema.sql`
+and `data.sql`. `data.sql` has every row, the accounts and their password hashes included. Not in
+it: the files in Storage (attachments, tracks, pictures), the Vault secrets, and whatever was
+written after the dump (02:41 UTC). Kept for 30 days.
+
+A decrypted dump is every user's data in clear: work in a new folder outside the repository and
+outside any synced folder, and delete it when you are done.
+
+**"Database backup" failed** (a mail from GitHub): open the run. "Not set up": a secret of the
+environment `backup` is missing (`docs/publishing.md`, "Database backup"). The step "Dump": the database password
+changed (`BACKUP_DB_URL`, [Credentials](#credentials)) or Supabase is down. "Store": the R2 token
+or the bucket. Run it again by hand when fixed: `gh workflow run db-backup.yml`. One missed night
+is one day more that a restore would lose.
+
+### Into the local stack
+
+The drill (do it once after the setup, and after every change to the backup), and the first step
+of every restore. Tried on 2026-12-27 with a dump of the local stack; with a production backup:
+not yet ([security.md](./security.md), O2).
+
+1. Cloudflare dashboard → R2 → the backup bucket → the file of the night you want → Download.
+2. Decrypt and unpack, in that folder (`brew install age`):
+
+   ```bash
+   age -d -i <the backup key file> tourenbuddy-<date>.tar.gz.age | tar -xzf -
+   ```
+
+3. The local stack with the schema and no rows. In the repository, on the commit production runs
+   (`main` after the last `supabase db push --remote`): `supabase db reset --no-seed`. The schema
+   comes from the migrations, not from `schema.sql`: the dump leaves the storage rules and the
+   scheduled jobs out.
+4. Empty the tables the migrations filled and load the data, all or nothing:
+
+   ```bash
+   { echo 'set session_replication_role = replica;'
+     grep -oE '^COPY "[^"]+"\."[^"]+"' data.sql | sed -E 's/^COPY (.*)$/delete from \1;/'
+   } > empty.sql
+   cat empty.sql data.sql | docker exec -i supabase_db_tourenbuddy_frontend_vue \
+     psql -U postgres -v ON_ERROR_STOP=1 --single-transaction -f -
+   ```
+
+   It ends with `COMMIT`. An `ERROR` names the table, and nothing was loaded.
+
+5. Look: `npm run web` against the local stack (README, "Backend"), sign in with your own address
+   and password. Your tours, contacts and friends are there; attachments and pictures do not load
+   (the files are not in the backup). Or count: Studio (`http://127.0.0.1:54323`) → `auth.users`,
+   `tours`.
+6. Afterwards: `supabase db reset` (the seed is back; `.review-kit/qa-accounts.sh` for the review
+   accounts), and delete the folder.
+
+### Rows were lost or changed in production
+
+A bad migration, a deletion, an intruder. Never load the whole dump over production: it would
+throw away everything written since that night.
+
+1. [Keep the evidence](#keep-the-evidence), and stop what is still changing rows
+   ([Switches](#switches)).
+2. Restore into the local stack (above).
+3. Print the rows of a table as `insert` statements, and keep the lines of the lost rows:
+
+   ```bash
+   docker exec supabase_db_tourenbuddy_frontend_vue \
+     pg_dump -U postgres --data-only --column-inserts --table public.tours postgres
+   ```
+
+4. Run those lines in production: Supabase dashboard → SQL Editor, inside `begin;` … `commit;`,
+   parents before children (a tour before its partners and attachments). Data only: a schema
+   change still goes through a migration.
+
+### The whole database is gone
+
+The project was deleted, or cannot be trusted any more. Not tried.
+
+1. A new Supabase project in the same region, and its one-time setup again: `docs/publishing.md`
+   (auth settings, hooks) and `services/email-hook/SETUP-NOTIFICATIONS.md` (Vault secrets).
+2. The schema: `supabase db push --remote=<its Session pooler connection string>`.
+3. The data: step 4 above, with `psql "<that connection string>"` in place of `psql -U postgres`.
+4. The new URL and keys: the Worker's secrets, the repository secrets, then a web release and new
+   store builds. Installed apps cannot connect until they update. The files are gone: rows that
+   point to one (attachments, tracks, pictures) show nothing.
 
 ## Credentials
 
-Every credential the project's documents name: **20 credentials** (9 in the Worker, 3 for the
-databases and the preview project, 3 in GitHub Actions, 4 for the stores, 1 local) and the
+Every credential the project's documents name: **23 credentials** (10 in the Worker, 3 for the
+databases and the preview project, 3 in GitHub Actions, 2 for the backup, 4 for the stores,
+1 local) and the
 **10 accounts** (Supabase, Cloudflare, Twilio, Brevo, GitHub, Expo, Apple, Google, the domain's
 registrar, the mailbox that receives `feedback@tourenbuddy.ch`). Values
 that look like secrets but are public are listed under each table. "Put it" commands run in `services/email-hook` for
@@ -412,6 +549,7 @@ the supplier allows two at a time: then nothing stops.
 | **Web Push keys** `VAPID_PRIVATE_KEY`, `VAPID_PUBLIC_KEY` | `npx web-push generate-vapid-keys` | Both as Worker secrets; the public one also as the repository secret `VAPID_PUBLIC_KEY` (`gh secret set VAPID_PUBLIC_KEY`), then release the web app | Web push for every browser until it subscribes again with the new key (Profile → Notifications off and on). iOS and Android push are not affected | `docs/publishing.md`, GitHub secrets | A web push arrives after subscribing again |
 | **Apple push key** `APNS_PRIVATE_KEY`, `APNS_KEY_ID` | developer.apple.com → Certificates, Identifiers & Profiles → Keys → new key with Apple Push Notifications service | `npx wrangler@latest secret put APNS_KEY_ID` and `APNS_PRIVATE_KEY` (the whole `.p8`), then revoke the old key: Keys → the key → Revoke | Nothing, in that order. With a wrong key: no iOS push | | A push arrives on an iPhone |
 | **Firebase service account** `FCM_SERVICE_ACCOUNT` | Firebase console → Project settings → Service accounts → Generate new private key | `npx wrangler@latest secret put FCM_SERVICE_ACCOUNT` (the whole JSON), then delete the old key in Google Cloud console → IAM & Admin → Service Accounts → the account → Keys | Nothing, in that order. With a wrong key: no Android push | The Mac's `.review-kit/fcm-service-account.json` | A push arrives on an Android phone |
+| **Health secret** `HEALTH_SECRET` | `openssl rand -base64 32` | `npx wrangler@latest secret put HEALTH_SECRET`, then `gh secret set HEALTH_SECRET` with the same value | The health check fails until both have it: one alert mail at most | | `gh workflow run health.yml`, and the run passes |
 
 Not secret, though stored as Worker secrets (nothing to rotate): `SUPABASE_URL`, the
 `BREVO_TEMPLATE_…` ids, `VAPID_SUBJECT`, `APNS_TEAM_ID`, `TWILIO_ACCOUNT_SID`,
@@ -430,7 +568,7 @@ log shows it being used, and plan the move of the apps to a publishable key as a
 
 | Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
 | --- | --- | --- | --- | --- | --- |
-| **Production database password** | Supabase dashboard → Database → Settings → Reset database password | Your password manager; the CLI asks for it at the next `supabase db push --remote` | Nothing for users: only your CLI connects with it | | `supabase migration list --remote` connects |
+| **Production database password** | Supabase dashboard → Database → Settings → Reset database password | Your password manager; the CLI asks for it at the next `supabase db push --remote` | Nothing for users: only your CLI and the nightly backup connect with it. The backup fails until its secret has the new one | `gh secret set BACKUP_DB_URL --env backup` with the new Session pooler connection string (`docs/publishing.md`, "Database backup") | `supabase migration list --remote` connects; `gh workflow run db-backup.yml` passes |
 | **Preview database password** (in `PREVIEW_SUPABASE_DB_URL`) | The preview project, same page | `gh secret set PREVIEW_SUPABASE_DB_URL` with the new connection string (`docs/publishing.md`, "Preview backend", step 2) | Preview migrations on pull requests | | The "Web preview" workflow's `migrate` job passes |
 | **Brevo SMTP key** (`BREVO_SMTP_API_KEY` in the local `supabase/.env`; the preview project's SMTP settings) | Brevo → the account menu → SMTP & API → SMTP → generate a new SMTP key, then delete the old one | Preview project → Authentication → Emails → SMTP Settings (`docs/publishing.md`, "Preview backend", step 3) | Sign-in codes by mail on previews, until it is in | The local `supabase/.env`, then `supabase stop && supabase start` | A sign-in code arrives on a pull request's preview |
 | **Vault secrets** `notify_webhook_secret`, `notify_hook_url` | See "Notify secret" above; the URL is not secret | | | | |
@@ -456,8 +594,20 @@ it is a switch: "End every download link".
 | **Project token** `ADD_TO_PROJECT_PAT` | `https://github.com/settings/tokens`: regenerate | `gh secret set ADD_TO_PROJECT_PAT` | New `bug` and `user-feedback` issues are not put on the backlog project | | A new labeled issue appears on the project |
 | `GOOGLE_SERVICES_JSON` | Not a credential: Firebase's app configuration, restricted to the app. Replaced only when the Firebase project changes (`docs/publishing.md`, "Android") | | | | |
 
-`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NOTIFY_HOOK_URL`, `VAPID_PUBLIC_KEY`, `CLOUDFLARE_ACCOUNT_ID`
-and the `PREVIEW_…` URL and keys are stored as secrets but are public values.
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `NOTIFY_HOOK_URL`, `VAPID_PUBLIC_KEY`, `CLOUDFLARE_ACCOUNT_ID`,
+the `PREVIEW_…` URL and keys, and the backup's `BACKUP_R2_ENDPOINT`, `BACKUP_R2_BUCKET` and
+`BACKUP_AGE_RECIPIENT` are stored as secrets but are not secret.
+
+### Backup
+
+| Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
+| --- | --- | --- | --- | --- | --- |
+| **Backup key** (the age private key; only its public half is in GitHub, as `BACKUP_AGE_RECIPIENT`) | `age-keygen -o backup-key.txt` | The file: your password manager and one copy offline, nowhere else. The public key it prints: `gh secret set BACKUP_AGE_RECIPIENT --env backup` | Nothing | Keep the old key until the backups made with it are gone (30 days): only it opens them. If it leaked, rotate the R2 token too, and delete the old files in the bucket if they could have been read | `gh workflow run db-backup.yml`, then the drill ([Restore the database](#restore-the-database)) with the new file and key |
+| **R2 token** `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY` | Cloudflare dashboard → R2 → Manage API tokens: a new token (Object Read & Write, that bucket only), then delete the old one | `gh secret set BACKUP_R2_ACCESS_KEY_ID --env backup`, `gh secret set BACKUP_R2_SECRET_ACCESS_KEY --env backup` | The nightly backup, until both are in | | `gh workflow run db-backup.yml`: a new file in the bucket |
+
+`BACKUP_DB_URL` is the production database password: its row is under "Database". Lost the backup
+key and no copy left: every stored backup is unreadable. Make a new key at once, run the backup,
+do the drill.
 
 ### Stores and signing
 
@@ -516,6 +666,8 @@ credentials above. From another device:
   `services/email-hook/.dev.vars`, `supabase/.env`, `.env.local`,
   `.review-kit/fcm-service-account.json`. All are git-ignored. A lost or stolen laptop means every
   value in them leaked: [case A](#a-a-credential-leaked), "Several at once".
+- **Backup key file**: if a copy is on the Mac, a lost laptop leaks it. Rotate it and the R2
+  token ("Backup").
 - **Review bridge token** (`.review-kit/token`): lets whoever holds it drive the Simulator and the
   emulator on this Mac while `review-up.sh` runs. New one: stop `review-up.sh`, delete
   `.review-kit/token`, run `.review-kit/setup-mac.sh` again (`.review-kit/README.md`, "One-time

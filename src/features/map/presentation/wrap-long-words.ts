@@ -8,8 +8,8 @@ export const LABEL_LINE_CHARS = 28;
  * MapLibre wraps a label only at spaces, so one word longer than a label line (a 60-character
  * compound name) runs off the map. A word a line holds (`lineChars`) is left whole: it fits and
  * breaks nowhere. A longer one gets zero-width spaces that cut it into equal parts, each a line
- * at most, never before punctuation (a line would start with the comma of "…übernachtung,");
- * spaces stay as they are.
+ * at most, never before punctuation (a line would start with the comma of "…übernachtung,"):
+ * a hyphen at a cut stays on its line, which is then one sign longer. Spaces stay as they are.
  * ponytail: cuts at a letter count, not a syllable or a measured width (MapLibre cannot
  * hyphenate); a measured-width cut would need the label's font metrics.
  */

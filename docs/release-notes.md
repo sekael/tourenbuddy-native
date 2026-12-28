@@ -37,6 +37,8 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
+- 2026-12-27 · #100 · iOS, Android, web · After three friend requests to the same person within a
+  week, the app asks you to wait a few days before sending another
 - 2026-12-23 · #100 · iOS, Android, web · Your data is better protected: blocking someone or
   sending a request no longer shows the name or number of a person you never connected with, and
   nothing of yours stays on a shared device after you sign out [lock]

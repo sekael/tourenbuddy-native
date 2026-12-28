@@ -1636,6 +1636,7 @@
     "requestSent": "Anfrage gesendet",
     "nowFriends": "Ihr seid jetzt befreundet",
     "sendFailedRetry": "Konnte nicht gesendet werden – bitte erneut versuchen.",
+    "tooManyRequests": "Du hast dieser Person schon mehrere Anfragen gesendet. In ein paar Tagen kannst du eine weitere senden.",
     "learnMore": "Mehr erfahren",
     "inboxEmpty": "Keine ausstehenden Freundschaftsanfragen.",
     "inboxDenyRightsNote": "Du kannst jede Anfrage ohne Begründung ablehnen. Eine Ablehnung hat keine Konsequenzen und gibt deine Identität nicht preis.",
@@ -2300,7 +2301,11 @@
             },
             {
               "label": "Cloudflare",
-              "text": "betreibt diese Website und den Dienst, der Benachrichtigungen versendet, deine verbundenen Kalender liest und die Messwerte der Schneestationen des SLF weitergibt"
+              "text": "betreibt diese Website und den Dienst, der Benachrichtigungen versendet, deine verbundenen Kalender liest und die Messwerte der Schneestationen des SLF weitergibt; bewahrt die verschlüsselten Sicherungskopien der App-Daten auf"
+            },
+            {
+              "label": "GitHub (Microsoft)",
+              "text": "erstellt jede Nacht die Sicherungskopie der App-Daten und verschlüsselt sie"
             },
             {
               "label": "Brevo",
@@ -2331,7 +2336,7 @@
               "text": "die aktuellen Schneehöhen seiner Messstationen, die dein Gerät als Ganzes abruft"
             },
             {
-              "text": "Die Daten der App liegen in der Schweiz (Zürich, bei Supabase). Supabase, Cloudflare, Twilio, Apple und Google sind aber US-Unternehmen; deshalb kann von den USA aus auf Daten zugegriffen werden, und Cloudflare bearbeitet Daten auch auf seinen Servern in weiteren Ländern. In die EU gehen Daten nur an Brevo (in Frankreich) und an AlpineMeteo (in Österreich, das deine IP-Adresse sieht); nach Schweizer Recht ist der Datenschutz in den EU-Staaten angemessen. Für die USA stützen wir uns auf das Swiss-U.S. Data Privacy Framework, wo das Unternehmen danach zertifiziert ist, und sonst auf Standardvertragsklauseln mit dem Schweizer Zusatz: anerkannte Verträge, die das Unternehmen verpflichten, deine Daten zu schützen."
+              "text": "Die Daten der App liegen in der Schweiz (Zürich, bei Supabase). Jede Nacht wird auf Servern von GitHub eine Sicherungskopie erstellt und in der EU (bei Cloudflare) aufbewahrt, verschlüsselt mit einem Schlüssel, den nur wir haben. Supabase, Cloudflare, GitHub, Twilio, Apple und Google sind aber US-Unternehmen; deshalb kann von den USA aus auf Daten zugegriffen werden, und Cloudflare bearbeitet Daten auch auf seinen Servern in weiteren Ländern. In die EU gehen Daten ausser den Sicherungskopien nur an Brevo (in Frankreich) und an AlpineMeteo (in Österreich, das deine IP-Adresse sieht); nach Schweizer Recht ist der Datenschutz in den EU-Staaten angemessen. Für die USA stützen wir uns auf das Swiss-U.S. Data Privacy Framework, wo das Unternehmen danach zertifiziert ist, und sonst auf Standardvertragsklauseln mit dem Schweizer Zusatz: anerkannte Verträge, die das Unternehmen verpflichten, deine Daten zu schützen."
             }
           ]
         },
@@ -2339,7 +2344,7 @@
           "title": "Wie lange wir Daten aufbewahren",
           "rows": [
             {
-              "text": "So lange dein Konto besteht. Benachrichtigungen in deinem Eingang werden nach 90 Tagen gelöscht. Löschst du dein Konto, löschen wir deine Daten, ausser: Meldungen, die wir ohne jeden Bezug zu dir behalten; was andere Personen selbst über dich gespeichert haben, etwa dich als Kontakt in ihrem Adressbuch; und den Nachweis, dass du die Nutzungsbedingungen akzeptiert hast, den wir 10 Jahre nach der Löschung aufbewahren, falls wir uns gegen rechtliche Ansprüche wehren müssen (siehe Konto löschen)."
+              "text": "So lange dein Konto besteht. Benachrichtigungen in deinem Eingang werden nach 90 Tagen gelöscht. Löschst du dein Konto, löschen wir deine Daten, ausser: Meldungen, die wir ohne jeden Bezug zu dir behalten; was andere Personen selbst über dich gespeichert haben, etwa dich als Kontakt in ihrem Adressbuch; und den Nachweis, dass du die Nutzungsbedingungen akzeptiert hast, den wir 10 Jahre nach der Löschung aufbewahren, falls wir uns gegen rechtliche Ansprüche wehren müssen (siehe Konto löschen). Sicherungskopien werden nach 30 Tagen gelöscht: Bis dahin können gelöschte Daten noch darin enthalten sein."
             }
           ]
         },
@@ -2369,7 +2374,7 @@
         }
       ],
       "title": "Datenschutzerklärung",
-      "updated": "Stand: 22. Dezember 2026"
+      "updated": "Stand: 27. Dezember 2026"
     },
     "terms": {
       "sections": [

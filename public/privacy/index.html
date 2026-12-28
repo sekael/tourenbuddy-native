@@ -12,7 +12,7 @@
 <main>
 <header><a class="brand" href="/">TourenBuddy</a><a href="/de/privacy" hreflang="de-CH" lang="de-CH">Deutsch</a></header>
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated: 22 December 2026</p>
+<p class="updated">Last updated: 27 December 2026</p>
 <p>TourenBuddy helps you plan mountain tours with your friends, on iPhone, Android and the web. It is a free, non-commercial project, offered in Switzerland. This page explains which information about you (personal data) we use, why, and what you can do about it. It follows the Swiss Federal Act on Data Protection (FADP).</p>
 <h2>Who Is Responsible</h2>
 <p>Selim Kälin, 3904 Naters, Switzerland (“we”). For anything about your data, write to <a href="mailto:feedback@tourenbuddy.ch">feedback@tourenbuddy.ch</a>.</p>
@@ -38,7 +38,8 @@
 <h2>Who Handles Data for Us and Who Receives It</h2>
 <ul>
 <li><strong>Supabase</strong>: stores the app’s data and files, and handles signing in</li>
-<li><strong>Cloudflare</strong>: runs this website and the service that sends notifications, reads your connected calendars and passes on SLF’s snow station readings</li>
+<li><strong>Cloudflare</strong>: runs this website and the service that sends notifications, reads your connected calendars and passes on SLF’s snow station readings; keeps the encrypted backup copies of the app’s data</li>
+<li><strong>GitHub (Microsoft)</strong>: makes the nightly backup copy of the app’s data and encrypts it</li>
 <li><strong>Brevo</strong>: sends emails</li>
 <li><strong>Twilio</strong>: sends the SMS codes that confirm a phone number</li>
 <li><strong>Apple and Google</strong>: deliver push notifications to iPhones and Android phones. On the web, your browser’s push service does this (for example Google for Chrome, Apple for Safari, Mozilla for Firefox).</li>
@@ -47,9 +48,9 @@
 <li><strong>SLF (WSL Institute for Snow and Avalanche Research)</strong>: the avalanche bulletin and the snow depth map, which your device fetches whole, and the readings of its snow stations, which it fetches whole through our service at Cloudflare</li>
 <li><strong>AlpineMeteo (Stefan Moosbrugger, Austria)</strong>: the current snow depth readings of its stations, which your device fetches whole</li>
 </ul>
-<p>The app’s data is stored in Switzerland (Zurich, at Supabase). But Supabase, Cloudflare, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, only Brevo (in France) and AlpineMeteo (in Austria, which sees your IP address) receive data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data.</p>
+<p>The app’s data is stored in Switzerland (Zurich, at Supabase). Every night a backup copy is made on GitHub’s servers and kept in the EU (at Cloudflare), encrypted with a key that only we hold. But Supabase, Cloudflare, GitHub, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, besides the backup copies, only Brevo (in France) and AlpineMeteo (in Austria, which sees your IP address) receive data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data.</p>
 <h2>How Long We Keep Data</h2>
-<p>As long as your account exists. Notifications in your inbox are deleted after 90 days. When you delete your account, we delete your data, except: reports, which we keep without any link to you; what other people saved about you themselves, such as you as a contact in their address book; and the record that you accepted the Terms of Use, which we keep for 10 years after deletion in case we need to defend ourselves against legal claims (see <a href="/account-deletion">Delete account</a>).</p>
+<p>As long as your account exists. Notifications in your inbox are deleted after 90 days. When you delete your account, we delete your data, except: reports, which we keep without any link to you; what other people saved about you themselves, such as you as a contact in their address book; and the record that you accepted the Terms of Use, which we keep for 10 years after deletion in case we need to defend ourselves against legal claims (see <a href="/account-deletion">Delete account</a>). Backup copies are deleted after 30 days: until then, data you deleted can still be in them.</p>
 <h2>Your Rights</h2>
 <p>You can find out which data we hold about you, and have it corrected or deleted. You can ask for a copy of it in a common file format that other programs can read (you can also download each tour as a GPX file in the app). You can object to how we use your data, and withdraw your consent at any time. To do any of this, write to <a href="mailto:feedback@tourenbuddy.ch">feedback@tourenbuddy.ch</a>; we answer within 30 days. You can also complain to the Federal Data Protection and Information Commissioner (FDPIC), the Swiss data protection authority.</p>
 <h2>Minors</h2>

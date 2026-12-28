@@ -1,5 +1,6 @@
--- Regression checks for 20261223080000_risk_assessment_hardening.sql (#100, docs/security.md D1 to
--- D5 and D7 to D18; D6 is in abuse_report_alert.sql): each assertion is a hole that was open before, or what must
+-- Regression checks for 20261223080000_risk_assessment_hardening.sql and
+-- 20261227090000_lookup_budget_and_request_limit.sql (#100, docs/security.md D1 to D5 and D7 to
+-- D19; D6 is in abuse_report_alert.sql): each assertion is a hole that was open before, or what must
 -- keep working for the apps. Impersonation as in the other suites (authenticated role +
 -- request.jwt.claims sub).
 --
@@ -15,7 +16,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(97);
+select plan(104);
 
 -- Four accounts with a confirmed number. Nobody is connected to anybody yet.
 create function pg_temp.add_user(p_id uuid, p_first text, p_phone text) returns void language sql as $$
@@ -58,18 +59,20 @@ set local role authenticated;
 select is(public.find_user_by_phone('+41799990002'), :'victim'::uuid, 'D3a a single lookup still finds the account');
 select throws_ok($$select public.fn_phone_lookup_allowance(1)$$, '42501', null, 'D3b the budget helper is not callable');
 select throws_ok($$select * from public.phone_lookup_usage$$, '42501', null, 'D3c the budget table is not readable');
--- 5001 numbers, the registered one last: only the first 5000 are looked up.
+-- 1001 numbers, the registered one last: only the first 1000 are looked up.
 select is(
   (select count(*)::int from public.find_users_by_phones(
-     (select array_agg('+4170' || lpad(g::text, 7, '0')) from generate_series(1, 5000) g) || '+41799990002'::text)),
-  0, 'D3d a call looks up 5000 numbers at most');
+     (select array_agg('+4170' || lpad(g::text, 7, '0')) from generate_series(1, 1000) g) || '+41799990002'::text)),
+  0, 'D3d a call looks up 1000 numbers at most');
 reset role;
 select is(
-  (select lookups from public.phone_lookup_usage where user_id = :'attacker'), 5001,
-  'D3e every looked-up number is booked');
-update public.phone_lookup_usage set lookups = 200000 where user_id = :'attacker';
+  (select lookups from public.phone_lookup_usage where user_id = :'attacker'), 1001,
+  'D3e every looked-up number is booked, and no more than the 1000 of that call');
+-- The day's budget is 5000: the 5000th lookup is answered, the next is not.
+update public.phone_lookup_usage set lookups = 4999 where user_id = :'attacker';
 set local role authenticated;
-select is(public.find_user_by_phone('+41799990002'), null, 'D3f over the daily budget a lookup finds nobody');
+select is(public.find_user_by_phone('+41799990002'), :'victim'::uuid, 'D3f the last lookup of the daily budget is answered');
+select is(public.find_user_by_phone('+41799990002'), null, 'D3f2 over the daily budget a lookup finds nobody');
 select is(
   (select count(*)::int from public.find_users_by_phones(array['+41799990002'])), 0,
   'D3g … and neither does a list');
@@ -641,6 +644,63 @@ select is(
   (select count(*)::int from public.terms_acceptances
     where user_id = :'gone' and email = 'gone@risk.test' and retain_until > now() + interval '9 years'),
   1, 'D18g the record itself is kept for ten years');
+
+-- ── D19: at most three requests to the same account in seven days ───────────────────────────────
+-- Two fresh accounts, so nothing above counts. `pest` sends, withdraws and sends again.
+\set pest 'aaaaaaaa-0000-4000-8000-000000000019'
+\set target 'aaaaaaaa-0000-4000-8000-00000000001a'
+select pg_temp.add_user(:'pest', 'pest', '41799990019');
+select pg_temp.add_user(:'target', 'target', '41799990020');
+create function pg_temp.send_and_withdraw(p_from uuid, p_to uuid) returns text language plpgsql as $$
+begin
+  perform pg_temp.act_as(p_from);
+  set local role authenticated;
+  perform public.send_friend_request(p_to);
+  update public.friend_requests set status = 'cancelled', responded_at = now()
+   where from_user_id = p_from and to_user_id = p_to and status = 'pending';
+  reset role;
+  return 'sent';
+end;
+$$;
+select pg_temp.send_and_withdraw(:'pest', :'target');
+select pg_temp.send_and_withdraw(:'pest', :'target');
+select is(pg_temp.send_and_withdraw(:'pest', :'target'), 'sent', 'D19a three requests in a row are sent');
+select pg_temp.act_as(:'pest');
+set local role authenticated;
+select throws_ok(
+  format('select public.send_friend_request(%L)', :'target'),
+  'P0001', 'too_many_requests', 'D19b the fourth within seven days is refused');
+select is(
+  (select status from public.send_friend_request(:'victim'::uuid)), 'pending',
+  'D19c … a request to another account is still sent');
+reset role;
+select is(
+  (select count(*)::int from public.notifications
+    where recipient_id = :'target' and actor_id = :'pest' and action = 'received'), 0,
+  'D19d … and the refused one wrote nothing into the inbox (the three withdrawn ones are gone, D15)');
+-- The window moves: one of the three is now older than seven days.
+update public.friend_requests set created_at = now() - interval '8 days'
+ where id = (select id from public.friend_requests
+              where from_user_id = :'pest' and to_user_id = :'target' order by created_at limit 1);
+select pg_temp.act_as(:'pest');
+set local role authenticated;
+select is(
+  (select status from public.send_friend_request(:'target'::uuid)), 'pending',
+  'D19e seven days after the first, the next request is sent');
+reset role;
+-- A block still answers first: the limit tells a blocked sender nothing new.
+update public.friend_requests set status = 'cancelled', responded_at = now()
+ where from_user_id = :'pest' and to_user_id = :'target' and status = 'pending';
+select pg_temp.act_as(:'target');
+set local role authenticated;
+select public.block_user(:'pest'::uuid);
+reset role;
+select pg_temp.act_as(:'pest');
+set local role authenticated;
+select throws_ok(
+  format('select public.send_friend_request(%L)', :'target'),
+  'P0001', 'blocked_by_target', 'D19f over the limit and blocked, the answer is the block''s, as before');
+reset role;
 
 select * from finish();
 rollback;

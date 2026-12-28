@@ -1009,6 +1009,7 @@
     "requestSent": "Request sent",
     "nowFriends": "You are now friends",
     "sendFailedRetry": "Couldn't send — please try again.",
+    "tooManyRequests": "You've sent this person several requests. You can send another in a few days.",
     "learnMore": "Learn more",
     "inboxEmpty": "No pending friend requests.",
     "inboxDenyRightsNote": "You are free to deny any request without justification. Denying has no penalty and does not reveal your identity beyond the act of declining.",

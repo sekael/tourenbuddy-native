@@ -211,6 +211,75 @@ A new web origin also goes into Supabase → Authentication → URL Configuratio
 allowlist (`services/email-hook/src/config.ts`, then deploy the Worker), and the passkey origins
 (Supabase auth, step 3) if passkeys should work there.
 
+### Health check
+
+`.github/workflows/health.yml` asks every 15 minutes whether the website, the database's API and the
+Worker answer, and whether the Worker's keys for the database, Brevo and Twilio still work. GitHub
+mails a failed run (`docs/security.md`, "Backups and alerts"; what to do then:
+`docs/incident-response.md`, "The health check failed"). Once, after the pull request with the
+workflow is merged:
+
+1. A secret both sides share: `openssl rand -base64 32`.
+2. The Worker: `cd services/email-hook && npx wrangler@latest secret put HEALTH_SECRET`, then
+   `npx wrangler@latest deploy` (the route `/health` is new).
+3. GitHub: `gh secret set HEALTH_SECRET`, the same value.
+4. Try it: `gh workflow run health.yml`, then `gh run watch`. All three steps pass.
+5. The mail: GitHub → your picture → Settings → Notifications → System → Actions: Email on, "Only
+   notify for failed workflows".
+6. Switch the schedule on: `gh variable set HEALTH_CHECK --body true`. Until then only a run
+   started by hand does anything. `--body false` stops it again.
+
+### Database backup
+
+`.github/workflows/db-backup.yml` dumps the production database every night, encrypts the dump for
+a key only you hold and stores it in a private Cloudflare R2 bucket for 30 days (`docs/security.md`,
+"Backups and alerts"). The Supabase Free plan keeps no backup. Once, after the pull request with the
+workflow is merged:
+
+1. **The privacy policy first.** The privacy policy and the deletion page name the backup: GitHub
+   makes it, Cloudflare keeps it encrypted in the EU, and deleted data stays in it for up to 30
+   days. Have those sentences reviewed like the rest (Public pages, step 1). They go live with the
+   release that contains them: switch the backup on after that release. App Privacy and Data
+   safety stay as they are: no new data and no new purpose.
+2. **The key.** `brew install age`, then, outside the repository: `age-keygen -o backup-key.txt`.
+   It prints `Public key: age1…`. The file is the only thing that opens a backup, and it is in no
+   backup itself: put it into your password manager, keep one copy offline, and leave none on the
+   Mac.
+3. **The bucket.** Cloudflare dashboard → R2 → Create bucket: name `tourenbuddy-backup`, location
+   "Specify jurisdiction" → European Union (it cannot be changed later), Standard storage. Leave
+   public access off (Settings → Public access: no custom domain, the `r2.dev` address disabled).
+   Settings → Object lifecycle rules → Add rule: delete objects 30 days after they were made. R2
+   may ask for a payment method; 10 GB are free, and 30 nights are far below that until one file
+   passes 300 MB.
+4. **The token.** R2 → Manage API tokens → Create API token: "Object Read & Write", "Apply to
+   specific buckets only" → `tourenbuddy-backup`. Cloudflare shows the Access Key ID and the Secret
+   Access Key once. The endpoint of an EU bucket is
+   `https://<account id>.eu.r2.cloudflarestorage.com`.
+5. **The environment.** GitHub → Settings → Environments → New environment `backup` → Deployment
+   branches and tags → Selected branches and tags → `main`. Only `main` can then read its secrets,
+   never a pull request's branch. Its secrets (`gh secret set <name> --env backup`):
+
+   | Secret                        | Value                                                                                                                                                         |
+   | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `BACKUP_DB_URL`               | Production's **Session pooler** connection string with the database password, percent-encoded (Supabase dashboard → Connect; as in "Preview backend", step 2) |
+   | `BACKUP_AGE_RECIPIENT`        | The public key `age1…` of step 2                                                                                                                              |
+   | `BACKUP_R2_ACCESS_KEY_ID`     | The token's Access Key ID                                                                                                                                     |
+   | `BACKUP_R2_SECRET_ACCESS_KEY` | The token's Secret Access Key                                                                                                                                 |
+   | `BACKUP_R2_ENDPOINT`          | `https://<account id>.eu.r2.cloudflarestorage.com`                                                                                                            |
+   | `BACKUP_R2_BUCKET`            | `tourenbuddy-backup`                                                                                                                                          |
+
+   The production database password is in GitHub from here on: a new one
+   (`docs/incident-response.md`, "Database") goes into `BACKUP_DB_URL` too.
+
+6. **Try it.** `gh workflow run db-backup.yml`, then `gh run watch`. The run passes, and the bucket
+   shows `tourenbuddy-<date>.tar.gz.age`.
+7. **Restore it once**: `docs/incident-response.md`, "Restore the database", "Into the local
+   stack". A backup counts only after that. Write the date into `docs/security.md`, O2.
+8. **Switch the schedule on:** `gh variable set DB_BACKUP --body true`. `--body false` stops it
+   again.
+
+Not in a backup: the files in Storage (attachments, tracks, pictures) and the Vault secrets.
+
 ### Expo (EAS)
 
 ```sh

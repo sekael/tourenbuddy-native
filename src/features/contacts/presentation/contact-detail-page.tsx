@@ -12,6 +12,7 @@ import { EmptyState, ListRow, ListSection, type RowAction } from '@/core/adaptiv
 import { Page } from '@/core/adaptive/screen';
 import { Text } from '@/core/adaptive/text';
 import { sessionUser } from '@/core/auth/session-user';
+import { TooManyFriendRequestsError } from '@/core/exceptions';
 import { useFormatter } from '@/core/i18n/format';
 import { createLogger } from '@/core/logging/logger';
 import { getCached, putCached } from '@/core/offline/entity-cache';
@@ -176,7 +177,7 @@ export function ContactDetailPage({
       await action();
     } catch (error) {
       log.error('Contact action failed', error);
-      Alert.alert(failure);
+      Alert.alert(error instanceof TooManyFriendRequestsError ? t(error.i18nKey) : failure);
     } finally {
       setBusy(false);
     }

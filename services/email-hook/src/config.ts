@@ -46,6 +46,10 @@ export interface Env {
   TWILIO_AUTH_TOKEN?: string
   TWILIO_MESSAGING_SERVICE_SID?: string
 
+  // GET /health (the scheduled check, docs/security.md O6): the caller's bearer secret. Unset =
+  // the route answers 401 to everybody.
+  HEALTH_SECRET?: string
+
   // Optional: app URL used for push deep-links and email links.
   // Defaults to https://tourenbuddy.ch if unset.
   APP_URL?: string

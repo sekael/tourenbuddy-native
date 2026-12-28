@@ -50,6 +50,9 @@ head_sampling_rate = 1
 # TWILIO_AUTH_TOKEN
 # TWILIO_MESSAGING_SERVICE_SID
 #
+# The scheduled check (GET /health; docs/publishing.md, "Health check"):
+# HEALTH_SECRET  (openssl rand -base64 32; the same value as the repository secret HEALTH_SECRET)
+#
 # Optional:
 # APP_URL  (used for push deep-links and email links.
 #           default if unset: https://tourenbuddy.ch)

@@ -1636,6 +1636,7 @@
     "requestSent": "Request sent",
     "nowFriends": "You are now friends",
     "sendFailedRetry": "Couldn't send — please try again.",
+    "tooManyRequests": "You've sent this person several requests. You can send another in a few days.",
     "learnMore": "Learn more",
     "inboxEmpty": "No pending friend requests.",
     "inboxDenyRightsNote": "You are free to deny any request without justification. Denying has no penalty and does not reveal your identity beyond the act of declining.",
@@ -2300,7 +2301,11 @@
             },
             {
               "label": "Cloudflare",
-              "text": "runs this website and the service that sends notifications, reads your connected calendars and passes on SLF’s snow station readings"
+              "text": "runs this website and the service that sends notifications, reads your connected calendars and passes on SLF’s snow station readings; keeps the encrypted backup copies of the app’s data"
+            },
+            {
+              "label": "GitHub (Microsoft)",
+              "text": "makes the nightly backup copy of the app’s data and encrypts it"
             },
             {
               "label": "Brevo",
@@ -2331,7 +2336,7 @@
               "text": "the current snow depth readings of its stations, which your device fetches whole"
             },
             {
-              "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). But Supabase, Cloudflare, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, only Brevo (in France) and AlpineMeteo (in Austria, which sees your IP address) receive data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
+              "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). Every night a backup copy is made on GitHub’s servers and kept in the EU (at Cloudflare), encrypted with a key that only we hold. But Supabase, Cloudflare, GitHub, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, besides the backup copies, only Brevo (in France) and AlpineMeteo (in Austria, which sees your IP address) receive data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
             }
           ]
         },
@@ -2339,7 +2344,7 @@
           "title": "How Long We Keep Data",
           "rows": [
             {
-              "text": "As long as your account exists. Notifications in your inbox are deleted after 90 days. When you delete your account, we delete your data, except: reports, which we keep without any link to you; what other people saved about you themselves, such as you as a contact in their address book; and the record that you accepted the Terms of Use, which we keep for 10 years after deletion in case we need to defend ourselves against legal claims (see Delete account)."
+              "text": "As long as your account exists. Notifications in your inbox are deleted after 90 days. When you delete your account, we delete your data, except: reports, which we keep without any link to you; what other people saved about you themselves, such as you as a contact in their address book; and the record that you accepted the Terms of Use, which we keep for 10 years after deletion in case we need to defend ourselves against legal claims (see Delete account). Backup copies are deleted after 30 days: until then, data you deleted can still be in them."
             }
           ]
         },
@@ -2369,7 +2374,7 @@
         }
       ],
       "title": "Privacy Policy",
-      "updated": "Last updated: 22 December 2026"
+      "updated": "Last updated: 27 December 2026"
     },
     "terms": {
       "sections": [

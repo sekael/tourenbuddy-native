@@ -5,7 +5,7 @@ import { Alert, Linking, Platform } from 'react-native';
 
 import { EmptyState, ListRow, ListSection, type RowAction } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
-import { VCardImportError } from '@/core/exceptions';
+import { TooManyFriendRequestsError, VCardImportError } from '@/core/exceptions';
 import { createLogger } from '@/core/logging/logger';
 import { color } from '@/core/theme/tokens';
 import {
@@ -319,7 +319,13 @@ export function ImportResultsPage({
       answer(userId, acceptId ? 'accepted' : 'sent');
     } catch (error) {
       log.error('Connect from import failed', error);
-      Alert.alert(t('friendships.sendFailedRetry'));
+      Alert.alert(
+        t(
+          error instanceof TooManyFriendRequestsError
+            ? error.i18nKey
+            : 'friendships.sendFailedRetry',
+        ),
+      );
     } finally {
       setBusy(null);
     }

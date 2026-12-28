@@ -144,6 +144,10 @@ wrangler secret put FCM_SERVICE_ACCOUNT
 
 # Abuse report alerts (docs/moderation.md). A Brevo-verified sender address; alerts go to it.
 wrangler secret put MODERATION_EMAIL   # → feedback@tourenbuddy.ch
+
+# The scheduled health check (GET /health; docs/publishing.md, "Health check"). The same value as
+# the repository secret HEALTH_SECRET. Without it the route answers 401 to everybody.
+wrangler secret put HEALTH_SECRET      # → openssl rand -base64 32
 ```
 
 Check native push after deploying: sign in on the iPhone (a development build from Xcode gets

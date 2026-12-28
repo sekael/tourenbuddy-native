@@ -85,6 +85,18 @@ export class BlockedBySenderError extends Error {
   }
 }
 
+/**
+ * Thrown when send_friend_request refuses a further request to the same account: three in seven
+ * days (docs/security.md, D19). Screens show `i18nKey` instead of "please try again".
+ */
+export class TooManyFriendRequestsError extends Error {
+  readonly i18nKey = 'friendships.tooManyRequests';
+  constructor() {
+    super('friendships.tooManyRequests');
+    this.name = 'TooManyFriendRequestsError';
+  }
+}
+
 /** Thrown when a contact method insert violates the unique constraint (contact_methods_unique_per_contact). */
 export class DuplicateContactMethodError extends Error {
   readonly i18nKey = 'contacts.errors.duplicateMethod';
