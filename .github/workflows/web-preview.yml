@@ -3,8 +3,9 @@ name: Web preview
 # Each pull request's web build on the Pages project `tourenbuddy-native`, at its branch alias
 # (`<branch>.tourenbuddy-native.pages.dev`, allowed by the Worker's CORS), removed once closed.
 # Ported from the Vue repository's deploy-preview.yml and cleanup-preview.yml. Skips with a notice
-# until its secrets exist. Runs on the preview Supabase project, never on production: a pull request's
-# migrations go there first (docs/publishing.md, "Preview backend").
+# until its secrets exist. Runs on the preview Supabase project, never on production. That database
+# holds merged migrations only (database.yml): what needs a pull request's own migration is tested on
+# the local stack (docs/publishing.md, "Preview backend").
 
 on:
   pull_request:
@@ -15,53 +16,9 @@ permissions:
   pull-requests: write
 
 jobs:
-  migrate:
-    # Fork pull requests get no secrets.
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.action != 'closed'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # One database for all previews: one push at a time, never cancelled halfway.
-    concurrency:
-      group: preview-database
-      cancel-in-progress: false
-    env:
-      PREVIEW_DB_URL: ${{ secrets.PREVIEW_SUPABASE_DB_URL }}
-      PREVIEW_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
-      PRODUCTION_URL: ${{ secrets.SUPABASE_URL }}
-    steps:
-      # The merge commit and its parents: the first one is the base branch.
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - run: |
-          set -euo pipefail
-          if git diff --quiet HEAD^1 HEAD -- supabase/migrations; then
-            echo "No migrations in this pull request."
-            exit 0
-          fi
-          if [ -z "$PREVIEW_DB_URL" ] || [ -z "$PREVIEW_URL" ]; then
-            echo "::notice::Preview migrations skipped: set PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_DB_URL (docs/publishing.md)."
-            exit 0
-          fi
-          # A pasted production value must never get this far.
-          ref=${PREVIEW_URL#https://}
-          ref=${ref%%.*}
-          if [ "${PREVIEW_URL%/}" = "${PRODUCTION_URL%/}" ] || [[ "$PREVIEW_DB_URL" != *"$ref"* ]]; then
-            echo "::error::PREVIEW_SUPABASE_URL is production, or PREVIEW_SUPABASE_DB_URL is another project's."
-            exit 1
-          fi
-          npx --yes supabase@3.7.0 db push --remote="$PREVIEW_DB_URL" --include-all --yes || {
-            echo "::error::Preview migrations failed. Another branch's migrations on the preview database? Reset it (docs/publishing.md, Preview backend)."
-            exit 1
-          }
-
   preview:
-    needs: migrate
-    # Closing skips `migrate`; the cleanup below still runs. Forks get no secrets.
-    if: >-
-      !cancelled() && needs.migrate.result != 'failure' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    # Fork pull requests get no secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
@@ -126,7 +83,7 @@ jobs:
 
             ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
 
-            Connected to the **preview** Supabase project, shared by all pull requests: accounts and data there are not production's.
+            Connected to the **preview** Supabase project, shared by all pull requests: accounts and data there are not production's. A migration in this pull request reaches it only after the merge: until then, test what needs it on the local stack.
 
             Commit: ${{ github.event.pull_request.head.sha }}
 

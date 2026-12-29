@@ -68,14 +68,17 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   request.
 - `worker.yml`: the Worker's tests (`npm test` in `services/email-hook/`), when a pull request
   changes it.
+- `database.yml`: when a pull request changes `supabase/`, every migration and the seed replayed on
+  a throwaway local stack, then the pgTAP suites. After the merge the same workflow, on `main`,
+  pushes the new migrations to the preview project ("Preview backend").
 - `audit.yml`: known vulnerabilities in the three lockfiles (`node scripts/audit.mjs`), when a pull
   request changes a manifest or a lockfile, and every weekday on `main`; a scheduled failure opens
   the issue "Vulnerable dependency found", or "Dependency audit could not run" when the check did
   not finish (`docs/security.md`, "Dependencies").
 - `web-preview.yml`: the pull request's web build on the Pages project `tourenbuddy-native` at its
   branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
-  deleted once the pull request closes. It runs against the **preview** Supabase project and first
-  pushes the pull request's new migrations there ("Preview backend"). Fork pull requests get none.
+  deleted once the pull request closes. It runs against the **preview** Supabase project, which
+  holds merged migrations only ("Preview backend"). Fork pull requests get none.
 - `native-build.yml`: release builds of the store identity (`APP_VARIANT=prod`) without signing,
   iOS for the Simulator on `macos-26` and an Android APK on `ubuntu-latest` (without the Firebase
   file, so no secrets), when a pull request changes native inputs (dependencies, `app.config.ts`,
@@ -129,8 +132,13 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
 
 ### Preview backend
 
-A second Supabase project, so a pull request's migrations run somewhere before production. One
-database serves every preview.
+A second Supabase project, the acceptance stage (UAT, #130): merged migrations run there before
+production, and one database serves every preview. Its data stays from release to release, though
+nothing guarantees it forever. Never copy production data into it.
+
+Migrations reach it only from `main` (`database.yml`, after the pgTAP suites pass). While a pull
+request is open, its web preview runs without its own migrations: test what needs them on the local
+stack.
 
 1. Supabase dashboard → New project (`tourenbuddy-preview`, the production project's region).
 2. Copy the **Session pooler** connection string (Connect; GitHub's runners have no IPv6, which the
@@ -168,11 +176,14 @@ database serves every preview.
    Without the last two, previews have no account deletion, calendar sync, notification emails or
    push. Never put production's Worker there: it only knows production's accounts.
 
-**Conflicting branches:** once a branch's migrations are on the preview database, a pull request
-with other migrations fails there (`Remote migration versions not found`). Reset the database from
-the branch to test; this **deletes everything in it**, so read the target twice:
-`supabase db reset --remote="<preview connection string>" --no-seed`, then create the test account
-again. A free project pauses after a week without use: resume it in the dashboard.
+**Reset:** the push fails with `Remote migration versions not found` when the database holds a
+migration `main` lacks. That takes a push by hand from a branch, or one from before #130, when pull
+requests still migrated it. Reset it from an up-to-date `main`; this **deletes everything in it**,
+so read the target twice: `supabase db reset --remote="<preview connection string>" --no-seed`, then
+create the test account again.
+
+A free project pauses after a week without use, and the push fails: resume it in the dashboard, then
+`gh workflow run database.yml`.
 
 **To production:** only from an up-to-date `main`, after the pull request is merged:
 

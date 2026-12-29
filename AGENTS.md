@@ -184,10 +184,12 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   extensions) goes to the LOCAL stack first, never to production directly, and never through
   Studio or the SQL editor (the schema would drift from the repo). `supabase start`, then
   `supabase migration new <name>`, edit `supabase/migrations/<timestamp>_<name>.sql`, apply with
-  `supabase migration up` or `supabase db reset`, verify against the local stack. The pull
-  request's preview pushes it to the preview Supabase project (`web-preview.yml`). Production gets
-  it with `supabase db push --remote` only after the merge, from `main`, run by the owner: never run
-  it, or `db reset`, unprompted (CLI 3: without `--remote` both target the local stack).
+  `supabase migration up` or `supabase db reset`, verify against the local stack. CI
+  replays it and runs the pgTAP suites on the pull request, and pushes it to the preview (UAT)
+  Supabase project only after the merge (`database.yml`): a web preview runs without its pull
+  request's own migrations. Production gets it with `supabase db push --remote` only after the
+  merge, from `main`, run by the owner: never run it, or `db reset`, unprompted (CLI 3: without
+  `--remote` both target the local stack).
 - CRITICAL: never edit an existing migration, the baseline `20260101000000_initial_schema.sql`
   included: history is immutable, fix forward in a new file. `migrations/_archived/` holds the
   pre-baseline patches, never run. Sole exception, the replay fix: a migration that no longer replays
@@ -230,8 +232,8 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   deploy`, and a change's tasks that touch it include that step. Secrets: `SETUP-NOTIFICATIONS.md`
   there (`wrangler secret put`).
 - Tests: pgTAP suites in `supabase/tests/` (`supabase db reset && supabase test db`; they assume the
-  pristine seed and roll back). The Worker: `cd services/email-hook && npm test`, also in CI when it
-  changes (`worker.yml`). Ski-route data: `docs/ski-route-data.md`.
+  pristine seed and roll back), also in CI when `supabase/` changes (`database.yml`). The Worker:
+  `cd services/email-hook && npm test`, also in CI when it changes (`worker.yml`). Ski-route data: `docs/ski-route-data.md`.
 
 ## Commands
 
