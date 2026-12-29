@@ -98,6 +98,16 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       { key: 'snow', icon: 'ac_unit' },
     ],
   },
+  {
+    id: '2026-12-safer-clearer',
+    since: '2026-12-29',
+    features: [
+      { key: 'privacy', icon: 'lock' },
+      { key: 'friendships', icon: 'block' },
+      { key: 'saving', icon: 'check_circle' },
+      { key: 'reading', icon: 'auto_awesome' },
+    ],
+  },
 ];
 
 export function currentReleaseNote(
