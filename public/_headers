@@ -12,6 +12,10 @@
   Permissions-Policy: camera=(), microphone=(), payment=(), usb=()
   Content-Security-Policy-Report-Only: script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:
 
+# The acceptance stage (UAT, #130) stays out of search results.
+https://uat.tourenbuddy.ch/*
+  X-Robots-Tag: noindex
+
 # Apple reads the association file as JSON; it has no extension to say so.
 /.well-known/apple-app-site-association
   Content-Type: application/json

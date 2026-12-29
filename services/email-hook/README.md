@@ -71,7 +71,8 @@ set: SETUP-SMS.md, "An API key in place of the Auth Token".
 
 Notification and calendar secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, VAPID keys, `NOTIFY_WEBHOOK_SECRET`, the template ids above, optional `APP_URL`) are listed in [SETUP-NOTIFICATIONS.md](./SETUP-NOTIFICATIONS.md).
 
-No `[vars]` configuration required in `wrangler.toml`.
+Production needs no `[vars]` in `wrangler.toml`. UAT is a second Worker (`[env.uat]`): add `--env uat`
+to every command (`docs/publishing.md`, "UAT backend"). Without it, a command means production.
 
 ## Deploy
 

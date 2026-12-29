@@ -21,6 +21,13 @@ enabled = false
 persist = true
 head_sampling_rate = 1
 
+# The acceptance stage (UAT, #130): a Worker of its own, `tourenbuddy-email-hook-uat`, for the UAT
+# Supabase project. `--env uat` on deploy, `secret put` and `tail` means this one; without it, every
+# command means production. It inherits the schedule and the logs above, but no secret: it needs its
+# own set (docs/publishing.md, "UAT backend").
+[env.uat.vars]
+APP_URL = "https://uat.tourenbuddy.ch"
+
 # Secrets (set via `wrangler secret put`):
 # BREVO_API_KEY
 # SEND_EMAIL_HOOK_SECRET

@@ -9,7 +9,8 @@ sessions, and the installed web app on a real phone. Everything else runs agains
 `docs/manual-test-plan.md`.
 
 **Where:** `https://tourenbuddy.ch` and TestFlight builds use the production Supabase project and
-Worker. Pull request previews do not (`docs/publishing.md`, "Preview backend").
+Worker. `https://uat.tourenbuddy.ch` has its own of both (`docs/publishing.md`, "UAT backend"): run
+the web cases there first.
 **When:** after a Worker deploy and after a migration that touches notifications or tour links.
 
 Use two throwaway accounts, A and B, both with verified phones (friend features require them). Before

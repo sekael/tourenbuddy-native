@@ -195,8 +195,8 @@ compromised dependency, a lost laptop. Treat it as used.
      before it leaked ([Keep the evidence](#keep-the-evidence), the fourth query; switching it
      on now shows only what comes after). With it on: a connection as `postgres` that you did
      not make. With it off, or the day already gone: you cannot know, so treat it as used and
-     every table as read ([whose data](#whose-data-was-read)). The preview database password:
-     the same, in the preview project.
+     every table as read ([whose data](#whose-data-was-read)). The UAT database password:
+     the same, in the UAT project.
    - Cloudflare token: Audit Logs and the Deployments of `tourenbuddy-native` and
      `tourenbuddy-data`: a deployment you did not make means the website served somebody else's
      code. Roll back ([Switches](#switches)) and treat every web session since then as stolen
@@ -252,7 +252,7 @@ compromised dependency, a lost laptop. Treat it as used.
    | **Cloudflare token** | Nothing by itself. It can replace the website and the Worker: a changed website reads what its visitors see and their sessions, a changed Worker uses every Worker secret | Only if Audit Logs or Deployments show a change you did not make: then as the first row. Without one, none |
    | **Brevo SMTP key**, **hook secrets**, **Notify secret**, **Vault secrets** | Nothing to read back. They make the mail supplier or the Worker send a mail, an SMS or a push | None, unless the logs show sends you cannot explain: then warn those recipients |
    | **Web Push keys**, **Apple push key**, **Firebase service account** | Nothing to read; a push also needs the device's address, which is in the database | None |
-   | **Preview database password** | The preview project's test accounts | None, unless real data was ever loaded there |
+   | **UAT database password** | The UAT project's test accounts | None, unless real data was ever loaded there |
    | **Backup key** (the age private key) | Nothing by itself: the backups are in the private bucket. With the bucket's files or the storage keys as well: everything in the database, as the first row | As the first row if the bucket's files could be read too (we have no log of reads there: assume so if the storage keys leaked with it) |
    | **Backup storage keys** (Infomaniak) | Encrypted backups, unreadable without the backup key. They can delete them | None, unless the backup key leaked too |
    | **Health secret** | Nothing: the answer names which of four parts fail | None |
@@ -598,7 +598,7 @@ The project was deleted, or cannot be trusted any more. Not tried.
 ## Credentials
 
 Every credential the project's documents name: **24 credentials** (11 in the Worker, 3 for the
-databases and the preview project, 3 in GitHub Actions, 2 for the backup, 4 for the stores,
+databases and the UAT project, 3 in GitHub Actions, 2 for the backup, 4 for the stores,
 1 local) and the
 **11 accounts** (Supabase, Cloudflare, Twilio, Brevo, GitHub, Expo, Apple, Google, Infomaniak, the
 domain's registrar, the mailbox that receives `feedback@tourenbuddy.ch`). Values
@@ -612,7 +612,7 @@ the supplier allows two at a time: then nothing stops.
 | Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
 | --- | --- | --- | --- | --- | --- |
 | **Supabase server key** `SUPABASE_SERVICE_ROLE_KEY` | Supabase dashboard → Settings → API Keys → create a secret key (`sb_secret_…`). See the note below if the old one is the legacy key | `npx wrangler@latest secret put SUPABASE_SERVICE_ROLE_KEY`, then delete the old secret key in the dashboard | Nothing, if the new key is in before the old is deleted. With a wrong key: push and notification mail, calendar sync, account deletion, moderation mail. Sign-in codes are not affected | The local `.review-kit` uses its own local key: nothing | In the app, with a calendar connected: Calendar sync → Sync now ends with "Synced"; `npx wrangler@latest tail` shows no `[verifySupabaseJwt] 401` |
-| **Brevo API key** `BREVO_API_KEY` | Brevo → the account menu → SMTP & API → API Keys → Generate a new API key | `npx wrangler@latest secret put BREVO_API_KEY`, then delete the old key in Brevo | Nothing, in that order. With a wrong key: no sign-in codes by mail, no notification or moderation mail | The preview Supabase project's SMTP settings, if they use the same Brevo account (`docs/publishing.md`, "Preview backend") | Ask for a sign-in code for your own account: it arrives |
+| **Brevo API key** `BREVO_API_KEY` | Brevo → the account menu → SMTP & API → API Keys → Generate a new API key | `npx wrangler@latest secret put BREVO_API_KEY`, then delete the old key in Brevo | Nothing, in that order. With a wrong key: no sign-in codes by mail, no notification or moderation mail | The UAT Supabase project's SMTP settings, if they use the same Brevo account (`docs/publishing.md`, "UAT backend") | Ask for a sign-in code for your own account: it arrives |
 | **Send Email hook secret** `SEND_EMAIL_HOOK_SECRET` | Supabase dashboard → Authentication → Hooks → Send Email hook → generate a new secret | Right away: `npx wrangler@latest secret put SEND_EMAIL_HOOK_SECRET`, pasted as shown (`v1,whsec_…`) | Sign-in codes by mail, for the minute between the two steps. Do it at a quiet time unless it leaked | | A sign-in code arrives |
 | **Send SMS hook secret** `SEND_SMS_HOOK_SECRET` | Same page, Send SMS hook (`services/email-hook/SETUP-SMS.md`, step 3) | `npx wrangler@latest secret put SEND_SMS_HOOK_SECRET` | Phone codes, for that minute | | A phone code arrives on a test account |
 | **Notify secret** `NOTIFY_WEBHOOK_SECRET` | `openssl rand -base64 32` | `npx wrangler@latest secret put NOTIFY_WEBHOOK_SECRET`, then at once in the SQL Editor: `select vault.update_secret(id, '<the value>') from vault.secrets where name = 'notify_webhook_secret';` | Push and notification mail for events between the two steps (the inbox still shows them) | | A friend request between two test accounts sends a push; `select status_code, created from net._http_response order by created desc limit 5;` shows 200 |
@@ -641,13 +641,14 @@ log shows it being used, and plan the move of the apps to a publishable key as a
 | Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
 | --- | --- | --- | --- | --- | --- |
 | **Production database password** | Supabase dashboard → Database → Settings → Reset database password | Your password manager; the CLI asks for it at the next `supabase db push --remote` | Nothing for users: only your CLI and the daily backup connect with it. The backup fails until the Keychain has the new one | The Mac's Keychain: `security add-generic-password -U -a "$USER" -s tourenbuddy-backup-db-password -w` (it asks for the value) | `supabase migration list --remote` connects; `~/.tourenbuddy-backup/backup.sh` ends with `Done` |
-| **Preview database password** (in `PREVIEW_SUPABASE_DB_URL`) | The preview project, same page | `gh secret set PREVIEW_SUPABASE_DB_URL` with the new connection string (`docs/publishing.md`, "Preview backend", step 2) | Preview migrations on pull requests | | The "Web preview" workflow's `migrate` job passes |
-| **Brevo SMTP key** (`BREVO_SMTP_API_KEY` in the local `supabase/.env`; the preview project's SMTP settings) | Brevo → the account menu → SMTP & API → SMTP → generate a new SMTP key, then delete the old one | Preview project → Authentication → Emails → SMTP Settings (`docs/publishing.md`, "Preview backend", step 3) | Sign-in codes by mail on previews, until it is in | The local `supabase/.env`, then `supabase stop && supabase start` | A sign-in code arrives on a pull request's preview |
+| **UAT database password** (in `PREVIEW_SUPABASE_DB_URL`) | The UAT project, same page | `gh secret set PREVIEW_SUPABASE_DB_URL` with the new connection string (`docs/publishing.md`, "UAT backend", step 2) | Migrations to the UAT project after a merge | | `gh workflow run uat.yml`: its `migrate` job passes |
+| **Brevo SMTP key** (`BREVO_SMTP_API_KEY` in the local `supabase/.env`; the UAT project's SMTP settings) | Brevo → the account menu → SMTP & API → SMTP → generate a new SMTP key, then delete the old one | UAT project → Authentication → Emails → SMTP Settings (`docs/publishing.md`, "UAT backend", step 3) | Sign-in codes by mail on UAT, only while its Send Email hook is off | The local `supabase/.env`, then `supabase stop && supabase start` | A sign-in code arrives on UAT with the hook off |
 | **Vault secrets** `notify_webhook_secret`, `notify_hook_url` | See "Notify secret" above; the URL is not secret | | | | |
 
-A preview Worker, if one is deployed (`PREVIEW_NOTIFY_HOOK_URL`), holds its own set of the Worker
-secrets, with the preview project's server key: rotate each as in the first table, adding
-`--name <that Worker's name>` to the command.
+The UAT Worker (`tourenbuddy-email-hook-uat`) holds its own set of the Worker secrets, with the UAT
+project's server key: rotate each as in the first table, adding `--env uat` to the command. Its
+Brevo and Twilio keys are its own but belong to the same accounts: a leaked one can send mail and SMS
+in our name, so treat it like production's.
 
 The apps' key (`EXPO_PUBLIC_SUPABASE_ANON_KEY`, repository secrets `SUPABASE_ANON_KEY`,
 `PREVIEW_SUPABASE_ANON_KEY`) is public by design: it ships in every app and gives only what a
@@ -661,7 +662,7 @@ it is a switch: "End every download link".
 
 | Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
 | --- | --- | --- | --- | --- | --- |
-| **Cloudflare token** `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → profile icon → Profile → API Tokens → the token's menu → Roll (the old value dies at once) | `gh secret set CLOUDFLARE_API_TOKEN` | Previews on pull requests, the website deploy of a release, the weekly ski-route data. The live sites stay up | | Re-run "Web preview" on an open pull request: it deploys |
+| **Cloudflare token** `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → profile icon → Profile → API Tokens → the token's menu → Roll (the old value dies at once) | `gh secret set CLOUDFLARE_API_TOKEN` | The web deploy to UAT, the website deploy of a release, the weekly ski-route data. The live sites stay up | | `gh workflow run uat.yml`: its `web` job passes |
 | **Expo token** `EXPO_TOKEN` | `https://expo.dev/settings/access-tokens`: delete the old one, create a new one | `gh secret set EXPO_TOKEN` | Store builds and submissions of a release | | The next release builds, or `EXPO_TOKEN=<the value> npx eas-cli@latest whoami` |
 | **Project token** `ADD_TO_PROJECT_PAT` | `https://github.com/settings/tokens`: regenerate | `gh secret set ADD_TO_PROJECT_PAT` | New `bug` and `user-feedback` issues are not put on the backlog project | | A new labeled issue appears on the project |
 | `GOOGLE_SERVICES_JSON` | Not a credential: Firebase's app configuration, restricted to the app. Replaced only when the Firebase project changes (`docs/publishing.md`, "Android") | | | | |

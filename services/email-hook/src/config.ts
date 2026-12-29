@@ -66,16 +66,14 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:8081',
   'https://test.tourenbuddy.ch',
   'https://tourenbuddy.ch',
+  'https://uat.tourenbuddy.ch',
   'https://tourenbuddy-native.pages.dev',
 ])
-
-// The web app's Pages previews.
-const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+\.tourenbuddy-native\.pages\.dev$/
 
 export function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin') ?? ''
   // No Origin (native apps, servers): no CORS headers; the JWT alone authorizes.
-  const allowOrigin = ALLOWED_ORIGINS.has(origin) || PREVIEW_ORIGIN.test(origin) ? origin : ''
+  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : ''
   if (!allowOrigin)
     return {}
   return {

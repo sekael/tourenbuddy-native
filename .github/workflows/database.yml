@@ -1,0 +1,36 @@
+# Replays every migration and the seed on a throwaway local stack and runs the pgTAP suites: on each
+# pull request that touches the database, and before uat.yml migrates the UAT project.
+name: Database
+
+on:
+  pull_request:
+    paths: [supabase/**, .github/workflows/database.yml]
+  workflow_call:
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_CLI: supabase@3.7.0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Replays the migrations and the seed. Auth, Storage and Realtime stay in: they create the
+      # schemas the migrations build on. The rest has no part in the database.
+      - name: Start the local stack
+        env:
+          # Any value: config.toml's placeholder Twilio provider wants one (README, "Backend").
+          SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN: test
+        run: npx --yes "$SUPABASE_CLI" start --exclude studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor
+      - name: pgTAP
+        run: npx --yes "$SUPABASE_CLI" test db

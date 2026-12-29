@@ -4,6 +4,7 @@ describe('resolveLink', () => {
   it.each([
     ['https://tourenbuddy.ch/?notification=abc-123', '/?notification=abc-123'],
     ['https://test.tourenbuddy.ch/?notification=abc-123', '/?notification=abc-123'],
+    ['https://uat.tourenbuddy.ch/?notification=abc-123', '/?notification=abc-123'],
     ['https://tourenbuddy.ch/calendar?notification=n1&x=2', '/?notification=n1'],
     ['tourenbuddy://?notification=n1', '/?notification=n1'],
     ['https://tourenbuddy.ch/contacts', '/contacts'],

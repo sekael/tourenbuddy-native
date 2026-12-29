@@ -25,7 +25,7 @@ const schema = z.object({
   EXPO_PUBLIC_APP_CONFIG_URL: optional(z.url({ protocol: /^https?$/ })),
   /** Web Push (web only): the VAPID public key the Worker signs with. Unset, push stays off. */
   EXPO_PUBLIC_VAPID_PUBLIC_KEY: optional(z.string().min(1)),
-  /** Web builds: the commit a PR preview was built from, shown in the version line. */
+  /** Web builds: the commit the UAT build was made from, shown in the version line. */
   EXPO_PUBLIC_BUILD_COMMIT: optional(z.string().min(1)),
 });
 
