@@ -62,7 +62,7 @@ export function TourSuggestionReviewSheet({
       await action();
       await useTourAttachmentsStore.getState().load(tour.id);
     } catch {
-      // The store recorded the message in `error`; a failed accept-all rolls back server-side.
+      // The store recorded the failure in `error`; a failed accept-all rolls back server-side.
     } finally {
       setBusy(false);
     }
@@ -71,7 +71,7 @@ export function TourSuggestionReviewSheet({
 
   return (
     <section className={c('review')}>
-      {error && <p className={c('review-error')}>{error}</p>}
+      {error && <p className={c('review-error')}>{t('common.actionFailed')}</p>}
       {batches.length === 0 && (
         <p className={c('empty')} data-testid="review-empty">
           {mode === 'owner'

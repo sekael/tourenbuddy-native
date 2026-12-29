@@ -187,6 +187,28 @@ describe('auth store: a session that ended while the app was closed', () => {
     expect(await leftovers()).toMatchObject({ tours: ['Piz Palü'], draft: expect.any(String) });
   });
 
+  it('should keep everything when the refresh is unreachable and the stored session cannot be read', async () => {
+    // Offline and the Keychain locked: nobody can say that the account signed out.
+    failRestore(offline());
+    authStorage.getItem.mockRejectedValueOnce(new Error('Keychain unavailable'));
+
+    await store().initialize();
+    await settle();
+
+    expect(store().user).toBeNull();
+    expect(await leftovers()).toMatchObject({ tours: ['Piz Palü'], draft: expect.any(String) });
+  });
+
+  it('should forget the account when the refresh is unreachable and what is stored is no session', async () => {
+    failRestore(offline());
+    storeSession('not json');
+
+    await store().initialize();
+    await settle();
+
+    expect(await leftovers()).toEqual({ tours: undefined, draft: null });
+  });
+
   it('should keep the snapshots of the account that is restored', async () => {
     await putCached('tours:somebody-else', ['Eiger']);
     fakeAuth.session = testSession();

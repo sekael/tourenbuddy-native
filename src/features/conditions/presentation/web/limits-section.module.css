@@ -22,17 +22,33 @@
   min-height: 40px;
 }
 
+/* Label and field side by side while both fit; else the field moves under its label, to the
+   right. Large text pushed the number and its unit out of the window on a phone, and out of the
+   panel beside the rail, which a query on the window's width cannot see (#100). */
+.activity,
+.field {
+  flex-wrap: wrap;
+}
+
 .label {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   font-size: var(--font-size-base);
   color: var(--color-on-surface);
+}
+
+.select-wrap,
+.input-wrap {
+  margin-inline-start: auto;
 }
 
 .factor {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
+  /* A fieldset is as wide as its content at least, unless told otherwise: it stuck out of the
+     panel with its sliders (owner, #100). */
+  min-width: 0;
   margin: 0;
   padding: var(--spacing-sm) var(--spacing-md);
   border: 1px solid var(--color-outline-variant);

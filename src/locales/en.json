@@ -573,6 +573,7 @@
       "deleteFriendWarning": "This contact is linked to a TourenBuddy friend. Deleting it will also remove your friendship connection.",
       "deletePendingWarning": "You have a pending friend request with this contact. Deleting it will cancel the pending request.",
       "deleteFriendAndPendingWarning": "This contact is linked to a TourenBuddy friend. Deleting it will remove your friendship connection and cancel the pending request.",
+      "friendsUnknown": "Your friends could not be loaded, so TourenBuddy cannot tell whether this would end a friendship. Try again in a moment.",
       "deleteBtn": "Delete contact",
       "deletingBtn": "Deleting…",
       "removeMethodConfirm": "Remove this contact method?",
@@ -1685,8 +1686,7 @@
       "blockSuccess": "User blocked",
       "unblockSuccess": "User unblocked",
       "reportSuccess": "Report submitted",
-      "cooldownError": "Cannot unblock yet — available again in {{hours}}\u00a0h",
-      "sendRequestFailed": "Could not send request"
+      "cooldownError": "Cannot unblock yet — available again in {{hours}}\u00a0h"
     },
     "cooldown": {
       "remaining": "Available again in {{hours}}\u00a0h"
@@ -2301,11 +2301,11 @@
             },
             {
               "label": "Cloudflare",
-              "text": "runs this website and the service that sends notifications, reads your connected calendars and passes on SLF’s snow station readings; keeps the encrypted backup copies of the app’s data"
+              "text": "runs this website and the service that sends notifications, reads your connected calendars and passes on SLF’s snow station readings"
             },
             {
-              "label": "GitHub (Microsoft)",
-              "text": "makes the nightly backup copy of the app’s data and encrypts it"
+              "label": "Infomaniak",
+              "text": "keeps the encrypted backup copies of the app’s data, in Switzerland"
             },
             {
               "label": "Brevo",
@@ -2336,7 +2336,7 @@
               "text": "the current snow depth readings of its stations, which your device fetches whole"
             },
             {
-              "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). Every night a backup copy is made on GitHub’s servers and kept in the EU (at Cloudflare), encrypted with a key that only we hold. But Supabase, Cloudflare, GitHub, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, besides the backup copies, only Brevo (in France) and AlpineMeteo (in Austria, which sees your IP address) receive data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
+              "text": "The app’s data is stored in Switzerland (Zurich, at Supabase). About once a day we make a backup copy, encrypt it ourselves with a key that only we hold, and keep it in Switzerland (at Infomaniak). But Supabase, Cloudflare, Twilio, Apple and Google are US companies, so data can be accessed from the United States, and Cloudflare also handles data on its servers in other countries. In the EU, only Brevo (in France) and AlpineMeteo (in Austria, which sees your IP address) receive data; under Swiss law, data protection in EU countries is adequate. For the United States, we rely on the Swiss-U.S. Data Privacy Framework where the company is certified under it, and otherwise on standard contractual clauses with the Swiss addition: approved contracts that oblige the company to protect your data."
             }
           ]
         },
@@ -2374,7 +2374,7 @@
         }
       ],
       "title": "Privacy Policy",
-      "updated": "Last updated: 27 December 2026"
+      "updated": "Last updated: 28 December 2026"
     },
     "terms": {
       "sections": [

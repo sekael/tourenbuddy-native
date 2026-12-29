@@ -21,6 +21,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* Too narrow for both (200 % text, a long name): the unblock button goes under the name, to
+     the right. Side by side the name was squeezed to three letters a line and the date ran
+     under the button (#100). */
+  flex-wrap: wrap;
   gap: var(--spacing-md);
   padding: var(--spacing-md);
   border-radius: var(--card-radius);
@@ -62,6 +66,7 @@
   align-items: flex-end;
   gap: var(--spacing-xxs);
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .cooldown-label {

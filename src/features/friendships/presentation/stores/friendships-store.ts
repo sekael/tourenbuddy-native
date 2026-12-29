@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { sessionUser } from '@/core/auth/session-user';
-import { BlockedBySenderError } from '@/core/exceptions';
+import { BlockedBySenderError, TooManyFriendRequestsError } from '@/core/exceptions';
 import { newId } from '@/core/files';
 import { createLogger } from '@/core/logging/logger';
 import { cachedLoad } from '@/core/offline/cached-load';
@@ -10,6 +10,7 @@ import { mutate } from '@/core/offline/mutate';
 import { flushThenRefetch, registerReplay } from '@/core/offline/replay';
 import type { WriteQueueEntry } from '@/core/offline/write-queue';
 import { subscribeRealtime } from '@/core/realtime/subscribe';
+import { phoneKey } from '@/core/utils/phone-normalize';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import type {
   FriendRequest,
@@ -41,6 +42,8 @@ type Names = { firstName: string | null; lastName: string | null };
 type FriendshipsState = Snapshot & {
   isLoading: boolean;
   error: string | null;
+  /** The friend list has arrived, from the server or from this device's copy. */
+  loaded: boolean;
   /** Derived, kept in state so selectors return stable references. */
   friendUserIds: Set<string>;
   pendingRequestUserIds: Set<string>;
@@ -58,8 +61,10 @@ type FriendshipsState = Snapshot & {
   currentUserHasAnyRelationship: () => { hasPending: boolean; hasFriendship: boolean };
   findUserByPhone: (phone: string) => Promise<string | null>;
   findUsersByPhones: (phones: string[]) => Promise<{ phone: string; userId: string }[]>;
-  findPhonesByUserIds: (userIds: string[]) => Promise<void>;
-  ensurePhones: (ids: string[]) => Promise<void>;
+  /** Both answer false when a lookup failed: the numbers are then not known, not absent. */
+  findPhonesByUserIds: (userIds: string[]) => Promise<boolean>;
+  ensurePhones: (ids: string[]) => Promise<boolean>;
+  canTellFriends: () => Promise<boolean>;
   getNamesByUserIds: (ids: string[]) => Promise<void>;
 };
 
@@ -70,10 +75,17 @@ const uid = () => sessionUser.getState().id;
 /** Friend requests and the directory need a verified phone (phone-verification). */
 export const isPhoneVerified = () => useAuthStore.getState().user?.phone_confirmed_at != null;
 
+/**
+ * The server looks up at most this many numbers a call and answers "nobody" for the rest
+ * (docs/security.md, D3): a longer list goes in calls of this size, or its tail (an address-book
+ * import of 1,500 numbers) is never looked up.
+ */
+const LOOKUP_CHUNK = 1000;
+
 let unsubscribe: (() => void) | null = null;
 let refetchTimer: ReturnType<typeof setTimeout> | undefined;
 let directoryHydrate: Promise<void> | null = null;
-const inFlightPhones = new Map<string, Promise<void>>();
+const inFlightPhones = new Map<string, Promise<boolean>>();
 
 function derive(snapshot: Snapshot) {
   const me = uid();
@@ -138,6 +150,24 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
     set({ userIdToPhoneMap: next });
     persistDirectory();
   };
+  /**
+   * Friends and whoever a request is pending with, by number: from the directory, which the
+   * server answers without counting (find_phones_by_user_ids). The counted lookups answer "nobody"
+   * once the day's budget is spent (docs/security.md, D3); a friend's contact then lost its friend
+   * label and its delete warning, while deleting it still ended the friendship (#100, round 16).
+   */
+  const relatedByPhone = async () => {
+    const ids = [...new Set([...get().friendUserIds, ...get().pendingRequestUserIds])];
+    const byPhone = new Map<string, { phone: string; userId: string }>();
+    if (ids.length === 0) return byPhone;
+    await get().ensurePhones(ids);
+    const directory = get().userIdToPhoneMap;
+    for (const userId of ids) {
+      const phone = directory.get(userId);
+      if (phone) byPhone.set(phoneKey(phone), { phone, userId });
+    }
+    return byPhone;
+  };
   const ensureDirectory = () => {
     const me = uid();
     directoryHydrate ??= (
@@ -160,6 +190,7 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
     friendships: [],
     isLoading: false,
     error: null,
+    loaded: false,
     friendUserIds: new Set(),
     pendingRequestUserIds: new Set(),
     userIdToPhoneMap: new Map(),
@@ -202,6 +233,7 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
         userIdToNamesMap: new Map(),
         error: null,
         isLoading: false,
+        loaded: false,
       });
     },
 
@@ -232,6 +264,7 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
               outgoing: reconcile(snapshot.outgoing, get().outgoing),
               friendships: snapshot.friendships,
             });
+            set({ loaded: true });
           },
         );
       } catch (error) {
@@ -269,7 +302,11 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
         if (error instanceof BlockedBySenderError) {
           useUserBlocksStore.getState().handleSendRejectedByBlock(toUserId);
         }
-        log.error('Failed to send friend request', error);
+        // A refusal the server gives on purpose has its own message on screen. Logged as an
+        // error, the development overlay put a red toast over it (#100).
+        const refused =
+          error instanceof BlockedBySenderError || error instanceof TooManyFriendRequestsError;
+        (refused ? log.info : log.error)('Failed to send friend request', error);
         throw error;
       }
     },
@@ -373,6 +410,8 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
 
     findUserByPhone: async (phone) => {
       if (!isPhoneVerified()) return null;
+      const related = (await relatedByPhone()).get(phoneKey(phone));
+      if (related) return related.userId;
       try {
         const userId = await repository.findUserByPhone(phone);
         if (userId) addPhones([{ userId, phone }]);
@@ -385,20 +424,27 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
 
     findUsersByPhones: async (phones) => {
       if (!isPhoneVerified() || phones.length === 0) return [];
+      // Friends and pending requests never go to the counted lookup, and never depend on it.
+      const related = await relatedByPhone();
+      const known = phones.flatMap((p) => related.get(phoneKey(p)) ?? []);
+      const rest = phones.filter((p) => !related.has(phoneKey(p)));
+      if (rest.length === 0) return known;
+      const results: { phone: string; userId: string }[] = [];
       try {
-        const results = await repository.findUsersByPhones(phones);
-        addPhones(results);
-        return results;
+        for (let i = 0; i < rest.length; i += LOOKUP_CHUNK)
+          results.push(...(await repository.findUsersByPhones(rest.slice(i, i + LOOKUP_CHUNK))));
       } catch (error) {
+        // What the calls before the failed one found still counts.
         log.error('findUsersByPhones failed', error);
-        return [];
       }
+      addPhones(results);
+      return [...known, ...results];
     },
 
     findPhonesByUserIds: async (userIds) => {
-      if (!isPhoneVerified() || userIds.length === 0) return;
+      if (!isPhoneVerified() || userIds.length === 0) return true;
       const missing = userIds.filter((id) => !get().userIdToPhoneMap.has(id));
-      if (missing.length === 0) return;
+      if (missing.length === 0) return true;
       // N callers asking for one id share one lookup.
       const awaited = missing
         .filter((id) => inFlightPhones.has(id))
@@ -408,8 +454,10 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
         const lookup = (async () => {
           try {
             addPhones(await repository.findPhonesByUserIds(fresh));
+            return true;
           } catch (error) {
             log.error('findPhonesByUserIds failed', error);
+            return false;
           } finally {
             for (const id of fresh) inFlightPhones.delete(id);
           }
@@ -417,12 +465,28 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
         for (const id of fresh) inFlightPhones.set(id, lookup);
         awaited.push(lookup);
       }
-      await Promise.all(awaited);
+      return (await Promise.all(awaited)).every(Boolean);
     },
 
     ensurePhones: async (ids) => {
       await ensureDirectory();
-      await get().findPhonesByUserIds(ids);
+      return get().findPhonesByUserIds(ids);
+    },
+
+    /**
+     * Whether "this number is no friend's" can be said at all: the friend list has arrived and
+     * the lookup of the friends' numbers answered. A load that failed is no answer: taken for
+     * "no friend", a friend's contact was deleted without the warning, and the server ended
+     * the friendship with it (#100, round 19). Asks again for what is missing.
+     */
+    canTellFriends: async () => {
+      // Without a verified number there are no friends and no requests.
+      if (!isPhoneVerified()) return true;
+      if (!get().loaded) await get().fetchAll();
+      if (!get().loaded) return false;
+      return get().ensurePhones([
+        ...new Set([...get().friendUserIds, ...get().pendingRequestUserIds]),
+      ]);
     },
 
     getNamesByUserIds: async (ids) => {

@@ -4,7 +4,9 @@ name: Dependency audit
 # and on each change to a manifest or to the rule itself. `scripts/audit.mjs` fails on a high or
 # critical advisory in a runtime dependency that scripts/audit-accepted.json does not accept.
 # A failed scheduled run opens an issue (or adds to the open one), and GitHub mails whoever last
-# changed this schedule: the owner hears of it without looking.
+# changed this schedule: the owner hears of it without looking. The issue's title tells an
+# advisory ("Vulnerable dependency found") from a check that did not finish ("Dependency audit
+# could not run").
 
 on:
   schedule:
@@ -54,11 +56,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Vulnerable dependency found"
-          {
-            cat audit.txt 2>/dev/null || echo "The audit could not run."
-            printf '\nRun: %s\nWhat to do: docs/security.md, "When an alert arrives".\n' "$RUN_URL"
-          } > body.md
+          # Two things fail this job. The script found an advisory: its list is in audit.txt. Or
+          # the check did not finish (the registry did not answer, the script broke): nothing was
+          # checked, and the issue must not read as if something had been found.
+          if grep -q '^Vulnerable runtime dependencies' audit.txt 2>/dev/null; then
+            title="Vulnerable dependency found"
+            cat audit.txt > body.md
+          else
+            title="Dependency audit could not run"
+            echo "The audit did not finish, so nothing was checked: the registry did not answer, or the script failed. The run's log has the error. Run it again: gh workflow run audit.yml" > body.md
+          fi
+          printf '\nRun: %s\nWhat to do: docs/security.md, "When an alert arrives".\n' "$RUN_URL" >> body.md
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then
             gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file body.md

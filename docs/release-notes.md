@@ -37,6 +37,31 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
+- 2026-12-28 · #100 · iOS, Android, web · When saving, deleting or sending a request fails, the
+  app says so in plain words in your language instead of showing a technical message
+- 2026-12-28 · #100 · iOS, Android, web · The privacy policy names the daily backup of the app's
+  data: encrypted by us, kept in Switzerland, deleted after 30 days
+- 2026-12-28 · #100 · iOS, Android, web · Marking a tour as done or private, and the notification
+  switches, now say when the change could not be saved
+- 2026-12-28 · #100 · web · Reloading the page while planning a route keeps the route instead of
+  showing an error
+- 2026-12-29 · #100 · web · On a computer, the menu at the left, the panels beside it and the
+  guided tour's notes grow a little with the browser's text size, so long words such as
+  «Benachrichtigungen» stay in one piece and the recommendation limits fit their panel
+- 2026-12-28 · #100 · web · With large text (200 %), titles, names, buttons and warnings stay
+  whole on every main screen: long words wrap, buttons and fields move under their label instead
+  of covering it, and a sheet with a long title scrolls as a whole
+- 2026-12-28 · #100 · iOS, Android, web · A linked tour shows your buddy's name right away, no
+  longer "Unknown buddy" for a moment
+- 2026-12-28 · #100 · web · A friend's contact stays marked as a friend, and deleting it still
+  warns that the friendship ends, also after very many number lookups in one day
+- 2026-12-28 · #100 · web · The calendar says when your free days could not be saved
+- 2026-12-28 · #100 · iOS, Android · A request to link tours, opened from the inbox, is the first
+  thing on the tour's page, with Accept and Decline in reach, and its question can be closed
+  without answering [link]
+- 2026-12-28 · #100 · iOS, Android, web · When your friends cannot be loaded (a new device
+  without a connection), deleting a contact or taking a number off it says so instead of asking
+  without the warning that a friendship would end
 - 2026-12-27 · #100 · iOS, Android, web · After three friend requests to the same person within a
   week, the app asks you to wait a few days before sending another
 - 2026-12-23 · #100 · iOS, Android, web · Your data is better protected: blocking someone or

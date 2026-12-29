@@ -18,9 +18,18 @@ describe('usePhoneDirectory (web)', () => {
     { phone: '+41791111111', userId: BEN },
   ]);
 
+  const ensurePhones = jest.fn(async (_ids: string[]) => {});
+
   beforeEach(() => {
     findUsersByPhones.mockClear();
-    useFriendshipsStore.setState({ findUsersByPhones } as never);
+    ensurePhones.mockClear();
+    useFriendshipsStore.setState({
+      findUsersByPhones,
+      ensurePhones,
+      friendUserIds: new Set(),
+      pendingRequestUserIds: new Set(),
+      userIdToPhoneMap: new Map(),
+    } as never);
   });
 
   it('should not ask again for a number without an account when the list reloads', async () => {
@@ -50,6 +59,39 @@ describe('usePhoneDirectory (web)', () => {
 
     expect(findUsersByPhones).toHaveBeenCalledTimes(2);
     expect(findUsersByPhones).toHaveBeenLastCalledWith(['+41793333333']);
+  });
+
+  // Over the day's lookup budget the server answers "nobody": round 16 deleted a friend's contact
+  // without the warning, and the friendship ended (#100).
+  it('should know a friend by their number when the lookup answers nobody', async () => {
+    findUsersByPhones.mockResolvedValueOnce([]);
+    useFriendshipsStore.setState({
+      friendUserIds: new Set([BEN]),
+      userIdToPhoneMap: new Map([[BEN, '+41791111111']]),
+    });
+
+    const { result } = renderHook(() => usePhoneDirectory([contact('a', '079 111 11 11')], true));
+    await act(async () => {});
+
+    expect(result.current[0].get('+41791111111')).toBe(BEN);
+    expect(ensurePhones).toHaveBeenCalledWith([BEN]);
+  });
+
+  it('should know someone who becomes a friend while the list is open, without a new lookup', async () => {
+    findUsersByPhones.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => usePhoneDirectory([contact('a', '+41791111111')], true));
+    await act(async () => {});
+    expect(result.current[0].size).toBe(0);
+
+    await act(async () => {
+      useFriendshipsStore.setState({
+        friendUserIds: new Set([BEN]),
+        userIdToPhoneMap: new Map([[BEN, '+41791111111']]),
+      });
+    });
+
+    expect(result.current[0].get('+41791111111')).toBe(BEN);
+    expect(findUsersByPhones).toHaveBeenCalledTimes(1);
   });
 
   it('should ask nothing while the caller has no verified number', async () => {

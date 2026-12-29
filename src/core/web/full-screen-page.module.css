@@ -36,6 +36,10 @@
 .page-bar {
   display: flex;
   align-items: center;
+  /* With large text the page's action moves under the title, to the right, instead of squeezing
+     it: at 200 % text «Tour bearbeiten» broke mid-word beside «Speichern» (#100). */
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--spacing-sm);
   flex-shrink: 0;
   padding: calc(var(--safe-top) + var(--spacing-sm)) var(--spacing-md) var(--spacing-sm);
@@ -44,7 +48,8 @@
 .title {
   font-size: var(--overlay-title-size);
   font-weight: var(--font-weight-semibold);
-  flex: 1;
+  /* Room for a short word before the action wraps; a longer title still wraps beside it. */
+  flex: 1 1 10ch;
   min-width: 0;
   overflow-wrap: break-word;
   letter-spacing: var(--overlay-title-tracking);
@@ -52,8 +57,9 @@
 
 /* On a short viewport (the keyboard open on Android) a long title would take the bar's whole
    height, and the bar stays pinned for its Save action: two lines there. What the page edits
-   or shows is in full in its content, and the whole title stays in the accessibility tree. */
-@media (max-height: 500px) {
+   or shows is in full in its content, and the whole title stays in the accessibility tree. In em,
+   so the reader's text at 200 % counts as short too (31.25em is 500 px at the default, #100). */
+@media (max-height: 31.25em) {
   .title {
     display: -webkit-box;
     -webkit-line-clamp: 2;

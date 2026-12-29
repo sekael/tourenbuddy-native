@@ -31,8 +31,10 @@ export const SESSION_BOUND_MS = 4000;
  * the session); anything else counts as no session.
  */
 async function readStoredUser(): Promise<User | null> {
+  // A read that fails is thrown on: "could not be read" is not "signed out", and the caller then
+  // forgets nothing of the account (#100). Only a value that is no session counts as none.
+  const stored = await authStorage.getItem(sessionKey);
   try {
-    const stored = await authStorage.getItem(sessionKey);
     const session = stored ? (JSON.parse(stored) as { user?: User; refresh_token?: string }) : null;
     return session?.user?.id && session.refresh_token ? session.user : null;
   } catch {

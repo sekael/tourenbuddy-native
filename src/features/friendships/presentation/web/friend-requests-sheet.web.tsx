@@ -118,7 +118,7 @@ export function FriendRequestsSheet({
         say(t('blocks.snackbar.reportSuccess'));
       }
     } catch {
-      say(t('blocks.snackbar.sendRequestFailed'), true);
+      say(t('common.actionFailed'), true);
     }
   }
 

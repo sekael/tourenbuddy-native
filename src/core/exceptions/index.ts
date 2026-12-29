@@ -107,6 +107,25 @@ export class DuplicateContactMethodError extends Error {
   }
 }
 
+/** The errors that bring their own text for the user. */
+export type UserErrorKey =
+  | TooManyFriendRequestsError['i18nKey']
+  | DuplicateContactMethodError['i18nKey']
+  | DuplicateContactAcrossContactsError['i18nKey'];
+
+/**
+ * The text key an error brings for the user, or null. A screen shows that text, or its own "that
+ * did not work": never `error.message`, which can be the server's wording, with the names of
+ * tables, columns and rules in it (docs/security.md, C13).
+ */
+export function userErrorKey(error: unknown): UserErrorKey | null {
+  return error instanceof TooManyFriendRequestsError ||
+    error instanceof DuplicateContactMethodError ||
+    error instanceof DuplicateContactAcrossContactsError
+    ? error.i18nKey
+    : null;
+}
+
 /** Why a picked file could not be imported as vCard. Ordered: emptiness beats format, format beats content. */
 export type VCardImportFailure = 'emptyFile' | 'notVCard' | 'noContacts';
 

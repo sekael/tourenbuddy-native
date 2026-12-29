@@ -51,4 +51,57 @@ describe('ContactDetailActions (web) delete of a friend', () => {
     await act(async () => fail(new Error('refused')));
     expect(flags).toEqual([true, false]);
   });
+
+  // Round 19: with the friends not loaded the question read "Delete contact?", and the server
+  // ended the friendship with the contact.
+  it('should not ask a plain "Delete contact?" when the friends could not be loaded', async () => {
+    jest
+      .spyOn(useContactsStore.getState(), 'relationshipsForContact')
+      .mockResolvedValue({ hasPending: false, hasFriendship: false, unknown: true });
+    const deleteContact = jest.spyOn(useContactsStore.getState(), 'deleteContact');
+    render(
+      <ContactDetailActions
+        contact={contact}
+        onEdit={jest.fn()}
+        onDeleting={jest.fn()}
+        onDeleted={jest.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('delete-btn'));
+    await act(async () => {});
+
+    expect(screen.queryByTestId('delete-confirm-btn')).toBeNull();
+    expect(screen.getByText(/friends could not be loaded/i)).toBeTruthy();
+    expect(deleteContact).not.toHaveBeenCalled();
+    // Free again for the next try.
+    expect(screen.getByTestId('delete-btn')).toHaveProperty('disabled', false);
+  });
+
+  it('should ask only once the answer is there, with the friendship warning', async () => {
+    let answer!: (value: { hasPending: boolean; hasFriendship: boolean }) => void;
+    jest
+      .spyOn(useContactsStore.getState(), 'relationshipsForContact')
+      .mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(
+      <ContactDetailActions
+        contact={contact}
+        onEdit={jest.fn()}
+        onDeleting={jest.fn()}
+        onDeleted={jest.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('delete-btn'));
+    await act(async () => {});
+    // Still loading: no question yet that could be confirmed without its warning.
+    expect(screen.queryByTestId('delete-confirm-btn')).toBeNull();
+    // Round 20: and the button shows that the tap arrived.
+    expect(screen.getByTestId('delete-btn')).toHaveProperty('disabled', true);
+    expect(screen.getByTestId('delete-btn').getAttribute('aria-busy')).toBe('true');
+
+    await act(async () => answer({ hasPending: false, hasFriendship: true }));
+    expect(screen.getByTestId('delete-confirm-btn')).toBeTruthy();
+    expect(screen.getByText(/linked to a TourenBuddy friend/)).toBeTruthy();
+  });
 });

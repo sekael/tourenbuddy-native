@@ -205,7 +205,9 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   (`services/email-hook/SETUP-NOTIFICATIONS.md`).
 - Every `create table` in `public` grants the Data API in the same file
   (`grant all on table public.<name> to anon, authenticated, service_role;`), or PostgREST can't see
-  it. RLS still decides the rows.
+  it. RLS still decides the rows. Sole exception: a table no app may read or write
+  (`phone_lookup_usage`, `backup_log`) revokes the clients' rights instead and grants only what
+  its one reader needs, with a comment saying so and a pgTAP test for each role.
 - Functions are not executable by clients unless granted: `grant execute on function
   public.<fn>(<args>) to authenticated;` in the migration that creates it. Helpers called only from
   other definer functions or triggers get no client grant. Every `security definer` function sets

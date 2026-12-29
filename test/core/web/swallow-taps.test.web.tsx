@@ -54,4 +54,18 @@ describe('swallowTaps', () => {
     expect(unlisten).toHaveBeenCalledWith('click', swallowTap, true);
     expect(unlisten).toHaveBeenCalledWith('dblclick', swallowTap, true);
   });
+
+  it('should keep swallowing for the whole moment after the second of two pages closing in a row', () => {
+    render(<Page />).unmount();
+    jest.advanceTimersByTime(200);
+    render(<Page />).unmount();
+
+    // 400 ms after the first close, 200 ms after the second: the first close's timer must not
+    // have ended the second one's moment.
+    jest.advanceTimersByTime(200);
+    expect(unlisten).not.toHaveBeenCalledWith('click', swallowTap, true);
+
+    jest.advanceTimersByTime(150);
+    expect(unlisten).toHaveBeenCalledWith('click', swallowTap, true);
+  });
 });

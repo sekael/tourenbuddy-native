@@ -2,7 +2,12 @@ import { useEffect, useRef, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isRestoring } from '@/core/drafts/drafts';
-import { DuplicateContactAcrossContactsError, VCardImportError } from '@/core/exceptions';
+import {
+  DuplicateContactAcrossContactsError,
+  userErrorKey,
+  VCardImportError,
+} from '@/core/exceptions';
+import { createLogger } from '@/core/logging/logger';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { AdaptiveOverlay } from '@/core/web/adaptive-overlay.web';
 import { AvatarBadge } from '@/core/web/avatar-badge.web';
@@ -51,6 +56,7 @@ import { useDismissedConnectPrompts } from './use-dismissed-connect-prompts.web'
 import { usePhoneDirectory } from './use-phone-directory.web';
 
 const c = classes(styles);
+const log = createLogger('contacts-list-sheet');
 type ViewState = 'list' | 'detail' | 'add';
 
 /** Contacts: the list, one contact (view/edit), and adding (form or import). */
@@ -265,7 +271,8 @@ export function ContactsListSheet({
     } catch (err) {
       // Slipped past the pre-check (stale cache, race): a generic disclaimer, discard only.
       if (err instanceof DuplicateContactAcrossContactsError) s.duplicateConflict = 'generic';
-      else s.addError = err instanceof Error ? err.message : t('contacts.addDialog.addError');
+      // The app's words, never the error's own: that can be the server's (#100, C13).
+      else s.addError = t(userErrorKey(err) ?? 'contacts.addDialog.addError');
       throw err;
     } finally {
       s.isAddLoading = false;
@@ -356,7 +363,8 @@ export function ContactsListSheet({
     try {
       await processImportedContacts(await pickContacts());
     } catch (err) {
-      s.addError = err instanceof Error ? err.message : t('contacts.addDialog.importError');
+      log.error('contact import failed', err);
+      s.addError = t(userErrorKey(err) ?? 'contacts.addDialog.importError');
     } finally {
       s.isAddLoading = false;
     }
@@ -374,9 +382,7 @@ export function ContactsListSheet({
       s.addError =
         err instanceof VCardImportError
           ? (t as unknown as (k: string) => string)(`contacts.addDialog.fileError.${err.reason}`)
-          : err instanceof Error
-            ? err.message
-            : t('contacts.addDialog.fileImportError');
+          : t('contacts.addDialog.fileImportError');
     } finally {
       s.isAddLoading = false;
       if (fileInput.current) fileInput.current.value = '';

@@ -24,6 +24,12 @@ export function normalizePhone(
   return { ok: true, e164: parsed.format('E.164') };
 }
 
+/** A phone as the directories key it: E.164 when it parses, else as typed. */
+export const phoneKey = (value: string) => {
+  const normalized = normalizePhone(value);
+  return normalized.ok ? normalized.e164 : value;
+};
+
 /**
  * Formats an E.164 phone number for human-readable display (e.g. "+41 79 123 45 67").
  * Returns the input as-is if it cannot be parsed.

@@ -22,7 +22,12 @@ export async function confirmDeleteContact(
   const relations = await useContactsStore
     .getState()
     .relationshipsForContact(id)
-    .catch(() => ({ hasFriendship: false, hasPending: false }));
+    .catch(() => ({ hasFriendship: false, hasPending: false, unknown: true }));
+  // Friends that could not be loaded: no question that would leave the friendship out (#100).
+  if (relations.unknown && !friend) {
+    Alert.alert(t('contacts.detailView.friendsUnknown'));
+    return;
+  }
   const friendship = relations.hasFriendship || !!friend;
   const warning =
     friendship && relations.hasPending

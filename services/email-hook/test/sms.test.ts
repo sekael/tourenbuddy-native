@@ -67,6 +67,42 @@ describe('send SMS hook', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  const authorization = () =>
+    (fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].headers.Authorization
+  const text = { user: { phone: '41790000001' }, sms: { otp: '123456' } }
+
+  it('signs in with the account\'s Auth Token while no API key is set', async () => {
+    await worker.fetch(smsRequest(text), ENV as never)
+    expect(authorization()).toBe(`Basic ${btoa('AC123:token')}`)
+  })
+
+  it('signs in with the API key once both of its parts are set, the account still in the address', async () => {
+    const env = { ...ENV, TWILIO_API_KEY_SID: 'SK123', TWILIO_API_KEY_SECRET: 'keysecret' }
+    const res = await worker.fetch(smsRequest(text), env as never)
+    expect(res.status).toBe(200)
+    expect(authorization()).toBe(`Basic ${btoa('SK123:keysecret')}`)
+    expect((fetch as ReturnType<typeof vi.fn>).mock.calls[0][0]).toContain('/Accounts/AC123/')
+  })
+
+  it('keeps the Auth Token while only half of an API key is set', async () => {
+    await worker.fetch(smsRequest(text), { ...ENV, TWILIO_API_KEY_SID: 'SK123' } as never)
+    expect(authorization()).toBe(`Basic ${btoa('AC123:token')}`)
+  })
+
+  it('sends with the API key alone once the Auth Token is taken out of the Worker', async () => {
+    const env = { ...ENV, TWILIO_AUTH_TOKEN: undefined, TWILIO_API_KEY_SID: 'SK123', TWILIO_API_KEY_SECRET: 'keysecret' }
+    const res = await worker.fetch(smsRequest(text), env as never)
+    expect(res.status).toBe(200)
+    expect(authorization()).toBe(`Basic ${btoa('SK123:keysecret')}`)
+  })
+
+  it('answers 500 with half an API key and no Auth Token, sending nothing', async () => {
+    const env = { ...ENV, TWILIO_AUTH_TOKEN: undefined, TWILIO_API_KEY_SID: 'SK123' }
+    const res = await worker.fetch(smsRequest(text), env as never)
+    expect(res.status).toBe(500)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('answers 500 when Twilio is not configured', async () => {
     const res = await worker.fetch(smsRequest({}), { SEND_SMS_HOOK_SECRET: 'x' } as never)
     expect(res.status).toBe(500)

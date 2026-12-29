@@ -99,7 +99,7 @@ export function SuggestionsSheet({ tourId, history }: { tourId: string; history:
     try {
       await action();
     } catch {
-      Alert.alert(useTourSuggestionsStore.getState().error ?? t('tours.infoSheet.saveFailed'));
+      Alert.alert(t('tours.infoSheet.saveFailed'));
     } finally {
       setBusy(false);
     }

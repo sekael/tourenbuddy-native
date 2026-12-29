@@ -55,7 +55,7 @@ export function LinkRequestBanner({ request }: { request: TourLinkRequest }) {
       await useTourLinksStore.getState()[action](request.id);
     } catch (err) {
       logger.error(`${action} failed`, err);
-      setSubmitError(err instanceof Error ? err.message : 'failed');
+      setSubmitError(t('common.actionFailed'));
     } finally {
       setSubmitting(false);
     }

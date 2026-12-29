@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { createLogger } from '@/core/logging/logger';
 import { formatPhoneForDisplay } from '@/core/utils/phone-normalize';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
@@ -12,6 +13,7 @@ import { useUserProfileStore } from '@/features/user/presentation/stores/user-pr
 import styles from './phone-verification-dialog.module.css';
 
 const c = classes(styles);
+const log = createLogger('phone-verification-dialog');
 const RESEND_COOLDOWN = 30;
 
 /** The PWA's SMS code step for a phone number; confirms, then closes itself. */
@@ -53,7 +55,8 @@ export function PhoneVerificationDialog({
       setIsVerified(true);
       setTimeout(onVerified, 1200);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('user.phoneVerification.invalidCode'));
+      log.error('verifyPhone failed', err);
+      setError(t('user.phoneVerification.invalidCode'));
     } finally {
       setIsVerifying(false);
     }
@@ -69,7 +72,8 @@ export function PhoneVerificationDialog({
       setResendSuccess(true);
       setResendCooldown(RESEND_COOLDOWN);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('user.phoneVerification.resendError'));
+      log.error('sendPhoneVerification failed', err);
+      setError(t('user.phoneVerification.resendError'));
     } finally {
       setIsResending(false);
     }

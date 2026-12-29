@@ -8,7 +8,7 @@ import { mutate } from '@/core/offline/mutate';
 import { flushThenRefetch, PermanentReplayError, registerReplay } from '@/core/offline/replay';
 import type { WriteQueueEntry } from '@/core/offline/write-queue';
 import { subscribeRealtime } from '@/core/realtime/subscribe';
-import { normalizePhone } from '@/core/utils/phone-normalize';
+import { normalizePhone, phoneKey } from '@/core/utils/phone-normalize';
 import { ContactsRepositoryImpl } from '@/features/contacts/data/repositories/contacts-repository-impl';
 import type { Contact } from '@/features/contacts/domain/entities/contact';
 import type { ContactMethod } from '@/features/contacts/domain/entities/contact-method';
@@ -111,13 +111,62 @@ type ContactsState = {
     value: string,
     exceptContactId?: string,
   ) => Contact | undefined;
-  relationshipsForContact: (
-    contactId: string,
-  ) => Promise<{ hasPending: boolean; hasFriendship: boolean }>;
-  relationshipsForPhone: (
-    phone: string,
-  ) => Promise<{ hasPending: boolean; hasFriendship: boolean; userId: string | null }>;
+  relationshipsForContact: (contactId: string) => Promise<Relations>;
+  relationshipsForPhone: (phone: string) => Promise<Relations & { userId: string | null }>;
 };
+
+/**
+ * What deleting a contact, or taking a number off it, ends on the server. `unknown`: the friends
+ * could not be loaded, so "no friendship" is not an answer and the screen must not go on as if
+ * it were (#100, round 19).
+ */
+export type Relations = { hasPending: boolean; hasFriendship: boolean; unknown?: boolean };
+
+/**
+ * How long the question waits for friends that are still loading. Loaded friends answer from
+ * memory at once. A request that failed is tried again by the database client for seconds: at
+ * 4 s the tap seemed to do nothing (#100, round 20), so the answer is "unknown" after this.
+ */
+const RELATIONS_TIMEOUT_MS = 1500;
+
+async function relationsOf(phones: string[]): Promise<Relations & { userId: string | null }> {
+  const none = { hasPending: false, hasFriendship: false, userId: null };
+  if (phones.length === 0) return none;
+  const keys = new Set(phones.map(phoneKey));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const answer = (async () => {
+    const friendships = useFriendshipsStore.getState();
+    const known = await friendships.canTellFriends();
+    // Friends and pending requests are all in the friends' directory. Only when it could not
+    // be loaded does the counted lookup stand in (it answers "nobody" over the day's budget).
+    const looked = known ? [] : await friendships.findUsersByPhones(phones);
+    const now = useFriendshipsStore.getState();
+    const users = [
+      ...[...now.userIdToPhoneMap]
+        .filter(([, phone]) => keys.has(phoneKey(phone)))
+        .map(([id]) => id),
+      ...looked.map((r) => r.userId),
+    ];
+    const friend = users.find((id) => now.friendUserIds.has(id));
+    const pending = users.find((id) => now.pendingRequestUserIds.has(id));
+    return {
+      hasPending: !!pending,
+      hasFriendship: !!friend,
+      userId: friend ?? pending ?? users[0] ?? null,
+      unknown: !known && !friend,
+    };
+  })();
+  const late = new Promise<typeof none & { unknown: boolean }>((resolve) => {
+    timer = setTimeout(() => resolve({ ...none, unknown: true }), RELATIONS_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([answer, late]);
+  } catch {
+    return { ...none, unknown: true };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 let unsubscribe: (() => void) | null = null;
 const uid = () => sessionUser.getState().id;
@@ -398,29 +447,13 @@ export const useContactsStore = create<ContactsState>()((set, get) => {
       );
     },
 
-    relationshipsForContact: async (contactId) => {
+    relationshipsForContact: (contactId) => {
       const contact = get().contacts.find((c) => c.id === contactId);
-      const phones =
-        contact?.contactMethods.filter((m) => m.methodType === 'phone').map((m) => m.value) ?? [];
-      if (phones.length === 0) return { hasPending: false, hasFriendship: false };
-      const friendships = useFriendshipsStore.getState();
-      const results = await friendships.findUsersByPhones(phones);
-      const now = useFriendshipsStore.getState();
-      return {
-        hasPending: results.some((r) => now.pendingRequestUserIds.has(r.userId)),
-        hasFriendship: results.some((r) => now.friendUserIds.has(r.userId)),
-      };
+      return relationsOf(
+        contact?.contactMethods.filter((m) => m.methodType === 'phone').map((m) => m.value) ?? [],
+      );
     },
 
-    relationshipsForPhone: async (phone) => {
-      const userId = await useFriendshipsStore.getState().findUserByPhone(phone);
-      if (!userId) return { hasPending: false, hasFriendship: false, userId: null };
-      const now = useFriendshipsStore.getState();
-      return {
-        hasPending: now.pendingRequestUserIds.has(userId),
-        hasFriendship: now.friendUserIds.has(userId),
-        userId,
-      };
-    },
+    relationshipsForPhone: (phone) => relationsOf([phone]),
   };
 });

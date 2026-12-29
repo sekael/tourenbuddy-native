@@ -73,6 +73,41 @@ No SMS? `npx wrangler@latest tail` (in `services/email-hook`) shows `[sms] Twili
 console → Monitor → Logs → Messaging shows what Twilio did with it. The app says "The code could not
 be sent" when the hook fails.
 
+## An API key in place of the Auth Token
+
+The Auth Token is the Twilio account's master credential: whoever has it can do everything the
+account can, and replacing it means changing it everywhere at once. An API key sends SMS just as
+well and can be deleted alone (docs/security.md, O7). The Worker uses the key when both of its
+secrets are set, and the Auth Token otherwise, so nothing changes until the last command below,
+and codes keep arriving throughout. Do it after the Worker with this change is deployed.
+
+1. Twilio console → Account → **API keys & tokens** → Create API key. Name `tourenbuddy-worker`,
+   type **Standard** (a Restricted key that may only send would fail the health check, which reads
+   the Messaging Service). Copy the SID (`SK…`) and the secret: Twilio shows the secret once.
+2. Put both into the Worker:
+
+   ```bash
+   cd services/email-hook
+   npx wrangler@latest secret put TWILIO_API_KEY_SID      # SK…
+   npx wrangler@latest secret put TWILIO_API_KEY_SECRET
+   ```
+
+3. Check that Twilio accepts the key: GitHub → Actions → **Health check** → Run workflow must be
+   green (its `sms` part now asks with the key), and one phone code must arrive (section 4 above,
+   with a test account).
+4. Only then take the Auth Token out of the Worker:
+
+   ```bash
+   npx wrangler@latest secret delete TWILIO_AUTH_TOKEN
+   ```
+
+   Run the health check once more. `TWILIO_ACCOUNT_SID` stays: it is part of the address the
+   Worker sends to.
+
+Back to the Auth Token: `secret put TWILIO_AUTH_TOKEN`, then `secret delete TWILIO_API_KEY_SECRET`.
+Supabase's own phone settings keep the Auth Token: Supabase accepts nothing else there, and it is
+what sends when the hook is switched off. A leaked key: docs/incident-response.md, "Credentials".
+
 ## Rolling back
 
 Supabase dashboard → Authentication → Auth Hooks → turn the Send SMS hook **off**. Supabase then

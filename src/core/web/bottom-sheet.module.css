@@ -39,6 +39,25 @@
   padding-bottom: var(--spacing-md);
 }
 
+/* Short for its text (200 % zoom, or the reader's text at 200 %: bottom-sheet.web.tsx sets the
+   class from `(max-height: 31.25em)`). A title of several lines and a pinned footer left a slit
+   for the content, or none: a long tour name filled the sheet (#100). The sheet then scrolls as
+   a whole, title and footer with it, as the drawer and the dialog do; only the handle drags, so
+   a finger on the title scrolls. */
+.bottom-sheet--whole {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline-variant) transparent;
+}
+
+.bottom-sheet--whole .content {
+  flex: none;
+  overflow: visible;
+  mask-image: none;
+}
+
 .drag-handle {
   position: relative;
   width: 100%;

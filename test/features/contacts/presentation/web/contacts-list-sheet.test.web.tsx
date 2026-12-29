@@ -221,6 +221,21 @@ describe('ContactsListSheet (web) adding a number already on a contact', () => {
     expect(screen.queryByText('Request sent')).toBeNull();
   });
 
+  // #100 (C13): the server's wording names tables and rules.
+  it('should say a refused save in the app’s words, never the server’s, and keep the form', async () => {
+    addContact.mockRejectedValue(
+      new Error('new row violates row-level security policy for table "contacts"'),
+    );
+    await typeNewContact('+41 79 222 33 44');
+
+    await act(async () => fireEvent.submit(document.getElementById('contact-add-form')!));
+
+    expect(addContact).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Failed to add contact')).toBeTruthy();
+    expect(screen.queryByText(/row-level security/)).toBeNull();
+    expect(screen.getByDisplayValue('Anna')).toBeTruthy();
+  });
+
   it('should show the duplicate dialog, and send nothing, on a plain save', async () => {
     await typeNewContact(LENA_PHONE);
 

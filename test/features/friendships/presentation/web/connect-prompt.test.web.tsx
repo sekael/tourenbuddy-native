@@ -73,4 +73,19 @@ describe('ConnectPrompt (web)', () => {
 
     expect(screen.getByText(/please try again/)).toBeTruthy();
   });
+
+  it('should never show what the server said when saving the contact fails', async () => {
+    const server = 'duplicate key value violates unique constraint "contact_methods_pkey"';
+    const beforeDismiss = jest.fn(async () => {
+      throw new Error(server);
+    });
+    render(<ConnectPrompt matchedUserId={BEN} beforeDismiss={beforeDismiss} />);
+
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Save contact only' })),
+    );
+
+    expect(screen.getByText('That didn’t work. Please try again.')).toBeTruthy();
+    expect(screen.queryByText(/duplicate key|constraint/)).toBeNull();
+  });
 });

@@ -47,7 +47,9 @@ head_sampling_rate = 1
 # Send SMS hook (POST /sms; SETUP-SMS.md):
 # SEND_SMS_HOOK_SECRET  (the hook's v1,whsec_… secret from Supabase)
 # TWILIO_ACCOUNT_SID
-# TWILIO_AUTH_TOKEN
+# TWILIO_AUTH_TOKEN               (not needed once the API key below is set)
+# TWILIO_API_KEY_SID              an API key in place of the Auth Token: SETUP-SMS.md
+# TWILIO_API_KEY_SECRET
 # TWILIO_MESSAGING_SERVICE_SID
 #
 # The scheduled check (GET /health; docs/publishing.md, "Health check"):

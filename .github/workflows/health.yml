@@ -44,7 +44,8 @@ jobs:
           --retry 2 --retry-delay 20 --retry-all-errors
           --output /dev/null -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/auth/v1/health"
 
-      # In production every part must answer "ok": "off" there means a secret of the Worker is gone.
+      # In production each of the four parts must answer "ok": "off" there means a setting of the
+      # Worker is gone (a key, a hook secret, a template id), and codes or notifications fail.
       # Three tries, half a minute apart, so one slow answer of a supplier is no alert.
       - name: Worker, and what it sends with
         if: always()
@@ -61,7 +62,7 @@ jobs:
             status=$(curl --silent --show-error --max-time 30 --output health.json \
               --write-out '%{http_code}' -H "Authorization: Bearer $HEALTH_SECRET" \
               "$WORKER_URL/health") || true
-            if [ "$status" = 200 ] && jq -e '[.checks[]] | length == 3 and all(. == "ok")' health.json >/dev/null; then
+            if [ "$status" = 200 ] && jq -e '[.checks[]] | length == 4 and all(. == "ok")' health.json >/dev/null; then
               echo "ok"
               exit 0
             fi

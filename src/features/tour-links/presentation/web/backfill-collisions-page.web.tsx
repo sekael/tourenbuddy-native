@@ -87,7 +87,7 @@ export function BackfillCollisionsPage({
         if (ownerIds.length > 0) await useFriendshipsStore.getState().ensurePhones(ownerIds);
       } catch (err) {
         logger.error('list backfill failed', err);
-        setError(err instanceof Error ? err.message : 'failed');
+        setError(t('common.actionFailed'));
       } finally {
         setLoading(false);
       }
@@ -112,7 +112,7 @@ export function BackfillCollisionsPage({
       );
     } catch (err) {
       logger.error('createRequest failed', err);
-      setError(err instanceof Error ? err.message : 'failed');
+      setError(t('common.actionFailed'));
     } finally {
       setSubmitting(null);
     }

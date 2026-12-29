@@ -99,7 +99,10 @@
 
 /* On a short viewport (200 % zoom: 400 px high) the card scrolls as a whole, title and footer
    with it, as the side drawer does: pinned, they left a slit for the content (#100). */
-@media (max-height: 500px) {
+/* Short for its text: 200 % zoom (a window 400 px high) or the reader's text at 200 %. The
+   query is in em, which follows the browser's text size (31.25em is 500 px at the default): in
+   px it missed large text on a tall phone, where the same squeeze happens (#100). */
+@media (max-height: 31.25em) {
   .dialog-card:not(.dialog-card--collapsed) {
     overflow-y: auto;
     overscroll-behavior: contain;

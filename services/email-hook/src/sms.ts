@@ -18,6 +18,19 @@ const TEXT = {
   en: (code: string) => `Your TourenBuddy code: ${code}`,
 }
 
+/**
+ * The Worker's sign-in to Twilio, as a Basic `Authorization` value, or null without one. An API key
+ * when both of its parts are set, the account's Auth Token otherwise: so setting the key changes
+ * nothing until it is complete, and removing it falls back (docs/security.md, O7).
+ */
+export function twilioAuthorization(env: Env): string | null {
+  if (env.TWILIO_API_KEY_SID && env.TWILIO_API_KEY_SECRET)
+    return `Basic ${btoa(`${env.TWILIO_API_KEY_SID}:${env.TWILIO_API_KEY_SECRET}`)}`
+  if (env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN)
+    return `Basic ${btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`)}`
+  return null
+}
+
 /** The hook's error shape, as Supabase Auth reads it. */
 function hookError(status: number, message: string): Response {
   return jsonResponse(status, { error: { http_code: status, message } })
@@ -48,7 +61,8 @@ export async function handleSmsHook(request: Request, env: Env): Promise<Respons
     return hookError(401, 'invalid_signature')
   }
 
-  if (!env.TWILIO_ACCOUNT_SID || !env.TWILIO_AUTH_TOKEN || !env.TWILIO_MESSAGING_SERVICE_SID)
+  const authorization = twilioAuthorization(env)
+  if (!env.TWILIO_ACCOUNT_SID || !authorization || !env.TWILIO_MESSAGING_SERVICE_SID)
     return hookError(500, 'missing_configuration')
 
   let payload: SendSmsPayload
@@ -71,7 +85,7 @@ export async function handleSmsHook(request: Request, env: Env): Promise<Respons
     {
       method: 'POST',
       headers: {
-        'Authorization': `Basic ${btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`)}`,
+        'Authorization': authorization,
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: new URLSearchParams({

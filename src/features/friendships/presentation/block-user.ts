@@ -28,7 +28,7 @@ export function confirmBlockUser(t: TFunction, userId: string) {
       Alert.alert(report ? t('blocks.snackbar.reportSuccess') : t('blocks.snackbar.blockSuccess'));
     } catch (error) {
       log.error('Block failed', error);
-      Alert.alert(t('blocks.snackbar.sendRequestFailed'));
+      Alert.alert(t('common.genericError'));
     }
   };
   Alert.alert(t('blocks.confirm.title'), body, [
@@ -55,7 +55,7 @@ export async function unblockUser(t: TFunction, userId: string) {
     Alert.alert(
       error instanceof BlockCooldownError
         ? t('blocks.snackbar.cooldownError', { hours: Math.ceil(error.remainingSeconds / 3600) })
-        : t('blocks.snackbar.sendRequestFailed'),
+        : t('common.genericError'),
     );
   }
 }

@@ -6,7 +6,7 @@ import styles from './bottom-sheet.module.css';
 import { classes } from './classes';
 import type { OverlayProps } from './dialog-window.web';
 import { fadeOut, useExitAnimation } from './use-exit-animation.web';
-import { useWindowHeight } from './use-media-query.web';
+import { useMediaQuery, useWindowHeight } from './use-media-query.web';
 import { useReactive } from './use-reactive.web';
 import { useSheetInset } from './use-sheet-inset.web';
 
@@ -48,6 +48,10 @@ export function BottomSheet(props: BottomSheetProps) {
     props;
   const { t } = useTranslation('web');
   const viewportHeight = useWindowHeight();
+  // Short for its text: 200 % zoom, or the reader's text at 200 % (`em` in a media query follows
+  // the browser's text size; 500 px at the default). The sheet then scrolls as a whole and only
+  // the handle drags (bottom-sheet.module.css, `.bottom-sheet--whole`).
+  const whole = useMediaQuery('(max-height: 31.25em)');
 
   const s = useReactive(() => ({
     peekHeight: 64,
@@ -105,7 +109,10 @@ export function BottomSheet(props: BottomSheetProps) {
   }
 
   function updatePeekHeight() {
-    s.peekHeight = (headerRef.current?.offsetHeight ?? 56) + (handleRef.current?.offsetHeight ?? 8);
+    const chrome = (headerRef.current?.offsetHeight ?? 56) + (handleRef.current?.offsetHeight ?? 8);
+    // Scrolling as a whole, a title of many lines would make "peek" the tallest snap: a quarter
+    // of the window then, with the title's first lines.
+    s.peekHeight = whole ? Math.min(chrome, Math.round(viewportHeight * 0.25)) : chrome;
   }
 
   function applySnap(snap: Snap) {
@@ -195,8 +202,10 @@ export function BottomSheet(props: BottomSheetProps) {
   }
 
   function onDragStart(e: PointerEvent<HTMLDivElement>) {
-    // Inert while collapsed or with nothing to resize. The header drags too, except its buttons.
+    // Inert while collapsed or with nothing to resize. The header drags too, except its buttons,
+    // and except where the sheet scrolls as a whole: there a finger on the title scrolls.
     if (collapsed || !isDraggable() || (e.target as Element).closest('button, a, input')) return;
+    if (whole && e.currentTarget !== handleRef.current) return;
     e.preventDefault();
     s.isDragging = true;
     drag.startY = e.clientY;
@@ -290,7 +299,7 @@ export function BottomSheet(props: BottomSheetProps) {
     updatePeekHeight();
     if (fitContent || s.lastSnap === 'peek') refit();
     else applySnap(s.lastSnap);
-  }, [viewportHeight]);
+  }, [viewportHeight, whole]);
 
   // The map area the sheet covers, for toasts (`--sheet-inset`) and camera framing: the resting
   // height, not the gliding one, since a camera move starts before the glide ends.
@@ -349,6 +358,7 @@ export function BottomSheet(props: BottomSheetProps) {
       }}
       className={c('bottom-sheet', {
         'bottom-sheet--collapsed': collapsed,
+        'bottom-sheet--whole': whole && !collapsed,
         'bottom-sheet--still': s.isDragging || !s.glide,
         'bottom-sheet--static': !draggable,
       })}
@@ -380,7 +390,7 @@ export function BottomSheet(props: BottomSheetProps) {
 
       <div
         ref={headerRef}
-        className={c('header', { 'header--drag': !collapsed && draggable })}
+        className={c('header', { 'header--drag': !collapsed && draggable && !whole })}
         onPointerDown={onDragStart}
         onPointerMove={onDragMove}
         onPointerUp={onDragEnd}

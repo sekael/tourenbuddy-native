@@ -511,12 +511,25 @@ export function TourInfoSheet({
   }
 
   // ── Toggles ────────────────────────────────────────────────────────────────
+  /**
+   * A toggle the server refuses says so under the two buttons. Nothing caught it before: the
+   * button did nothing and said nothing (#100). The store logs the cause.
+   */
+  async function saveToggle(save: () => Promise<unknown>) {
+    setSaveFailed(false);
+    try {
+      await save();
+    } catch {
+      saySaveFailed();
+    }
+  }
   const toggleCompleted = () =>
-    void useToursStore.getState().setCompleted(tour.id, !tour.completed);
+    void saveToggle(() => useToursStore.getState().setCompleted(tour.id, !tour.completed));
 
   async function toggleVisibility() {
     const next = tour.visibility === 'private' ? 'friends' : 'private';
-    const makePrivate = () => useToursStore.getState().setVisibility(tour.id, 'private');
+    const makePrivate = () =>
+      saveToggle(() => useToursStore.getState().setVisibility(tour.id, 'private'));
     // friends → private evicts from a group (server trigger) or invalidates pending requests: warn.
     if (next === 'private') {
       if (isLinked) {
@@ -539,7 +552,7 @@ export function TourInfoSheet({
         return;
       }
     }
-    await useToursStore.getState().setVisibility(tour.id, next);
+    await saveToggle(() => useToursStore.getState().setVisibility(tour.id, next));
   }
 
   // ── Attachment viewer ──────────────────────────────────────────────────────
@@ -559,7 +572,8 @@ export function TourInfoSheet({
       await useToursStore.getState().deleteTour(tour.id);
       onClose();
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : t('tours.infoSheet.deleteFailed'));
+      log.error('deleteTour failed', err);
+      setDeleteError(t('tours.infoSheet.deleteFailed'));
       setDeleteState('idle');
     }
   }
@@ -930,6 +944,7 @@ export function TourInfoSheet({
             </button>
           </div>
         )}
+        {isOwner && saveAlert}
 
         <ConditionsPanel tour={tour} report={report} />
 

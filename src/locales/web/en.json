@@ -32,7 +32,8 @@
       "preferencesLabel": "Up for…",
       "pickPreferences": "Say what you would like to do that day",
       "preferencesDone": "Done",
-      "wouldLike": "Up for {{types}}"
+      "wouldLike": "Up for {{types}}",
+      "saveFailed": "Couldn't save your availability. Try again."
     },
     "seasons": {
       "title": "Seasonal planner",
@@ -407,6 +408,7 @@
       "deleteFriendWarning": "This contact is linked to a TourenBuddy friend. Deleting it will also remove your friendship connection.",
       "deletePendingWarning": "You have a pending friend request with this contact. Deleting it will cancel the pending request.",
       "deleteFriendAndPendingWarning": "This contact is linked to a TourenBuddy friend. Deleting it will remove your friendship connection and cancel the pending request.",
+      "friendsUnknown": "Your friends could not be loaded, so TourenBuddy cannot tell whether this would end a friendship. Try again in a moment.",
       "deleteBtn": "Delete contact",
       "deletingBtn": "Deleting…",
       "removeMethodConfirm": "Remove this contact method?",
@@ -1055,8 +1057,7 @@
       "blockSuccess": "User blocked",
       "unblockSuccess": "User unblocked",
       "reportSuccess": "Report submitted",
-      "cooldownError": "Cannot unblock yet — available again in {{hours}}\u00a0h",
-      "sendRequestFailed": "Could not send request"
+      "cooldownError": "Cannot unblock yet — available again in {{hours}}\u00a0h"
     },
     "cooldown": {
       "remaining": "Available again in {{hours}}\u00a0h"
@@ -1090,7 +1091,8 @@
     "deniedHint": "Push notifications are blocked. Enable them in your browser or device settings."
   },
   "common": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "actionFailed": "That didn’t work. Please try again."
   },
   "tourLinks": {
     "linkedWithHeader": "Linked with",

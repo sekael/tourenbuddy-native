@@ -211,9 +211,16 @@ fi
 part=Supabase
 if answers http://127.0.0.1:54321/auth/v1/health; then
   ok 'running on :54321'
+  project=$(sed -n 's/^project_id = "\(.*\)"/\1/p' "$repo/supabase/config.toml")
+  # Sign-in codes: the stack mounts the mail template from the folder `supabase start` ran in. Once
+  # that folder is gone (a merged branch's worktree), the mail carries a link and no code (#100).
+  if docker exec "supabase_kong_$project" true 2>/dev/null &&
+    ! docker exec "supabase_kong_$project" test -s /home/kong/templates/email/magic_link.html; then
+    warn 'sign-in mails carry no code: run `supabase stop && supabase start` in a checkout you keep'
+  fi
   # Push: the dispatch trigger posts each new inbox row to the Worker named in the local Vault.
   if [ -n "$worker" ] && [ -f "$kit/fcm-service-account.json" ]; then
-    db="supabase_db_$(sed -n 's/^project_id = "\(.*\)"/\1/p' "$repo/supabase/config.toml")"
+    db="supabase_db_$project"
     if docker exec "$db" psql -U postgres -qAt -v ON_ERROR_STOP=1 -c "
       delete from vault.secrets where name in ('notify_hook_url', 'notify_webhook_secret');
       select vault.create_secret('http://host.docker.internal:8787', 'notify_hook_url');

@@ -7,6 +7,7 @@ import { createLogger } from '@/core/logging/logger';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { resolveFriendName } from '@/features/friendships/domain/resolve-friend-name';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
+import { useFriendNamesSettled } from '@/features/friendships/presentation/use-friend-names-settled';
 import { useTourLinksStore } from '@/features/tour-links/presentation/stores/tour-links-store';
 import { COLLISION_RADIUS_M, sharesActivity } from '@/features/tours/domain/collision';
 import { isSameGoal } from '@/features/tours/domain/distance';
@@ -15,6 +16,19 @@ import type { Tour } from '@/features/tours/domain/entities/tour';
 import { useToursStore } from './stores/tours-store';
 
 const log = createLogger('LinkedTours');
+
+/**
+ * Whether a tour's links come first on its page: while a link request waits for an answer, and
+ * from then on for as long as the page shows this tour, so the answer shows where it was given.
+ * Below the conditions, a request opened from the inbox was three swipes down and looked lost
+ * (#100, round 18).
+ */
+export function useLinksFirst(tourId: string): boolean {
+  const waits = useTourLinksStore((s) => (s.requestsByTourId.get(tourId)?.length ?? 0) > 0);
+  const [firstFor, setFirstFor] = useState<string | null>(null);
+  if (waits && firstFor !== tourId) setFirstFor(tourId);
+  return waits || firstFor === tourId;
+}
 
 /**
  * Tour links on a tour's detail (tour-links): pending requests with Accept / Decline / Withdraw,
@@ -32,6 +46,7 @@ export function LinkedToursSection({
   const { t } = useTranslation();
   const tours = useToursStore((s) => s.tours);
   const friendTours = useToursStore((s) => s.friendTours);
+  const friendToursLoaded = useToursStore((s) => s.friendToursLoaded);
   const siblings = useTourLinksStore((s) => s.siblingsByTourId.get(tour.id));
   const requests = useTourLinksStore((s) => s.requestsByTourId.get(tour.id));
   const groupIdByTourId = useTourLinksStore((s) => s.groupIdByTourId);
@@ -95,6 +110,26 @@ export function LinkedToursSection({
 
   const blockedNames = [...new Set(blocked.map((f) => friendName(f.userId)))].join(', ');
 
+  // Drawn once, in its final form, as on the web: before the owners' numbers, the contacts or the
+  // friends' tours had arrived, a row read "Unknown buddy: …" and then changed to the contact's
+  // name (#100). Until no better answer is coming, the section is not drawn.
+  const namedTourIds = [
+    ...(requests ?? []).flatMap((r) => [r.initiatorTourId, r.targetTourId]),
+    ...ordered,
+  ];
+  const namesSettled = useFriendNamesSettled(
+    [
+      ...namedTourIds.map((id) => friendTours.find((x) => x.id === id)?.userId),
+      ...linkable.map((f) => f.userId),
+      ...blocked.map((f) => f.userId),
+    ].filter((id): id is string => !!id),
+  );
+  const awaitsFriendTours = !friendToursLoaded && namedTourIds.some((id) => !find(id));
+  useEffect(() => {
+    if (awaitsFriendTours) void useToursStore.getState().loadFriendTours();
+  }, [awaitsFriendTours]);
+  if (!namesSettled || awaitsFriendTours) return null;
+
   return (
     <>
       {(requests ?? []).length > 0 ? (
@@ -128,6 +163,9 @@ export function LinkedToursSection({
                 ]}
                 onPress={() =>
                   Alert.alert(t('tourLinks.collisionNoticeTitle'), text, [
+                    // Without it the question could not be left: it had to be answered on
+                    // the spot (#100, round 21).
+                    { text: t('common.cancel'), style: 'cancel' },
                     {
                       text: t('tourLinks.declineBtn'),
                       style: 'destructive',

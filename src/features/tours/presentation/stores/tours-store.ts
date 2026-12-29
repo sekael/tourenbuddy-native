@@ -287,7 +287,9 @@ export const useToursStore = create<ToursState>()((set, get) => {
             `friend-tours:${userId}`,
             () => repository.listFriendTours(),
             (result) => {
-              if (request === friendToursSeq) set({ friendTours: result.map(withTourTypes) });
+              // The account too, as below: an answer never lands in another account's list.
+              if (request === friendToursSeq && uid() === userId)
+                set({ friendTours: result.map(withTourTypes) });
             },
           );
         } catch (error) {

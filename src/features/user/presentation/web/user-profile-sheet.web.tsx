@@ -140,8 +140,8 @@ export function UserProfileSheet({
   const errorMessage = (err: unknown) =>
     err instanceof PhoneAlreadyRegisteredError
       ? t('user.phoneVerification.alreadyRegisteredError')
-      : err instanceof InvalidPhoneNumberError || err instanceof Error
-        ? (err as Error).message
+      : err instanceof InvalidPhoneNumberError
+        ? t('contacts.form.invalidPhone')
         : t('user.profile.saveFailed');
 
   async function handleSave(event?: FormEvent) {

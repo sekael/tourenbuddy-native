@@ -45,6 +45,10 @@ export interface Env {
   TWILIO_ACCOUNT_SID?: string
   TWILIO_AUTH_TOKEN?: string
   TWILIO_MESSAGING_SERVICE_SID?: string
+  // An API key of the Twilio account, used in place of the Auth Token when both are set
+  // (docs/security.md, O7): it can be revoked alone, the Auth Token is the whole account.
+  TWILIO_API_KEY_SID?: string
+  TWILIO_API_KEY_SECRET?: string
 
   // GET /health (the scheduled check, docs/security.md O6): the caller's bearer secret. Unset =
   // the route answers 401 to everybody.

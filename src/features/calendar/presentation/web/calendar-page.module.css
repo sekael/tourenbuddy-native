@@ -118,6 +118,26 @@
   white-space: nowrap;
 }
 
+/* Narrow for its text: the reader's text at 200 % on a phone (`em` in a media query follows the
+   browser's text size; 20em is 320 px at the default). Month and year on one line pushed
+   "next month" and the replay button out of the window (#100): the label wraps there, and the
+   middle column gives way instead of the sides. */
+@media (max-width: 20em) {
+  .top-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .bar-center {
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .top-title {
+    min-width: 0;
+    white-space: normal;
+  }
+}
+
 .calendar-canvas {
   flex: 1;
   min-height: 0;

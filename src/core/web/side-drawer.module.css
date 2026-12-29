@@ -4,7 +4,9 @@
   /* Below the offline bar while it shows (--safe-top, safe-area.css). */
   top: var(--safe-top);
   right: 0;
-  width: 400px;
+  /* Grows with the reader's text size, as the place panel does (tokens.css). */
+  width: clamp(400px, 25rem, 500px);
+  max-width: 100vw;
   height: calc(100vh - var(--safe-top));
   max-height: calc(100vh - var(--safe-top));
   z-index: 50;
@@ -19,6 +21,18 @@
     transform var(--motion-duration-medium) var(--motion-ease-emphasized),
     visibility var(--motion-duration-medium);
   overflow: hidden;
+}
+
+/* Where the guided tour's banner (24rem wide, centred) reaches the drawer, the drawer starts under
+   it, as a place's panel does: the banner lay over the drawer's head on a narrow window, and more
+   so now that the drawer grows with large text (#100). 74em: half the window is less than half
+   the banner plus the drawer; `em` in a query follows the reader's text size. */
+@media (max-width: 74em) {
+  .side-drawer {
+    top: calc(var(--safe-top) + var(--onboarding-tour-banner-h, 0px));
+    height: calc(100vh - var(--safe-top) - var(--onboarding-tour-banner-h, 0px));
+    max-height: calc(100vh - var(--safe-top) - var(--onboarding-tour-banner-h, 0px));
+  }
 }
 
 .side-drawer--collapsed {
@@ -73,7 +87,10 @@
 /* On a short viewport (200 % zoom: 400 px high) a pinned title of several lines and a pinned
    footer left a slit for the content. There the drawer scrolls as a whole, title and footer with
    it, so nothing is squeezed and nothing is cut (#100). */
-@media (max-height: 500px) {
+/* Short for its text: 200 % zoom (a window 400 px high) or the reader's text at 200 %. The
+   query is in em, which follows the browser's text size (31.25em is 500 px at the default): in
+   px it missed large text on a tall phone, where the same squeeze happens (#100). */
+@media (max-height: 31.25em) {
   .side-drawer:not(.side-drawer--collapsed) {
     overflow-y: auto;
     overscroll-behavior: contain;

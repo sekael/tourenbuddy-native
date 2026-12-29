@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { createLogger } from '@/core/logging/logger';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
@@ -8,7 +9,10 @@ import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
 import { keepInView } from '@/core/web/keep-in-view.web';
 import { useSnackbar } from '@/core/web/use-snackbar.web';
 import type { Contact } from '@/features/contacts/domain/entities/contact';
-import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
+import {
+  type Relations,
+  useContactsStore,
+} from '@/features/contacts/presentation/stores/contacts-store';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { useUserBlocksStore } from '@/features/friendships/presentation/stores/user-blocks-store';
 import { BlockConfirmDialog } from '@/features/friendships/presentation/web/block-confirm-dialog.web';
@@ -17,6 +21,7 @@ import styles from './contact-detail-actions.module.css';
 import { useContactBlocked } from './use-contact-blocked.web';
 
 const c = classes(styles);
+const log = createLogger('contact-detail-actions');
 
 /** The contact detail's footer: Delete · Block · Edit, confirmations in place of the row. */
 export function ContactDetailActions({
@@ -43,19 +48,27 @@ export function ContactDetailActions({
   const isBlocked = useContactBlocked(contact, linkedFriendUserId);
   const canBlock = !!linkedFriendUserId && !isBlocked;
 
-  const [deleteState, setDeleteState] = useState<'idle' | 'confirm' | 'loading'>('idle');
+  const [deleteState, setDeleteState] = useState<'idle' | 'checking' | 'confirm' | 'loading'>(
+    'idle',
+  );
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [relationships, setRelationships] = useState<{
-    hasPending: boolean;
-    hasFriendship: boolean;
-  } | null>(null);
+  const [relationships, setRelationships] = useState<Relations | null>(null);
   const [blockConfirmOpen, setBlockConfirmOpen] = useState(false);
 
   async function requestDelete() {
+    setDeleteError(null);
+    // The question comes with its answer: asked first, it stood there without the friendship
+    // warning while the friends were still loading, or for good when they failed to (#100).
+    // Until then the button shows that the tap arrived.
+    setDeleteState('checking');
+    const relations = await useContactsStore.getState().relationshipsForContact(contact.id);
+    if (relations.unknown && !linkedFriendUserId) {
+      setDeleteError(t('contacts.detailView.friendsUnknown'));
+      setDeleteState('idle');
+      return;
+    }
+    setRelationships(relations);
     setDeleteState('confirm');
-    setRelationships(
-      (await useContactsStore.getState().relationshipsForContact(contact.id)) ?? null,
-    );
   }
 
   async function confirmDelete() {
@@ -69,7 +82,8 @@ export function ContactDetailActions({
       onDeleted();
     } catch (err) {
       onDeleting(false);
-      setDeleteError(err instanceof Error ? err.message : t('contacts.detailView.deleteFailed'));
+      log.error('deleteContact failed', err);
+      setDeleteError(t('contacts.detailView.deleteFailed'));
       setDeleteState('idle');
     }
   }
@@ -99,7 +113,7 @@ export function ContactDetailActions({
       }
     } catch {
       setBlockFailed(true);
-      snackbar.show(t('blocks.snackbar.sendRequestFailed'));
+      snackbar.show(t('common.actionFailed'));
     }
   }
 
@@ -161,7 +175,8 @@ export function ContactDetailActions({
               variant="danger-outline"
               size="sm"
               data-testid="delete-btn"
-              disabled={deleteState === 'loading'}
+              disabled={deleteState !== 'idle'}
+              aria-busy={deleteState !== 'idle'}
               onClick={() => void requestDelete()}
             >
               {deleteState === 'loading'

@@ -32,7 +32,8 @@
       "preferencesLabel": "Lust auf …",
       "pickPreferences": "Sag, worauf du an diesem Tag Lust hast",
       "preferencesDone": "Fertig",
-      "wouldLike": "Lust auf {{types}}"
+      "wouldLike": "Lust auf {{types}}",
+      "saveFailed": "Deine Verfügbarkeit konnte nicht gespeichert werden. Versuch es nochmals."
     },
     "seasons": {
       "title": "Saisonplaner",
@@ -405,8 +406,9 @@
       "saveFailed": "Änderungen konnten nicht gespeichert werden",
       "deleteConfirm": "Kontakt löschen?",
       "deleteFriendWarning": "Dieser Kontakt ist mit einem TourenBuddy-Freund verknüpft. Das Löschen entfernt auch die Freundschaftsverbindung.",
-      "deletePendingWarning": "Du hast eine offene Freundschaftsanfrage an diesen Kontakt. Das Löschen bricht die offene Anfrage ab.",
+      "deletePendingWarning": "Zwischen dir und diesem Kontakt ist eine Freundschaftsanfrage offen. Das Löschen beendet sie.",
       "deleteFriendAndPendingWarning": "Dieser Kontakt ist mit einem TourenBuddy-Freund verknüpft. Das Löschen entfernt die Freundschaftsverbindung und bricht die offene Anfrage ab.",
+      "friendsUnknown": "Deine Freunde konnten nicht geladen werden. TourenBuddy kann deshalb nicht sagen, ob das eine Freundschaft beenden würde. Versuche es gleich noch einmal.",
       "deleteBtn": "Kontakt löschen",
       "deletingBtn": "Wird gelöscht …",
       "removeMethodConfirm": "Kontaktmethode entfernen?",
@@ -1055,8 +1057,7 @@
       "blockSuccess": "Person blockiert",
       "unblockSuccess": "Person entsperrt",
       "reportSuccess": "Meldung eingereicht",
-      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}}\u00a0h",
-      "sendRequestFailed": "Anfrage konnte nicht gesendet werden"
+      "cooldownError": "Entsperren noch nicht möglich – verfügbar in {{hours}}\u00a0h"
     },
     "cooldown": {
       "remaining": "Verfügbar in {{hours}}\u00a0h"
@@ -1090,7 +1091,8 @@
     "deniedHint": "Push-Benachrichtigungen sind blockiert. Aktiviere sie in den Browser- oder Geräteeinstellungen."
   },
   "common": {
-    "loading": "Lädt …"
+    "loading": "Lädt …",
+    "actionFailed": "Das hat nicht geklappt. Bitte versuch es noch einmal."
   },
   "tourLinks": {
     "linkedWithHeader": "Verknüpft mit",

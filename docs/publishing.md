@@ -67,7 +67,8 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   changes it.
 - `audit.yml`: known vulnerabilities in the three lockfiles (`node scripts/audit.mjs`), when a pull
   request changes a manifest or a lockfile, and every weekday on `main`; a scheduled failure opens
-  the issue "Vulnerable dependency found" (`docs/security.md`, "Dependencies").
+  the issue "Vulnerable dependency found", or "Dependency audit could not run" when the check did
+  not finish (`docs/security.md`, "Dependencies").
 - `web-preview.yml`: the pull request's web build on the Pages project `tourenbuddy-native` at its
   branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
   deleted once the pull request closes. It runs against the **preview** Supabase project and first
@@ -214,7 +215,8 @@ allowlist (`services/email-hook/src/config.ts`, then deploy the Worker), and the
 ### Health check
 
 `.github/workflows/health.yml` asks every 15 minutes whether the website, the database's API and the
-Worker answer, and whether the Worker's keys for the database, Brevo and Twilio still work. GitHub
+Worker answer, whether the Worker's keys for the database, Brevo and Twilio still work, and whether
+every setting a code or a notification needs is there. GitHub
 mails a failed run (`docs/security.md`, "Backups and alerts"; what to do then:
 `docs/incident-response.md`, "The health check failed"). Once, after the pull request with the
 workflow is merged:
@@ -223,7 +225,9 @@ workflow is merged:
 2. The Worker: `cd services/email-hook && npx wrangler@latest secret put HEALTH_SECRET`, then
    `npx wrangler@latest deploy` (the route `/health` is new).
 3. GitHub: `gh secret set HEALTH_SECRET`, the same value.
-4. Try it: `gh workflow run health.yml`, then `gh run watch`. All three steps pass.
+4. Try it: `gh workflow run health.yml`, then `gh run watch`. All three steps pass. A part that
+   answers `"off"` names a setting the Worker never got: `docs/incident-response.md`, "The health
+   check failed".
 5. The mail: GitHub → your picture → Settings → Notifications → System → Actions: Email on, "Only
    notify for failed workflows".
 6. Switch the schedule on: `gh variable set HEALTH_CHECK --body true`. Until then only a run
@@ -231,54 +235,94 @@ workflow is merged:
 
 ### Database backup
 
-`.github/workflows/db-backup.yml` dumps the production database every night, encrypts the dump for
-a key only you hold and stores it in a private Cloudflare R2 bucket for 30 days (`docs/security.md`,
-"Backups and alerts"). The Supabase Free plan keeps no backup. Once, after the pull request with the
-workflow is merged:
+`scripts/db-backup/backup.sh` dumps the production database once a day on your Mac, encrypts the
+dump for a key that is not on the Mac, and stores the encrypted file for 30 days in a private
+bucket at Infomaniak in Switzerland (`docs/security.md`, "Backups and alerts"). The readable dump
+never leaves the Mac, and the database password never reaches GitHub. The Supabase Free plan
+keeps no backup. Once, after the pull request is merged, the migration is pushed
+(`supabase db push --remote`: the table `backup_log`) and the Worker is deployed:
 
-1. **The privacy policy first.** The privacy policy and the deletion page name the backup: GitHub
-   makes it, Cloudflare keeps it encrypted in the EU, and deleted data stays in it for up to 30
-   days. Have those sentences reviewed like the rest (Public pages, step 1). They go live with the
-   release that contains them: switch the backup on after that release. App Privacy and Data
+1. **The privacy policy first.** The privacy policy and the deletion page name the backup: we
+   make and encrypt it, Infomaniak keeps it in Switzerland, and deleted data stays in it for up to
+   30 days. Have those sentences reviewed like the rest (Public pages, step 1). They go live with
+   the release that contains them: make the first backup after that release. App Privacy and Data
    safety stay as they are: no new data and no new purpose.
-2. **The key.** `brew install age`, then, outside the repository: `age-keygen -o backup-key.txt`.
-   It prints `Public key: age1…`. The file is the only thing that opens a backup, and it is in no
-   backup itself: put it into your password manager, keep one copy offline, and leave none on the
-   Mac.
-3. **The bucket.** Cloudflare dashboard → R2 → Create bucket: name `tourenbuddy-backup`, location
-   "Specify jurisdiction" → European Union (it cannot be changed later), Standard storage. Leave
-   public access off (Settings → Public access: no custom domain, the `r2.dev` address disabled).
-   Settings → Object lifecycle rules → Add rule: delete objects 30 days after they were made. R2
-   may ask for a payment method; 10 GB are free, and 30 nights are far below that until one file
-   passes 300 MB.
-4. **The token.** R2 → Manage API tokens → Create API token: "Object Read & Write", "Apply to
-   specific buckets only" → `tourenbuddy-backup`. Cloudflare shows the Access Key ID and the Secret
-   Access Key once. The endpoint of an EU bucket is
-   `https://<account id>.eu.r2.cloudflarestorage.com`.
-5. **The environment.** GitHub → Settings → Environments → New environment `backup` → Deployment
-   branches and tags → Selected branches and tags → `main`. Only `main` can then read its secrets,
-   never a pull request's branch. Its secrets (`gh secret set <name> --env backup`):
+2. **The tools.** `brew install age awscli postgresql@17 openstackclient`. `postgresql@17` is
+   there for its `pg_dump`, which must be the version production runs (Supabase dashboard →
+   Settings → Infrastructure; 17 today); nothing is started. FileVault must be on (System Settings
+   → Privacy & Security): the Keychain is only as safe as the disk.
+3. **The key.** Outside the repository: `age-keygen -o backup-key.txt`. It prints
+   `Public key: age1…`. The file is the only thing that opens a backup, and it is in no backup
+   itself: put it into your password manager, keep one copy offline, and leave none on the Mac.
+4. **The storage.** At Infomaniak, order Public Cloud (`https://shop.infomaniak.com/order/public_cloud`)
+   and create a project for the backup alone: storage keys reach everything in their project.
+   Storage is billed by size, and 30 small files cost next to nothing; check the current price
+   when you order. Turn on two-factor sign-in for the account. Then, as Infomaniak's guide shows
+   (`https://docs.infomaniak.cloud/getting_started/first_project/connect_project/`): in the
+   Manager, the project's user management → download `clouds.yaml` into
+   `~/.config/openstack/clouds.yaml`. The storage keys
+   (`https://docs.infomaniak.cloud/s3aas/auth/`):
 
-   | Secret                        | Value                                                                                                                                                         |
-   | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `BACKUP_DB_URL`               | Production's **Session pooler** connection string with the database password, percent-encoded (Supabase dashboard → Connect; as in "Preview backend", step 2) |
-   | `BACKUP_AGE_RECIPIENT`        | The public key `age1…` of step 2                                                                                                                              |
-   | `BACKUP_R2_ACCESS_KEY_ID`     | The token's Access Key ID                                                                                                                                     |
-   | `BACKUP_R2_SECRET_ACCESS_KEY` | The token's Secret Access Key                                                                                                                                 |
-   | `BACKUP_R2_ENDPOINT`          | `https://<account id>.eu.r2.cloudflarestorage.com`                                                                                                            |
-   | `BACKUP_R2_BUCKET`            | `tourenbuddy-backup`                                                                                                                                          |
+   ```bash
+   openstack ec2 credentials create --os-cloud <the cloud's name in clouds.yaml>
+   ```
 
-   The production database password is in GitHub from here on: a new one
-   (`docs/incident-response.md`, "Database") goes into `BACKUP_DB_URL` too.
+   It prints `access` and `secret`: into your password manager, and into the Keychain (each
+   command asks for the value, so it stays out of the shell's history). Then delete
+   `~/.config/openstack/clouds.yaml`: it is that project's sign-in (its user, and the password
+   if the file holds one), the backup never reads it, and the Manager gives it again when the
+   keys are to be replaced. If you keep it, it is one more thing a lost laptop leaks
+   ([incident-response.md](./incident-response.md), "Command-line sign-ins on a lost laptop").
 
-6. **Try it.** `gh workflow run db-backup.yml`, then `gh run watch`. The run passes, and the bucket
-   shows `tourenbuddy-<date>.tar.gz.age`.
-7. **Restore it once**: `docs/incident-response.md`, "Restore the database", "Into the local
+   ```bash
+   security add-generic-password -U -a "$USER" -s tourenbuddy-backup-s3-access-key -w
+   security add-generic-password -U -a "$USER" -s tourenbuddy-backup-s3-secret-key -w
+   ```
+
+   The bucket, its 30-day rule, and both read back:
+
+   ```bash
+   export AWS_ACCESS_KEY_ID=$(security find-generic-password -a "$USER" -s tourenbuddy-backup-s3-access-key -w)
+   export AWS_SECRET_ACCESS_KEY=$(security find-generic-password -a "$USER" -s tourenbuddy-backup-s3-secret-key -w)
+   export AWS_DEFAULT_REGION=gva2
+   S3="aws --endpoint-url https://s3.gva2.infomaniak.cloud"
+   $S3 s3 mb s3://tourenbuddy-backup
+   $S3 s3api put-bucket-lifecycle-configuration --bucket tourenbuddy-backup --lifecycle-configuration \
+     '{"Rules":[{"ID":"delete-after-30-days","Filter":{"Prefix":""},"Status":"Enabled","Expiration":{"Days":30}}]}'
+   $S3 s3api get-bucket-lifecycle-configuration --bucket tourenbuddy-backup   # shows the rule
+   $S3 s3api get-bucket-policy --bucket tourenbuddy-backup                    # NoSuchBucketPolicy: nothing opens it
+   ```
+
+   The rule is the second net: the script deletes files older than 30 days with every run, the
+   rule does it when the Mac stays off. The privacy policy promises those 30 days.
+
+5. **The database password**, into the Keychain as well (the production database's password, as
+   for `supabase db push --remote`):
+
+   ```bash
+   security add-generic-password -U -a "$USER" -s tourenbuddy-backup-db-password -w
+   ```
+
+6. **Install.** In the repository: `scripts/db-backup/backup.sh install`. The first time it
+   writes `~/.tourenbuddy-backup/config` and stops: fill it in (host, port and user of
+   production's **Session pooler** connection string, Supabase dashboard → Connect; the public
+   key `age1…` of step 3; the bucket's name). No secret goes into that file. Run `install` again:
+   it copies the script next to the config and has launchd run it daily at 12:30, or at the next
+   wake if the Mac slept then. A Mac that is switched off makes no backup that day. After a
+   change to the script in the repository, run `install` again.
+7. **Try it.** `~/.tourenbuddy-backup/backup.sh`. It ends with `Done: tourenbuddy-….sql.gz.age`;
+   anything else says what failed, stores nothing and shows a notification
+   (`docs/incident-response.md`, "Restore the database", the table). macOS may ask once whether
+   `security` may read the Keychain items: Always Allow.
+8. **Restore it once**: `docs/incident-response.md`, "Restore the database", "Into the local
    stack". A backup counts only after that. Write the date into `docs/security.md`, O2.
-8. **Switch the schedule on:** `gh variable set DB_BACKUP --body true`. `--body false` stops it
-   again.
+9. **Switch the check on.** `.github/workflows/backup-check.yml` asks the Worker once a day how
+   old the newest backup is, and GitHub mails you past three days. It needs the health check's
+   secret (above). `gh workflow run backup-check.yml`, then `gh run watch`: it passes and prints
+   the age. Then `gh variable set DB_BACKUP --body true`; `--body false` stops it again.
 
-Not in a backup: the files in Storage (attachments, tracks, pictures) and the Vault secrets.
+Not in a backup: the schema (the migrations), the files in Storage (attachments, tracks,
+pictures) and the Vault secrets. To stop the daily run: `scripts/db-backup/backup.sh uninstall`.
 
 ### Expo (EAS)
 
@@ -380,8 +424,8 @@ Before the first store submission:
    user content), Diagnostics and Usage Data (no crash reporting or analytics; app version and
    device kind on the push token serve delivery only), Search History (map search goes straight
    to swisstopo, answered in real time), Customer Support (feedback is a `mailto:`). Supabase,
-   Cloudflare, Brevo and Twilio process data for us, so they count as us, not as third-party
-   partners. Tour recommendations (#88, `docs/recommendations.md`) send the places of the user's
+   Cloudflare, Brevo, Twilio and Infomaniak (the encrypted backup) process data for us, so they
+   count as us, not as third-party partners. Tour recommendations (#88, `docs/recommendations.md`) send the places of the user's
    open tours (goals and starts; the end of a ski tour, a flight or a bike ride too), as saved
    (not rounded: planned objectives, not where the user is; owner, O-15), with their heights to
    Open-Meteo when the app opens, at most every 6 hours, and those of friends' tours when the user
@@ -572,8 +616,8 @@ first Android release, in this order:
    | App activity        | Other user-generated content | tours, notes, free days, calendar links, reports | no       |
    | Device or other IDs | Device or other IDs          | push token per device                            | yes      |
 
-   For each: collected, **not shared** (Supabase, Cloudflare, Brevo, Twilio and Google's push
-   service process data for us, which Google does not count as sharing), not processed
+   For each: collected, **not shared** (Supabase, Cloudflare, Brevo, Twilio, Infomaniak and
+   Google's push service process data for us, which Google does not count as sharing), not processed
    ephemerally, purpose **App functionality** (name and email also **Account management**). Left
    out, as on iOS: Location (stays on the device: "My location" asks Google Play services' fused
    location provider, the system location service, as Core Location does on iOS), App info and

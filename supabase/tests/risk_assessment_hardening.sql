@@ -1,6 +1,6 @@
--- Regression checks for 20261223080000_risk_assessment_hardening.sql and
--- 20261227090000_lookup_budget_and_request_limit.sql (#100, docs/security.md D1 to D5 and D7 to
--- D19; D6 is in abuse_report_alert.sql): each assertion is a hole that was open before, or what must
+-- Regression checks for 20261223080000_risk_assessment_hardening.sql,
+-- 20261227090000_lookup_budget_and_request_limit.sql and 20261228090000_backup_log.sql (#100,
+-- docs/security.md D1 to D5, D7 to D19 and O2; D6 is in abuse_report_alert.sql): each assertion is a hole that was open before, or what must
 -- keep working for the apps. Impersonation as in the other suites (authenticated role +
 -- request.jwt.claims sub).
 --
@@ -16,7 +16,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(104);
+select plan(111);
 
 -- Four accounts with a confirmed number. Nobody is connected to anybody yet.
 create function pg_temp.add_user(p_id uuid, p_first text, p_phone text) returns void language sql as $$
@@ -701,6 +701,40 @@ select throws_ok(
   format('select public.send_friend_request(%L)', :'target'),
   'P0001', 'blocked_by_target', 'D19f over the limit and blocked, the answer is the block''s, as before');
 reset role;
+
+-- ── O2: the backup's record is nobody's but the backup's and the Worker's ───────────────────────
+-- (20261228090000_backup_log.sql.) An account that never backed anything up, and a signed-out
+-- visitor, get no row and write none; the Worker's key reads and writes nothing.
+select pg_temp.act_as(:'pest');
+set local role authenticated;
+select throws_ok(
+  'select * from public.backup_log', '42501', null,
+  'O2a a signed-in account cannot read the backup record');
+select throws_ok(
+  $$insert into public.backup_log (file, bytes) values ('forged.age', 1)$$, '42501', null,
+  'O2b … nor write a backup that never happened');
+reset role;
+set local role anon;
+select throws_ok(
+  'select * from public.backup_log', '42501', null,
+  'O2c a signed-out visitor cannot read it');
+reset role;
+insert into public.backup_log (file, bytes) values ('tourenbuddy-test.sql.gz.age', 1234);
+set local role service_role;
+select is(
+  (select file from public.backup_log order by finished_at desc limit 1),
+  'tourenbuddy-test.sql.gz.age',
+  'O2d the Worker''s key reads the newest backup');
+select throws_ok(
+  $$insert into public.backup_log (file, bytes) values ('forged.age', 1)$$, '42501', null,
+  'O2e … and cannot write one');
+select throws_ok(
+  'delete from public.backup_log', '42501', null,
+  'O2f … nor delete the record');
+reset role;
+select throws_ok(
+  $$insert into public.backup_log (file, bytes) values ('empty.age', 0)$$, '23514', null,
+  'O2g an empty file is no backup');
 
 select * from finish();
 rollback;

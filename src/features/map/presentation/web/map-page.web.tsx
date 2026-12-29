@@ -226,11 +226,17 @@ const RESTORABLE_ORIGINS = new Set<OverlayName>([
   'tours',
   'offline-manage',
 ]);
-// ponytail: mirrors `.side-drawer { width }`; measure it if the drawer ever resizes.
-const SIDE_DRAWER_WIDTH = 400;
-// ponytail: mirror `--nav-rail-width` and `--place-panel-width` (tokens.css, polish-web).
-const NAV_RAIL_WIDTH = 100;
-const PLACE_PANEL_WIDTH = 400 + 16;
+// ponytail: mirrors of `.side-drawer { width }`, `--nav-rail-width` and `--place-panel-width`
+// (tokens.css, polish-web), which grow with the reader's text size up to a cap (#100): the same
+// clamp, read when the map frames something. Measure the elements if they ever get more rules.
+const grown = (min: number, rem: number, max: number) =>
+  Math.min(
+    max,
+    Math.max(min, rem * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)),
+  );
+const sideDrawerWidth = () => grown(400, 25, 500);
+const navRailWidth = () => 12 + grown(88, 5.5, 110);
+const placePanelWidth = () => grown(400, 25, 500) + 16;
 /** The draft framed this close at most: a short day out still fills the map. */
 const DRAFT_ZOOM = 14;
 
@@ -270,6 +276,12 @@ export function MapPage() {
 
   const s = useReactive(() => ({
     map: null as MapLibreMap | null,
+    /**
+     * The map's style has loaded, so layers can be added to it. The planner and the track drawer
+     * wait for it: after a reload with a route being planned they opened before a slow style had
+     * arrived, and adding their layer threw (#100).
+     */
+    mapStyled: false,
     mapBearing: 0,
     activeOverlay: null as OverlayName | null,
     offlineBbox: null as [number, number, number, number] | null,
@@ -749,10 +761,10 @@ export function MapPage() {
   const placeOpen = placeOf(s.activeOverlay) !== 'map';
   const mapCovered = isDesktop
     ? placeOpen
-      ? { left: NAV_RAIL_WIDTH + PLACE_PANEL_WIDTH }
+      ? { left: navRailWidth() + placePanelWidth() }
       : s.activeOverlay
-        ? { left: NAV_RAIL_WIDTH, right: SIDE_DRAWER_WIDTH }
-        : { left: NAV_RAIL_WIDTH }
+        ? { left: navRailWidth(), right: sideDrawerWidth() }
+        : { left: navRailWidth() }
     : { bottom: coveredBySheet };
   const latest = useRef({ selectedTour, selectedOutingSegments, mapCovered });
   latest.current = { selectedTour, selectedOutingSegments, mapCovered };
@@ -2103,7 +2115,11 @@ export function MapPage() {
         listedTourIds={mapListedTourIds}
         onTourClicked={handleTourClicked}
         onMapBackgroundClick={(tap) => void handleMapBackgroundClick(tap)}
-        onMap={(map) => (s.map = map)}
+        onMap={(map) => {
+          s.map = map;
+          s.mapStyled = false;
+          map?.once('load', () => (s.mapStyled = true));
+        }}
       />
 
       <MapActionOverlay
@@ -2128,7 +2144,7 @@ export function MapPage() {
         />
       </MapActionOverlay>
 
-      {s.planner && s.map && (
+      {s.planner && s.map && s.mapStyled && (
         <RoutePlanner
           key={s.plannerRun}
           follow={s.followWays}
@@ -2177,7 +2193,7 @@ export function MapPage() {
         />
       )}
 
-      {isDrawingTrack && s.map && (
+      {isDrawingTrack && s.map && s.mapStyled && (
         <TrackDrawer
           map={s.map}
           seed={s.trackSeed}

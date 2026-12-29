@@ -27,6 +27,9 @@
   color: var(--color-on-surface);
   flex: 1;
   min-width: 0;
+  /* A word longer than its line breaks: «Benachrichtigungen» ran under "Nicht verfügbar" with
+     large text (owner, #100). */
+  overflow-wrap: break-word;
 }
 
 .row--with-description {

@@ -56,7 +56,9 @@
 /* Hero title carries the brand — it must outrank the card's form heading by a
    full scale step *and* a weight step, otherwise the two read as siblings. */
 .hero-title {
-  font-size: var(--font-size-4xl);
+  /* Never wider than the window: at 200 % text the name ran out of it on both sides (#100). The
+     word still grows with the reader's text, up to what a phone's width holds. */
+  font-size: min(var(--font-size-4xl), 14vw);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
   color: var(--color-on-contrast);

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { normalizePhone } from '@/core/utils/phone-normalize';
+import { normalizePhone, phoneKey } from '@/core/utils/phone-normalize';
 import type { Contact } from '@/features/contacts/domain/entities/contact';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 
@@ -10,6 +10,11 @@ import { useFriendshipsStore } from '@/features/friendships/presentation/stores/
  * asked once per open list: the server counts lookups against a daily budget (docs/security.md,
  * D3), and asking again for the numbers without an account at every reload of the list used it up.
  * A number whose owner signs up meanwhile, or whose lookup failed, shows at the next opening.
+ *
+ * Friends and people a request is pending with come from the friends' directory, which the server
+ * answers without counting: over the budget the lookup says "nobody", and a friend's contact lost
+ * its friend label and its delete warning while deleting it still ended the friendship (#100,
+ * round 16). So a friend is a friend here whatever the lookup said, also one who became one since.
  */
 export function usePhoneDirectory(contacts: Contact[], verified: boolean) {
   const [map, setMap] = useState(() => new Map<string, string>());
@@ -40,5 +45,21 @@ export function usePhoneDirectory(contacts: Contact[], verified: boolean) {
         });
       });
   }, [contacts, verified]);
-  return [map, setMap] as const;
+
+  const friendIds = useFriendshipsStore((s) => s.friendUserIds);
+  const pendingIds = useFriendshipsStore((s) => s.pendingRequestUserIds);
+  const directory = useFriendshipsStore((s) => s.userIdToPhoneMap);
+  useEffect(() => {
+    if (verified && friendIds.size + pendingIds.size > 0)
+      void useFriendshipsStore.getState().ensurePhones([...friendIds, ...pendingIds]);
+  }, [friendIds, pendingIds, verified]);
+  const merged = useMemo(() => {
+    const next = new Map(map);
+    for (const id of [...friendIds, ...pendingIds]) {
+      const phone = directory.get(id);
+      if (phone) next.set(phoneKey(phone), id);
+    }
+    return next;
+  }, [map, friendIds, pendingIds, directory]);
+  return [merged, setMap] as const;
 }

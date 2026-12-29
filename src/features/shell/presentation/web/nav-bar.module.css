@@ -126,7 +126,8 @@
 /* Rail: each place is a tile, its label clear of the tile's edges (owner, 2026-11-30); the selected
    one is filled with the brand gradient. */
 .nav--rail .item {
-  width: 72px;
+  /* With the rail (tokens.css, `--nav-rail-width`): the label stays inside its tile. */
+  width: clamp(72px, 4.5rem, 94px);
   min-height: 66px;
   gap: 6px;
   padding: var(--spacing-sm) 0 10px;

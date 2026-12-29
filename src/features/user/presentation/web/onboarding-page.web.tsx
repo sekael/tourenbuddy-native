@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { InvalidPhoneNumberError } from '@/core/exceptions';
+import { createLogger } from '@/core/logging/logger';
 import { BaseButton } from '@/core/web/base-button.web';
 import { classes } from '@/core/web/classes';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
@@ -14,6 +15,7 @@ import styles from './onboarding-page.module.css';
 import { PhoneVerificationDialog } from './phone-verification-dialog.web';
 
 const c = classes(styles);
+const log = createLogger('onboarding-page');
 
 type Errors = { firstName?: string; lastName?: string; phoneNumber?: string };
 
@@ -72,11 +74,11 @@ export function OnboardingPage() {
       } else router.push('/map');
     } catch (err) {
       if (err instanceof InvalidPhoneNumberError)
-        setErrors((x) => ({ ...x, phoneNumber: err.message }));
-      else
-        setSubmitError(
-          err instanceof Error ? err.message : 'Something went wrong. Please try again.',
-        );
+        setErrors((x) => ({ ...x, phoneNumber: t('contacts.form.invalidPhone') }));
+      else {
+        log.error('Saving the profile failed', err);
+        setSubmitError(t('common.actionFailed'));
+      }
     } finally {
       setIsLoading(false);
     }
@@ -96,8 +98,11 @@ export function OnboardingPage() {
       setShowPhoneVerification(true);
     } catch (err) {
       if (err instanceof InvalidPhoneNumberError)
-        setErrors((x) => ({ ...x, phoneNumber: err.message }));
-      else setSubmitError(err instanceof Error ? err.message : 'Something went wrong.');
+        setErrors((x) => ({ ...x, phoneNumber: t('contacts.form.invalidPhone') }));
+      else {
+        log.error('Sending the phone code failed', err);
+        setSubmitError(t('common.actionFailed'));
+      }
     } finally {
       setIsLoading(false);
     }

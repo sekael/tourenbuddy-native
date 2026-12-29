@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
-import { TooManyFriendRequestsError } from '@/core/exceptions';
+import { TooManyFriendRequestsError, userErrorKey } from '@/core/exceptions';
+import { createLogger } from '@/core/logging/logger';
 import { connectivity } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
@@ -13,6 +14,7 @@ import { useUserBlocksStore } from '@/features/friendships/presentation/stores/u
 import styles from './connect-prompt.module.css';
 
 const c = classes(styles);
+const log = createLogger('connect-prompt');
 type State = 'idle' | 'sending' | 'sent' | 'accepted' | 'error';
 
 /** "Connect on TourenBuddy?" under a contact whose number has an account. */
@@ -109,7 +111,8 @@ export function ConnectPrompt({
       onDismissed?.();
     } catch (err) {
       setState('error');
-      setErrorMsg(err instanceof Error ? err.message : t('friendships.justSaveContact'));
+      log.error('Saving the contact failed', err);
+      setErrorMsg(t(userErrorKey(err) ?? 'common.actionFailed'));
     }
   }
 
