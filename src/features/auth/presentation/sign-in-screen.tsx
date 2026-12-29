@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Platform, StyleSheet } from 'react-native';
 
@@ -47,6 +47,16 @@ export function SignInScreen() {
     setError(null);
   };
 
+  // A code screen pushed over this one leaves it mounted: back here, the buttons are free again.
+  useFocusEffect(
+    useCallback(() => {
+      inFlight.current = false;
+      setRunning(null);
+    }, []),
+  );
+
+  // Only a failure frees the buttons: a success leaves this screen (the session, or the code
+  // screen pushed over it), and its busy label stays until then instead of flashing back.
   async function run(
     way: Way,
     request: () => Promise<void>,
@@ -59,7 +69,6 @@ export function SignInScreen() {
     } catch (err) {
       log.warn(`Signing in (${way}) failed`, err);
       setError(explain(err));
-    } finally {
       inFlight.current = false;
       setRunning(null);
     }

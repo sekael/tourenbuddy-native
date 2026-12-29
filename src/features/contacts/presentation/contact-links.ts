@@ -1,15 +1,11 @@
 import { useEffect, useMemo } from 'react';
 
-import { normalizePhone } from '@/core/utils/phone-normalize';
+import { phoneKey } from '@/core/utils/phone-normalize';
 import type { Contact } from '@/features/contacts/domain/entities/contact';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import { useUserBlocksStore } from '@/features/friendships/presentation/stores/user-blocks-store';
 
-/** A phone as the directory keys it: E.164 when it parses, else as typed. */
-export const phoneKey = (value: string) => {
-  const normalized = normalizePhone(value);
-  return normalized.ok ? normalized.e164 : value;
-};
+export { phoneKey };
 
 export const contactPhones = (contact: Contact) =>
   contact.contactMethods.filter((m) => m.methodType === 'phone').map((m) => phoneKey(m.value));

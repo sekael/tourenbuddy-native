@@ -52,6 +52,10 @@
 .header {
   display: flex;
   align-items: center;
+  /* With large text the actions move under the title, to the right, instead of squeezing it to
+     nothing (200 % text: "Posteingang" lay cut off under its button, #100). */
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--spacing-sm);
   flex-shrink: 0;
   min-height: 64px;
@@ -59,8 +63,12 @@
 }
 
 .title {
-  flex: 1;
+  /* Room for a short word before the actions wrap; a longer title still wraps beside them. */
+  flex: 1 1 10ch;
   min-width: 0;
+  /* A word longer than the line breaks, as on the sheet, the drawer and the dialog: it ran out
+     of the window, where nothing scrolls to it ("Freundschaftsanfragen" at 200 % text). */
+  overflow-wrap: break-word;
   font-size: var(--font-size-3xl);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.025em;
@@ -98,6 +106,24 @@
   padding: var(--spacing-md) var(--spacing-lg);
   border-top: 1px solid var(--glass-border);
   background: var(--glass-surface-strong);
+}
+
+/* On a short viewport (200 % zoom: 400 px high) the page scrolls as a whole, title and footer
+   with it, as the drawer and the dialog do: pinned, a long name and a question in the footer left
+   its buttons below the window, out of reach (#100). */
+/* Short for its text: 200 % zoom (a window 400 px high) or the reader's text at 200 %. The
+   query is in em, which follows the browser's text size (31.25em is 500 px at the default): in
+   px it missed large text on a tall phone, where the same squeeze happens (#100). */
+@media (max-height: 31.25em) {
+  .place-panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .body {
+    flex: none;
+    overflow: visible;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

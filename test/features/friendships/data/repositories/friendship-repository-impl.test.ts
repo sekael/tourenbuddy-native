@@ -27,6 +27,13 @@ describe('friendshipRepositoryImpl (errors + edges only)', () => {
       await expect(repo.sendRequest('user-b')).rejects.toBeInstanceOf(BlockedBySenderError);
     });
 
+    it('maps too_many_requests RPC error to TooManyFriendRequestsError', async () => {
+      mockRpc.mockResolvedValue({ data: null, error: { message: 'too_many_requests' } });
+      const { TooManyFriendRequestsError } =
+        require('@/core/exceptions') as typeof import('@/core/exceptions');
+      await expect(repo.sendRequest('user-b')).rejects.toBeInstanceOf(TooManyFriendRequestsError);
+    });
+
     it('throws generic Error on other RPC errors', async () => {
       mockRpc.mockResolvedValue({ data: null, error: { message: 'some rpc error' } });
       await expect(repo.sendRequest('user-b')).rejects.toThrow('some rpc error');

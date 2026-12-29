@@ -8,8 +8,21 @@ describe('inbox text', () => {
     ['de-CH', deCH],
   ])('should have a %s string for every emitted action', (_, locale) => {
     const entries = (locale as { inbox: { entry: Record<string, string> } }).inbox.entry;
-    const missing = [...INBOX_ACTIONS, 'unknown'].filter((a) => !entries[a]);
+    // A plural action carries `_one`/`_other` instead of one key.
+    const missing = [...INBOX_ACTIONS, 'unknown'].filter(
+      (a) => !entries[a] && !entries[`${a}_other`],
+    );
     expect(missing).toEqual([]);
+  });
+
+  it.each([
+    ['en', en],
+    ['de-CH', deCH],
+  ])('should phrase the one shared tour in the singular in %s', (_, locale) => {
+    const entries = (locale as { inbox: { entry: Record<string, string> } }).inbox.entry;
+    expect(entries.backfill_one).toBeDefined();
+    expect(entries.backfill_one).not.toContain('{{count}}');
+    expect(entries.backfill_one).not.toMatch(/Touren|tours/);
   });
 
   const t = (key: string, params?: Record<string, unknown>) =>

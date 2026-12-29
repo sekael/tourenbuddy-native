@@ -37,6 +37,89 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
+- 2026-12-29 · #100 · iOS, Android, web · The tour form takes elevations from 0 to 5000 m and says so
+  at the field, instead of failing when you save
+- 2026-12-29 · #100 · iOS, Android, web · Your first and last name in the profile can each have up
+  to 100 characters
+- 2026-12-29 · #100 · iOS, Android, web · A saved contact who is on TourenBuddy always offers the
+  friend request; "Save contact only" no longer shows there, where one tap hid the request for good
+- 2026-12-28 · #100 · iOS, Android, web · When saving, deleting or sending a request fails, the
+  app says so in plain words in your language instead of showing a technical message
+- 2026-12-28 · #100 · iOS, Android, web · The privacy policy names the daily backup of the app's
+  data: encrypted by us, kept in Switzerland, deleted after 30 days
+- 2026-12-28 · #100 · iOS, Android, web · Marking a tour as done or private, and the notification
+  switches, now say when the change could not be saved
+- 2026-12-28 · #100 · web · Reloading the page while planning a route keeps the route instead of
+  showing an error
+- 2026-12-29 · #100 · web · On a computer, the menu at the left, the panels beside it and the
+  guided tour's notes grow a little with the browser's text size, so long words such as
+  «Benachrichtigungen» stay in one piece and the recommendation limits fit their panel
+- 2026-12-28 · #100 · web · With large text (200 %), titles, names, buttons and warnings stay
+  whole on every main screen: long words wrap, buttons and fields move under their label instead
+  of covering it, and a sheet with a long title scrolls as a whole
+- 2026-12-28 · #100 · iOS, Android, web · A linked tour shows your buddy's name right away, no
+  longer "Unknown buddy" for a moment
+- 2026-12-28 · #100 · web · A friend's contact stays marked as a friend, and deleting it still
+  warns that the friendship ends, also after very many number lookups in one day
+- 2026-12-28 · #100 · web · The calendar says when your free days could not be saved
+- 2026-12-28 · #100 · iOS, Android · A request to link tours, opened from the inbox, is the first
+  thing on the tour's page, with Accept and Decline in reach, and its question can be closed
+  without answering [link]
+- 2026-12-28 · #100 · iOS, Android, web · When your friends cannot be loaded (a new device
+  without a connection), deleting a contact or taking a number off it says so instead of asking
+  without the warning that a friendship would end
+- 2026-12-27 · #100 · iOS, Android, web · After three friend requests to the same person within a
+  week, the app asks you to wait a few days before sending another
+- 2026-12-23 · #100 · iOS, Android, web · Your data is better protected: blocking someone or
+  sending a request no longer shows the name or number of a person you never connected with, and
+  nothing of yours stays on a shared device after you sign out [lock]
+- 2026-12-23 · #100 · iOS, Android, web · A tour that can't be saved keeps what you typed, closing
+  a changed tour asks before discarding it, and a friend request shows that it was sent
+  [check_circle]
+- 2026-12-23 · #100 · iOS, Android, web · When a friendship ends, what the other person sent you
+  leaves your inbox, and their suggestions on your tours are no longer shown; a blocked person can
+  no longer become your friend through a request of your own [block]
+- 2026-12-23 · #100 · iOS, Android, web · The app says what happened: after accepting a friend,
+  after deleting your account, when a friend's tour you have open is no longer shared, and when a
+  tour name reaches its length limit; a wrong sign-in code stays in its field to correct
+- 2026-12-23 · #100 · iOS, Android, web · Long tour names, file names and calendar entries show in
+  full and break at word ends, and the open tour's name on the map stays on screen; at 200 % zoom
+  a tour's sheet scrolls as a whole, its editor opens at the top and the map buttons keep clear of
+  each other; English labels are written the same way throughout
+- 2026-12-24 · #100 · iOS, Android, web · On the map, a long word in a tour's name stays whole
+  as long as it fits a line; on the web the name stands under its marker, as in the apps, and
+  the marker you tap stays in place while its tour opens
+- 2026-12-23 · #100 · iOS, Android, web · A link request can be answered again on accounts with
+  many tours, and a friend request that was withdrawn leaves your inbox [link]
+- 2026-12-23 · #100 · web · Messages no longer cover buttons, a failed save says so next to the
+  Save button, a second tap on Save no longer closes the tour, and at 200 % zoom the block
+  question and the code screen open in view
+- 2026-12-23 · #100 · iOS, Android, web · Calmer screens: deleting a friend's contact goes straight
+  back to the list, the Profile badge shows its number once, and on the web a friend request sent
+  from a new contact confirms itself, a notification link opens its item in a browser that had not
+  loaded the app yet, and titles change together with what is under them
+- 2026-12-24 · #100 · iOS, Android, web · The Profile badge counts news about a friend's tour
+  from the start instead of adding it a moment later, and the tour list opens on your own tours
+  after another account was signed in on the same device
+- 2026-12-24 · #100 · web · At 200 % zoom a day's tours open beside the menu, not under it, and
+  a "Delete?" question scrolls into view with its buttons; an empty tour list shows its hint
+  without scrolling; a double-click on Save no longer reaches the map behind it
+- 2026-12-24 · #100 · web · The list of tours that overlap with a friend's shows every tour name
+  in full
+- 2026-12-24 · #100 · iOS, Android · Lists and the inbox show a name or a message in full instead
+  of cutting it after two lines; on iOS a name you typed is no longer hyphenated; and the "+1"
+  beside an open tour on the map always opens the list of the other tours there
+- 2026-12-24 · #100 · iOS, Android · Suggesting changes to a friend's tour shows its title again
+  (the button now reads "Suggest"); on Android, going back from the profile form asks before it
+  drops what you typed, and TalkBack reads the name of each switch; on iOS, VoiceOver names the
+  points of a route you plan (start, goal, end, waypoint)
+- 2026-12-25 · #100 · iOS, Android, web · When a friendship ends, the other person's entries leave
+  an open inbox within seconds, not at the next start; after a start on a network the phone calls
+  "no internet", the lists catch up as soon as the server answers; on Android a long sheet title
+  takes two lines
+- 2026-12-24 · #100 · web · On the map, the list of tours at one spot is laid out again: names in
+  full, inside the window and clear of the map's buttons (it showed without its styles)
+
 ## Released
 
 ### `2026-12-tour-recommendations`

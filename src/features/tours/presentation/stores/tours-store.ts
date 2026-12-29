@@ -10,6 +10,7 @@ import { flushThenRefetch, PermanentReplayError, registerReplay } from '@/core/o
 import { clearPendingUpload, isPendingUpload, stagedUri } from '@/core/offline/staged-files';
 import type { WriteQueueEntry } from '@/core/offline/write-queue';
 import { subscribeRealtime } from '@/core/realtime/subscribe';
+import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
 import type { TourOuting } from '@/features/tours/data/models/tour-schema';
 import type { Visibility } from '@/features/tours/data/models/visibility';
 import { ToursRepositoryImpl } from '@/features/tours/data/repositories/tours-repository-impl';
@@ -31,6 +32,8 @@ type TourWritePayload = { draft: TourDraft; goal: Point };
 type ToursState = {
   tours: Tour[];
   friendTours: Tour[];
+  /** A load of the friends' tours has come back for this user, with a list or without. */
+  friendToursLoaded: boolean;
   isLoading: boolean;
   error: string | null;
   /** Subscribes to own tours and friends' tours of the signed-in user; loads both. */
@@ -70,6 +73,10 @@ let unsubscribe: (() => void)[] = [];
 // Monotonic token: only the latest-initiated friend-tour load assigns, so a slow stale result
 // (cache or network) can't blank a newer one.
 let friendToursSeq = 0;
+// The newest friend-tour load. One it overtook waits for it: whoever awaits a load then reads the
+// newest list, never the one from before its own dropped answer (#100: a notification link said
+// "no longer available" while the list was still on its way).
+let friendToursLatest: Promise<void> = Promise.resolve();
 
 const uid = () => sessionUser.getState().id;
 const cacheKey = () => `tours:${uid()}`;
@@ -200,6 +207,7 @@ export const useToursStore = create<ToursState>()((set, get) => {
   return {
     tours: [],
     friendTours: [],
+    friendToursLoaded: false,
     isLoading: false,
     error: null,
 
@@ -223,6 +231,11 @@ export const useToursStore = create<ToursState>()((set, get) => {
           onChange: () => void get().loadFriendTours(),
           onSubscribed: () => void get().loadFriendTours(),
         }),
+        // A friendship ended or began (removed, blocked, accepted): the friend's shared tours go or
+        // come at once, an open one included (#100). The broadcast above fires on tour writes only.
+        useFriendshipsStore.subscribe((s, prev) => {
+          if (s.friendUserIds !== prev.friendUserIds) void get().loadFriendTours();
+        }),
       ];
       void get().loadTours();
       void get().loadFriendTours();
@@ -232,7 +245,16 @@ export const useToursStore = create<ToursState>()((set, get) => {
       unsubscribe.forEach((end) => end());
       unsubscribe = [];
       friendToursSeq++;
-      set({ tours: [], friendTours: [], error: null, isLoading: false });
+      // A load still running is overtaken by nothing it could wait for: without this it waited
+      // for the newest load, itself, and never ended.
+      friendToursLatest = Promise.resolve();
+      set({
+        tours: [],
+        friendTours: [],
+        friendToursLoaded: false,
+        error: null,
+        isLoading: false,
+      });
     },
 
     loadTours: async () => {
@@ -255,21 +277,29 @@ export const useToursStore = create<ToursState>()((set, get) => {
       }
     },
 
-    loadFriendTours: async () => {
+    loadFriendTours: () => {
       const userId = uid();
-      if (!userId) return;
+      if (!userId) return Promise.resolve();
       const request = ++friendToursSeq;
-      try {
-        await cachedLoad(
-          `friend-tours:${userId}`,
-          () => repository.listFriendTours(),
-          (result) => {
-            if (request === friendToursSeq) set({ friendTours: result.map(withTourTypes) });
-          },
-        );
-      } catch (error) {
-        log.error('Failed to load friend tours', error);
-      }
+      const load = (async () => {
+        try {
+          await cachedLoad(
+            `friend-tours:${userId}`,
+            () => repository.listFriendTours(),
+            (result) => {
+              // The account too, as below: an answer never lands in another account's list.
+              if (request === friendToursSeq && uid() === userId)
+                set({ friendTours: result.map(withTourTypes) });
+            },
+          );
+        } catch (error) {
+          log.error('Failed to load friend tours', error);
+        }
+        if (request !== friendToursSeq) await friendToursLatest;
+        else if (uid() === userId) set({ friendToursLoaded: true });
+      })();
+      friendToursLatest = load;
+      return load;
     },
 
     createTourFromDraft: async (draft, goal, preUploadedId = null) => {

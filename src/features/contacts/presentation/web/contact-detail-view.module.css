@@ -40,15 +40,18 @@
   color: var(--color-error);
 }
 
-/* Field actions: equal tiles, icon over label, glove-sized. */
+/* Field actions: equal tiles, icon over label, glove-sized. A tile is never narrower than its
+   label: where three do not fit side by side (200 % text), they wrap. In equal columns of any
+   width "Anrufen" and "WhatsApp" ran over each other (#100). */
 .quick-actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-sm);
 }
 
 .quick-action {
+  flex: 1 1 0;
+  min-width: min-content;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -407,6 +410,9 @@ button.primary-star:active {
   gap: 4px;
   font-size: var(--font-size-sm);
   color: var(--color-on-surface-variant);
+  /* A word longer than the line breaks ("Freundschaftsverbindung" at 200 % text ran out of the
+     window, #100). */
+  overflow-wrap: anywhere;
 }
 
 .delete-friend-warning .warn-icon {

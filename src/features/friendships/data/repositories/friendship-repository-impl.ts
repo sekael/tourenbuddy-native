@@ -3,7 +3,7 @@ import type {
   Friendship,
 } from '@/features/friendships/data/models/friendship-schemas';
 import type { FriendshipRepository } from '@/features/friendships/domain/repositories/friendship-repository';
-import { BlockedBySenderError } from '@/core/exceptions';
+import { BlockedBySenderError, TooManyFriendRequestsError } from '@/core/exceptions';
 import { supabase } from '@/core/supabase';
 import {
   friendRequestSchema,
@@ -35,6 +35,7 @@ export class FriendshipRepositoryImpl implements FriendshipRepository {
     const { data, error } = await supabase.rpc('send_friend_request', { p_to_user_id: toUserId });
     if (error) {
       if (error.message === 'blocked_by_target') throw new BlockedBySenderError();
+      if (error.message === 'too_many_requests') throw new TooManyFriendRequestsError();
       throw new Error(error.message);
     }
     return mapRequest(data as Record<string, unknown>);

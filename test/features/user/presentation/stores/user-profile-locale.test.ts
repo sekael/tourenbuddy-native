@@ -36,3 +36,33 @@ it('should follow a language changed while the app runs', async () => {
   expect(setLocale).toHaveBeenCalledWith('en');
   expect(supabase.auth.updateUser).toHaveBeenCalledWith({ data: { locale: 'en' } });
 });
+
+it('should try a refused language once, not again as the old value comes back', () => {
+  useUserProfileStore.setState({ profile: profile('en') });
+  // What a refused write does: the edit shown, then the profile as it was.
+  useUserProfileStore.setState({ profile: profile('de-CH') });
+  useUserProfileStore.setState({ profile: profile('en') });
+
+  expect(setLocale).toHaveBeenCalledTimes(1);
+  expect(supabase.auth.updateUser).toHaveBeenCalledTimes(1);
+});
+
+it('should try again for the next account', () => {
+  useUserProfileStore.setState({ profile: profile('en') });
+  useUserProfileStore.setState({ profile: null });
+  useUserProfileStore.setState({ profile: { ...profile('en'), id: 'u2' } });
+
+  expect(setLocale).toHaveBeenCalledTimes(2);
+});
+
+it('should follow the language back and forth', async () => {
+  useUserProfileStore.setState({ profile: profile('de-CH') });
+
+  await i18n.changeLanguage('en');
+  useUserProfileStore.setState({ profile: profile('en') });
+  await i18n.changeLanguage('de-CH');
+  useUserProfileStore.setState({ profile: profile('de-CH') });
+  await i18n.changeLanguage('en');
+
+  expect(setLocale.mock.calls.map(([code]) => code)).toEqual(['en', 'de-CH', 'en']);
+});

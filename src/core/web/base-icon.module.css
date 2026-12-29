@@ -3,6 +3,8 @@
    the previous icon-font default of 20px and the token-based size modifiers. */
 .base-icon {
   font-size: 20px;
+  /* Never squeezed by a neighbour: beside a name that wraps, a row's icon was 9 px wide (#100). */
+  flex-shrink: 0;
 }
 
 .base-icon--xs {

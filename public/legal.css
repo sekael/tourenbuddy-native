@@ -22,7 +22,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+  /* In rem: the text follows the reader's own text size (in px it stayed small at 200 %). */
+  font: 1rem/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
 }
 main { max-width: 42rem; margin: 0 auto; padding: 24px 16px 48px; }
@@ -31,10 +32,28 @@ header .brand { font-weight: 600; color: var(--text); text-decoration: none; }
 h1 { font-size: 1.75rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.02em; margin: 24px 0 4px; }
 h2 { font-size: 1.15rem; font-weight: 600; margin: 32px 0 8px; }
 p, li { overflow-wrap: anywhere; }
+/* A heading too: at 200 % text «Datenschutzerklärung» is wider than a phone, and the page grew
+   past the window where nothing scrolls to it (#100). At a syllable where the browser can. */
+h1, h2 { overflow-wrap: anywhere; hyphens: auto; }
 ul { padding-left: 1.25rem; }
 a { color: var(--link); }
 .updated, footer { color: var(--muted); font-size: 0.9rem; }
 footer { border-top: 1px solid var(--rule); margin-top: 40px; padding-top: 16px; }
-footer a { margin-right: 16px; }
+footer a { display: inline-block; margin-right: 16px; }
 table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
 th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--rule); }
+/* A long German word must wrap inside its cell: a table with `width: 100%` still grows past the screen otherwise. */
+th, td { overflow-wrap: anywhere; }
+/* In a narrow column a long word breaks at a syllable where the browser can (the pages carry
+   their `lang`), instead of anywhere. */
+th, td { hyphens: auto; }
+/* On a phone the two columns stack, the first as the heading of the second: the narrow first
+   column cut a long word right before its comma (a line starting with ", E-Mail-Adressen)") and
+   ran a label over eight lines. Stacked, the row of column titles says nothing and goes. */
+@media (max-width: 30rem) {
+  table, tbody, tr, td { display: block; }
+  tr:first-child { display: none; }
+  tr { border-bottom: 1px solid var(--rule); padding: 10px 0; }
+  td { border-bottom: 0; padding: 0; hyphens: manual; }
+  td:first-child { font-weight: 600; padding-bottom: 2px; }
+}

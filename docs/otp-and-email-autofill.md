@@ -89,7 +89,8 @@ the surrounding sentence changed:
   just no longer preceded by a paragraph that never says "code" until after it).
 - The `60 minutes` / `60 Minuten` validity numeral — a second digit run near the code — was
   reworded to `one hour` / `eine Stunde` to remove a competing number from the heuristic's
-  scan window.
+  scan window. Since 2026-12-29 a code lives 15 minutes, written out for the same reason:
+  `fifteen minutes` / `fünfzehn Minuten`.
 
 An earlier draft of this edit also repeated the code as bold inline text right before the
 styled block, on the theory that same-sentence adjacency is a stronger signal than
@@ -177,7 +178,7 @@ Friction that _is_ fixable on every platform:
 - The OTP email templates (`services/email-hook/templates/otp_{en,de}.{txt,html}`) were
   reworded to fit Apple's Mail heuristic: the sentence introducing the code now ends
   immediately before it, so "code"/"Code" is the last word read before the digits, and the
-  `60 minutes` numeral was reworded to `one hour` so it stops competing with the code as a
+  `60 minutes` numeral was reworded to `one hour` (now `fifteen minutes`) so it stops competing with the code as a
   candidate number. The code itself still appears exactly once, at its original size. Live
   in Brevo and **verified working in Apple Mail** — see "Device test results" below.
 

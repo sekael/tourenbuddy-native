@@ -6,6 +6,7 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { classes } from '@/core/web/classes';
 import { FullScreenPage } from '@/core/web/full-screen-page.web';
+import { FormAlert } from '@/core/web/form-alert.web';
 import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { SideDrawer } from '@/core/web/side-drawer.web';
 import { useFormatter } from '@/core/web/use-formatter.web';
@@ -83,6 +84,8 @@ export function TourCreationDialog({
   onHandoverMoved,
   onStageChange,
   restored = false,
+  failed = false,
+  onDismissFailed,
   ref,
 }: {
   stages: CreationStage[];
@@ -107,6 +110,9 @@ export function TourCreationDialog({
   onStageChange: (index: number, change: StageChange) => void;
   /** Brought back after a reload before Save (#40): the dialog says so and offers to drop it. */
   restored?: boolean;
+  /** The save before this opening was refused or lost (#100). */
+  failed?: boolean;
+  onDismissFailed?: () => void;
   ref?: React.Ref<TourCreationHandle>;
 }) {
   'use no memo';
@@ -132,12 +138,26 @@ export function TourCreationDialog({
   const submitBlocked = stages.some((s) => pubs.byKey[s.key]?.submitBlocked);
   /** The days the save leaves planned: a split counts the tour it splits too. */
   const days = dayCount ? dayOffset + stages.length : stages.length;
+  const saveAlert = (
+    <FormAlert
+      message={failed ? t('tours.infoSheet.saveFailed') : null}
+      onDismiss={() => onDismissFailed?.()}
+    />
+  );
   const saveLabel =
     days > 1 ? t('tours.creation.saveDays', { count: days }) : t('tours.creation.saveBtn');
 
+  /**
+   * The stages whose save went out: a second tap before the dialog is gone saved a second tour
+   * (#100). By their keys, not a flag: a save the server refused opens the dialog again with new
+   * stages, sometimes before this one has left the screen.
+   */
+  const submitted = useRef<string | null>(null);
+
   /** Every stage's payload, or none: the first stage that can't be saved comes to the front. */
   function handleSubmit() {
-    if (useMapStore.getState().isPickingLocation) return;
+    const these = stages.map((stage) => stage.key).join();
+    if (submitted.current === these || useMapStore.getState().isPickingLocation) return;
     const payloads: StagePayload[] = [];
     for (const [i, stage] of stages.entries()) {
       const out = formAt(i)?.collect(i === active);
@@ -152,6 +172,7 @@ export function TourCreationDialog({
         draftId: out.draftId,
       });
     }
+    submitted.current = these;
     onConfirm(payloads);
   }
 
@@ -382,6 +403,9 @@ export function TourCreationDialog({
         </div>
       )}
 
+      {/* Beside the Save that was pressed: the page's top bar on a phone, the form's own buttons
+          on a wide screen. */}
+      {!isDesktop && saveAlert}
       {restored && <RestoredNotice onDiscard={discardAll} />}
 
       {stages.map((stage, i) => (
@@ -395,6 +419,7 @@ export function TourCreationDialog({
           formId={`tour-create-form-${i}`}
           idPrefix={i === 0 ? 'tf' : `tf${i}`}
           embedded={!isDesktop}
+          actionsAlert={saveAlert}
           submitLabel={saveLabel}
           currentGoal={stage.goal}
           initialDraft={stage.seed}

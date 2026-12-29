@@ -2,11 +2,14 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
+import { createLogger } from '@/core/logging/logger';
 import { connectivity } from '@/core/offline/online';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { classes } from '@/core/web/classes';
+import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
+import { useSnackbar } from '@/core/web/use-snackbar.web';
 import {
   MUTABLE_NOTIFICATION_TYPES,
   type NotificationType,
@@ -17,6 +20,7 @@ import styles from './notification-preferences-section.module.css';
 import { useNotificationCapability } from './use-notification-capability.web';
 
 const c = classes(styles);
+const log = createLogger('notification-preferences');
 
 /** Push (this device) and email (account-wide), then the muted types. */
 export function NotificationPreferencesSection() {
@@ -29,6 +33,13 @@ export function NotificationPreferencesSection() {
   const { pushSupported, requiresPwaInstall } = useNotificationCapability();
   const isDesktop = useIsDesktop();
   const store = useNotificationsStore.getState();
+  // A switch the server refuses says so, as in the apps. Nothing caught it before: the switch
+  // stayed as it was without a word (#100).
+  const snackbar = useSnackbar();
+  const failed = (error: unknown) => {
+    log.error('Notification setting not saved', error);
+    snackbar.show(t('common.actionFailed'));
+  };
 
   useEffect(() => void useNotificationsStore.getState().loadPrefs(), []);
 
@@ -42,6 +53,11 @@ export function NotificationPreferencesSection() {
 
   return (
     <section className={c('notifications-section')}>
+      <ErrorSnackbar
+        message={snackbar.snackbar.message}
+        visible={snackbar.snackbar.visible}
+        onDismiss={snackbar.dismiss}
+      />
       {!prefs ? (
         <div className={c('loading-placeholder')} />
       ) : (
@@ -81,7 +97,7 @@ export function NotificationPreferencesSection() {
                     disabled={!online}
                     aria-label={t('notifications.pushLabel')}
                     data-testid="push-toggle"
-                    onChange={(e) => void store.setPushEnabled(e.target.checked)}
+                    onChange={(e) => void store.setPushEnabled(e.target.checked).catch(failed)}
                   />
                   <span className={c('track')} />
                 </label>
@@ -94,7 +110,7 @@ export function NotificationPreferencesSection() {
                   type="checkbox"
                   checked={prefs.notifEmailEnabled}
                   aria-label={t('notifications.emailLabel')}
-                  onChange={(e) => void store.setEmailEnabled(e.target.checked)}
+                  onChange={(e) => void store.setEmailEnabled(e.target.checked).catch(failed)}
                 />
                 <span className={c('track')} />
               </label>
@@ -121,7 +137,9 @@ export function NotificationPreferencesSection() {
                       checked={!allOff && !isTypeMuted(type)}
                       aria-label={tk(`notifications.type.${type}`)}
                       disabled={allOff}
-                      onChange={(e) => void store.setTypeMuted(type, !e.target.checked)}
+                      onChange={(e) =>
+                        void store.setTypeMuted(type, !e.target.checked).catch(failed)
+                      }
                     />
                     <span className={c('track')} />
                   </label>

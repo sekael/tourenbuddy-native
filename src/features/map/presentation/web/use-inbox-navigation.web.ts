@@ -5,9 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { useSnackbar } from '@/core/web/use-snackbar.web';
 import { todayKey } from '@/features/calendar/domain/calendar-dates';
 import type { InboxNotification } from '@/features/notifications/domain/entities/inbox-notification';
-import { canOpenTour, targetTourId } from '@/features/notifications/presentation/inbox-navigation';
+import { mayOpenTour, targetTourId } from '@/features/notifications/presentation/inbox-navigation';
 import { useInboxStore } from '@/features/notifications/presentation/stores/inbox-store';
-import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
 /**
  * Where an inbox entry leads (entries are static, acting happens on the subject), shared by a tap
@@ -58,10 +57,7 @@ export function useInboxNavigation(open: {
       snackbar.show(t('inbox.unavailable'));
       return;
     }
-    // Decide on the server's answer, not the store: the list may be an offline paint from before
-    // the recipient lost access.
-    await useToursStore.getState().loadFriendTours();
-    if (canOpenTour(tourId)) open.tour(tourId);
+    if (await mayOpenTour(tourId)) open.tour(tourId);
     else snackbar.show(t('inbox.unavailable'));
   }
 

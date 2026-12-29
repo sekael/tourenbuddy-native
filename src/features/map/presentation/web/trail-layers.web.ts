@@ -7,6 +7,7 @@ import {
   TRAIL_OVERLAYS,
   wmtsTileUrl,
 } from '@/features/map/data/trail-overlays';
+import { SWISSTOPO_ATTRIBUTION } from '@/features/map/data/swisstopo-styles';
 import { gradeColorExpression, registerSkiBadges, skiBadgeImage } from './ski-badge.web';
 import { TRACK_PEN } from './track-draw-layer.web';
 
@@ -50,9 +51,6 @@ const byZoom = (z11: number, z14: number, z17: number, z18: number): ExpressionS
   18,
   z18,
 ];
-// Swisstopo's exact string (base map + Classic use it too): MapLibre merges identical
-// attributions only, so any variant shows up as a second credit.
-const SWISSTOPO_ATTRIBUTION = '© swisstopo';
 
 interface CardState {
   candidates: Trail[];

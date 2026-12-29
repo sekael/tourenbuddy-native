@@ -132,6 +132,8 @@ Each starts its device, the Worker, Metro, Appium and its bridge, reuses whateve
 
 **Both at once:** run iOS in one terminal and `--android` in a second. The second reuses Metro, the Worker and Appium from the first, so stop the second first, or the first last. Both platforms load the same JS from the one Metro. The emulator needs 2–4 GB of RAM on top of the simulator and Docker: close the one you aren't reviewing on if the Mac struggles.
 
+**Worker checks:** the local Worker gets fixed test secrets for its signed routes (the auth email and SMS hooks, `/notify/event`, `/moderation/report`; values in `review-up.sh`, local stack only, written to the gitignored `worker.env`), so it refuses unsigned or altered calls as production does (401) and a security review can try them (#100). It holds no Brevo or Twilio key: a correctly signed call answers `missing_configuration` and sends nothing.
+
 **Push (Android):** put the Firebase service account key (Firebase console → Project settings → Service accounts → Generate new private key) at `.review-kit/fcm-service-account.json` (gitignored) and `google-services.json` at the project root, then start the terminal that starts the Worker anew (a reused Worker keeps its old settings) and build once with `--android --build`. The script then gives the local Worker the key and points the local database's Vault at it (`✓ Android push on`): every new inbox row of a QA account with push on reaches the emulator. Email and iOS push stay off locally.
 
 From the Claude prompt in the container, check the connection:

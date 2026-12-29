@@ -50,7 +50,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       - run: npm ci
       - run: npx expo prebuild --platform android --no-install
       # The 64-bit ABIs, which the 16 KB rule concerns; one less compile than all four.

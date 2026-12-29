@@ -76,6 +76,8 @@ export function FriendRequestsPage({ onVerifyPhone }: { onVerifyPhone: () => voi
 
   async function accept(requestId: string, userId: string) {
     const store = useFriendshipsStore.getState();
+    // The name as the confirmation showed it, read before the request leaves the list.
+    const name = nameOf(userId);
     try {
       await store.accept(requestId);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -89,6 +91,8 @@ export function FriendRequestsPage({ onVerifyPhone }: { onVerifyPhone: () => voi
           { value: phone, isPrimary: true },
         ]);
       }
+      // Only a success says so: the list then reads as it did after a decline.
+      Alert.alert(t('friendships.acceptedNotice', { name }));
     } catch (error) {
       log.error('Accept failed', error);
       Alert.alert(t('friendships.sendFailedRetry'));
@@ -160,13 +164,17 @@ export function FriendRequestsPage({ onVerifyPhone }: { onVerifyPhone: () => voi
             chevron={false}
             disabled={busy === request.id}
             onPress={() =>
-              Alert.alert(t('friendships.acceptConfirm'), t('friendships.acceptWarning'), [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                  text: t('friendships.accept'),
-                  onPress: act(request.id, () => accept(request.id, request.fromUserId)),
-                },
-              ])
+              Alert.alert(
+                t('friendships.acceptConfirm', { name: nameOf(request.fromUserId) }),
+                t('friendships.acceptWarning'),
+                [
+                  { text: t('common.cancel'), style: 'cancel' },
+                  {
+                    text: t('friendships.accept'),
+                    onPress: act(request.id, () => accept(request.id, request.fromUserId)),
+                  },
+                ],
+              )
             }
           />
           <ListRow

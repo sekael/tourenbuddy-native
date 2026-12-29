@@ -12,6 +12,7 @@ import {
   SEGMENT_MAX,
   SEGMENT_PREFIX,
 } from './marker-images';
+import { wrapLongWords } from '@/features/map/presentation/wrap-long-words';
 
 /**
  * Tours as the map's GeoJSON (map-integration): one point per tour at its goal, with what the
@@ -63,7 +64,7 @@ export function tourFeatures(
         geometry: { type: 'Point', coordinates: [tour.goal.lng, tour.goal.lat] },
         properties: {
           id: tour.id,
-          name: label.name,
+          name: wrapLongWords(label.name),
           sub: label.sub,
           color: types[0] ? TOUR_TYPE_COLORS[types[0]] : FALLBACK_COLOR,
           pie: pieImageId(types),

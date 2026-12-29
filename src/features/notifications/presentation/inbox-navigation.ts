@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { todayKey } from '@/features/calendar/domain/calendar-dates';
 import { openTour } from '@/features/map/presentation/open-tour';
 import type { InboxNotification } from '@/features/notifications/domain/entities/inbox-notification';
+import type { Tour } from '@/features/tours/domain/entities/tour';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
 import { useInboxStore } from './stores/inbox-store';
@@ -15,12 +16,28 @@ export function targetTourId(entry: InboxNotification): string | null {
   return entry.action === 'collision' && typeof own === 'string' ? own : entry.tourId;
 }
 
-/** Tours the user may open: their own and those they are a partner on. */
-export function canOpenTour(tourId: string): boolean {
-  const { tours, friendTours } = useToursStore.getState();
+/**
+ * Tours the user may open: their own and those they are a partner on. A component passes the
+ * lists it renders from, so that its answer follows them.
+ */
+export function canOpenTour(
+  tourId: string,
+  { tours, friendTours }: { tours: Tour[]; friendTours: Tour[] } = useToursStore.getState(),
+): boolean {
   return (
     tours.some((t) => t.id === tourId) || friendTours.some((t) => t.id === tourId && t.isPartner)
   );
+}
+
+/**
+ * `canOpenTour` on the server's answer, not the store's: the friends' list may predate a lost
+ * share, and at launch (a link opened the app) the own tours may still be on their way (#100).
+ */
+export async function mayOpenTour(tourId: string): Promise<boolean> {
+  await useToursStore.getState().loadFriendTours();
+  if (canOpenTour(tourId)) return true;
+  await useToursStore.getState().loadTours();
+  return canOpenTour(tourId);
 }
 
 /**
@@ -58,9 +75,7 @@ export async function openInboxEntry(entry: InboxNotification, t: TFunction) {
     Alert.alert(t('inbox.unavailable'));
     return;
   }
-  // The server's answer, not the store's: the list may predate a lost share.
-  await useToursStore.getState().loadFriendTours();
-  if (canOpenTour(tourId)) openTour(tourId);
+  if (await mayOpenTour(tourId)) openTour(tourId);
   else Alert.alert(t('inbox.unavailable'));
 }
 

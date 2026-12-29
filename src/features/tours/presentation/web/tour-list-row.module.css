@@ -96,7 +96,7 @@
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-medium);
   color: var(--color-on-surface);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* It wraps, as the outing row's (round 19 of #88, F-G19-friends-subtitle-truncated). */

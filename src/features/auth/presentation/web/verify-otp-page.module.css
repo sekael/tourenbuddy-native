@@ -18,6 +18,11 @@
   color: var(--color-on-surface-variant);
 }
 
+/* An address has no spaces: break it where it must, or it runs out of the card. */
+.email {
+  overflow-wrap: anywhere;
+}
+
 .form {
   display: flex;
   flex-direction: column;

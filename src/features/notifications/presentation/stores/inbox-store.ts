@@ -64,6 +64,12 @@ type InboxState = {
   /** The last load failed (offline and never cached, a server error). */
   loadFailed: boolean;
   ready: InboxSourcesReady;
+  /**
+   * The badges may count: every source of staleness has loaded once, or `SETTLE_MS` passed
+   * without one. Counted from the first entry, the badge showed 4 and then 3, as a request turned
+   * out to be answered (#100).
+   */
+  settled: boolean;
   start: () => void;
   clear: () => void;
   load: () => Promise<void>;
@@ -77,6 +83,8 @@ type InboxState = {
 
 let stops: (() => void)[] = [];
 let cursor: string | null = null;
+/** How long the badges wait for a source that does not load (offline, a failed request). */
+const SETTLE_MS = 3000;
 const noneReady: InboxSourcesReady = { friends: false, tours: false, batches: false, links: false };
 
 export const useInboxStore = create<InboxState>()((set, get) => {
@@ -112,7 +120,8 @@ export const useInboxStore = create<InboxState>()((set, get) => {
   ) =>
     store.subscribe((s, prev) => {
       if (loading(prev) && !loading(s) && !get().ready[key]) {
-        set({ ready: { ...get().ready, [key]: true } });
+        const ready = { ...get().ready, [key]: true };
+        set({ ready, settled: get().settled || Object.values(ready).every(Boolean) });
       }
     });
 
@@ -122,6 +131,7 @@ export const useInboxStore = create<InboxState>()((set, get) => {
     isLoading: false,
     loadFailed: false,
     ready: noneReady,
+    settled: false,
 
     start: () => {
       const me = uid();
@@ -134,10 +144,14 @@ export const useInboxStore = create<InboxState>()((set, get) => {
           onSubscribed: () => void flushThenRefetch(get().load),
         }),
         watchReady(useFriendshipsStore, 'friends', (s) => s.isLoading),
-        watchReady(useToursStore, 'tours', (s) => s.isLoading),
+        // Both lists: an entry about a friend's tour is "gone" until the friends' tours are in,
+        // and the badge counted one more when they arrived after the own tours (#100).
+        watchReady(useToursStore, 'tours', (s) => s.isLoading || !s.friendToursLoaded),
         watchReady(useTourSuggestionsStore, 'batches', (s) => s.loading),
         watchReady(useTourLinksStore, 'links', (s) => s.loading),
       ];
+      const settle = setTimeout(() => set({ settled: true }), SETTLE_MS);
+      stops.push(() => clearTimeout(settle));
       void get().load();
       const note = currentReleaseNote();
       if (note && isReachable()) {
@@ -151,7 +165,14 @@ export const useInboxStore = create<InboxState>()((set, get) => {
       stops.forEach((stop) => stop());
       stops = [];
       cursor = null;
-      set({ entries: [], hasMore: false, isLoading: false, loadFailed: false, ready: noneReady });
+      set({
+        entries: [],
+        hasMore: false,
+        isLoading: false,
+        loadFailed: false,
+        ready: noneReady,
+        settled: false,
+      });
     },
 
     load: async () => {

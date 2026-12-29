@@ -12,13 +12,16 @@ import { claimRestored, dropKept, useKeptDraft } from '@/core/drafts/drafts';
 import {
   DuplicateContactAcrossContactsError,
   DuplicateContactMethodError,
+  userErrorKey,
 } from '@/core/exceptions';
+import { createLogger } from '@/core/logging/logger';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { BaseTooltip } from '@/core/web/base-tooltip.web';
 import { classes } from '@/core/web/classes';
+import { keepInView } from '@/core/web/keep-in-view.web';
 import { RestoredNotice } from '@/core/web/restored-notice.web';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
 import { useFlipMove } from '@/core/web/use-flip-move.web';
@@ -44,6 +47,7 @@ import {
 } from './use-primary-switch-sequence.web';
 
 const c = classes(styles);
+const log = createLogger('contact-detail-view');
 
 export type DetailMode = 'view' | 'edit';
 
@@ -308,13 +312,15 @@ export function ContactDetailView({
   // What was brought back is said while some of it is still unsaved (a method added since is saved).
   const showRestored = !!s.restored && !!pendingEdit();
 
-  /** A failed method write as the user reads it: already on this contact, or what the server said. */
-  const errorText = (err: unknown, type: NewMethodType, fallback: string) =>
-    err instanceof DuplicateContactMethodError
-      ? t(type === 'phone' ? 'contacts.errors.duplicateMethod' : 'contacts.errors.duplicateEmail')
-      : err instanceof Error
-        ? err.message
-        : fallback;
+  /** A failed method write as the user reads it: already saved, or the screen's own text. */
+  const errorText = (err: unknown, type: NewMethodType, fallback: string) => {
+    if (err instanceof DuplicateContactMethodError)
+      return t(
+        type === 'phone' ? 'contacts.errors.duplicateMethod' : 'contacts.errors.duplicateEmail',
+      );
+    const key = userErrorKey(err);
+    return key ? t(key) : fallback;
+  };
 
   const editOf = (m: ContactMethod) => s.methodEdits[m.id] ?? freshEdit(m);
   const patchEdit = (m: ContactMethod, patch: Partial<MethodEdit>) =>
@@ -342,7 +348,7 @@ export function ContactDetailView({
         displayName: s.displayName.trim() || null,
       });
     } catch (err) {
-      s.nameError = err instanceof Error ? err.message : 'Failed to save';
+      s.nameError = t('contacts.detailView.saveFailed');
       throw err;
     }
   }
@@ -390,6 +396,10 @@ export function ContactDetailView({
         return false;
       }
       const rel = await store.relationshipsForPhone(method.value);
+      if (rel.unknown) {
+        patchEdit(method, { error: t('contacts.detailView.friendsUnknown') });
+        return false;
+      }
       if (rel.hasFriendship || rel.hasPending) {
         const confirmed = await waitForEvictConfirm({
           methodId: method.id,
@@ -414,7 +424,10 @@ export function ContactDetailView({
     } catch (err) {
       if (err instanceof DuplicateContactAcrossContactsError)
         s.methodEditDuplicate = { methodId: method.id, contact: 'generic' };
-      else patchEdit(method, { error: errorText(err, method.methodType, 'Failed to save') });
+      else
+        patchEdit(method, {
+          error: errorText(err, method.methodType, t('contacts.detailView.saveFailed')),
+        });
       return false;
     } finally {
       patchEdit(method, { saving: false });
@@ -435,6 +448,10 @@ export function ContactDetailView({
     }
     const rel = await store.relationshipsForPhone(method.value);
     const linked = linkedMethodIds.has(method.id);
+    if (rel.unknown && !linked) {
+      s.removeMethodError = t('contacts.detailView.friendsUnknown');
+      return;
+    }
     if (!rel.hasPending && !rel.hasFriendship && !linked) {
       void executeRemoveMethod(method.id);
       return;
@@ -458,7 +475,8 @@ export function ContactDetailView({
       await executeRemoveMethod(pending.methodId);
       s.methodDeleteConfirm = null;
     } catch (err) {
-      s.removeMethodError = err instanceof Error ? err.message : 'Failed to remove';
+      log.error('removeMethod failed', err);
+      s.removeMethodError = t('common.actionFailed');
     } finally {
       s.isRemovingMethod = false;
     }
@@ -472,7 +490,8 @@ export function ContactDetailView({
       await store.setPrimaryPhoneOnContact(contact.id, method.id);
     } catch (err) {
       s.pendingPrimaryId = null;
-      s.setPrimaryError = err instanceof Error ? err.message : 'Failed to update primary phone';
+      log.error('setPrimaryPhone failed', err);
+      s.setPrimaryError = t('common.actionFailed');
     }
   }
 
@@ -568,7 +587,8 @@ export function ContactDetailView({
       setMode('view');
       return true;
     } catch (err) {
-      s.saveError = err instanceof Error ? err.message : t('contacts.detailView.saveFailed');
+      log.error('saveContact failed', err);
+      s.saveError = t('contacts.detailView.saveFailed');
       return false;
     } finally {
       setSaving(false);
@@ -791,6 +811,7 @@ export function ContactDetailView({
                   <button
                     type="button"
                     className={c('primary-star')}
+                    aria-label={t('contacts.detailView.setAsPrimaryTooltip')}
                     onClick={() => void setPrimaryPhone(method)}
                   >
                     <BaseTooltip text={t('contacts.detailView.setAsPrimaryTooltip')}>
@@ -843,7 +864,7 @@ export function ContactDetailView({
               </div>
 
               {s.methodDeleteConfirm?.methodId === method.id && (
-                <div className={c('method-delete-confirm')}>
+                <div ref={keepInView} className={c('method-delete-confirm')}>
                   <p className={c('delete-confirm-text')}>
                     {t('contacts.detailView.removeMethodConfirm')}
                   </p>
@@ -888,7 +909,7 @@ export function ContactDetailView({
                 )}
 
               {s.methodEvictConfirm?.methodId === method.id && (
-                <div className={c('method-delete-confirm')}>
+                <div ref={keepInView} className={c('method-delete-confirm')}>
                   {relationWarning(s.methodEvictConfirm, 'editEvict')}
                   <div className={c('delete-actions')}>
                     <BaseButton

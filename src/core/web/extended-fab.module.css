@@ -5,8 +5,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  height: 52px;
-  padding: 0 var(--spacing-xl);
+  /* At least FAB height: a label on two lines (200 % text: «Verfügbarkeit angeben») was cut at
+     the top and the bottom by a fixed height (#100). */
+  min-height: 52px;
+  padding: var(--spacing-xxs) var(--spacing-xl);
   border-radius: var(--button-radius);
   background-color: var(--color-primary);
   color: var(--color-on-primary);

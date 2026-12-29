@@ -5,6 +5,7 @@ import { classes } from '@/core/web/classes';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { resolveFriendName } from '@/features/friendships/domain/resolve-friend-name';
 import { useFriendshipsStore } from '@/features/friendships/presentation/stores/friendships-store';
+import { useFriendNamesSettled } from '@/features/friendships/presentation/use-friend-names-settled';
 import { useToursStore } from '@/features/tours/presentation/stores/tours-store';
 
 import styles from './linked-with-section.module.css';
@@ -27,6 +28,7 @@ export function LinkedWithSection({
   const { t } = useTranslation('web');
   const tours = useToursStore((s) => s.tours);
   const friendTours = useToursStore((s) => s.friendTours);
+  const friendToursLoaded = useToursStore((s) => s.friendToursLoaded);
   const phoneMap = useFriendshipsStore((s) => s.userIdToPhoneMap);
   useContactsStore((s) => s.contacts);
 
@@ -59,22 +61,22 @@ export function LinkedWithSection({
   const inlineIds = ordered.slice(0, 2);
   const overflowCount = ordered.length - inlineIds.length;
 
-  // One batched phone lookup for the sibling owners so pills aren't blank.
-  const siblingKey = siblings.join();
+  // Drawn once, in its final form: opened from a link before the owners' numbers, the contacts
+  // or the friends' tours had arrived, a pill read "Unknown buddy: …" and then changed to the
+  // contact's name (#100). Until no better answer is coming, the section is not drawn.
+  const namesSettled = useFriendNamesSettled(
+    siblings
+      .map((id) => friendTours.find((x) => x.id === id)?.userId)
+      .filter((uid): uid is string => !!uid),
+  );
+  const awaitsFriendTours = !friendToursLoaded && siblings.some((id) => !isResolvable(id));
   useEffect(() => {
-    const owners = [
-      ...new Set(
-        siblings
-          .map((id) => friendTours.find((x) => x.id === id)?.userId)
-          .filter((uid): uid is string => !!uid),
-      ),
-    ];
-    if (owners.length > 0) void useFriendshipsStore.getState().ensurePhones(owners);
-  }, [siblingKey]);
+    if (awaitsFriendTours) void useToursStore.getState().loadFriendTours();
+  }, [awaitsFriendTours]);
 
   const open = (id: string) => isResolvable(id) && onOpenTour(id);
 
-  if (siblings.length === 0) return null;
+  if (siblings.length === 0 || !namesSettled || awaitsFriendTours) return null;
   return (
     <section className={c('linked-with-section')}>
       {!fullList && <h4 className={c('section-title')}>{t('tourLinks.linkedWithHeader')}</h4>}

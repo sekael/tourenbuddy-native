@@ -1,4 +1,5 @@
 import type { GeoJSONSourceRef } from '@maplibre/maplibre-react-native';
+import { SWISSTOPO_ATTRIBUTION } from '@/features/map/data/swisstopo-styles';
 import {
   getVersion,
   Map as GLMap,
@@ -115,7 +116,8 @@ export function TourMap({
         [MAP_COVERAGE[0], MAP_COVERAGE[1]],
         [MAP_COVERAGE[2], MAP_COVERAGE[3]],
       ],
-      attributionControl: { compact: true },
+      // The sources' own credit from the first paint (no "MapLibre" first, then swisstopo added).
+      attributionControl: { compact: true, customAttribution: SWISSTOPO_ATTRIBUTION },
     });
     appliedStyle.current = first;
     mapRef.current = map;

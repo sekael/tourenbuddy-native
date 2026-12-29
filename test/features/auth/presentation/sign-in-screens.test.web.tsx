@@ -11,7 +11,11 @@ import { VerifyOtpScreen } from '@/features/auth/presentation/verify-otp-screen'
 import { resetAuth } from '../../../support/auth';
 import { supabase } from '../../../support/fake-supabase';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(effect, []),
+}));
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },

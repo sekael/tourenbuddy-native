@@ -131,7 +131,7 @@ export function CollisionNotice({ ownTourId }: { ownTourId: string }) {
       await useTourLinksStore.getState().createRequest(ownTourId, friendTourId);
     } catch (err) {
       logger.error('createRequest failed', err);
-      setSubmitError(err instanceof Error ? err.message : 'failed');
+      setSubmitError(t('common.actionFailed'));
     } finally {
       setSubmitting(null);
     }

@@ -1,6 +1,7 @@
 import type { AvailabilityRow, AvailableDay } from '@/features/calendar/data/models/availability';
 import type { AvailabilityRepository } from '@/features/calendar/domain/repositories/availability-repository';
 import { supabase } from '@/core/supabase';
+import { parseRows } from '@/core/utils/parse-rows';
 import { availabilityRowSchema } from '@/features/calendar/data/models/availability';
 import type { TourType } from '@/features/tours/data/models/tour-type';
 
@@ -25,10 +26,10 @@ export class SupabaseAvailabilityRepository implements AvailabilityRepository {
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => {
-      const { date, tour_types } = availabilityRowSchema.parse(row);
-      return { date, tourTypes: tour_types };
-    });
+    return parseRows(availabilityRowSchema, data).map(({ date, tour_types }) => ({
+      date,
+      tourTypes: tour_types,
+    }));
   }
 
   async listFriendsFrom(fromDate: string): Promise<AvailabilityRow[]> {
@@ -49,7 +50,7 @@ export class SupabaseAvailabilityRepository implements AvailabilityRepository {
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => availabilityRowSchema.parse(row));
+    return parseRows(availabilityRowSchema, data);
   }
 
   async save(added: string[], removed: string[], types: Record<string, TourType[]>): Promise<void> {

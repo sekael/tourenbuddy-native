@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+/** A new one needs a migration first: the database lists them in three CHECKs (20261229150000). */
 export const TOUR_TYPE_VALUES = [
   'skiing',
   'snowboarding',
@@ -35,15 +36,15 @@ export const TOUR_TYPE_I18N_KEYS: Record<TourType, string> = {
 export const TOUR_TYPE_LABELS: Record<TourType, string> = {
   skiing: 'Skiing',
   snowboarding: 'Snowboarding',
-  skitour: 'Ski Tour',
+  skitour: 'Ski tour',
   splitboarding: 'Splitboarding',
-  'ski-mountaineering': 'Ski Mountaineering',
+  'ski-mountaineering': 'Ski mountaineering',
   paragliding: 'Paragliding',
   hiking: 'Hiking',
   mountaineering: 'Mountaineering',
   climbing: 'Climbing',
-  'mountain-biking': 'Mountain Biking',
-  trailrunning: 'Trail Running',
+  'mountain-biking': 'Mountain biking',
+  trailrunning: 'Trail running',
 };
 
 export const TOUR_TYPE_ICONS: Record<TourType, string> = {

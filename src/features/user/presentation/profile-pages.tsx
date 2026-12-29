@@ -38,6 +38,7 @@ import { useFriendshipsStore } from '@/features/friendships/presentation/stores/
 import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
 import { isDeletePhrase } from '@/features/user/domain/delete-phrase';
 import { AVATAR_EMOJIS } from '@/features/user/domain/entities/avatar';
+import { PROFILE_NAME_MAX_LENGTH } from '@/features/user/domain/entities/user-profile';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 
 import { pickAvatarPhoto } from './pick-avatar';
@@ -406,11 +407,8 @@ export function EditProfilePage({
   const [restored] = useState(() => claimRestored<KeptProfile>('profile'));
   const [first, setFirst] = useState(restored?.first ?? profile?.firstName ?? '');
   const [last, setLast] = useState(restored?.last ?? profile?.lastName ?? '');
-  useKeptDraft('profile', (): KeptProfile | null =>
-    first !== (profile?.firstName ?? '') || last !== (profile?.lastName ?? '')
-      ? { first, last }
-      : null,
-  );
+  const changed = first !== (profile?.firstName ?? '') || last !== (profile?.lastName ?? '');
+  useKeptDraft('profile', (): KeptProfile | null => (changed ? { first, last } : null));
   const [saving, setSaving] = useState(false);
   const email = useAuthStore((s) => s.user?.email);
   const avatar = useAvatar(profile?.id);
@@ -444,6 +442,15 @@ export function EditProfilePage({
         log.error('Avatar removal failed', error);
         Alert.alert(t('user.avatar.failed'));
       });
+  }
+
+  /** Android's back on typed names asks first, as the tour and contact forms do (#100). */
+  function leave() {
+    if (!changed) return onDone();
+    Alert.alert(t('tours.form.discardTitle'), undefined, [
+      { text: t('tours.creation.keepEditing'), style: 'cancel' },
+      { text: t('contacts.shared.discardBtn'), style: 'destructive', onPress: onDone },
+    ]);
   }
 
   async function save() {
@@ -501,6 +508,7 @@ export function EditProfilePage({
       form
       title={t('user.profile.editBtn')}
       confirm={{ label: t('user.shared.saveBtn'), onPress: () => void save(), disabled: saving }}
+      onBack={leave}
       header={
         <View style={styles.avatarHeader}>
           <Avatar
@@ -542,6 +550,7 @@ export function EditProfilePage({
           placeholder={t('user.shared.firstNamePlaceholder')}
           value={first}
           onChangeText={setFirst}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           autoCapitalize="words"
           textContentType="givenName"
         />
@@ -550,6 +559,7 @@ export function EditProfilePage({
           placeholder={t('user.shared.lastNamePlaceholder')}
           value={last}
           onChangeText={setLast}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           autoCapitalize="words"
           textContentType="familyName"
         />

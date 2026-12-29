@@ -8,6 +8,8 @@ body:
       value: |
         Thanks for taking the time to report a bug! Fill in as much as you can — even partial info helps us track it down.
 
+        **Found a security problem?** Please don't post it here: this form is public. Email feedback@tourenbuddy.ch instead ([security policy](https://github.com/sekael/tourenbuddy-native/security/policy)).
+
   - type: textarea
     id: what-happened
     attributes:

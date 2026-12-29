@@ -11,6 +11,7 @@ import { useFormatter } from '@/core/web/use-formatter.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { useFriendDisplayName } from '@/features/friendships/presentation/web/use-friend-display-name.web';
+import { nameAtLimit, TOUR_NAME_MAX_LENGTH } from '@/features/tours/domain/entities/tour';
 import {
   cssFill,
   distinctTypeColors,
@@ -191,7 +192,7 @@ export function OutingOverviewSheet({
               value={draftName}
               className={c('input')}
               type="text"
-              maxLength={99}
+              maxLength={TOUR_NAME_MAX_LENGTH}
               data-testid="outing-name-input"
               placeholder={t('tours.outing.namePlaceholder')}
               disabled={busy}
@@ -203,6 +204,14 @@ export function OutingOverviewSheet({
               }}
             />
           </label>
+        )}
+        {mode === 'edit' && (
+          // Live region: the hint is read out as it appears at the limit.
+          <p className={c('name-hint')} role="status">
+            {nameAtLimit(draftName)
+              ? t('tours.form.nameLimitHint', { max: TOUR_NAME_MAX_LENGTH })
+              : null}
+          </p>
         )}
 
         {error && <p className={c('error')}>{error}</p>}

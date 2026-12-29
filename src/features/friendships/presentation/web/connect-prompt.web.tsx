@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useStore } from 'zustand';
 
+import { TooManyFriendRequestsError, userErrorKey } from '@/core/exceptions';
+import { createLogger } from '@/core/logging/logger';
 import { connectivity } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
@@ -12,6 +14,7 @@ import { useUserBlocksStore } from '@/features/friendships/presentation/stores/u
 import styles from './connect-prompt.module.css';
 
 const c = classes(styles);
+const log = createLogger('connect-prompt');
 type State = 'idle' | 'sending' | 'sent' | 'accepted' | 'error';
 
 /** "Connect on TourenBuddy?" under a contact whose number has an account. */
@@ -39,6 +42,10 @@ export function ConnectPrompt({
   const acceptRequestId = useFriendshipsStore(
     (s) => s.incoming.find((r) => r.fromUserId === matchedUserId)?.id ?? null,
   );
+  // A request already sent to this user shows as sent, here and after a reload (the native row does too).
+  const outgoingPending = useFriendshipsStore((s) =>
+    s.outgoing.some((r) => r.toUserId === matchedUserId && r.status === 'pending'),
+  );
   const [state, setState] = useState<State>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBlockedByTarget, setIsBlockedByTarget] = useState(false);
@@ -63,12 +70,18 @@ export function ConnectPrompt({
       await useFriendshipsStore.getState().sendRequest(matchedUserId);
       setState('sent');
       onSent?.();
-    } catch {
+    } catch (error) {
       setState('error');
       setIsBlockedByTarget(
         useUserBlocksStore.getState().isBlockedByCache.get(matchedUserId)?.value ?? false,
       );
-      setErrorMsg(t('friendships.sendFailedRetry'));
+      setErrorMsg(
+        t(
+          error instanceof TooManyFriendRequestsError
+            ? error.i18nKey
+            : 'friendships.sendFailedRetry',
+        ),
+      );
     }
   }
 
@@ -98,7 +111,8 @@ export function ConnectPrompt({
       onDismissed?.();
     } catch (err) {
       setState('error');
-      setErrorMsg(err instanceof Error ? err.message : t('friendships.justSaveContact'));
+      log.error('Saving the contact failed', err);
+      setErrorMsg(t(userErrorKey(err) ?? 'common.actionFailed'));
     }
   }
 
@@ -106,10 +120,10 @@ export function ConnectPrompt({
   const sending = state === 'sending';
   return (
     <div className={c('connect-prompt', className)}>
-      {state === 'sent' || state === 'accepted' ? (
+      {state === 'sent' || state === 'accepted' || outgoingPending ? (
         <p className={c('sent-msg')}>
           <BaseIcon name="check_circle" className={c('sent-icon')} />
-          {state === 'sent' ? t('friendships.requestSent') : t('friendships.nowFriends')}
+          {state === 'accepted' ? t('friendships.nowFriends') : t('friendships.requestSent')}
         </p>
       ) : (
         <>

@@ -7,6 +7,9 @@ release deploys it to `tourenbuddy.ch` while the repository variable `WEB_DEPLOY
 Every part skips with a notice until its secrets exist, so the workflows stay green before setup.
 Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store builds on.
 
+**Going live with the risk assessment (#129):**
+[go-live-risk-assessment.md](./go-live-risk-assessment.md), step by step.
+
 ## Release flow
 
 1. Pull requests are squash-merged into `main`. The squash title is a conventional commit
@@ -65,6 +68,10 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   request.
 - `worker.yml`: the Worker's tests (`npm test` in `services/email-hook/`), when a pull request
   changes it.
+- `audit.yml`: known vulnerabilities in the three lockfiles (`node scripts/audit.mjs`), when a pull
+  request changes a manifest or a lockfile, and every weekday on `main`; a scheduled failure opens
+  the issue "Vulnerable dependency found", or "Dependency audit could not run" when the check did
+  not finish (`docs/security.md`, "Dependencies").
 - `web-preview.yml`: the pull request's web build on the Pages project `tourenbuddy-native` at its
   branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
   deleted once the pull request closes. It runs against the **preview** Supabase project and first
@@ -91,6 +98,10 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
 - Settings → Rules: protect `main` with required pull requests, signed commits and squash merges.
   Do not require status checks: the release pull request never gets any (see the release flow), so
   it could not be merged.
+- Settings → Security and quality → Advanced Security: turn on Dependabot alerts, Dependabot
+  security updates, push protection (secret scanning itself runs on its own for a public
+  repository) and private vulnerability reporting (`SECURITY.md` points reporters there). What
+  each does and what to do when one fires: `docs/security.md`.
 - Settings → Secrets and variables → Actions, repository secrets for the public pages:
 
   | Secret                  | Value                                                       |
@@ -135,7 +146,7 @@ database serves every preview.
 3. Authentication in the dashboard; a new project starts with Supabase's defaults, not
    `config.toml`:
    - Sign In / Providers → Email: **Confirm email** on, **Email OTP length** 6 (the app takes exactly
-     six digits), and the password settings of "Supabase auth", step 2.
+     six digits), and the settings of "Supabase auth", step 2.
    - Emails → SMTP Settings: custom SMTP (Brevo), which the templates below need. Without it, sign in
      with a password only.
    - Emails → Templates, **Magic Link** and **Confirm signup**: paste
@@ -204,6 +215,119 @@ A new web origin also goes into Supabase → Authentication → URL Configuratio
 allowlist (`services/email-hook/src/config.ts`, then deploy the Worker), and the passkey origins
 (Supabase auth, step 3) if passkeys should work there.
 
+### Health check
+
+`.github/workflows/health.yml` asks every 15 minutes whether the website, the database's API and the
+Worker answer, whether three sign-in settings are as "Supabase auth", step 2 says, whether the
+Worker's keys for the database, Brevo and Twilio still work, and whether
+every setting a code or a notification needs is there. GitHub
+mails a failed run (`docs/security.md`, "Backups and alerts"; what to do then:
+`docs/incident-response.md`, "The health check failed"). Once, after the pull request with the
+workflow is merged:
+
+1. A secret both sides share: `openssl rand -base64 32`.
+2. The Worker: `cd services/email-hook && npx wrangler@latest secret put HEALTH_SECRET`, then
+   `npx wrangler@latest deploy` (the route `/health` is new).
+3. GitHub: `gh secret set HEALTH_SECRET`, the same value.
+4. Try it: `gh workflow run health.yml`, then `gh run watch`. All four steps pass. A part that
+   answers `"off"` names a setting the Worker never got: `docs/incident-response.md`, "The health
+   check failed".
+5. The mail: GitHub → your picture → Settings → Notifications → System → Actions: Email on, "Only
+   notify for failed workflows".
+6. Switch the schedule on: `gh variable set HEALTH_CHECK --body true`. Until then only a run
+   started by hand does anything. `--body false` stops it again.
+
+### Database backup
+
+`scripts/db-backup/backup.sh` dumps the production database once a day on your Mac, encrypts the
+dump for a key that is not on the Mac, and stores the encrypted file for 30 days in a private
+bucket at Infomaniak in Switzerland (`docs/security.md`, "Backups and alerts"). The readable dump
+never leaves the Mac, and the database password never reaches GitHub. The Supabase Free plan
+keeps no backup. Once, after the pull request is merged, the migration is pushed
+(`supabase db push --remote`: the table `backup_log`) and the Worker is deployed:
+
+1. **The privacy policy first.** The privacy policy and the deletion page name the backup: we
+   make and encrypt it, Infomaniak keeps it in Switzerland, and deleted data stays in it for up to
+   30 days. Have those sentences reviewed like the rest (Public pages, step 1). They go live with
+   the release that contains them: make the first backup after that release. App Privacy and Data
+   safety stay as they are: no new data and no new purpose.
+2. **The tools.** `brew install age awscli postgresql@17 openstackclient`. `postgresql@17` is
+   there for its `pg_dump`, which must be the version production runs (Supabase dashboard →
+   Settings → Infrastructure; 17 today); nothing is started. FileVault must be on (System Settings
+   → Privacy & Security): the Keychain is only as safe as the disk.
+3. **The key.** Outside the repository: `age-keygen -o backup-key.txt`. It prints
+   `Public key: age1…`. The file is the only thing that opens a backup, and it is in no backup
+   itself: put it into your password manager, keep one copy offline, and leave none on the Mac.
+4. **The storage.** At Infomaniak, order Public Cloud (`https://shop.infomaniak.com/order/public_cloud`)
+   and create a project for the backup alone: storage keys reach everything in their project.
+   Storage is billed by size, and 30 small files cost next to nothing; check the current price
+   when you order. Turn on two-factor sign-in for the account. Then, as Infomaniak's guide shows
+   (`https://docs.infomaniak.cloud/getting_started/first_project/connect_project/`): in the
+   Manager, the project's user management → download `clouds.yaml` into
+   `~/.config/openstack/clouds.yaml`. The storage keys
+   (`https://docs.infomaniak.cloud/s3aas/auth/`):
+
+   ```bash
+   openstack ec2 credentials create --os-cloud <the cloud's name in clouds.yaml>
+   ```
+
+   It prints `access` and `secret`: into your password manager, and into the Keychain (each
+   command asks for the value, so it stays out of the shell's history). Then delete
+   `~/.config/openstack/clouds.yaml`: it is that project's sign-in (its user, and the password
+   if the file holds one), the backup never reads it, and the Manager gives it again when the
+   keys are to be replaced. If you keep it, it is one more thing a lost laptop leaks
+   ([incident-response.md](./incident-response.md), "Command-line sign-ins on a lost laptop").
+
+   ```bash
+   security add-generic-password -U -a "$USER" -s tourenbuddy-backup-s3-access-key -w
+   security add-generic-password -U -a "$USER" -s tourenbuddy-backup-s3-secret-key -w
+   ```
+
+   The bucket, its 30-day rule, and both read back:
+
+   ```bash
+   export AWS_ACCESS_KEY_ID=$(security find-generic-password -a "$USER" -s tourenbuddy-backup-s3-access-key -w)
+   export AWS_SECRET_ACCESS_KEY=$(security find-generic-password -a "$USER" -s tourenbuddy-backup-s3-secret-key -w)
+   export AWS_DEFAULT_REGION=gva2
+   S3="aws --endpoint-url https://s3.gva2.infomaniak.cloud"
+   $S3 s3 mb s3://tourenbuddy-backup
+   $S3 s3api put-bucket-lifecycle-configuration --bucket tourenbuddy-backup --lifecycle-configuration \
+     '{"Rules":[{"ID":"delete-after-30-days","Filter":{"Prefix":""},"Status":"Enabled","Expiration":{"Days":30}}]}'
+   $S3 s3api get-bucket-lifecycle-configuration --bucket tourenbuddy-backup   # shows the rule
+   $S3 s3api get-bucket-policy --bucket tourenbuddy-backup                    # NoSuchBucketPolicy: nothing opens it
+   ```
+
+   The rule is the second net: the script deletes files older than 30 days with every run, the
+   rule does it when the Mac stays off. The privacy policy promises those 30 days.
+
+5. **The database password**, into the Keychain as well (the production database's password, as
+   for `supabase db push --remote`):
+
+   ```bash
+   security add-generic-password -U -a "$USER" -s tourenbuddy-backup-db-password -w
+   ```
+
+6. **Install.** In the repository: `scripts/db-backup/backup.sh install`. The first time it
+   writes `~/.tourenbuddy-backup/config` and stops: fill it in (host, port and user of
+   production's **Session pooler** connection string, Supabase dashboard → Connect; the public
+   key `age1…` of step 3; the bucket's name). No secret goes into that file. Run `install` again:
+   it copies the script next to the config and has launchd run it daily at 12:30, or at the next
+   wake if the Mac slept then. A Mac that is switched off makes no backup that day. After a
+   change to the script in the repository, run `install` again.
+7. **Try it.** `~/.tourenbuddy-backup/backup.sh`. It ends with `Done: tourenbuddy-….sql.gz.age`;
+   anything else says what failed, stores nothing and shows a notification
+   (`docs/incident-response.md`, "Restore the database", the table). macOS may ask once whether
+   `security` may read the Keychain items: Always Allow.
+8. **Restore it once**: `docs/incident-response.md`, "Restore the database", "Into the local
+   stack". A backup counts only after that. Write the date into `docs/security.md`, O2.
+9. **Switch the check on.** `.github/workflows/backup-check.yml` asks the Worker once a day how
+   old the newest backup is, and GitHub mails you past three days. It needs the health check's
+   secret (above). `gh workflow run backup-check.yml`, then `gh run watch`: it passes and prints
+   the age. Then `gh variable set DB_BACKUP --body true`; `--body false` stops it again.
+
+Not in a backup: the schema (the migrations), the files in Storage (attachments, tracks,
+pictures) and the Vault secrets. To stop the daily run: `scripts/db-backup/backup.sh uninstall`.
+
 ### Expo (EAS)
 
 ```sh
@@ -248,7 +372,11 @@ app, so it is not a secret.
 
 Each release deploys `public/`: the privacy policy, terms of use,
 imprint and account deletion, in English at the root and in German under `/de/`
-(`/privacy`, `/de/privacy`, …), one stylesheet (`/legal.css`), and `/app-config.json`.
+(`/privacy`, `/de/privacy`, …), one stylesheet (`/legal.css`), `/app-config.json`, and
+`/.well-known/security.txt` (where to report a vulnerability: `feedback@tourenbuddy.ch`, the
+contact of the imprint; renew its `Expires` date before 2027-12-23). `public/_headers` sets the
+security headers of every page and of the web app (HTTPS only, no framing, no plugins; a script
+rule in report-only mode until it is enforced: `docs/security.md`, O1).
 
 Before the first store submission:
 
@@ -300,8 +428,8 @@ Before the first store submission:
    user content), Diagnostics and Usage Data (no crash reporting or analytics; app version and
    device kind on the push token serve delivery only), Search History (map search goes straight
    to swisstopo, answered in real time), Customer Support (feedback is a `mailto:`). Supabase,
-   Cloudflare, Brevo and Twilio process data for us, so they count as us, not as third-party
-   partners. Tour recommendations (#88, `docs/recommendations.md`) send the places of the user's
+   Cloudflare, Brevo, Twilio and Infomaniak (the encrypted backup) process data for us, so they
+   count as us, not as third-party partners. Tour recommendations (#88, `docs/recommendations.md`) send the places of the user's
    open tours (goals and starts; the end of a ski tour, a flight or a bike ride too), as saved
    (not rounded: planned objectives, not where the user is; owner, O-15), with their heights to
    Open-Meteo when the app opens, at most every 6 hours, and those of friends' tours when the user
@@ -314,7 +442,10 @@ Before the first store submission:
    swisstopo is asked for a tour's postal code for the MeteoSwiss link. No new
    data type: tour places are already declared as Other User Content. The user's own
    recommendation limits (Profile → Recommendations) are stored on the profile, as the pace: app
-   settings, no data type of their own (the privacy policy names them). Decide before submitting
+   settings, no data type of their own (the privacy policy names them). Finding friends by phone
+   number counts how many numbers an account has looked up today (`phone_lookup_usage`, #100: one
+   count per account, never the numbers, deleted with the account), so nobody can test whole number
+   ranges: abuse prevention inside App Functionality, no data type of its own. Decide before submitting
    whether Open-Meteo's logs make it a third-party partner for that type (then add "Not linked to
    you" for Other User Content). The listing then shows "Data Linked to You" and "Data Not Used to Track You".
 
@@ -353,7 +484,18 @@ with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
 2. Same page: **Minimum password length** 8, **Password requirements** "Lowercase, uppercase
    letters, digits and symbols", and **Secure password change** on (the Vue change
    `add-native-backend`): a password set on a session older than a day then needs a code. The app
-   checks the same length and characters before it sends a password (`passwordProblem`).
+   checks the same length and characters before it sends a password (`passwordProblem`). **Email
+   OTP expiration** `900`: the code mails say fifteen minutes. On the page above it, **Allow
+   anonymous sign-ins** off: no app uses them. What the hosted project says (all three `false`; the
+   health check asks the same). The key is the public one the apps carry: Settings → API Keys, the
+   publishable key or the legacy `anon` key, without the angle brackets. An answer with a `message`
+   in place of the three values means the key was refused:
+
+   ```sh
+   curl -s "https://<project>.supabase.co/auth/v1/settings" -H "apikey: <anon key>" |
+     jq 'if .external then {mailer_autoconfirm, phone_autoconfirm, anonymous: .external.anonymous_users} else . end'
+   ```
+
 3. Authentication → Passkeys: on, display name `TourenBuddy`, relying party ID `tourenbuddy.ch`,
    origins `https://tourenbuddy.ch, https://test.tourenbuddy.ch`. Never change the relying party
    ID once someone has a passkey: every passkey would stop working.
@@ -489,8 +631,8 @@ first Android release, in this order:
    | App activity        | Other user-generated content | tours, notes, free days, calendar links, reports | no       |
    | Device or other IDs | Device or other IDs          | push token per device                            | yes      |
 
-   For each: collected, **not shared** (Supabase, Cloudflare, Brevo, Twilio and Google's push
-   service process data for us, which Google does not count as sharing), not processed
+   For each: collected, **not shared** (Supabase, Cloudflare, Brevo, Twilio, Infomaniak and
+   Google's push service process data for us, which Google does not count as sharing), not processed
    ephemerally, purpose **App functionality** (name and email also **Account management**). Left
    out, as on iOS: Location (stays on the device: "My location" asks Google Play services' fused
    location provider, the system location service, as Core Location does on iOS), App info and

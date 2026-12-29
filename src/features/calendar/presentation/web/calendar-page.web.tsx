@@ -8,11 +8,13 @@ import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { BaseIconButton } from '@/core/web/base-icon-button.web';
 import { classes } from '@/core/web/classes';
+import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
 import { ExtendedFab } from '@/core/web/extended-fab.web';
 import { Transition } from '@/core/web/transition.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useNextTick } from '@/core/web/use-next-tick.web';
 import { useScrollLock } from '@/core/web/use-scroll-lock.web';
+import { useSnackbar } from '@/core/web/use-snackbar.web';
 import { useAvailabilityStore } from '@/features/calendar/presentation/stores/availability-store';
 import { useCalendarFeedStore } from '@/features/calendar/presentation/stores/calendar-feed-store';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
@@ -56,6 +58,12 @@ export function CalendarPage() {
   const saving = useAvailabilityStore((s) => s.saving);
   const hasFeeds = useCalendarFeedStore((s) => s.feeds.length > 0);
   const availability = () => useAvailabilityStore.getState();
+  // As in the apps: free days that could not be saved say so. The panel stayed open without a
+  // word (#100); the days stay as marked for another try.
+  const snackbar = useSnackbar();
+  async function saveAvailability() {
+    if (!(await availability().save())) snackbar.show(t('calendar.availability.saveFailed'));
+  }
   const nextTick = useNextTick();
   const isDesktop = useIsDesktop();
   const planned = useRef<PlannedCalendarHandle>(null);
@@ -207,6 +215,11 @@ export function CalendarPage() {
 
   return (
     <div className={c('calendar-page', { 'calendar-page--tour-locked': tourLockActive })}>
+      <ErrorSnackbar
+        message={snackbar.snackbar.message}
+        visible={snackbar.snackbar.visible}
+        onDismiss={snackbar.dismiss}
+      />
       {createPortal(
         <Transition name="tour-slide" cls={tourSlideCls}>
           {tourRunning && (
@@ -332,7 +345,7 @@ export function CalendarPage() {
                 variant="primary"
                 size="sm"
                 disabled={saving}
-                onClick={() => void availability().save()}
+                onClick={() => void saveAvailability()}
               >
                 {t('calendar.availability.save')}
               </BaseButton>

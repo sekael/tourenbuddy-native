@@ -68,13 +68,18 @@ jobs:
 
       - name: Build
         if: steps.check.outputs.build == 'true'
+        # Via env, never `${{ }}` inside `run:`: the link and the version come from a server's answer.
+        env:
+          HREF: ${{ steps.check.outputs.href }}
+          VERSION: ${{ steps.check.outputs.version }}
+          FORCE: ${{ inputs.force }}
         run: |
-          curl -fsSL "${{ steps.check.outputs.href }}" -o ski.zip
+          curl -fsSL "$HREF" -o ski.zip
           unzip -q ski.zip -d ski
-          args=(--gpkg ski/ski_routes_2056.gpkg --version "${{ steps.check.outputs.version }}" --out out --base "$DATA_URL")
+          args=(--gpkg ski/ski_routes_2056.gpkg --version "$VERSION" --out out --base "$DATA_URL")
           [[ -f previous.json ]] && args+=(--previous previous.json)
-          [[ "${{ inputs.force }}" == "true" ]] && args+=(--force)
-          npx --yes tsx@4 scripts/ski-routes/build.ts "${args[@]}"
+          [[ "$FORCE" == "true" ]] && args+=(--force)
+          npx --yes tsx@4.23.16 scripts/ski-routes/build.ts "${args[@]}"
 
       - name: Deploy to Cloudflare Pages
         if: steps.check.outputs.build == 'true'
@@ -82,9 +87,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          # An exact wrangler: this step holds the Cloudflare token, and `@4` would run whatever
+          # was published last. Raise it by hand (docs/security.md, "Dependencies").
           # First run bootstraps the project; afterwards this fails harmlessly ("already exists").
-          npx --yes wrangler@4 pages project create tourenbuddy-data --production-branch main || true
-          npx --yes wrangler@4 pages deploy out --project-name tourenbuddy-data --branch main --commit-dirty=true
+          npx --yes wrangler@4.177.0 pages project create tourenbuddy-data --production-branch main || true
+          npx --yes wrangler@4.177.0 pages deploy out --project-name tourenbuddy-data --branch main --commit-dirty=true
 
       # GitHub disables scheduled workflows in public repos after 60 days without repo activity.
       # Re-enabling on every run is meant to reset that timer (unverified, see runbook).

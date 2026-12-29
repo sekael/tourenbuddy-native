@@ -22,7 +22,7 @@ Checked on 2026-11-18 (`dig` or any DNS lookup shows the same):
 | TXT (SPF) | `v=spf1 include:_spf.mail.hostinger.com ~all` | Allows Hostinger to send for the domain |
 | TXT | `brevo-code:…` | Brevo's domain check: keep |
 | CNAME | `brevo1._domainkey` → `b1.tourenbuddy-ch.dkim.brevo.com` (and `brevo2`) | Brevo signs the app's mail (DKIM): keep |
-| TXT `_dmarc` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | DMARC in report-only mode: keep |
+| TXT `_dmarc` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | DMARC in report-only mode: section 4 tightens it |
 
 **Before you change anything:** log in to Hostinger (hPanel → Emails). If there is a mailbox for
 tourenbuddy.ch that you use, stop here and decide whether to keep it (it is usually paid after a
@@ -44,7 +44,7 @@ trial). If there is none, the Hostinger MX and SPF entries are dead weight and g
    v=spf1 include:_spf.mx.cloudflare.net ~all
    ```
    Brevo needs no SPF entry: it signs with its DKIM keys above, which is what DMARC checks.
-6. Leave `brevo-code`, the `brevo1`/`brevo2._domainkey` CNAMEs and `_dmarc` as they are.
+6. Leave `brevo-code`, the `brevo1`/`brevo2._domainkey` CNAMEs and `_dmarc` as they are here.
 7. Optional: **Catch-all address** → Drop, so mail to unknown addresses at the domain is refused
    rather than forwarded.
 
@@ -94,6 +94,37 @@ the sender. At the receiving end, "Show original" (Gmail) or the headers show `d
 `tourenbuddy.ch` and `dmarc=pass`. For a score, send one mail to the address
 [mail-tester.com](https://www.mail-tester.com) gives you (free, a few tests a day).
 
+## 4. Refuse forged mail (DMARC)
+
+With `p=none`, a receiver delivers mail that only claims to come from tourenbuddy.ch and merely
+reports it. `p=quarantine` sends it to spam. Our own mail passes because Brevo signs it as
+tourenbuddy.ch (the two `_domainkey` records), so first make sure that it does.
+
+1. **See who sends.** Cloudflare dashboard → `tourenbuddy.ch` → **Email** → **DMARC Management** →
+   **Enable DMARC Management**, and accept its change: it adds a second report address (`rua`) to
+   the `_dmarc` record. The first reports take a day or more.
+2. **Look at one real mail of each kind:** a sign-in code, a notification, and a reply you write as
+   feedback@, each sent to a mailbox outside the domain. Gmail: the mail's menu → **Show original**.
+   `DKIM` must be `PASS` with domain `tourenbuddy.ch`, and `DMARC` `PASS`. `DKIM` with another
+   domain only (`brevo.com`, `sendinblue.com`): stop; in Brevo → Senders, domains & dedicated IPs →
+   Domains, `tourenbuddy.ch` must show as authenticated first.
+3. **A week later, read the reports:** same page, the sources list. Brevo passes DKIM and DMARC.
+   Any other source is either yours (then it must sign as tourenbuddy.ch first) or forged (what this
+   is for).
+4. **Switch.** Cloudflare → **DNS** → **Records** → the TXT record `_dmarc` → **Edit**. In its
+   content change only `p=none` to `p=quarantine`, leave every `rua` address, Save. There must be
+   one `_dmarc` record, never two:
+   ```text
+   v=DMARC1; p=quarantine; rua=mailto:rua@dmarc.brevo.com,mailto:<the address Cloudflare added>
+   ```
+5. **Check.** `dig +short TXT _dmarc.tourenbuddy.ch` shows `p=quarantine`. Ask for a sign-in code:
+   it arrives in the inbox, not in spam. Write **as** feedback@ **to** `feedback@tourenbuddy.ch`: it
+   arrives too. The abuse alerts take that way, and Cloudflare warns that a strict policy can stop
+   forwarded mail. If either fails, set `p=none` again; receivers follow once the record's TTL has
+   passed.
+6. **Later,** after a month of clean reports: `p=reject`, the same way. Forged mail is then not
+   delivered at all.
+
 ## Limits of the free plans
 
 - **Cloudflare Email Routing:** receive and forward only (it never sends), up to 200 rules and
@@ -101,8 +132,6 @@ the sender. At the receiving end, "Show original" (Gmail) or the headers show `d
 - **Brevo free:** 300 emails a day across everything Brevo sends for TourenBuddy (sign-in codes,
   notifications, abuse alerts, your replies). If the app's own mail ever nears the limit, replies are
   the first thing to move elsewhere.
-- **DMARC** stays at `p=none` (reports only). Once a few weeks of reports show only Brevo and
-  Cloudflare sending as tourenbuddy.ch, you can tighten it to `p=quarantine`.
 
 ## Later
 

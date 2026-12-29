@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 import { bounded } from '@/core/async';
 import { sessionTrust } from '@/core/auth/session-trust';
 import { createLogger } from '@/core/logging/logger';
+import { connectivity } from '@/core/offline/online';
 import { supabase } from '@/core/supabase';
 
 export type PostgresBinding = {
@@ -156,11 +157,22 @@ AppState.addEventListener('change', (state) => {
   });
 });
 
-// Reads were skipped while the session was unverified; nothing else would refetch, since the
-// channels never dropped.
-sessionTrust.subscribe((state, previous) => {
-  if (!previous.unverified || state.unverified) return;
+function refetchSubscribed() {
   for (const entry of entries.values()) {
     if (entry.subscribed) entry.listeners.forEach((listener) => listener.onSubscribed?.());
   }
+}
+
+// Reads were skipped while the session was unverified; nothing else would refetch, since the
+// channels never dropped.
+sessionTrust.subscribe((state, previous) => {
+  if (previous.unverified && !state.unverified) refetchSubscribed();
+});
+
+// The same while the device counted as offline though the backend answered (the system says "no
+// internet", the probe in `online.ts` finds the backend seconds later): the channels joined, their
+// refetch was skipped as unreachable, and every list stayed on the device's snapshot, with what
+// the server had deleted since (#100).
+connectivity.subscribe((state, previous) => {
+  if (state.online && !previous.online) refetchSubscribed();
 });

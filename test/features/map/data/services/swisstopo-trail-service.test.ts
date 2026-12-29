@@ -97,6 +97,21 @@ describe('mapSkiRoute', () => {
       sacUrl: 'https://sac/de',
     });
   });
+
+  it('should drop a route link that is not a web address', () => {
+    const line = {
+      type: 'LineString' as const,
+      coordinates: [
+        [8, 46],
+        [8.1, 46.1],
+      ],
+    };
+    const linked = (url: string) =>
+      mapSkiRoute(feature(line, { target_name: 'Piz', url_sac_de: url }), 'de').route?.sacUrl;
+    expect(linked('javascript:alert(1)')).toBeNull();
+    expect(linked('http://sac.example/route')).toBeNull();
+    expect(linked('https://www.sac-cas.ch/route')).toBe('https://www.sac-cas.ch/route');
+  });
 });
 
 describe('fetchSkiRoute', () => {

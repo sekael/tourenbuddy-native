@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/core/adaptive/icon';
 import type { IconName } from '@/core/adaptive/icons';
@@ -44,7 +44,7 @@ import { useTourReport } from '@/features/conditions/presentation/use-tour-repor
 
 import { ActivityDisc } from './activity-disc';
 import { AttachmentsSection } from './attachments-section';
-import { LinkedToursSection } from './linked-tours-section';
+import { LinkedToursSection, useLinksFirst } from './linked-tours-section';
 import { OutingNavigator } from './outing-navigator';
 import { PartnerMessageRow } from './partner-message-row';
 import { useRouteNumbers } from './route-numbers';
@@ -110,6 +110,7 @@ export function TourDetailPage({
   const pace = usePace();
   const owner = useFriendDisplayName(tour?.isFriendTour ? tour.userId : null);
   const pendingCount = useTourSuggestionsStore((s) => s.pendingCountByTour[id] ?? 0);
+  const linksFirst = useLinksFirst(id);
   const me = useSessionUserId();
   const myPending = useTourSuggestionsStore(
     (s) =>
@@ -236,8 +237,11 @@ export function TourDetailPage({
     !!tour.endDate &&
     tour.endDate > tour.plannedDate;
 
+  // A switch the server refuses springs back (the store) and says so. Nothing caught it before:
+  // it sprang back without a word (#100).
+  const saveFailed = () => Alert.alert(t('tours.infoSheet.saveFailed'));
   const setCompleted = (completed: boolean) => {
-    void useToursStore.getState().setCompleted(tour.id, completed);
+    void useToursStore.getState().setCompleted(tour.id, completed).catch(saveFailed);
     if (completed) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
@@ -391,6 +395,10 @@ export function TourDetailPage({
     </View>
   );
 
+  // A link request that waits is the first thing on the page; otherwise the links follow the
+  // conditions (`useLinksFirst`).
+  const links = <LinkedToursSection tour={tour} onOpenTour={onOpenTour} />;
+
   return (
     <Page
       title={name}
@@ -428,6 +436,7 @@ export function TourDetailPage({
           : []),
       ]}
     >
+      {linksFirst ? links : null}
       {isOwner ? (
         // As in the PWA, the switch makes the tour private (friends see it unless). Who sees a
         // private tour is the section's footer, where it wraps in full.
@@ -445,7 +454,10 @@ export function TourDetailPage({
             icon="lock"
             value={tour.visibility === 'private'}
             onValueChange={(hidden) =>
-              void useToursStore.getState().setVisibility(tour.id, hidden ? 'private' : 'friends')
+              void useToursStore
+                .getState()
+                .setVisibility(tour.id, hidden ? 'private' : 'friends')
+                .catch(saveFailed)
             }
           />
         </ListSection>
@@ -461,7 +473,7 @@ export function TourDetailPage({
 
       <ConditionsSection tour={tour} report={report} />
 
-      <LinkedToursSection tour={tour} onOpenTour={onOpenTour} />
+      {linksFirst ? null : links}
 
       {tour.startPoint || tour.endPoint || tour.gpxFilepath ? (
         <ListSection>

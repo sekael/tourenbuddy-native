@@ -1,0 +1,32 @@
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+  /* Clear of a sticky header when it scrolls into view. */
+  scroll-margin-top: var(--spacing-md);
+  /* Above a form's own buttons: they stay in view with it. */
+  scroll-margin-bottom: 5rem;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+}
+
+.dismiss {
+  flex-shrink: 0;
+  /* A 24 px target (WCAG 2.5.8) around the small icon. */
+  min-width: 24px;
+  min-height: 24px;
+  color: inherit;
+}

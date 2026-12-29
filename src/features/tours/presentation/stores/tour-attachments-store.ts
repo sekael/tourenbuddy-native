@@ -309,13 +309,17 @@ export const useTourAttachmentsStore = create<State>()((set, get) => {
     error: null,
 
     load: async (tourId) => {
+      const me = sessionUser.getState().id;
+      if (!me) return;
       set({ loading: true, error: null });
       const seq = writeSeq;
       try {
         await cachedLoad(
-          `attachments:${tourId}`,
+          // Ends in the user's id, like every snapshot: sign-out deletes by that suffix (#100).
+          `attachments:${tourId}:${me}`,
           () => repository.list(tourId),
           (rows) => {
+            if (sessionUser.getState().id !== me) return; // signed out meanwhile
             if (seq !== writeSeq) return; // a write landed meanwhile: it wins
             set((s) => ({ attachmentsByTour: { ...s.attachmentsByTour, [tourId]: rows } }));
           },

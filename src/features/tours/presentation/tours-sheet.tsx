@@ -252,7 +252,10 @@ function ToursListPage({
       label: tour.completed ? t('tours.list.markOpen') : t('tours.infoSheet.completeTourBtn'),
       icon: 'check_circle',
       onPress: () => {
-        void useToursStore.getState().setCompleted(tour.id, !tour.completed);
+        void useToursStore
+          .getState()
+          .setCompleted(tour.id, !tour.completed)
+          .catch(() => Alert.alert(t('tours.infoSheet.saveFailed')));
         if (!tour.completed)
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       },

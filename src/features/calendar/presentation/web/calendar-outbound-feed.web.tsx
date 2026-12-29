@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
+import { keepInView } from '@/core/web/keep-in-view.web';
 import {
   outboundUrl as outboundUrlOf,
   useCalendarFeedStore,
@@ -50,7 +51,7 @@ export function CalendarOutboundFeed() {
         </BaseButton>
       </div>
       {confirming ? (
-        <div className={c('confirm')} role="alert">
+        <div ref={keepInView} className={c('confirm')} role="alert">
           <span>{t('calendar.sync.regenerateConfirm')}</span>
           <BaseButton variant="secondary" onClick={() => setConfirming(false)}>
             {t('calendar.availability.cancel')}

@@ -96,7 +96,10 @@ For each template:
 
 ## 3. Set Worker secrets
 
-> **Env var naming:** Worker secrets use **plain names** (no `VITE_` prefix). The `VITE_` prefix is exclusively for the **frontend** (Vite injects `VITE_*` into the client bundle). Worker code reads `env.VAPID_PUBLIC_KEY`, not `env.VITE_VAPID_PUBLIC_KEY`. Setting `VITE_*` variants on the Worker has no effect.
+One more Worker secret, `NOTIFY_WEBHOOK_SECRET`, is set in step 4, together with its copy in the
+database.
+
+> **Env var naming:** Worker secrets use **plain names**. The `EXPO_PUBLIC_` prefix is only for the **apps and the web app** (Expo puts `EXPO_PUBLIC_*` into the client bundle). Worker code reads `env.VAPID_PUBLIC_KEY`; an `EXPO_PUBLIC_*` variant set on the Worker has no effect.
 
 ```sh
 cd services/email-hook
@@ -108,7 +111,9 @@ wrangler secret put SUPABASE_URL
 wrangler secret put SUPABASE_SERVICE_ROLE_KEY
 # → paste service role key from Supabase project settings
 
-# VAPID (from step 1)
+# VAPID (from step 1). A new pair replaces the old one everywhere: the public key also goes to
+# GitHub (step 5), the web app is released again, and every browser subscribes again
+# (docs/incident-response.md, "Credentials", Web Push keys).
 wrangler secret put VAPID_PUBLIC_KEY
 wrangler secret put VAPID_PRIVATE_KEY
 wrangler secret put VAPID_SUBJECT
@@ -144,6 +149,10 @@ wrangler secret put FCM_SERVICE_ACCOUNT
 
 # Abuse report alerts (docs/moderation.md). A Brevo-verified sender address; alerts go to it.
 wrangler secret put MODERATION_EMAIL   # → feedback@tourenbuddy.ch
+
+# The scheduled health check (GET /health; docs/publishing.md, "Health check"). The same value as
+# the repository secret HEALTH_SECRET. Without it the route answers 401 to everybody.
+wrangler secret put HEALTH_SECRET      # → openssl rand -base64 32
 ```
 
 Check native push after deploying: sign in on the iPhone (a development build from Xcode gets
@@ -183,31 +192,22 @@ and creates the `push_subscriptions` table with RLS.
 
 ## 5. Set frontend environment variables
 
-As GitHub Actions secrets (below — the Pages dashboard is not read by CI) and in your local `.env.local`:
+The apps and the web app read two values:
 
 ```
-VITE_VAPID_PUBLIC_KEY=<publicKey from step 1>
-VITE_NOTIFY_HOOK_URL=https://tourenbuddy-email-hook.<your-account>.workers.dev
+EXPO_PUBLIC_VAPID_PUBLIC_KEY=<publicKey from step 1>
+EXPO_PUBLIC_NOTIFY_HOOK_URL=https://tourenbuddy-email-hook.<your-account>.workers.dev
 ```
 
-`VITE_VAPID_PUBLIC_KEY` lets a browser subscribe to push. `VITE_NOTIFY_HOOK_URL` is only used for the calendar endpoints (on-demand sync, `.ics` feed URL) — notification dispatch goes database → Worker through the Vault entries above.
+`EXPO_PUBLIC_VAPID_PUBLIC_KEY` lets a browser subscribe to push (web only). `EXPO_PUBLIC_NOTIFY_HOOK_URL` is used for account deletion, the calendar endpoints (on-demand sync, `.ics` feed URL) and the snow stations; notification dispatch goes database → Worker through the Vault entries above.
 
-> **The `VITE_` prefix is required for these** — Vite only exposes env vars with that prefix to client code. Do NOT add `VITE_` prefix to Worker secrets (step 3); those are read server-side without the prefix. `VITE_VAPID_PUBLIC_KEY` (frontend) and `VAPID_PUBLIC_KEY` (Worker) must hold the **same value** — they are the same keypair, just named per consumer convention.
+> `EXPO_PUBLIC_VAPID_PUBLIC_KEY` (app) and `VAPID_PUBLIC_KEY` (Worker) must hold the **same value**: they are the same keypair, named per consumer. The Worker URL is the full URL, `https://` included.
 
-> **`VITE_NOTIFY_HOOK_URL` MUST include the `https://` scheme.** The frontend validates it via `z.string().url()`; a bare hostname like `tourenbuddy-email-hook.<account>.workers.dev` fails validation and the app blank-screens on boot. Always paste the full URL.
+Where they are set:
 
-### GitHub Actions secrets (for CI deploys)
-
-The CI workflows (`build-web-and-push.yml`, `deploy-preview.yml`) construct `.env` from GitHub Actions secrets at build time. Pages dashboard env vars are NOT used by these workflows. Set under **repo → Settings → Secrets and variables → Actions → Repository secrets**:
-
-| Secret name             | Value                                                  | Notes                                                              |
-| ----------------------- | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| `SUPABASE_URL`          | `https://<project>.supabase.co`                        | Include `https://` scheme                                          |
-| `SUPABASE_ANON_KEY`     | publishable/anon key                                   |                                                                    |
-| `VAPID_PUBLIC_KEY`      | VAPID publicKey                                        | Same value as Worker secret                                        |
-| `NOTIFY_HOOK_URL`       | `https://tourenbuddy-email-hook.<account>.workers.dev` | **Include `https://` scheme — bare hostname fails URL validation** |
-| `CLOUDFLARE_API_TOKEN`  | Pages:Edit-scoped token                                | For `wrangler pages deploy`                                        |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID                                  |                                                                    |
+- A local run: `.env.local` at the repository root (the repository's `README.md`, "Backend").
+- The released web app and the pull-request previews: GitHub Actions secrets, read by `.github/workflows/release.yml` (`VAPID_PUBLIC_KEY`, `NOTIFY_HOOK_URL`) and `.github/workflows/web-preview.yml` (`PREVIEW_VAPID_PUBLIC_KEY`, `PREVIEW_NOTIFY_HOOK_URL`). The Pages dashboard's variables are not read. The tables with every secret: `docs/publishing.md`.
+- The iOS and Android builds: EAS environment variables (`docs/publishing.md`).
 
 ## 6. Deploy
 
@@ -219,8 +219,7 @@ without `/notify/event` and those pushes are lost (the inbox is unaffected).
 # Deploy Worker
 cd services/email-hook && npx wrangler@latest deploy
 
-# Deploy frontend (triggers Cloudflare Pages build)
-git push
+# The web app deploys with a release, the apps through EAS (docs/publishing.md).
 ```
 
 ## Local development & manual testing
@@ -275,16 +274,16 @@ npx wrangler dev --port 8787
 
 ### 2. Configure the frontend
 
-In `.env.local` at repo root:
+In `.env.local` at the repository root (the repository's `README.md`, "Backend"):
 
 ```
-VITE_SUPABASE_URL=http://127.0.0.1:54321
-VITE_SUPABASE_ANON_KEY=<from `supabase status`>
-VITE_VAPID_PUBLIC_KEY=<same publicKey from step 1>
-VITE_NOTIFY_HOOK_URL=http://127.0.0.1:8787
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_ANON_KEY=<from `supabase status`>
+EXPO_PUBLIC_VAPID_PUBLIC_KEY=<same publicKey from step 1>
+EXPO_PUBLIC_NOTIFY_HOOK_URL=http://127.0.0.1:8787
 ```
 
-Restart `npm run dev` after editing `.env.local`.
+Restart the dev server (`npm run web` or `npm start`) after editing `.env.local`.
 
 ### 2b. Point the local DB at the Worker
 

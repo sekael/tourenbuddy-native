@@ -272,7 +272,11 @@
   --nav-bar-height: 64px;
   /* The rail floats inside the window's edge: its margin, then the rail itself. */
   --nav-rail-margin: var(--spacing-sm);
-  --nav-rail-width: calc(var(--nav-rail-margin) + 88px);
+  /* The rail, the panel beside it and the drawer grow with the reader's text size (the browser's
+     font size setting; `rem` follows it), by a quarter at most: at "Very large" a place's name
+     stuck out of its tile and «Benachrichtigungen» broke after the «e» (owner, #100). As before
+     at the default size. `map-page.web.tsx` mirrors the three widths. */
+  --nav-rail-width: calc(var(--nav-rail-margin) + clamp(88px, 5.5rem, 110px));
   /* What the navigation takes at the bottom (phone) or the left (desktop); 0 without it. */
   --nav-inset-bottom: 0px;
   --nav-inset-left: 0px;
@@ -287,7 +291,7 @@
   );
 
   /* A place's panel beside the rail (desktop) */
-  --place-panel-width: 400px;
+  --place-panel-width: clamp(400px, 25rem, 500px);
   /* Where the map's free area starts at the left: past the rail, and past a place's panel. */
   --map-left: var(--nav-inset-left);
   /* The map's round controls and the tours capsule share one height. */

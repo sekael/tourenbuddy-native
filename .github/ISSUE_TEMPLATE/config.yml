@@ -1,0 +1,5 @@
+# Shown on the "New issue" page next to the forms (#100, SECURITY.md).
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/sekael/tourenbuddy-native/security/policy
+    about: Please do not open a public issue for a vulnerability. The policy says how to report it privately.

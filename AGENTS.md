@@ -42,7 +42,7 @@ Decided or default in #32. Versions come from `npx expo install`; `package-lock.
   `buttonStyle('glass')`: `glassEffect()` leaves a halo as it closes), `expo-glass-effect` for
   floating map controls (D6). iOS 26 minimum, so no non-glass fallback. Navigation: Map · Calendar ·
   Contacts · Profile in the system tab bar (`NativeTabs` on iOS and Android); on the Map tab only,
-  one row of map controls in the thumb zone right above it (search, the "My Tours | Add tour"
+  one row of map controls in the thumb zone right above it (search, the "My tours | Add tour"
   capsule, the map button opening map layers with previews, the legend and offline maps), with
   "My location" at the right edge right above the map button (the web map: above its menu
   trigger); other destinations as sheet routes. Icons are the PWA's Material Symbols on every platform (SF Symbols
@@ -138,6 +138,13 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   palette or literals); text uses `Text` from `@/core/adaptive/text`. Honor Reduce Motion
   (`useReducedMotion`): no travel, overshoot or press scaling.
 - Run `npm run check` (lint, type check, tests) before declaring a task done.
+- Security (`docs/security.md`, #100): a new `package.json` goes into `MANIFESTS` in
+  `scripts/audit.mjs` and into `.github/dependabot.yml`; a new action from a publisher other than
+  GitHub is pinned to a commit; a secret reaches only the workflow step that uses it. A new
+  supplier, credential or switch gets its row in `docs/security.md` and
+  `docs/incident-response.md` in the same pull request. A function that returns another user's
+  name, number or email checks the relationship itself and gets a pgTAP test with a stranger as
+  caller.
 - Agents cannot build or run the iOS and Android apps; the owner builds and measures on a Mac and
   devices. Give exact commands and what to look for.
 
@@ -198,7 +205,9 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   (`services/email-hook/SETUP-NOTIFICATIONS.md`).
 - Every `create table` in `public` grants the Data API in the same file
   (`grant all on table public.<name> to anon, authenticated, service_role;`), or PostgREST can't see
-  it. RLS still decides the rows.
+  it. RLS still decides the rows. Sole exception: a table no app may read or write
+  (`phone_lookup_usage`, `backup_log`) revokes the clients' rights instead and grants only what
+  its one reader needs, with a comment saying so and a pgTAP test for each role.
 - Functions are not executable by clients unless granted: `grant execute on function
   public.<fn>(<args>) to authenticated;` in the migration that creates it. Helpers called only from
   other definer functions or triggers get no client grant. Every `security definer` function sets

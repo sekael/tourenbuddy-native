@@ -63,7 +63,8 @@ A fourth, only for testing the update gate, replaces `https://tourenbuddy.ch/app
   The URL depends on where the app runs: iOS Simulator and web `http://127.0.0.1:54321`; the Android emulator and an Android phone on USB the same after `adb reverse` (see "Android" below), otherwise `http://10.0.2.2:54321` on the emulator; any other phone your Mac's address on the same Wi-Fi (`http://192.168.x.y:54321`).
   `supabase db reset` replays every migration and `supabase/seed.sql`; `supabase test db` then runs the pgTAP suites in `supabase/tests/`.
   `config.toml` changes need `supabase stop && supabase start` (`db reset` does not reload it).
-- **Seeded users** (`supabase/seed.sql`, never pushed): Patrick, Jakob, Reni, Selim, Anna and Lena, `<name>@tourenbuddy.ch`, phones `+41790000001` to `…06`, with friendships, requests and tours to try every friend and tour view (the file's header lists them). Sign in with an email code from Mailpit; phone codes for the first three numbers are `123456`.
+  Run `supabase start` in a checkout you keep (the main one), not in a branch's worktree: the stack reads the sign-in mail (`supabase/templates/sign-in-code.html`) from the folder it was started in. Once that folder is removed, mails in Mailpit read "Your sign-in link" and carry no code, until the next `supabase stop && supabase start` (data is kept).
+- **Seeded users** (`supabase/seed.sql`, never pushed): Patrick, Jakob, Reni, Selim, Anna and Lena, `<name>@tourenbuddy.ch`, phones `+41790000001` to `…06`, with friendships, requests and tours to try every friend and tour view (the file's header lists them). Sign in with an email code from Mailpit or the password `test-password-123`; phone codes for the first three numbers are `123456`.
 - **Local secrets:** `supabase/.env` (the values `config.toml` reads with `env(...)`: Brevo SMTP, the email hook secret, the Twilio placeholder token) and `services/email-hook/.dev.vars` (the Worker's, for `npx wrangler dev`; start from `.dev.vars.example`). Both are gitignored; never commit them.
   `SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN` needs a value (any, e.g. `test`) in `supabase/.env` or your shell before `supabase start`: the placeholder Twilio provider behind the test phone codes needs it.
 - **Auth emails:** by default every email lands in Mailpit. To send them like production (the Worker as Send Email Hook with the Brevo templates), set `enabled = true` under `[auth.hook.send_email]` in `config.toml` (never commit the flip), put the same `SEND_EMAIL_HOOK_SECRET` into both secret files, run `npx wrangler dev` in `services/email-hook/` and restart the stack. Notification and calendar values: [services/email-hook/SETUP-NOTIFICATIONS.md](./services/email-hook/SETUP-NOTIFICATIONS.md).
@@ -84,6 +85,18 @@ A fourth, only for testing the update gate, replaces `https://tourenbuddy.ch/app
 
 `EXPO_PUBLIC_*` values are compiled into the app, so restart the dev server with `npm start -- --clear` after changing them.
 Releases get them from EAS environment variables and GitHub secrets: see [docs/publishing.md](./docs/publishing.md).
+
+## Security
+
+- **Found a vulnerability?** [SECURITY.md](./SECURITY.md): write to `feedback@tourenbuddy.ch`.
+- **An incident is happening** (a leaked key, a user seeing another's data, an attack):
+  [docs/incident-response.md](./docs/incident-response.md). Its first screen says what to do first.
+- **Going live with the risk assessment** (#129), step by step:
+  [docs/go-live-risk-assessment.md](./docs/go-live-risk-assessment.md).
+- **What protects users' data,** the risk assessment, each supplier's requirements and how
+  vulnerable libraries are reported: [docs/security.md](./docs/security.md).
+  `node scripts/audit.mjs` checks the three lockfiles for known vulnerabilities, as CI does every
+  weekday.
 
 ## Android
 

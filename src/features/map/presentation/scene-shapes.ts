@@ -28,6 +28,7 @@ import {
 } from './marker-ids';
 import type { LineProps, PointProps } from './tour-map';
 import { stagesOf, type TourScene } from './tour-scene';
+import { wrapLongWords } from '@/features/map/presentation/wrap-long-words';
 
 /**
  * The shapes the map draws around the tours (map-integration): the open tour's or outing's tracks,
@@ -234,14 +235,14 @@ export function focusPoints(scene: TourScene, t: TFunction): Points {
   if (tour?.startPoint) {
     point(tour.startPoint, {
       kind: 'start',
-      ...(tour.startPointName ? { label: tour.startPointName } : {}),
+      ...(tour.startPointName ? { label: wrapLongWords(tour.startPointName) } : {}),
     });
   }
   // A round trip's end is its start: one marker, one name.
   if (tour?.endPoint && !(tour.startPoint && isSameGoal(tour.endPoint, tour.startPoint))) {
     point(tour.endPoint, {
       kind: 'end',
-      ...(tour.endPointName ? { label: tour.endPointName } : {}),
+      ...(tour.endPointName ? { label: wrapLongWords(tour.endPointName) } : {}),
     });
   }
   if (scene.spot) {

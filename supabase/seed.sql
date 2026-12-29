@@ -27,8 +27,8 @@
 --                        suggestions on, since only a marked partner may suggest)
 --   ...10–14          — LENA, one per tour-detail display variant (see end of file)
 --
--- Login locally via OTP code "123456" (see [auth.sms.test_otp] and
--- [auth.email.test_otp] in supabase/config.toml).
+-- Login locally with the email code from Mailpit or the password "test-password-123". Phone
+-- codes for the first three numbers are "123456" ([auth.sms.test_otp] in supabase/config.toml).
 --
 -- All inserts idempotent so re-running this file is safe.
 -- =============================================================================

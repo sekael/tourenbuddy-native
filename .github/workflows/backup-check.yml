@@ -1,0 +1,59 @@
+name: Backup check
+
+# Is the database backup fresh? (docs/security.md, "Backups and alerts".) The backup is made on the
+# owner's Mac (scripts/db-backup/backup.sh), which can stay off or fail without anybody seeing it.
+# Each finished backup leaves a row in the database; once a day this asks the Worker (GET /health)
+# how old the newest one is and fails past three days, so GitHub mails the owner. What to do then:
+# docs/incident-response.md, "Restore the database" ("Backup check" failed).
+#
+# This workflow sees an age in hours, nothing else: no dump, no database password, no storage key.
+# The schedule does nothing until the repository variable DB_BACKUP is `true`, the last step of the
+# setup (docs/publishing.md, "Database backup"); a run started by hand needs no variable.
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: backup-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || vars.DB_BACKUP == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The newest backup is no older than three days
+        env:
+          WORKER_URL: ${{ secrets.NOTIFY_HOOK_URL }}
+          HEALTH_SECRET: ${{ secrets.HEALTH_SECRET }}
+        run: |
+          if [ -z "$HEALTH_SECRET" ] || [ -z "$WORKER_URL" ]; then
+            echo '::error::Not set up: docs/publishing.md, "Health check".'
+            exit 1
+          fi
+          for attempt in 1 2 3; do
+            rm -f health.json
+            curl --silent --show-error --max-time 30 --output health.json \
+              -H "Authorization: Bearer $HEALTH_SECRET" "$WORKER_URL/health" || true
+            state=$(jq -r '.backup.state // "unknown"' health.json 2>/dev/null || echo unknown)
+            age=$(jq -r '.backup.ageHours // "none"' health.json 2>/dev/null || echo none)
+            if [ "$state" = ok ]; then
+              echo "The newest backup is $age hours old."
+              exit 0
+            fi
+            # A late backup stays late: only an answer that could not be read is worth a second try.
+            [ "$state" = unknown ] || break
+            [ "$attempt" = 3 ] || sleep 30
+          done
+          case "$state:$age" in
+            stale:none) echo '::error::There is no database backup yet: docs/publishing.md, "Database backup".' ;;
+            stale:*) echo "::error::The newest database backup is $age hours old. Is the Mac on? Its ~/.tourenbuddy-backup/backup.log says why a run failed: docs/incident-response.md, \"Restore the database\"." ;;
+            off:*) echo '::error::The Worker has no database key: docs/incident-response.md, "The health check failed".' ;;
+            *) echo '::error::The backup record could not be read. Is the Worker deployed, the migration pushed, the secret the same on both sides? docs/incident-response.md, "Restore the database".' ;;
+          esac
+          exit 1

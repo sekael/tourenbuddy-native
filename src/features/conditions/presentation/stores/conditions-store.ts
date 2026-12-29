@@ -358,13 +358,27 @@ export type ConditionsView = {
   retry: () => Promise<void>;
 };
 
+/**
+ * What the forecast block shows for places still missing a forecast. A failed forecast stays on
+ * screen while a background reload runs (a save refetches): it turns to "loading" only for a retry,
+ * which gives its own feedback, or when nothing has failed yet. Switching for each reload made
+ * "Prognose nicht verfügbar" blink (round 2, F-G8-forecast-line-blinks-after-save).
+ */
+export function forecastViewState(
+  missing: boolean,
+  retrying: boolean,
+  forecastFailed: boolean,
+): 'loading' | 'error' | 'ready' {
+  if (!missing) return 'ready';
+  return forecastFailed && !retrying ? 'error' : 'loading';
+}
+
 /** The conditions of `tours` from the stored data; a tour of someone else fetches what it lacks. */
 export function useTourConditions(tours: readonly Tour[]): ConditionsView {
   // The language picks the bulletin's (a change refetches it at the next refresh).
   useTranslation();
   const forecasts = useConditionsStore((s) => s.forecasts);
   const bulletinEntry = useConditionsStore((s) => s.bulletin);
-  const loading = useConditionsStore((s) => s.loading);
   const forecastFailedAt = useConditionsStore((s) => s.forecastFailedAt);
   const forecastFailed = forecastFailedAt != null;
   const bulletinFailed = useConditionsStore((s) => s.bulletinFailed);
@@ -411,7 +425,7 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
     }
     return {
       conditions,
-      state: missing ? (!retrying && !loading && forecastFailed ? 'error' : 'loading') : 'ready',
+      state: forecastViewState(missing, retrying, forecastFailed),
       forecastAt,
       // The last load failed (offline) when the data was older than a refresh allows. A failed load
       // of other places (a friend's tour, a new one) leaves fresh data current (F-G8-stale-note).
@@ -437,7 +451,6 @@ export function useTourConditions(tours: readonly Tour[]): ConditionsView {
     tours,
     forecasts,
     bulletinEntry,
-    loading,
     retrying,
     forecastFailedAt,
     forecastFailed,

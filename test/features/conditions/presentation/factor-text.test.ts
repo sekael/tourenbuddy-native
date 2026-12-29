@@ -58,17 +58,17 @@ describe('recommendation rows (owner, 2026-12-23: name, region, activity and sco
     }) as unknown as Recommendation;
 
   it('should show region and activity, on the planned day too', () => {
-    expect(whereLine(i18n.t, pick('Wasenhorn', 'CH-111'))).toBe('Vaud Alps\u00a0· Ski Tour');
+    expect(whereLine(i18n.t, pick('Wasenhorn', 'CH-111'))).toBe('Vaud Alps\u00a0· Ski tour');
   });
 
   it('should not repeat the name of a tour outside every region', () => {
-    expect(whereLine(i18n.t, pick('Mont Blanc', null))).toBe('Ski Tour');
+    expect(whereLine(i18n.t, pick('Mont Blanc', null))).toBe('Ski tour');
   });
 
   it('should read the score and its colour aloud, no conditions', () => {
     const row = pick('Wasenhorn', 'CH-111', 50);
     expect(recommendationLabel(i18n.t, 'Wasenhorn', row.assessment, whereLine(i18n.t, row))).toBe(
-      'Wasenhorn, Mixed, Score 50 of 100, Vaud Alps\u00a0· Ski Tour',
+      'Wasenhorn, Mixed, Score 50 of 100, Vaud Alps\u00a0· Ski tour',
     );
   });
 
@@ -84,7 +84,7 @@ describe('recommendation rows (owner, 2026-12-23: name, region, activity and sco
     expect(row).toEqual({
       best: best.assessment,
       title: 'Today: Vaud Alps',
-      subtitle: '2 tours: Ski Tour, Hiking',
+      subtitle: '2 tours: Ski tour, Hiking',
     });
   });
 

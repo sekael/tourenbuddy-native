@@ -16,6 +16,7 @@ import {
 import type { SnowMap, SnowStation } from '@/features/conditions/domain/snow';
 import {
   bulletinDue,
+  forecastViewState,
   snowDue,
   STALE_MS,
   useConditionsStore,
@@ -368,5 +369,20 @@ describe('the bulletin’s language (round 1 of the follow-up)', () => {
     expect(bulletins).toHaveBeenCalledWith('en');
     expect(useConditionsStore.getState().bulletin?.language).toBe('en');
     await i18n.changeLanguage('de-CH');
+  });
+});
+
+describe('forecastViewState', () => {
+  it('should show the forecast as ready once nothing is missing, whatever failed before', () => {
+    expect(forecastViewState(false, false, true)).toBe('ready');
+  });
+
+  it('should keep a failed forecast on screen while a background reload runs', () => {
+    expect(forecastViewState(true, false, true)).toBe('error');
+  });
+
+  it('should show loading for a retry, and for a first load that has not failed yet', () => {
+    expect(forecastViewState(true, true, true)).toBe('loading');
+    expect(forecastViewState(true, false, false)).toBe('loading');
   });
 });

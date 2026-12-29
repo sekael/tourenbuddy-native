@@ -196,7 +196,12 @@ export function ContactFormScreen({
     const before = existing?.contactMethods.filter((m) => m.methodType === 'phone') ?? [];
     for (const old of before.filter((m) => !values.includes(phoneKey(m.value)))) {
       const relation = await store.relationshipsForPhone(old.value).catch(() => null);
-      if (!relation?.userId || !(relation.hasFriendship || relation.hasPending)) continue;
+      // Friends that could not be loaded: the number stays, or a friendship ends unasked (#100).
+      if (!relation || relation.unknown) {
+        Alert.alert(t('contacts.detailView.friendsUnknown'));
+        return;
+      }
+      if (!relation.userId || !(relation.hasFriendship || relation.hasPending)) continue;
       const changed = normalized.has(old.id);
       const which =
         relation.hasFriendship && relation.hasPending

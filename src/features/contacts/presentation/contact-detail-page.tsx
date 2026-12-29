@@ -11,10 +11,9 @@ import type { IconName } from '@/core/adaptive/icons';
 import { EmptyState, ListRow, ListSection, type RowAction } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
 import { Text } from '@/core/adaptive/text';
-import { sessionUser } from '@/core/auth/session-user';
+import { isRefusedRequest, TooManyFriendRequestsError } from '@/core/exceptions';
 import { useFormatter } from '@/core/i18n/format';
 import { createLogger } from '@/core/logging/logger';
-import { getCached, putCached } from '@/core/offline/entity-cache';
 import { color, radius, size, space } from '@/core/theme/tokens';
 import {
   formatPhoneDisplay,
@@ -41,14 +40,6 @@ import { useContactsStore } from './stores/contacts-store';
 
 const log = createLogger('ContactDetail');
 
-/** "Save contact only" is remembered per contact on this device (friendships connect prompt). */
-const dismissedKey = () => `connect-dismissed:${sessionUser.getState().id}`;
-
-async function dismissConnect(contactId: string) {
-  const ids = (await getCached<string[]>(dismissedKey()).catch(() => undefined)) ?? [];
-  await putCached(dismissedKey(), [...new Set([...ids, contactId])]).catch(() => {});
-}
-
 /**
  * Who a contact's numbers belong to on TourenBuddy, once per open (friendships): the first one a
  * non-friend user has registered who does not block the user, for the connect prompt.
@@ -58,17 +49,13 @@ function useMatchedUser(contact: Contact | undefined, friend: string | null) {
   const key = `${contact?.id}|${phones}|${friend}`;
   // Answers are kept with the question they answer, so a stale one never shows.
   const [found, setFound] = useState<{ key: string; userId: string } | null>(null);
-  const [dismissedIds, setDismissedIds] = useState<string[] | null>(null);
   const outgoing = useFriendshipsStore((s) => s.outgoing);
   const matched = found?.key === key ? found.userId : null;
-  const dismissed = !contact || !dismissedIds || dismissedIds.includes(contact.id);
 
   useEffect(() => {
     let live = true;
     if (!contact || friend || !isPhoneVerified()) return;
     void (async () => {
-      const ids = (await getCached<string[]>(dismissedKey()).catch(() => undefined)) ?? [];
-      if (live) setDismissedIds(ids);
       for (const phone of phones.split(',').filter(Boolean)) {
         const userId = await useFriendshipsStore.getState().findUserByPhone(phone);
         if (!live) return;
@@ -91,16 +78,7 @@ function useMatchedUser(contact: Contact | undefined, friend: string | null) {
 
   const pending =
     !!matched && outgoing.some((r) => r.toUserId === matched && r.status === 'pending');
-  return {
-    matched,
-    pending,
-    dismissed,
-    dismiss: () => {
-      if (!contact) return;
-      setDismissedIds((ids) => [...(ids ?? []), contact.id]);
-      void dismissConnect(contact.id);
-    },
-  };
+  return { matched, pending };
 }
 
 /**
@@ -131,6 +109,8 @@ export function ContactDetailPage({
   // A friend's own picture or emoji (#90); a blocked one shows none.
   const look = useAvatar(friend && !blocked ? friend : null);
   const [busy, setBusy] = useState(false);
+  // A delete in flight: the friendship goes first, so its connect section must not show meanwhile.
+  const [deleting, setDeleting] = useState(false);
 
   // Deleted here or elsewhere: back to the list.
   useEffect(() => {
@@ -173,8 +153,8 @@ export function ContactDetailPage({
     try {
       await action();
     } catch (error) {
-      log.error('Contact action failed', error);
-      Alert.alert(failure);
+      if (!isRefusedRequest(error)) log.error('Contact action failed', error);
+      Alert.alert(error instanceof TooManyFriendRequestsError ? t(error.i18nKey) : failure);
     } finally {
       setBusy(false);
     }
@@ -399,7 +379,9 @@ export function ContactDetailPage({
           />
         </ListSection>
       ) : null}
-      {connect.matched && !blockedUser && (connect.pending || !connect.dismissed) ? (
+      {/* The contact is saved already, so there is nothing else to offer: "Save contact only" stood
+          here too, and one tap on it hid the request for good (#100). */}
+      {connect.matched && !blockedUser && !deleting ? (
         <ListSection
           title={connect.pending ? undefined : t('friendships.prompt.title')}
           footer={connect.pending ? undefined : t('friendships.prompt.securityNote')}
@@ -407,26 +389,19 @@ export function ContactDetailPage({
           {connect.pending ? (
             <ListRow title={t('friendships.requestSent')} icon="check_circle" chevron={false} />
           ) : (
-            <>
-              <ListRow
-                title={acceptId ? t('friendships.accept') : t('friendships.sendRequest')}
-                icon="person_add"
-                disabled={busy}
-                onPress={() =>
-                  void run(async () => {
-                    const store = useFriendshipsStore.getState();
-                    if (acceptId) await store.accept(acceptId);
-                    else await store.sendRequest(connect.matched!);
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  }, t('friendships.sendFailedRetry'))
-                }
-              />
-              <ListRow
-                title={t('friendships.justSaveContact')}
-                chevron={false}
-                onPress={connect.dismiss}
-              />
-            </>
+            <ListRow
+              title={acceptId ? t('friendships.accept') : t('friendships.sendRequest')}
+              icon="person_add"
+              disabled={busy}
+              onPress={() =>
+                void run(async () => {
+                  const store = useFriendshipsStore.getState();
+                  if (acceptId) await store.accept(acceptId);
+                  else await store.sendRequest(connect.matched!);
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                }, t('friendships.sendFailedRetry'))
+              }
+            />
           )}
         </ListSection>
       ) : null}
@@ -470,7 +445,7 @@ export function ContactDetailPage({
           icon="delete"
           destructive
           disabled={busy}
-          onPress={() => void confirmDeleteContact(t, id, friend)}
+          onPress={() => void confirmDeleteContact(t, id, friend, setDeleting)}
         />
       </ListSection>
     </Page>

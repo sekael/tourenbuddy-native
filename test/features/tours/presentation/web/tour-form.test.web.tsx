@@ -78,7 +78,7 @@ describe('tour form (web): start, goal and end move in the route step only', () 
   it('should offer no pick, remove, suggestion or round trip of its own', () => {
     form();
 
-    expect(screen.queryByRole('button', { name: /^(Pick|Change|Round Trip)$/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Pick|Change|Round trip)$/ })).toBeNull();
     expect(screen.queryByTestId('remove-start-btn')).toBeNull();
     expect(screen.queryByTestId('remove-end-btn')).toBeNull();
     expect(screen.getByTestId('change-route-btn')).toBeTruthy();
@@ -160,7 +160,7 @@ describe("tour form (web): the goal's name is apart from the tour's (owner, 2026
   it('should keep the goal named when the tour is renamed', () => {
     const { ref } = form({ initialDraft: { ...(saved as object), goalName: 'Silberen' } as never });
 
-    fireEvent.change(screen.getByLabelText(/Tour Name/), { target: { value: 'Herbstwanderung' } });
+    fireEvent.change(screen.getByLabelText(/Tour name/), { target: { value: 'Herbstwanderung' } });
 
     // The goal's own field still reads the place.
     expect(screen.getByDisplayValue('Silberen').id).toMatch(/-goal-name$/);
@@ -211,5 +211,44 @@ describe("tour form (web): the goal's name is apart from the tour's (owner, 2026
         goalName: 'Silberen',
       }),
     );
+  });
+});
+
+describe('tour form (web): an elevation the server refuses never leaves the form', () => {
+  const hint = 'Enter an elevation from 0 to 5000 m.';
+
+  it.each([
+    ['', null],
+    ['0', 0],
+    ['5000', 5000],
+  ])('should save "%s"', (value, saves) => {
+    const { ref } = form();
+    const input = document.querySelector<HTMLInputElement>('[id$="-elevation"]')!;
+    fireEvent.change(input, { target: { value: '7' } });
+    fireEvent.change(input, { target: { value } });
+
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(ref.current!.collect()?.draft.elevation).toBe(saves);
+  });
+
+  it.each([
+    ['elevation', '5001'],
+    ['elevation', '-5'],
+    ['start-elevation', '99999'],
+    ['end-elevation', '-1'],
+  ])('should hold back %s = %s and say the range at the field', (field, value) => {
+    const { ref } = form();
+    const input = document.querySelector<HTMLInputElement>(`[id$="-${field}"]`)!;
+    fireEvent.change(input, { target: { value } });
+
+    expect(screen.getByRole('alert').textContent).toBe(hint);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    // The dialog's Save collects without the browser's own check of `max`.
+    expect(ref.current!.collect()).toBeNull();
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: '1800' } });
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(ref.current!.collect()).not.toBeNull();
   });
 });

@@ -1,0 +1,35 @@
+# Dependabot (docs/security.md, "Dependencies"). Every manifest in the repo is listed: a new one
+# is added here and in scripts/audit.mjs.
+#
+# npm: security fixes only. The apps' versions follow the Expo SDK (`npx expo install`), so routine
+# version pull requests are off (`open-pull-requests-limit: 0`). Pull requests that fix a known
+# vulnerability are not held back by that limit; they need "Dependabot security updates" switched
+# on in the repository's settings.
+# GitHub Actions: weekly, so the actions pinned to a commit in .github/workflows keep moving.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: npm
+    directory: /services/email-hook
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: npm
+    directory: /.review-kit/tools/pgq
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

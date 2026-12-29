@@ -24,7 +24,10 @@ Required template params (passed by Worker):
 - `{{ params.otp }}` — the 6-digit sign-in code
 - `{{ params.email }}` — the recipient's email address
 
-Include a "Do not share this code. It expires in 1 hour." warning in the template body.
+Include a "Do not share this code. It expires in fifteen minutes." warning in the template body (the
+number in words: `docs/otp-and-email-autofill.md`). The copy-ready bodies are `templates/otp_*`. The
+time is Supabase's "Email OTP expiration" (`otp_expiry` in `supabase/config.toml`): change both
+together.
 
 ### Notification templates
 
@@ -62,6 +65,9 @@ wrangler secret put TWILIO_ACCOUNT_SID
 wrangler secret put TWILIO_AUTH_TOKEN
 wrangler secret put TWILIO_MESSAGING_SERVICE_SID  # MG…
 ```
+
+An API key (`TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`) replaces the Auth Token once both are
+set: SETUP-SMS.md, "An API key in place of the Auth Token".
 
 Notification and calendar secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, VAPID keys, `NOTIFY_WEBHOOK_SECRET`, the template ids above, optional `APP_URL`) are listed in [SETUP-NOTIFICATIONS.md](./SETUP-NOTIFICATIONS.md).
 

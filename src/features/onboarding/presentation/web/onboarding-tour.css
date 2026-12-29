@@ -32,7 +32,11 @@
     0 2px 6px rgba(8, 15, 32, 0.08),
     0 18px 48px -12px rgba(8, 15, 32, 0.45);
   color: var(--color-on-surface);
-  max-width: min(320px, calc(100vw - 24px));
+  /* A quarter wider at most with the reader's text size: at "Very large" the title
+     «Freundschaftsanfragen» stuck out of the popover (owner, #100). */
+  max-width: min(clamp(320px, 20rem, 400px), calc(100vw - 24px));
+  /* A word longer than a line breaks instead of sticking out. */
+  overflow-wrap: break-word;
 }
 
 /* Entrance: rise + fade, emphasized ease. Replaces driver's flat 200 ms fade. */

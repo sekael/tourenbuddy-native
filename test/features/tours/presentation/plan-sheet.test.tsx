@@ -15,6 +15,7 @@ import {
   useTourDraftStore,
 } from '@/features/tours/presentation/stores/tour-draft-store';
 
+import { asRead } from '../../../support/as-read';
 import { signIn } from '../../../support/auth';
 import { routes as appRoutes } from '../../../app/routes';
 
@@ -71,7 +72,9 @@ type Node = ReturnType<typeof screen.container.queryAll>[number];
 /** The SwiftUI list row titled `title` (a button around its texts), or null. */
 function row(title: string): Node | null {
   let node: Node | null =
-    screen.container.queryAll((n) => (n.props as { text?: string }).text === title)[0] ?? null;
+    screen.container.queryAll(
+      (n) => asRead((n.props as { text?: string }).text ?? '') === title,
+    )[0] ?? null;
   while (node && !(node.props as { onButtonPress?: unknown }).onButtonPress) node = node.parent;
   return node;
 }
@@ -80,7 +83,7 @@ function row(title: string): Node | null {
 const shows = (part: string) =>
   screen.container.queryAll((n) => {
     const text = (n.props as { text?: unknown }).text;
-    return typeof text === 'string' && text.includes(part);
+    return typeof text === 'string' && asRead(text).includes(part);
   }).length > 0 || screen.queryAllByText(part, { exact: false }).length > 0;
 
 /** The route as the map shows it: its points and the legs between them. */

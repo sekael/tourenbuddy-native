@@ -60,6 +60,17 @@
   color: var(--color-on-surface-variant);
 }
 
+/* Under the name field at its length limit; a live region, kept in place and empty until then. */
+.name-hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.name-hint:empty {
+  margin: 0;
+}
+
 .input {
   min-height: 44px;
   padding: var(--spacing-sm) var(--spacing-md);

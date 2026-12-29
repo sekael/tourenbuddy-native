@@ -6,6 +6,7 @@ import type {
 } from '@/features/tours/domain/repositories/tour-attachment-repository';
 import { uploadWithProgress } from '@/core/utils/storage-upload';
 import { supabase } from '@/core/supabase';
+import { parseRows } from '@/core/utils/parse-rows';
 import { tourAttachmentRowSchema } from '@/features/tours/data/models/tour-attachment';
 
 const BUCKET = 'tour-attachments';
@@ -40,7 +41,7 @@ export class SupabaseTourAttachmentRepository implements TourAttachmentRepositor
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => tourAttachmentRowSchema.parse(row));
+    return parseRows(tourAttachmentRowSchema, data);
   }
 
   async uploadObject(input: NewAttachmentInput): Promise<string> {

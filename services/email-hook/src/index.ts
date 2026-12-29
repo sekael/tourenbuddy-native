@@ -5,6 +5,7 @@ import { verifySupabaseJwt } from './auth'
 import { handleTourFeed } from './calendar/outbound'
 import { purgePastAvailability, syncAllUsers, syncUser } from './calendar/sync'
 import { corsHeaders, jsonResponse, resolveLocale } from './config'
+import { handleHealth } from './health'
 import { handleModerationReport } from './moderation'
 import { handleEvent } from './notify'
 import { handleSmsHook } from './sms'
@@ -23,21 +24,19 @@ interface SupabaseHookPayload {
 }
 
 async function handleEmailHook(request: Request, env: Env): Promise<Response> {
-  if (
-    !env.BREVO_API_KEY
-    || !env.SEND_EMAIL_HOOK_SECRET
-    || !env.BREVO_TEMPLATE_EN
-    || !env.BREVO_TEMPLATE_DE
-  ) {
+  // The caller first: nobody without the hook's secret learns anything else, not even whether the
+  // mail keys are set.
+  if (!env.SEND_EMAIL_HOOK_SECRET)
     return jsonResponse(500, { error: 'missing_configuration' })
-  }
 
   const webhookId = request.headers.get('webhook-id') ?? ''
   const webhookTimestamp = request.headers.get('webhook-timestamp') ?? ''
   const webhookSignature = request.headers.get('webhook-signature') ?? ''
   const body = await request.text()
 
-  const wh = new Webhook(env.SEND_EMAIL_HOOK_SECRET)
+  // Supabase shows the secret as `v1,whsec_<base64>`; the library takes it without the `v1,`. Both
+  // forms verify, as in sms.ts: a secret pasted as shown during a rotation must not stop sign-in mail.
+  const wh = new Webhook(env.SEND_EMAIL_HOOK_SECRET.replace(/^v1,/, ''))
   try {
     wh.verify(body, {
       'webhook-id': webhookId,
@@ -48,6 +47,9 @@ async function handleEmailHook(request: Request, env: Env): Promise<Response> {
   catch {
     return jsonResponse(401, { error: 'invalid_signature' })
   }
+
+  if (!env.BREVO_API_KEY || !env.BREVO_TEMPLATE_EN || !env.BREVO_TEMPLATE_DE)
+    return jsonResponse(500, { error: 'missing_configuration' })
 
   let payload: SupabaseHookPayload
   try {
@@ -117,6 +119,10 @@ export default {
 
     const url = new URL(request.url)
 
+    // The scheduled check (.github/workflows/health.yml): GET, its own secret, no CORS.
+    if (request.method === 'GET' && url.pathname === '/health')
+      return await handleHealth(request, env)
+
     // Subscribed by calendar apps server-side: GET, no CORS, no JSON errors.
     if (request.method === 'GET' && url.pathname.startsWith('/calendar/')) {
       try {
@@ -166,10 +172,8 @@ export default {
     }
     catch (err) {
       console.error(`[worker] uncaught error on ${url.pathname}:`, err)
-      return withCors(
-        jsonResponse(500, { error: 'internal_error', message: (err as Error).message }),
-        request,
-      )
+      // The error stays in the log: its text can name hosts, keys or rows and is no caller's to read.
+      return withCors(jsonResponse(500, { error: 'internal_error' }), request)
     }
   },
 

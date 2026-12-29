@@ -20,7 +20,7 @@ describe('ContactForm (web) across a reload', () => {
     storeOpenDrafts();
     expect(takeKeptDraft('anna')).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(/First Name/), { target: { value: 'Lena' } });
+    fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Lena' } });
     storeOpenDrafts();
 
     expect(takeKeptDraft('anna')?.value).toMatchObject({ firstName: 'Lena' });
@@ -42,15 +42,36 @@ describe('ContactForm (web) across a reload', () => {
     });
     form(onCancel);
 
-    expect((screen.getByLabelText(/First Name/) as HTMLInputElement).value).toBe('Lena');
+    expect((screen.getByLabelText(/First name/) as HTMLInputElement).value).toBe('Lena');
     expect(screen.getByText('Unsaved changes restored')).toBeTruthy();
     fireEvent.click(screen.getByText('Discard changes'));
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it('should name each primary star by its state, not only by its icon', () => {
+    handOver({
+      kind: 'contact-new',
+      userId: 'anna',
+      savedAt: 0,
+      value: {
+        firstName: 'Lena',
+        lastName: 'Berg',
+        displayName: '',
+        phoneRows: [
+          { id: 'p1', value: '079 000 11 22', label: '', isPrimary: true, error: null },
+          { id: 'p2', value: '078 111 22 33', label: '', isPrimary: false, error: null },
+        ],
+      },
+    });
+    form(jest.fn());
+
+    expect(screen.getByRole('button', { name: 'Primary phone' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Set as primary' })).toBeTruthy();
+  });
+
   it('should drop its kept copy once it closes', () => {
     const { unmount } = form();
-    fireEvent.change(screen.getByLabelText(/First Name/), { target: { value: 'Lena' } });
+    fireEvent.change(screen.getByLabelText(/First name/), { target: { value: 'Lena' } });
     storeOpenDrafts();
     unmount(); // saved or cancelled
 

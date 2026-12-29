@@ -1,8 +1,9 @@
 import { isAuthApiError } from '@supabase/supabase-js';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { clearAccountDeleted, useAccountDeletedNotice } from '@/core/auth/account-deleted';
 import { createLogger } from '@/core/logging/logger';
 import { isOnline } from '@/core/offline/online';
 import { BaseButton } from '@/core/web/base-button.web';
@@ -32,10 +33,16 @@ const c = classes(styles);
  */
 export function StartPage() {
   const { t } = useTranslation();
+  const accountDeleted = useAccountDeletedNotice();
   return (
     <AuthHeroLayout brand>
       <h2 className={c('title')}>{t('auth.start.title')}</h2>
       <p className={c('subtitle')}>{t('auth.start.subtitle')}</p>
+      {accountDeleted && (
+        <p className={c('notice')} role="status">
+          {t('user.profile.deleteAccount.done')}
+        </p>
+      )}
       <div className={c('form')}>
         <BaseButton variant="primary" onClick={() => router.push('/auth/sign-in')}>
           {t('auth.start.signInBtn')}
@@ -147,11 +154,23 @@ export function SignInPage() {
   const { t } = useTranslation();
   const { t: tw } = useTranslation('web');
   const [email, setEmail] = useTypedEmail();
+  // Moving on from the start page: its line about a deleted account has been read.
+  useEffect(clearAccountDeleted, []);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState<Way | null>(null);
   const inFlight = useRef(false);
 
+  // A code screen pushed over this page leaves it mounted: back here, the buttons are free again.
+  useFocusEffect(
+    useCallback(() => {
+      inFlight.current = false;
+      setRunning(null);
+    }, []),
+  );
+
+  // Only a failure frees the buttons: a success leaves the page (the session, or the code screen),
+  // and its busy label stays until then instead of flashing back.
   async function run(
     way: Way,
     request: () => Promise<void>,
@@ -165,7 +184,6 @@ export function SignInPage() {
     } catch (err) {
       log.warn(`Signing in (${way}) failed`, err);
       setError(explain(err));
-    } finally {
       inFlight.current = false;
       setRunning(null);
     }
@@ -301,6 +319,8 @@ export function SignUpPage() {
   const { t, i18n } = useTranslation();
   const { t: tw } = useTranslation('web');
   const [email, setEmail] = useTypedEmail();
+  // Moving on from the start page: its line about a deleted account has been read.
+  useEffect(clearAccountDeleted, []);
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState<'password' | 'code' | null>(null);
@@ -327,11 +347,19 @@ export function SignUpPage() {
     } catch (err) {
       log.warn('Sending the code failed', err);
       setError(sendErrorMessage(err, t));
-    } finally {
+      // Only a failure frees the buttons: the code screen pushed over this page keeps the busy
+      // label until the user comes back (the focus effect below).
       inFlight.current = false;
       setSending(null);
     }
   }
+
+  useFocusEffect(
+    useCallback(() => {
+      inFlight.current = false;
+      setSending(null);
+    }, []),
+  );
 
   return (
     <AuthHeroLayout>

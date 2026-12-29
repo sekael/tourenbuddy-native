@@ -85,6 +85,25 @@ export class BlockedBySenderError extends Error {
   }
 }
 
+/**
+ * Thrown when send_friend_request refuses a further request to the same account: three in seven
+ * days (docs/security.md, D19). Screens show `i18nKey` instead of "please try again".
+ */
+export class TooManyFriendRequestsError extends Error {
+  readonly i18nKey = 'friendships.tooManyRequests';
+  constructor() {
+    super('friendships.tooManyRequests');
+    this.name = 'TooManyFriendRequestsError';
+  }
+}
+
+/**
+ * A friend request the server refuses on purpose: the screen says so, and nothing failed. Never
+ * logged as an error: development shows each of those as a red box over the message (#100).
+ */
+export const isRefusedRequest = (error: unknown) =>
+  error instanceof BlockedBySenderError || error instanceof TooManyFriendRequestsError;
+
 /** Thrown when a contact method insert violates the unique constraint (contact_methods_unique_per_contact). */
 export class DuplicateContactMethodError extends Error {
   readonly i18nKey = 'contacts.errors.duplicateMethod';
@@ -93,6 +112,25 @@ export class DuplicateContactMethodError extends Error {
     super(message);
     this.name = 'DuplicateContactMethodError';
   }
+}
+
+/** The errors that bring their own text for the user. */
+export type UserErrorKey =
+  | TooManyFriendRequestsError['i18nKey']
+  | DuplicateContactMethodError['i18nKey']
+  | DuplicateContactAcrossContactsError['i18nKey'];
+
+/**
+ * The text key an error brings for the user, or null. A screen shows that text, or its own "that
+ * did not work": never `error.message`, which can be the server's wording, with the names of
+ * tables, columns and rules in it (docs/security.md, C13).
+ */
+export function userErrorKey(error: unknown): UserErrorKey | null {
+  return error instanceof TooManyFriendRequestsError ||
+    error instanceof DuplicateContactMethodError ||
+    error instanceof DuplicateContactAcrossContactsError
+    ? error.i18nKey
+    : null;
 }
 
 /** Why a picked file could not be imported as vCard. Ordered: emptiness beats format, format beats content. */

@@ -25,7 +25,7 @@ const fields = (label: string) => screen.getAllByLabelText(label);
 
 async function newContact(numbers: [string, string][]) {
   await render(<ContactFormScreen id={null} />);
-  await fireEvent.changeText(fields('First Name')[0]!, 'Anna');
+  await fireEvent.changeText(fields('First name')[0]!, 'Anna');
   for (const [i, [value, label]] of numbers.entries()) {
     if (i > 0) await fireEvent.press(screen.getByText('Add phone'));
     await fireEvent.changeText(fields('Phone')[i]!, value);
@@ -101,7 +101,7 @@ describe('ContactFormScreen', () => {
       />,
     );
 
-    expect(fields('First Name')[0]).toHaveDisplayValue('John');
+    expect(fields('First name')[0]).toHaveDisplayValue('John');
     expect(screen.getAllByText('Invalid number — enter a valid phone to fix')).toHaveLength(1);
     await fireEvent.press(screen.getByText('Save'));
     expect(saveContact).not.toHaveBeenCalled();

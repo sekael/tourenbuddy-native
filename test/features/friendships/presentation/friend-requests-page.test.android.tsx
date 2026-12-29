@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
 
 import '@/core/i18n';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
@@ -59,6 +60,55 @@ describe('FriendRequestsPage', () => {
     await act(async () => finishDeny());
 
     expect(deny).toHaveBeenCalledTimes(1);
+  });
+
+  it('should name the sender in the accept confirmation, not only in the list', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    useFriendshipsStore.setState({
+      userIdToNamesMap: new Map([[ANNA, { firstName: 'Anna', lastName: 'Muster' }]]),
+    } as never);
+    await render(<FriendRequestsPage onVerifyPhone={jest.fn()} />);
+
+    await fireEvent.press(screen.getByText('Accept'));
+
+    expect(alert.mock.calls[0][0]).toBe('Accept the friend request from Anna Muster?');
+    alert.mockRestore();
+  });
+
+  it('should say the friendship exists after an accept, naming the friend', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const accept = jest.fn(async () => {});
+    useFriendshipsStore.setState({
+      accept,
+      userIdToNamesMap: new Map([[ANNA, { firstName: 'Anna', lastName: 'Muster' }]]),
+    } as never);
+    useContactsStore.setState({ addContact: jest.fn(async () => {}) } as never);
+    await render(<FriendRequestsPage onVerifyPhone={jest.fn()} />);
+
+    await fireEvent.press(screen.getByText('Accept'));
+    const confirm = alert.mock.calls[0]![2] as AlertButton[];
+    await act(async () => confirm.find((b) => b.text === 'Accept')!.onPress!());
+
+    expect(accept).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls.at(-1)![0]).toBe('You and Anna Muster are now friends.');
+    alert.mockRestore();
+  });
+
+  it('should not say the friendship exists when the accept fails', async () => {
+    const alert = jest.spyOn(Alert, 'alert');
+    const accept = jest.fn(async () => {
+      throw new Error('offline');
+    });
+    useFriendshipsStore.setState({ accept } as never);
+    await render(<FriendRequestsPage onVerifyPhone={jest.fn()} />);
+
+    await fireEvent.press(screen.getByText('Accept'));
+    const confirm = alert.mock.calls[0]![2] as AlertButton[];
+    await act(async () => confirm.find((b) => b.text === 'Accept')!.onPress!());
+
+    expect(alert.mock.calls.at(-1)![0]).toBe("Couldn't send — please try again.");
+    expect(alert.mock.calls.some((c) => String(c[0]).includes('friends'))).toBe(false);
+    alert.mockRestore();
   });
 
   it('should offer no block for a sender the user already blocks', async () => {

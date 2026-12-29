@@ -164,14 +164,19 @@ fi
 # The Worker (this repo's services/email-hook, since move-backend) for account deletion and
 # calendar sync, on the LOCAL stack only: its own env file (the local demo service key, public as
 # in qa-accounts.sh) stands in for .dev.vars, which wrangler then doesn't read (it would win over
-# --var). Email and moderation stay off, their secrets unset; Android push is on with the Firebase
-# service account in fcm-service-account.json (gitignored): the Worker sends through FCM, and the
-# local database hands it every new inbox row. Its own npm package: a fresh checkout or worktree
-# installs it here, on the Mac.
+# --var). Email, SMS and moderation stay off, their supplier keys unset; Android push is on with the
+# Firebase service account in fcm-service-account.json (gitignored): the Worker sends through FCM,
+# and the local database hands it every new inbox row. The hooks' secrets are fixed test values
+# (public, as the demo keys), so the routes check their caller as in production: a review sees an
+# unsigned or wrongly signed request refused (#100), and a signed one still sends nothing. Its own
+# npm package: a fresh checkout or worktree installs it here, on the Mac.
 part=Worker
 worker=http://127.0.0.1:8787
 worker_dir="$repo/services/email-hook"
 push_secret=local-review-push # local stack only, as the demo keys
+# Built here, not written out: the finished value has the shape of a Stripe webhook secret, which
+# secret scanners report. Local stack only.
+hook_secret="v1,whsec_$(printf %s local-review-hook-secret | base64)"
 worker_install() { cd "$worker_dir" && npm ci --no-audit --no-fund; }
 # wrangler's own entry, not node_modules/.bin (copies there once looked in the wrong folder).
 worker_run() {
@@ -185,9 +190,11 @@ elif [ -f "$worker_dir/wrangler.toml" ]; then
     run_step 300 'installing its dependencies (once per checkout)' "$kit/worker.log" worker_install
   printf 'SUPABASE_URL=http://127.0.0.1:54321\nSUPABASE_SERVICE_ROLE_KEY=%s\n' \
     "$(grep '^service=' "$kit/qa-accounts.sh" | cut -d= -f2)" >"$kit/worker.env"
+  printf 'NOTIFY_WEBHOOK_SECRET=%s\nSEND_EMAIL_HOOK_SECRET=%s\nSEND_SMS_HOOK_SECRET=%s\n' \
+    "$push_secret" "$hook_secret" "$hook_secret" >>"$kit/worker.env"
   # One line, single-quoted: the key's \n escapes stay for JSON.parse.
   [ ! -f "$kit/fcm-service-account.json" ] ||
-    printf "NOTIFY_WEBHOOK_SECRET=%s\nFCM_SERVICE_ACCOUNT='%s'\n" "$push_secret" \
+    printf "FCM_SERVICE_ACCOUNT='%s'\n" \
       "$(node -e 'process.stdout.write(JSON.stringify(require(process.argv[1])))' "$kit/fcm-service-account.json")" \
       >>"$kit/worker.env"
   worker_run >"$kit/worker.log" 2>&1 &
@@ -204,9 +211,16 @@ fi
 part=Supabase
 if answers http://127.0.0.1:54321/auth/v1/health; then
   ok 'running on :54321'
+  project=$(sed -n 's/^project_id = "\(.*\)"/\1/p' "$repo/supabase/config.toml")
+  # Sign-in codes: the stack mounts the mail template from the folder `supabase start` ran in. Once
+  # that folder is gone (a merged branch's worktree), the mail carries a link and no code (#100).
+  if docker exec "supabase_kong_$project" true 2>/dev/null &&
+    ! docker exec "supabase_kong_$project" test -s /home/kong/templates/email/magic_link.html; then
+    warn 'sign-in mails carry no code: run `supabase stop && supabase start` in a checkout you keep'
+  fi
   # Push: the dispatch trigger posts each new inbox row to the Worker named in the local Vault.
   if [ -n "$worker" ] && [ -f "$kit/fcm-service-account.json" ]; then
-    db="supabase_db_$(sed -n 's/^project_id = "\(.*\)"/\1/p' "$repo/supabase/config.toml")"
+    db="supabase_db_$project"
     if docker exec "$db" psql -U postgres -qAt -v ON_ERROR_STOP=1 -c "
       delete from vault.secrets where name in ('notify_hook_url', 'notify_webhook_secret');
       select vault.create_secret('http://host.docker.internal:8787', 'notify_hook_url');

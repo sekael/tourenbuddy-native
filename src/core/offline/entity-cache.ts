@@ -47,14 +47,22 @@ export async function clearCached(key: string): Promise<void> {
   await (await tables()).delete('cache', key);
 }
 
+/** Attachment lists were once cached without the user's id (`attachments:<tour>`, until #100). */
+const UNOWNED_KEY = /^attachments:[^:]+$/;
+
 /**
- * Forget every snapshot of one user (sign-out): keys end in `:<uid>`. Their unsynced writes stay
- * in the outbox, tagged with their id, for their next sign-in on this device.
+ * Forget every snapshot that is not `userId`'s (keys end in `:<uid>`), all of them when nobody is
+ * signed in. By who stays, not by who left: a session that ended while the app was closed leaves
+ * nobody to name (#100). Unsynced writes stay in the outbox, tagged with their user's id, for
+ * that user's next sign-in on this device. Snapshots an older build stored without an owner go
+ * too: nobody can say whose they were.
  */
-export async function clearUserCache(userId: string): Promise<void> {
+export async function keepOnlyUserCache(userId: string | null): Promise<void> {
   const db = await tables();
   const rows = await db.all('cache');
   await Promise.all(
-    rows.filter((row) => row.key.endsWith(`:${userId}`)).map((row) => db.delete('cache', row.key)),
+    rows
+      .filter((row) => !userId || !row.key.endsWith(`:${userId}`) || UNOWNED_KEY.test(row.key))
+      .map((row) => db.delete('cache', row.key)),
   );
 }

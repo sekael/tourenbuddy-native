@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { sessionUser } from '@/core/auth/session-user';
 import { resolveContactName, type Contact } from '@/features/contacts/domain/entities/contact';
 import { resolveFriendName } from '@/features/friendships/domain/resolve-friend-name';
 import { gradeSelected } from '@/features/tours/data/models/grade';
@@ -106,6 +107,14 @@ export const useTourFiltersStore = create<FiltersState>()((set) => ({
     });
   },
 }));
+
+// Another account on this device starts as on a fresh one: My tours, no search, no filters. They
+// kept the previous account's choices, its friends' ids among them, until the app restarted (#100).
+sessionUser.subscribe((state, previous) => {
+  if (!previous.id || previous.id === state.id) return;
+  useTourFiltersStore.setState({ tab: 'owned' });
+  useTourFiltersStore.getState().reset();
+});
 
 export function activeFilterCount(filters: TourFilters): number {
   return [

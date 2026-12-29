@@ -208,6 +208,10 @@ export function TourListSheet({
     activeTab === 'owned' && sourceCount === 0 && !(isLoading && tours.length === 0)
       ? demoTour
       : null;
+  // A tab without tours says so and what to do next. At the browse height (40 %) the sheet cut
+  // that off on a phone: such a tab fits its few lines instead (#100).
+  const nothingToBrowse =
+    sourceCount === 0 && !demo && !(activeTab === 'owned' && isLoading && tours.length === 0);
   const body = showBackfill ? (
     <BackfillCollisionsPage mode="all" onBack={() => setShowBackfill(false)} />
   ) : showRecommendations !== null ? (
@@ -427,7 +431,7 @@ export function TourListSheet({
       <BottomSheet
         title={t('tours.list.title')}
         fitContent
-        resizable={!filtersExpanded}
+        resizable={!filtersExpanded && !nothingToBrowse}
         holdHeight={!!searchQuery.trim() || activeFilterCount > 0 || filtersExpanded}
         headerActions={headerActions}
         footer={footer}

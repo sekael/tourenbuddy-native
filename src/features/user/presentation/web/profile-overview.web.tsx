@@ -193,7 +193,7 @@ export function ProfileOverview({
           value: calendarValue,
           tour: 'calendar-sync',
         })}
-        <li className={c('row')}>
+        <li className={c('row row--language')}>
           <BaseIcon name="language" className={c('row-icon')} />
           <span id="profile-language-label" className={c('row-label')}>
             {t('user.profile.languageLabel')}
@@ -231,22 +231,24 @@ export function ProfileOverview({
             <label htmlFor="profile-pace" className={c('row-label')}>
               {ta('tours.route.pace')}
             </label>
-            <BaseIcon name="snail" className={c('pace-end')} />
-            <input
-              id="profile-pace"
-              className={c('pace')}
-              type="range"
-              value={pace}
-              min={PACE_MIN}
-              max={PACE_MAX}
-              step={PACE_STEP}
-              aria-valuetext={formatPace(pace)}
-              onChange={(e) => setPace(Number(e.target.value))}
-            />
-            <BaseIcon name="cruelty_free" className={c('pace-end')} />
-            <output htmlFor="profile-pace" className={c('pace-value')}>
-              {formatPace(pace)}
-            </output>
+            <span className={c('pace-control')}>
+              <BaseIcon name="snail" className={c('pace-end')} />
+              <input
+                id="profile-pace"
+                className={c('pace')}
+                type="range"
+                value={pace}
+                min={PACE_MIN}
+                max={PACE_MAX}
+                step={PACE_STEP}
+                aria-valuetext={formatPace(pace)}
+                onChange={(e) => setPace(Number(e.target.value))}
+              />
+              <BaseIcon name="cruelty_free" className={c('pace-end')} />
+              <output htmlFor="profile-pace" className={c('pace-value')}>
+                {formatPace(pace)}
+              </output>
+            </span>
           </li>
         </ul>
         <p className={c('group-footer')}>{ta('user.profile.paceHint')}</p>

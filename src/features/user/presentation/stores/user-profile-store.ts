@@ -341,15 +341,23 @@ function syncLocale() {
   const profile = useUserProfileStore.getState().profile;
   const code = i18n.language;
   if (!profile || profile.locale === code) return;
+  // One try per account and language. A write the server refuses puts the old value back, which
+  // read as a change and tried again at once, without end: hundreds of requests a second to the
+  // database and to auth for as long as it refused (#100). The next launch tries again.
+  const attempt = `${profile.id}:${code}`;
+  if (attempt === attempted) return;
+  attempted = attempt;
   void useUserProfileStore.getState().setLocale(code);
   void supabase.auth
     .updateUser({ data: { locale: code.split('-')[0] } })
     .then(({ error }) => error && log.warn('Could not save the language for email codes', error))
     .catch((error: unknown) => log.warn('Could not save the language for email codes', error));
 }
+let attempted: string | null = null;
 i18n.on('languageChanged', syncLocale);
 useUserProfileStore.subscribe((state, previous) => {
-  if (state.profile && state.profile.locale !== previous.profile?.locale) syncLocale();
+  if (!state.profile) attempted = null;
+  else if (state.profile.locale !== previous.profile?.locale) syncLocale();
 });
 
 /**

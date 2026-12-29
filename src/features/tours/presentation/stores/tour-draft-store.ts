@@ -12,7 +12,12 @@ import { getElevation } from '@/features/tours/data/services/swisstopo-elevation
 import { suggestTourName } from '@/features/tours/data/services/swisstopo-name-service';
 import { isSameGoal } from '@/features/tours/domain/distance';
 import { carriedForward, nextSegmentSeed } from '@/features/tours/domain/outing';
-import { reviveDraftDates, type Tour, type TourDraft } from '@/features/tours/domain/entities/tour';
+import {
+  elevationInRange,
+  reviveDraftDates,
+  type Tour,
+  type TourDraft,
+} from '@/features/tours/domain/entities/tour';
 import {
   chosenDirection,
   chosenLegs,
@@ -460,12 +465,13 @@ export const useTourDraftStore = create<DraftState>()((set, get) => ({
   },
 }));
 
-/** The first day a save can't take (no name, no goal, ends before it starts), or -1. */
+/** The first day a save can't take (no name, no goal, ends early, an impossible height), or -1. */
 export function firstUnsavableDay(days: readonly DraftDay[]): number {
   return days.findIndex(
     ({ draft, goal }) =>
       !draft.name?.trim() ||
       !goal ||
+      !elevationInRange(draft.elevation) ||
       (!!draft.endDate && !!draft.plannedDate && draft.endDate < draft.plannedDate),
   );
 }

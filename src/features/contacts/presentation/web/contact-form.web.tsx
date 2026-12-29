@@ -241,9 +241,15 @@ export function ContactForm({
         </div>
         {phoneRows.map((row, i) => (
           <div key={row.id} className={c('phone-row')}>
+            {/* An icon alone names nothing: the label is the tooltip's, and says the state too. */}
             <button
               type="button"
               className={c('primary-star', { 'primary-star--selected': row.isPrimary })}
+              aria-label={
+                row.isPrimary
+                  ? t('contacts.form.primaryPhoneTooltip')
+                  : t('contacts.form.setAsPrimaryTooltip')
+              }
               onClick={() =>
                 setPhoneRows((rows) => rows.map((r, j) => ({ ...r, isPrimary: j === i })))
               }

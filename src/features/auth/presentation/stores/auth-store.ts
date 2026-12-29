@@ -7,6 +7,7 @@ import { sessionTrust } from '@/core/auth/session-trust';
 import { sessionUser } from '@/core/auth/session-user';
 import i18n from '@/core/i18n';
 import { createLogger } from '@/core/logging/logger';
+import { forgetAccounts } from '@/core/offline/session';
 import { sessionKey, supabase } from '@/core/supabase';
 
 import * as passkeys from '../../data/passkeys';
@@ -30,8 +31,10 @@ export const SESSION_BOUND_MS = 4000;
  * the session); anything else counts as no session.
  */
 async function readStoredUser(): Promise<User | null> {
+  // A read that fails is thrown on: "could not be read" is not "signed out", and the caller then
+  // forgets nothing of the account (#100). Only a value that is no session counts as none.
+  const stored = await authStorage.getItem(sessionKey);
   try {
-    const stored = await authStorage.getItem(sessionKey);
     const session = stored ? (JSON.parse(stored) as { user?: User; refresh_token?: string }) : null;
     return session?.user?.id && session.refresh_token ? session.user : null;
   } catch {
@@ -95,6 +98,14 @@ type AuthState = {
   refreshUser: () => Promise<void>;
 };
 
+/** When this app session last sent a code to each address. A page reload starts with none. */
+const codeSentAt = new Map<string, number>();
+
+/** The time (ms) this session last sent a code to `email`, or 0: the code screen's cooldown and copy. */
+export function lastCodeSentAt(email: string): number {
+  return codeSentAt.get(email) ?? 0;
+}
+
 async function requestCode(email: string) {
   const { error } = await supabase.auth.signInWithOtp({
     email,
@@ -102,6 +113,7 @@ async function requestCode(email: string) {
     options: { data: { locale: i18n.language.split('-')[0] } },
   });
   if (error) throw error;
+  codeSentAt.set(email, Date.now());
 }
 
 export const useAuthStore = create<AuthState>()((set, get) => ({
@@ -113,6 +125,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     if (running) return running;
     const restoring = (async () => {
       let user: User | null = null;
+      let certain = false;
       try {
         // A prewarmed launch waits here until the user opens the app; only then does the bound run.
         await storageReady;
@@ -134,11 +147,15 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
             log.info('Adopted the stored session: the refresh is unreachable', { userId: user.id });
           }
         }
+        certain = true;
       } catch (error) {
         log.error('Session restore failed; starting signed out', error);
       } finally {
         set({ user, isLoading: false });
       }
+      // Signed out, and not because the session could not be read: whoever was signed in when
+      // the app last ran (a session revoked or run out meanwhile) leaves nothing on the device.
+      if (certain && !user) forgetAccounts();
       // The stored session carries the user as it was at sign-in: a phone verified or changed
       // since (another device, the PWA) shows only after a refresh. Best effort, in the background.
       if (user && !sessionTrust.getState().unverified) {
@@ -230,6 +247,8 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       options: { shouldCreateUser: false },
     });
     if (error) throw error;
+    // The same mail as a sign-in code: the code screen's cooldown counts it too.
+    codeSentAt.set(email, Date.now());
   },
 
   listPasskeys: () => passkeys.listPasskeys(),

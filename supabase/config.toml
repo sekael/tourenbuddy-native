@@ -248,8 +248,10 @@ secure_password_change = true
 max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
-# Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# Number of seconds before the email OTP expires (defaults to 1 hour). The code mails say fifteen
+# minutes (services/email-hook/templates/otp_*): change both together. Hosted: Authentication →
+# Sign In / Providers → Email → Email OTP expiration.
+otp_expiry = 900
 
 # Production-ready SMTP via Brevo. Disable to fall back to Inbucket/Mailpit (default local capture).
 # Secrets resolved from supabase/.env (auto-loaded by Supabase CLI).
@@ -262,7 +264,8 @@ pass = "env(BREVO_SMTP_API_KEY)"
 admin_email = "env(BREVO_SENDER_EMAIL)"
 sender_name = "TourenBuddy"
 
-# Local sign-in emails (Mailpit): the code the app asks for, and the link. Production never uses
+# Local sign-in emails (Mailpit), and the preview project's: the code only. A link would be dead
+# (`detectSessionInUrl` is off), and a mail scanner opening it uses up the code. Production never uses
 # these: its email hook sends the code (services/email-hook/templates/otp_*). Newer auth images
 # dropped the code from the default templates. signInWithOtp mails `magic_link` to an existing
 # account and `confirmation` to a new one. Paths are relative to the repo root.

@@ -296,7 +296,8 @@ export async function handleEvent(request: Request, env: Env): Promise<Response>
   // The summary has no actor: its "actor" in the copy is the first friend, named now (D2).
   const actorName = row.type === 'availability'
     ? (await fetchDisplayName(friendIds[0], env)) || (locale === 'de' ? 'Ein Freund' : 'A friend')
-    : row.actor_name || 'Someone'
+    // No name: a declined friend request never names who declined (docs/security.md, D8).
+    : row.actor_name || (locale === 'de' ? 'Jemand' : 'Someone')
   // The app resolves the entry's own deep link and marks it read (one place for routing).
   const url = `${env.APP_URL || DEFAULT_APP_URL}/?notification=${encodeURIComponent(row.id)}`
   const copy = row.type === 'friend_requests'

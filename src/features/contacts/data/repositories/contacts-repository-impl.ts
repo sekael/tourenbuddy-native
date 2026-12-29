@@ -7,6 +7,7 @@ import {
 } from '@/core/exceptions';
 import { normalizePhone } from '@/core/utils/phone-normalize';
 import { supabase } from '@/core/supabase';
+import { parseRows } from '@/core/utils/parse-rows';
 import { contactRowSchema } from '@/features/contacts/data/models/contact-schema';
 
 /** E.164 is the stored invariant for phones (there is no `is_valid` column) — enforce it here. */
@@ -45,7 +46,7 @@ export class ContactsRepositoryImpl implements ContactsRepository {
 
     if (error) throw new Error(error.message);
 
-    return (data ?? []).map((row) => contactRowSchema.parse(row));
+    return parseRows(contactRowSchema, data);
   }
 
   /** Re-read the canonical aggregate after a `*_full` write (server `updated_at`, normalized rows). */

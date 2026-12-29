@@ -1,7 +1,7 @@
 TourenBuddy – Sign in to your account
 ======================================
 
-Click the link below to sign in. This link is valid for 60 minutes and can only be used once.
+Click the link below to sign in. This link is valid for 15 minutes and can only be used once.
 
 {{ params.magic_link }}
 

@@ -9,7 +9,10 @@ type Modifier = { $type: string; disabled?: boolean };
 
 export function swiftButton(label: string): Node {
   // The last match: a pushed screen renders after the screens it covers, which stay mounted.
-  let node: Node | null = screen.container.queryAll((n) => n.props.text === label).at(-1) ?? null;
+  let node: Node | null =
+    screen.container
+      .queryAll((n) => typeof n.props.text === 'string' && asRead(n.props.text) === label)
+      .at(-1) ?? null;
   while (node && !node.props.onButtonPress) node = node.parent;
   if (!node) throw new Error(`No SwiftUI button "${label}"`);
   return node;

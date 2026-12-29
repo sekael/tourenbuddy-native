@@ -9,8 +9,16 @@
   /* No top padding — background image fills edge-to-edge including notch zone.
      Inner .content handles notch clearance via padding-top. */
   padding: 0 var(--spacing-xl) calc(var(--spacing-xl) + var(--safe-bottom));
-  background-color: var(--color-background);
+  /* The photo is the root layout's layer behind every sign-in page (auth-photo.web.tsx). */
   overflow: hidden;
+}
+
+/* Fixed behind the whole app, so the page that changes on top leaves the photo where it is. */
+.photo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--color-background);
 }
 
 .background {
@@ -48,7 +56,9 @@
 /* Hero title carries the brand — it must outrank the card's form heading by a
    full scale step *and* a weight step, otherwise the two read as siblings. */
 .hero-title {
-  font-size: var(--font-size-4xl);
+  /* Never wider than the window: at 200 % text the name ran out of it on both sides (#100). The
+     word still grows with the reader's text, up to what a phone's width holds. */
+  font-size: min(var(--font-size-4xl), 14vw);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
   color: var(--color-on-contrast);

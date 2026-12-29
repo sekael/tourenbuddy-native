@@ -71,10 +71,10 @@
 
 .picker__filename {
   flex: 1;
+  min-width: 0;
   font-size: var(--font-size-sm);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* The whole name wraps in its row; a word too long for the row breaks inside. */
+  overflow-wrap: break-word;
 }
 
 .picker__add-row {

@@ -66,7 +66,9 @@ export function Pills<T extends string>({
                 color={option.iconColor ?? (on ? color.onSecondaryContainer : color.primary)}
               />
             ) : null}
-            <Text variant="caption" style={[styles.label, on && styles.labelOn]} numberOfLines={1}>
+            {/* Whole, on as many lines as it takes: a contact's long name ended in "…" on its
+                partner pill (#100, round 17). */}
+            <Text variant="caption" style={[styles.label, on && styles.labelOn]}>
               {option.label}
             </Text>
           </Pressable>
@@ -80,10 +82,12 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingVertical: space.xxs },
   pill: {
     minHeight: 36,
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xxs + 2,
     paddingHorizontal: space.sm,
+    paddingVertical: space.xxs,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: color.outlineVariant,
@@ -92,7 +96,7 @@ const styles = StyleSheet.create({
   on: { backgroundColor: color.secondaryContainer, borderColor: color.primary },
   accent: { width: 8, height: 8, borderRadius: radius.pill },
   pressed: { backgroundColor: color.secondaryContainerPressed },
-  label: { color: color.onSurface },
+  label: { flexShrink: 1, color: color.onSurface },
   // Same weight as off: a bolder label would widen the pill and move the ones after it under the
   // finger (the fill and border tell it is on).
   labelOn: { color: color.onSecondaryContainer },

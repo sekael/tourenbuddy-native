@@ -8,6 +8,8 @@ import { AdaptiveOverlay } from '@/core/web/adaptive-overlay.web';
 import { BaseButton } from '@/core/web/base-button.web';
 import { BaseIcon } from '@/core/web/base-icon.web';
 import { classes } from '@/core/web/classes';
+import { ErrorSnackbar } from '@/core/web/error-snackbar.web';
+import { keepInView } from '@/core/web/keep-in-view.web';
 import { useIsDesktop } from '@/core/web/use-media-query.web';
 import { useSnackbar } from '@/core/web/use-snackbar.web';
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
@@ -40,8 +42,13 @@ export function FriendRequestsSheet({
   const blockedUserIds = useUserBlocksStore((s) => s.blockedUserIds);
   const online = useStore(connectivity, (s) => s.online);
   const isDesktop = useIsDesktop();
-  // ponytail: the PWA shows these messages through a snackbar it never renders here; kept as is.
   const snackbar = useSnackbar();
+  // One message at a time: what went through reads as a notice, what failed as an error.
+  const [failed, setFailed] = useState(false);
+  const say = (message: string, isError = false) => {
+    setFailed(isError);
+    snackbar.show(message);
+  };
   const store = useFriendshipsStore.getState();
   const contactsStore = () => useContactsStore.getState();
   const [activeTab, setActiveTab] = useState<Tab>('pending');
@@ -91,7 +98,7 @@ export function FriendRequestsSheet({
       await contactsStore().addContact(displayPhone, null, null, [
         { value: phone, isPrimary: true },
       ]);
-    snackbar.show(t('friendships.contactCreated'));
+    say(t('friendships.contactCreated'));
   }
 
   const [confirmingRequestId, setConfirmingRequestId] = useState<string | null>(null);
@@ -105,18 +112,20 @@ export function FriendRequestsSheet({
     const blocks = useUserBlocksStore.getState();
     try {
       await blocks.block(req.fromUserId);
-      snackbar.show(t('blocks.snackbar.blockSuccess'));
+      say(t('blocks.snackbar.blockSuccess'));
       if (reportReason !== null) {
         await blocks.report(req.fromUserId, reportReason);
-        snackbar.show(t('blocks.snackbar.reportSuccess'));
+        say(t('blocks.snackbar.reportSuccess'));
       }
     } catch {
-      snackbar.show(t('blocks.snackbar.sendRequestFailed'));
+      say(t('common.actionFailed'), true);
     }
   }
 
   async function handleAccept(requestId: string) {
     const req = incoming.find((r) => r.id === requestId);
+    // The name as the confirmation showed it, read before the request leaves the list.
+    const name = req ? (displayNameFor(req, 'incoming') ?? phoneFor(req.fromUserId)) : null;
     setIsAccepting(true);
     try {
       await store.accept(requestId);
@@ -125,15 +134,17 @@ export function FriendRequestsSheet({
         await maybeCreateContactForFriend(req.fromUserId);
       }
       setConfirmingRequestId(null);
+      // Only a success says so: the list then reads as it did after a decline.
+      if (name) say(t('friendships.acceptedNotice', { name }));
     } catch {
-      snackbar.show(`${t('friendships.accept')} failed`);
+      say(t('friendships.sendFailedRetry'), true);
     } finally {
       setIsAccepting(false);
     }
   }
 
-  const attempt = (action: () => Promise<void>, label: string) =>
-    void action().catch(() => snackbar.show(`${label} failed`));
+  const attempt = (action: () => Promise<void>) =>
+    void action().catch(() => say(t('friendships.sendFailedRetry'), true));
 
   const userBlock = (name: string | null, phone: string) =>
     name ? (
@@ -220,8 +231,12 @@ export function FriendRequestsSheet({
                               onConfirm={(reason) => void handleBlockConfirm(reason)}
                             />
                           ) : confirmingRequestId === req.id ? (
-                            <div className={c('confirm-content')}>
-                              <p className={c('confirm-text')}>{t('friendships.acceptConfirm')}</p>
+                            <div ref={keepInView} className={c('confirm-content')}>
+                              <p className={c('confirm-text')}>
+                                {t('friendships.acceptConfirm', {
+                                  name: displayNameFor(req, 'incoming') ?? phoneFor(req.fromUserId),
+                                })}
+                              </p>
                               <p className={c('confirm-warning')}>
                                 <BaseIcon name="warning" className={c('warn-icon')} />
                                 {t('friendships.acceptWarning')}
@@ -281,9 +296,7 @@ export function FriendRequestsSheet({
                                   className={c('action-btn')}
                                   data-testid="req-deny"
                                   disabled={!online}
-                                  onClick={() =>
-                                    attempt(() => store.deny(req.id), t('friendships.deny'))
-                                  }
+                                  onClick={() => attempt(() => store.deny(req.id))}
                                 >
                                   {t('friendships.deny')}
                                 </BaseButton>
@@ -326,9 +339,7 @@ export function FriendRequestsSheet({
                             className={c('action-btn')}
                             data-testid="req-cancel"
                             disabled={!online}
-                            onClick={() =>
-                              attempt(() => store.cancel(req.id), t('friendships.cancel'))
-                            }
+                            onClick={() => attempt(() => store.cancel(req.id))}
                           >
                             {t('friendships.cancel')}
                           </BaseButton>
@@ -350,6 +361,12 @@ export function FriendRequestsSheet({
           </div>
         </div>
       </div>
+      <ErrorSnackbar
+        info={!failed}
+        message={snackbar.snackbar.message}
+        visible={snackbar.snackbar.visible}
+        onDismiss={snackbar.dismiss}
+      />
     </AdaptiveOverlay>
   );
 }

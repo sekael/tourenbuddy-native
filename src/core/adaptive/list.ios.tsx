@@ -111,6 +111,17 @@ const tertiary = foregroundStyle({ type: 'hierarchical', style: 'tertiary' });
 const iconFrame = frame({ width: 28 });
 // A second line wraps in full: beside a switch, SwiftUI would rather cut it with "…".
 const wraps = fixedSize({ horizontal: false, vertical: true });
+/**
+ * A row's text in full (#100). In German, SwiftUI hyphenates on its own, and now and then gives
+ * the row a line less than the hyphenated text takes: its end is cut with "…" (an inbox row
+ * lost the app's words after a sender's name). Word joiners between letters leave no place for a
+ * hyphen, so a word moves to the next line whole and one longer than a line breaks where the
+ * line ends, as on the web. VoiceOver and the tests read the text as it is.
+ */
+const whole = (text: string) => ({
+  modifiers: [wraps, a11yLabel(text)],
+  children: text.replace(/(?<=[\p{L}\p{N}])(?=[\p{L}\p{N}])/gu, '\u2060'),
+});
 /** How far a score's ring grows with the text size. */
 const RING_MAX_SCALE = 1.6;
 const ROW_ICON = 22;
@@ -263,27 +274,39 @@ export function ListRow({
         <RowIcon name={icon} tint={iconColor ?? (destructive ? color.error : color.primary)} />
       ) : null}
       <VStack alignment="leading" spacing={2}>
+        {/* Never cut after two lines: that hid the end of a name, and in the inbox everything
+            the app says after a sender's. */}
         <SwiftText
           modifiers={[
             foregroundStyle(destructive ? color.error : { type: 'hierarchical', style: 'primary' }),
-            // Two lines keep a list even; at the accessibility sizes a title wraps in full, and so
-            // does a recommendation's (at most five rows).
-            fontScale >= ACCESSIBILITY_SCALE || score ? wraps : lineLimit(2),
+            ...whole(title).modifiers,
           ]}
         >
-          {title}
+          {whole(title).children}
         </SwiftText>
         {subtitle ? (
-          <SwiftText modifiers={[font({ textStyle: 'subheadline' }), secondary, wraps]}>
-            {subtitle}
+          <SwiftText
+            modifiers={[
+              font({ textStyle: 'subheadline' }),
+              secondary,
+              ...whole(subtitle).modifiers,
+            ]}
+          >
+            {whole(subtitle).children}
           </SwiftText>
         ) : null}
         {note ? (
-          <SwiftText modifiers={[font({ textStyle: 'caption' }), secondary, wraps]}>
-            {note}
+          <SwiftText
+            modifiers={[font({ textStyle: 'caption' }), secondary, ...whole(note).modifiers]}
+          >
+            {whole(note).children}
           </SwiftText>
         ) : null}
-        {stacked ? <SwiftText modifiers={[secondary, wraps]}>{value}</SwiftText> : null}
+        {stacked && value ? (
+          <SwiftText modifiers={[secondary, ...whole(value).modifiers]}>
+            {whole(value).children}
+          </SwiftText>
+        ) : null}
         {progress !== undefined ? (
           <ProgressView value={Math.min(Math.max(progress, 0), 1)} />
         ) : null}
@@ -439,6 +462,7 @@ export function TextRow({
   textContentType,
   maxLength,
   error,
+  hint,
   onSubmit,
   autoFocus,
 }: TextRowProps) {
@@ -482,6 +506,13 @@ export function TextRow({
       {error ? (
         <SwiftText modifiers={[font({ textStyle: 'footnote' }), foregroundStyle(color.error)]}>
           {error}
+        </SwiftText>
+      ) : null}
+      {hint ? (
+        <SwiftText
+          modifiers={[font({ textStyle: 'footnote' }), foregroundStyle(color.onSurfaceVariant)]}
+        >
+          {hint}
         </SwiftText>
       ) : null}
     </VStack>

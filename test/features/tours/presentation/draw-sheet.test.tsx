@@ -13,6 +13,7 @@ import {
   useTourDraftStore,
 } from '@/features/tours/presentation/stores/tour-draft-store';
 
+import { asRead } from '../../../support/as-read';
 import { signIn } from '../../../support/auth';
 import { routes as appRoutes } from '../../../app/routes';
 
@@ -64,7 +65,9 @@ type Node = ReturnType<typeof screen.container.queryAll>[number];
 /** The SwiftUI list row titled `title` (a button around its texts), or null. */
 function row(title: string): Node | null {
   let node: Node | null =
-    screen.container.queryAll((n) => (n.props as { text?: string }).text === title)[0] ?? null;
+    screen.container.queryAll(
+      (n) => asRead((n.props as { text?: string }).text ?? '') === title,
+    )[0] ?? null;
   while (node && !(node.props as { onButtonPress?: unknown }).onButtonPress) node = node.parent;
   return node;
 }
@@ -73,7 +76,7 @@ function row(title: string): Node | null {
 const texts = () => [
   ...screen.container
     .queryAll((n) => typeof (n.props as { text?: unknown }).text === 'string')
-    .map((n) => (n.props as { text: string }).text),
+    .map((n) => asRead((n.props as { text: string }).text)),
   // The card's numbers are the app's own text.
   ...screen.queryAllByText(/./).map((n) => [n.props.children].flat().join('')),
 ];
@@ -312,7 +315,14 @@ describe('draw sheet: kept across a restart (#40)', () => {
 
   it('should go on with a drawing a restart interrupted, framed, and take it on Done unchanged', async () => {
     editing(['hiking']);
-    const turned: DrawnTrack = { points: [C, B, A], legs: [[C, B], [B, A]], goal: 1 };
+    const turned: DrawnTrack = {
+      points: [C, B, A],
+      legs: [
+        [C, B],
+        [B, A],
+      ],
+      goal: 1,
+    };
     useTourDraftStore.setState({
       draftId: 'draft-1',
       stepWork: { at: 'draw', drawing: turned, following: true },

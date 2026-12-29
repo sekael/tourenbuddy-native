@@ -17,9 +17,13 @@ import { TourRow } from './tour-rows';
  * cluster lists them here; a row pushes the tour's detail in the same sheet.
  */
 export function StackSheet() {
-  const ids = useMapStore((s) => s.stack) ?? [];
-  // The route is singular: another cluster tapped while open replaces the list and starts over.
-  return <StackList key={ids.join()} ids={ids} />;
+  const stack = useMapStore((s) => s.stack);
+  // The route is singular: each tap that asks for a list (a cluster, the "+N" chip) starts over
+  // on it. By the tap, not by the tours: the chip of a tour opened from this list asks for the
+  // same tours again, and did nothing (#100).
+  const [shown, setShown] = useState({ stack, asked: 0 });
+  if (shown.stack !== stack) setShown({ stack, asked: shown.asked + 1 });
+  return <StackList key={shown.asked} ids={stack ?? []} />;
 }
 
 function StackList({ ids }: { ids: string[] }) {

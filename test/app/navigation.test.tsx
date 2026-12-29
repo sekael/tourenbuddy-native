@@ -36,7 +36,7 @@ async function press(node: Node) {
   await act(() => fireEvent(node, 'buttonPress'));
 }
 
-const MAP_CONTROLS = ['Search places', 'My Tours', 'Add tour', 'Map layers'];
+const MAP_CONTROLS = ['Search places', 'My tours', 'Add tour', 'Map layers'];
 
 // The tabs are for a signed-in user (`test/app/auth.test.tsx` covers signing in).
 beforeEach(() => signIn());
@@ -124,7 +124,7 @@ describe('app navigation (iOS map controls)', () => {
     expect(chip()).toBeSelected();
     // Browsing has its own controls, not these.
     expect(
-      screen.queryByRole('button', { name: 'My Tours', includeHiddenElements: true }),
+      screen.queryByRole('button', { name: 'My tours', includeHiddenElements: true }),
     ).toBeNull();
   });
 

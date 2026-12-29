@@ -48,6 +48,9 @@ function localized(
   return typeof value === 'string' && value ? value : (fallback ?? null);
 }
 
+/** A link the app opens comes from data it did not write: only a web address, never `javascript:`. */
+const webLink = (url: string | null) => (url && /^https:\/\//i.test(url) ? url : null);
+
 export function mapSkiRoute(feature: Feature, lang: string): Trail {
   const { geometry } = feature;
   const parts = geometry.type === 'LineString' ? [geometry.coordinates] : geometry.coordinates;
@@ -65,7 +68,7 @@ export function mapSkiRoute(feature: Feature, lang: string): Trail {
           ascentTime: p.ascent_time_label ?? null,
           ascentM: toNumber(p.ascent_altitude),
           descentM: toNumber(p.descent_altitude),
-          sacUrl: localized(p, 'url_sac', lang, localized(p, 'url_sac', 'de')),
+          sacUrl: webLink(localized(p, 'url_sac', lang, localized(p, 'url_sac', 'de'))),
         };
   return { overlay: 'ski', id: String(feature.id), lines, route };
 }

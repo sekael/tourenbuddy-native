@@ -5,7 +5,8 @@
   display: flex;
   align-items: stretch;
   justify-self: center;
-  height: var(--map-control-size);
+  /* At least the round buttons' height: with a label on two lines (below) the capsule grows. */
+  min-height: var(--map-control-size);
   min-width: 0;
   max-width: 100%;
   border-radius: var(--radius-pill);
@@ -63,13 +64,15 @@
 }
 
 .segment-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1;
+  /* Whole, on two lines where one is too narrow: at 200 % text «Meine Touren» read «Mein…»
+     (#100). A single word wider than the segment breaks. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
 }
 
 /* The segments sit in tooltip wrappers: those are the pill's flex items. My Tours gives way (its
-   label ellipsizes as a last resort), Add tour never does. */
+   label wraps), Add tour never does. */
 .pill > * {
   display: flex;
   min-width: 0;

@@ -11,14 +11,18 @@
 }
 
 .action-row {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-xs);
 }
 
-/* Equal thirds, text labels: all three fit a 360px phone in German. Glove-sized. */
+/* Equal thirds, text labels: all three fit a 360px phone in German. Glove-sized. Never narrower
+   than its label: columns that could shrink to nothing let «Löschen», «Blockieren» and
+   «Bearbeiten» run into each other at 200 % text (#100). A button that does not fit beside the
+   others moves to the next line. */
 .action-row > :global(.base-button) {
+  flex: 1 1 0;
+  min-width: min-content;
   min-height: 44px;
   padding-inline: var(--spacing-xs);
 }
@@ -47,6 +51,9 @@
   gap: var(--spacing-xxs);
   font-size: var(--font-size-sm);
   color: var(--color-on-surface-variant);
+  /* A word longer than the line breaks ("Freundschaftsverbindung" at 200 % text ran out of the
+     window, #100). */
+  overflow-wrap: anywhere;
 }
 
 .warn-icon {

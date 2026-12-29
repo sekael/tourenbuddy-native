@@ -8,7 +8,7 @@ import { BaseIcon } from '@/core/web/base-icon.web';
 import { holdLink } from '@/core/links/resolve';
 import { createLogger } from '@/core/logging/logger';
 import { classes } from '@/core/web/classes';
-import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
+import { lastCodeSentAt, useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 
 import { isOffline, passwordFailureReason } from '../auth-errors';
 import { CODE_NEXT, CODE_TITLE, codeReason } from '../code-reason';
@@ -18,8 +18,9 @@ import styles from './verify-otp-page.module.css';
 const c = classes(styles);
 const log = createLogger('VerifyOtpPage');
 
-// Supabase refuses a second code inside its minimum interval (hosted: 60 s) with a 429. The code
-// was sent just before this page opened, so the button cools down at once.
+// Supabase refuses a second code inside its minimum interval (hosted: 60 s) with a 429. The
+// cooldown runs from the send this session made; a reloaded page has none, and Resend is open
+// (a refusal from the server sets the wait itself).
 const RESEND_COOLDOWN = 60;
 
 /**
@@ -40,7 +41,9 @@ export function VerifyOtpPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
-  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN);
+  const [cooldown, setCooldown] = useState(() =>
+    Math.max(0, Math.ceil((lastCodeSentAt(email) + RESEND_COOLDOWN * 1000 - Date.now()) / 1000)),
+  );
   /** Last code handed to `verifyOtp`, so autofill never resubmits a rejected one. */
   const attempted = useRef<string | null>(null);
 
@@ -54,6 +57,7 @@ export function VerifyOtpPage() {
     if (isVerifying || value.length < 6) return;
     attempted.current = value;
     setError(null);
+    setResendSuccess(false);
     setIsVerifying(true);
     try {
       const { passwordError } = await verifyOtp(email, value);
@@ -71,14 +75,15 @@ export function VerifyOtpPage() {
       }
     } catch (err) {
       log.warn('Verification failed', err);
+      // Only a failure gives the button back: a verified code leaves this page (the root layout
+      // follows the session), and the busy label stays until then, not flashing back.
+      setIsVerifying(false);
       if (isOffline(err)) {
         setError(t('offline.actionUnavailable'));
       } else {
+        // The digits stay: the message asks the user to check them, and a fix resubmits itself.
         setError(t('auth.verifyOtp.verifyError'));
-        setCode('');
       }
-    } finally {
-      setIsVerifying(false);
     }
   }
 
@@ -126,9 +131,19 @@ export function VerifyOtpPage() {
       </BaseButton>
       {/* Each way to this page titled as its own: signing in, confirming, a new password. */}
       <h1 className={c('title')}>{t(CODE_TITLE[reason])}</h1>
+      {/* Claims a sent code only when this session sent one; a reloaded page does not know. */}
       <p className={c('subtitle')}>
-        {t('auth.verifyOtp.sentPrefix')} <strong>{email}</strong>
-        {t('auth.verifyOtp.sentSuffix')} {t(CODE_NEXT[reason])}
+        {lastCodeSentAt(email) ? (
+          <>
+            {t('auth.verifyOtp.sentPrefix')} <strong className={c('email')}>{email}</strong>
+            {t('auth.verifyOtp.sentSuffix')}
+          </>
+        ) : (
+          <>
+            {t('auth.verifyOtp.emailedTo')} <strong className={c('email')}>{email}</strong>.
+          </>
+        )}{' '}
+        {t(CODE_NEXT[reason])}
       </p>
 
       <form
