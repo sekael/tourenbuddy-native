@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.8.0...tourenbuddy-native-v1.9.0) (2026-12-29)
+
+
+### Features
+
+* Risk assessment ([#129](https://github.com/sekael/tourenbuddy-native/issues/129)) ([474bfaa](https://github.com/sekael/tourenbuddy-native/commit/474bfaa11b6ac465932c6acc5597dcb08d4ccfcd))
+
 ## [1.8.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.7.0...tourenbuddy-native-v1.8.0) (2026-12-23)
 
 
