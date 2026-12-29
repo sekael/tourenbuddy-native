@@ -97,6 +97,13 @@ export class TooManyFriendRequestsError extends Error {
   }
 }
 
+/**
+ * A friend request the server refuses on purpose: the screen says so, and nothing failed. Never
+ * logged as an error: development shows each of those as a red box over the message (#100).
+ */
+export const isRefusedRequest = (error: unknown) =>
+  error instanceof BlockedBySenderError || error instanceof TooManyFriendRequestsError;
+
 /** Thrown when a contact method insert violates the unique constraint (contact_methods_unique_per_contact). */
 export class DuplicateContactMethodError extends Error {
   readonly i18nKey = 'contacts.errors.duplicateMethod';

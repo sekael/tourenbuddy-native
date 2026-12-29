@@ -5,7 +5,7 @@ import { Alert, Linking, Platform } from 'react-native';
 
 import { EmptyState, ListRow, ListSection, type RowAction } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
-import { TooManyFriendRequestsError, VCardImportError } from '@/core/exceptions';
+import { isRefusedRequest, TooManyFriendRequestsError, VCardImportError } from '@/core/exceptions';
 import { createLogger } from '@/core/logging/logger';
 import { color } from '@/core/theme/tokens';
 import {
@@ -318,7 +318,7 @@ export function ImportResultsPage({
       else await store.sendRequest(userId);
       answer(userId, acceptId ? 'accepted' : 'sent');
     } catch (error) {
-      log.error('Connect from import failed', error);
+      if (!isRefusedRequest(error)) log.error('Connect from import failed', error);
       Alert.alert(
         t(
           error instanceof TooManyFriendRequestsError

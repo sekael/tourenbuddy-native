@@ -247,3 +247,75 @@ describe('ContactsListSheet (web) adding a number already on a contact', () => {
     expect(screen.getByRole('button', { name: 'Edit existing' })).toBeTruthy();
   });
 });
+
+// "Save contact only" showed while editing a saved contact, and one tap hid the friend request for
+// that contact for good, on every later visit (owner, 2026-12-29, #100).
+describe('ContactsListSheet (web) a saved contact whose number has an account', () => {
+  const BEN = '00000000-0000-4000-8000-00000000000b';
+
+  beforeEach(() => {
+    localStorage.setItem('tb_dismissed_connect_user-1', JSON.stringify(['c1']));
+    useAuthStore.setState({ user: { id: 'user-1', phone_confirmed_at: '2026-12-01' } as never });
+    useContactsStore.setState({
+      contacts: [
+        {
+          id: 'c1',
+          userId: 'user-1',
+          firstName: 'Lena',
+          lastName: null,
+          displayName: null,
+          updatedAt: null,
+          contactMethods: [{ id: 'm1', methodType: 'phone', value: '+41791112233', label: null }],
+        } as unknown as Contact,
+      ],
+    });
+    useFriendshipsStore.setState({
+      friendUserIds: new Set(),
+      incoming: [],
+      outgoing: [],
+      findUsersByPhones: jest.fn(async () => [{ phone: '+41791112233', userId: BEN }]),
+    } as never);
+    useUserBlocksStore.setState({
+      blockedUserIds: new Set(),
+      isBlockedBy: jest.fn(async () => false),
+      isBlockedByCache: new Map(),
+    } as never);
+  });
+  afterEach(() => {
+    handOver(null);
+    localStorage.clear();
+  });
+
+  async function openContact() {
+    render(
+      <ContactsListSheet
+        initialContactId="c1"
+        onClose={jest.fn()}
+        onOpenFriendRequests={jest.fn()}
+        onShowFriendTours={jest.fn()}
+      />,
+    );
+    await act(() => jest.advanceTimersByTimeAsync(1000)); // the list leaves first
+  }
+
+  it('should offer the request on its page, also where an older version stored "never again"', async () => {
+    await openContact();
+
+    expect(screen.getByRole('button', { name: 'Send request' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save contact only' })).toBeNull();
+  });
+
+  it('should offer the request, and no "Save contact only", while editing', async () => {
+    handOver({
+      kind: 'contact-edit',
+      userId: 'user-1',
+      savedAt: 0,
+      value: { contactId: 'c1', firstName: 'Lea', lastName: '', displayName: '', methods: {} },
+    });
+    await openContact();
+
+    expect(screen.getByDisplayValue('Lea')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send request' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save contact only' })).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import { sessionUser } from '@/core/auth/session-user';
-import { BlockedBySenderError, TooManyFriendRequestsError } from '@/core/exceptions';
+import { BlockedBySenderError, isRefusedRequest } from '@/core/exceptions';
 import { newId } from '@/core/files';
 import { createLogger } from '@/core/logging/logger';
 import { cachedLoad } from '@/core/offline/cached-load';
@@ -302,11 +302,7 @@ export const useFriendshipsStore = create<FriendshipsState>()((set, get) => {
         if (error instanceof BlockedBySenderError) {
           useUserBlocksStore.getState().handleSendRejectedByBlock(toUserId);
         }
-        // A refusal the server gives on purpose has its own message on screen. Logged as an
-        // error, the development overlay put a red toast over it (#100).
-        const refused =
-          error instanceof BlockedBySenderError || error instanceof TooManyFriendRequestsError;
-        (refused ? log.info : log.error)('Failed to send friend request', error);
+        (isRefusedRequest(error) ? log.info : log.error)('Failed to send friend request', error);
         throw error;
       }
     },

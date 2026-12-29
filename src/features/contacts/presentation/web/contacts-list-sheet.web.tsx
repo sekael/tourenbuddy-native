@@ -52,7 +52,6 @@ import { ContactForm, type ContactFormData, type ContactFormHandle } from './con
 import { ContactImportHelp } from './contact-import-help.web';
 import { isContactPickerSupported, parseVCardFile, pickContacts } from './contact-picker.web';
 import styles from './contacts-list-sheet.module.css';
-import { useDismissedConnectPrompts } from './use-dismissed-connect-prompts.web';
 import { usePhoneDirectory } from './use-phone-directory.web';
 
 const c = classes(styles);
@@ -111,7 +110,6 @@ export function ContactsListSheet({
   const fileInput = useRef<HTMLInputElement>(null);
   const phoneDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [phoneToUserIdMap, setPhoneToUserIdMap] = usePhoneDirectory(contacts, callerPhoneVerified);
-  const { isDismissed, dismiss } = useDismissedConnectPrompts();
   const snackbar = useSnackbar();
 
   // A new contact left by a reload (#40): its form opens again (it takes its values itself).
@@ -556,14 +554,14 @@ export function ContactsListSheet({
         }}
         onShowTours={onShowFriendTours}
       />
-      {detailViewMatchedUserId && !isDismissed(liveContact.id) && !s.deleting && (
+      {/* Saved already, so no "Save contact only": its tap while editing hid the request for good
+          (#100). Editing has its own Save. */}
+      {detailViewMatchedUserId && !s.deleting && (
         <ConnectPrompt
           matchedUserId={detailViewMatchedUserId}
           beforeSend={commitDetailEdits}
-          beforeDismiss={s.detailEditMode === 'edit' ? commitDetailEdits : undefined}
-          showDismiss={s.detailEditMode === 'edit'}
+          showDismiss={false}
           className={c('detail-connect-prompt')}
-          onDismissed={() => dismiss(liveContact.id)}
         />
       )}
     </div>
