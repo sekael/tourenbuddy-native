@@ -2202,6 +2202,28 @@
           "body": "Die Schneehöhe stammt von einer Messstation in der Nähe oder aus der Schneehöhenkarte des SLF, wo es sie gibt, sonst aus einem Wettermodell. Bei jeder Bedingung steht die Quelle."
         }
       }
+    },
+    "2026-12-safer-clearer": {
+      "title": "Besser geschützt, leichter zu lesen",
+      "intro": "Deine Daten und die deiner Freunde sind besser geschützt, die App sagt dir klar, wenn etwas nicht geklappt hat, und Namen und Texte erscheinen vollständig.",
+      "features": {
+        "privacy": {
+          "title": "Deine Daten sind besser geschützt",
+          "body": "Wenn du jemanden blockierst oder eine Anfrage sendest, siehst du nicht mehr Name oder Nummer einer Person, mit der du nie verbunden warst. Nach dem Abmelden bleibt auf einem geteilten Gerät nichts von dir zurück."
+        },
+        "friendships": {
+          "title": "Wenn eine Freundschaft endet",
+          "body": "Was dir die andere Person gesendet hat, verschwindet aus deinem Posteingang, und ihre Vorschläge zu deinen Touren werden nicht mehr angezeigt. Wen du blockiert hast, der kann nicht mehr über eine frühere Anfrage von dir dein Freund werden."
+        },
+        "saving": {
+          "title": "Nichts geht verloren, wenn Speichern scheitert",
+          "body": "Lässt sich eine Tour nicht speichern, bleibt stehen, was du eingegeben hast, und beim Schliessen einer geänderten Tour fragt die App nach, bevor sie etwas verwirft. Klappt etwas nicht, sagt sie es in einfachen Worten."
+        },
+        "reading": {
+          "title": "Namen in voller Länge",
+          "body": "Lange Tourennamen, Kontakte und Nachrichten erscheinen vollständig statt abgeschnitten, und Zeilen brechen am Wortende um."
+        }
+      }
     }
   },
   "shell": {
