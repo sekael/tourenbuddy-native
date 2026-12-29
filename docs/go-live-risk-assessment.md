@@ -31,9 +31,9 @@ only one linked to production). Delete this page when every box is ticked.
 
 This closes most of what the assessment found. Don't leave it for later.
 
-- [ ] Four migrations wait, and no others: in `supabase migration list --remote`, only
-      `20261223080000`, `20261227090000`, `20261228090000` and `20261229090000` have no entry under
-      Remote.
+- [ ] Five migrations wait, and no others: in `supabase migration list --remote`, only
+      `20261223080000`, `20261227090000`, `20261228090000`, `20261229090000` and
+      `20261229150000` have no entry under Remote.
 - [ ] A copy of the data, outside the repository (it holds users' data; step 7 deletes it):
 
   ```sh
@@ -43,8 +43,9 @@ This closes most of what the assessment found. Don't leave it for later.
   ls -lh ~/tourenbuddy-before-129     # neither file is empty
   ```
 
-- [ ] No text is above the new size limits. SQL Editor, every count `0` (otherwise the push still
-      works, but that row can't be changed until it is shortened):
+- [ ] No row breaks the new limits. SQL Editor, every count `0`. **Not `0`: don't push yet.** The
+      push would work, but its owner could no longer change that row, not even mark the tour as
+      done. Correct the row first (an impossible elevation: `null`):
 
   ```sql
   select 'names' as what, count(*) from public.user_profile
@@ -53,12 +54,20 @@ This closes most of what the assessment found. Don't leave it for later.
    where greatest(length(first_name), length(last_name), length(display_name)) > 500
   union all select 'tours', count(*) from public.tours
    where greatest(length(description), length(notes), length(equipment)) > 50000
-      or greatest(length(goal_name), length(start_point_name), length(end_point_name)) > 500;
+      or greatest(length(goal_name), length(start_point_name), length(end_point_name)) > 500
+  union all select 'elevations', count(*) from public.tours
+   where not (elevation between 0 and 5000 and start_point_elevation between 0 and 5000
+              and end_point_elevation between 0 and 5000)
+  union all select 'free days', count(*) from public.user_availability
+   where not tour_types <@ array['skiing', 'snowboarding', 'skitour', 'splitboarding',
+     'ski-mountaineering', 'paragliding', 'hiking', 'mountaineering', 'climbing',
+     'mountain-biking', 'trailrunning'];
   ```
 
-- [ ] `supabase db push --remote --dry-run` names the same four, then `supabase db push --remote`.
+- [ ] `supabase db push --remote --dry-run` names the same five, then `supabase db push --remote`.
   - A warning that `tour_partners` holds partners who are not the owner's contacts: the push went
-    through; the query to look at them is in the warning.
+    through; the query to look at them is in the warning. One that a table "holds rows that break"
+    or "above its size limit": the same, for the counts above.
   - Check: `supabase migration list --remote` shows every migration on both sides. On
     `https://tourenbuddy.ch`: contacts load, a contact saves, a tour saves.
   - Way back: there is no command for it. If a migration fails, the push stops: keep the message,

@@ -484,6 +484,7 @@
       "changeRouteBtn": "Auf der Karte bearbeiten",
       "elevationLabel": "Höhe (m)",
       "elevationPlaceholder": "Höhe in Metern",
+      "elevationRange": "Gib eine Höhe von 0 bis {{max}} m ein.",
       "startPointLabel": "Startpunkt",
       "endPointLabel": "Endpunkt",
       "pointNotSet": "Nicht gesetzt",

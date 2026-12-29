@@ -213,3 +213,42 @@ describe("tour form (web): the goal's name is apart from the tour's (owner, 2026
     );
   });
 });
+
+describe('tour form (web): an elevation the server refuses never leaves the form', () => {
+  const hint = 'Enter an elevation from 0 to 5000 m.';
+
+  it.each([
+    ['', null],
+    ['0', 0],
+    ['5000', 5000],
+  ])('should save "%s"', (value, saves) => {
+    const { ref } = form();
+    const input = document.querySelector<HTMLInputElement>('[id$="-elevation"]')!;
+    fireEvent.change(input, { target: { value: '7' } });
+    fireEvent.change(input, { target: { value } });
+
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(ref.current!.collect()?.draft.elevation).toBe(saves);
+  });
+
+  it.each([
+    ['elevation', '5001'],
+    ['elevation', '-5'],
+    ['start-elevation', '99999'],
+    ['end-elevation', '-1'],
+  ])('should hold back %s = %s and say the range at the field', (field, value) => {
+    const { ref } = form();
+    const input = document.querySelector<HTMLInputElement>(`[id$="-${field}"]`)!;
+    fireEvent.change(input, { target: { value } });
+
+    expect(screen.getByRole('alert').textContent).toBe(hint);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    // The dialog's Save collects without the browser's own check of `max`.
+    expect(ref.current!.collect()).toBeNull();
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.change(input, { target: { value: '1800' } });
+    expect(screen.queryByText(hint)).toBeNull();
+    expect(ref.current!.collect()).not.toBeNull();
+  });
+});

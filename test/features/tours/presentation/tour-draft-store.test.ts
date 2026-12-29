@@ -237,6 +237,21 @@ describe('tour draft: days laid out before the first save', () => {
     store().update({ name: '  ' });
     expect(firstUnsavableDay(store().days())).toBe(0);
   });
+
+  it('should point a save at a day whose elevation the server refuses', () => {
+    day1();
+    for (const [elevation, bad] of [
+      [0, -1],
+      [5000, -1],
+      [null, -1],
+      [5001, 0],
+      [-5, 0],
+      [Number.NaN, 0],
+    ] as const) {
+      store().update({ elevation });
+      expect([elevation, firstUnsavableDay(store().days())]).toEqual([elevation, bad]);
+    }
+  });
 });
 
 describe('tour draft: a form leaving keeps its draft until it is gone', () => {

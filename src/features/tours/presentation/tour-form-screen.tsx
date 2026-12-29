@@ -30,7 +30,12 @@ import { resolveContactName } from '@/features/contacts/domain/entities/contact'
 import { useContactsStore } from '@/features/contacts/presentation/stores/contacts-store';
 import { lineLength } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
-import { nameAtLimit, TOUR_NAME_MAX_LENGTH } from '@/features/tours/domain/entities/tour';
+import {
+  ELEVATION_MAX,
+  elevationInRange,
+  nameAtLimit,
+  TOUR_NAME_MAX_LENGTH,
+} from '@/features/tours/domain/entities/tour';
 import { gradeScales, toggleGrade, gradeLeads } from '@/features/tours/data/models/grade';
 import { SEASON_VALUES } from '@/features/tours/data/models/season';
 import {
@@ -152,6 +157,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
   useEffect(() => () => useTourDraftStore.getState().settle(), []);
   const [saving, setSaving] = useState(false);
   /** The missing name's message, for the day it belongs to (a save may show another day). */
+  const elevationError = t('tours.form.elevationRange', { max: ELEVATION_MAX });
   const [nameError, setNameErrorOf] = useState<{ draftId: string; text: string } | null>(null);
   const setNameError = (text: string | null) =>
     setNameErrorOf(text ? { draftId: useTourDraftStore.getState().draftId, text } : null);
@@ -312,6 +318,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
     if (bad >= 0) {
       store.selectDay(bad);
       if (!days[bad]!.draft.name?.trim()) setNameError(t('tours.form.nameRequired'));
+      else if (!elevationInRange(days[bad]!.draft.elevation)) Alert.alert(elevationError);
       return;
     }
     setSaving(true);
@@ -374,6 +381,11 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
       return;
     }
     if (!goal) return;
+    // An alert too: the field that says so may be scrolled away.
+    if (!elevationInRange(draft.elevation)) {
+      Alert.alert(elevationError);
+      return;
+    }
     if (draft.endDate && draft.plannedDate && draft.endDate < draft.plannedDate) return;
     setSaving(true);
     let created: string | null = null;
@@ -550,6 +562,7 @@ function FormPage({ onPush }: { onPush: (value: string) => void }) {
             const n = Number.parseInt(text.replace(/\D/g, ''), 10);
             update({ elevation: Number.isFinite(n) ? n : null });
           }}
+          error={elevationInRange(draft.elevation) ? undefined : elevationError}
         />
       </ListSection>
 

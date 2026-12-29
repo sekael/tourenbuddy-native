@@ -484,6 +484,7 @@
       "changeRouteBtn": "Edit on the map",
       "elevationLabel": "Elevation (m)",
       "elevationPlaceholder": "Elevation in meters",
+      "elevationRange": "Enter an elevation from 0 to {{max}} m.",
       "startPointLabel": "Start point",
       "endPointLabel": "End point",
       "pointNotSet": "Not set",

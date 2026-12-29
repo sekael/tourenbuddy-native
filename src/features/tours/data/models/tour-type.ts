@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+/** A new one needs a migration first: the database lists them in three CHECKs (20261229150000). */
 export const TOUR_TYPE_VALUES = [
   'skiing',
   'snowboarding',

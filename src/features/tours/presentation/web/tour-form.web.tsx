@@ -31,7 +31,12 @@ import {
   type DrawnTrack,
 } from '@/features/map/domain/drawn-track';
 import type { LngLat } from '@/features/map/domain/entities/trail';
-import { nameAtLimit, TOUR_NAME_MAX_LENGTH } from '@/features/tours/domain/entities/tour';
+import {
+  ELEVATION_MAX,
+  elevationInRange,
+  nameAtLimit,
+  TOUR_NAME_MAX_LENGTH,
+} from '@/features/tours/domain/entities/tour';
 import {
   dropScales,
   GRADE_MAX_LENGTH,
@@ -924,6 +929,18 @@ export function TourForm({
       if (focus) document.getElementById(`${idPrefix}-endDate`)?.focus();
       return null;
     }
+    // No `min`/`max` on the input: the browser's bubble, in its own language, would cover the text.
+    const badElevation = (
+      [
+        ['elevation', s.elevation],
+        ['start-elevation', s.startPointElevation],
+        ['end-elevation', s.endPointElevation],
+      ] as const
+    ).find(([, value]) => value && !elevationInRange(Number(value)));
+    if (badElevation) {
+      if (focus) document.getElementById(`${idPrefix}-${badElevation[0]}`)?.focus();
+      return null;
+    }
     // Pre-uploaded attachments want the created tour to carry their id; GPX wins when both minted one.
     const hasPreUploadedAttachments =
       !!draftId &&
@@ -1031,30 +1048,39 @@ export function TourForm({
     fill: SwisstopoFill,
     opts: { number?: boolean; compact?: boolean; error?: boolean; required?: boolean },
     onInput: () => void,
-  ) => (
-    <div className={c('lookup')}>
-      <input
-        id={id(name)}
-        value={s[key]}
-        className={c('input', { 'input--error': !!opts.error, 'input--compact': !!opts.compact })}
-        {...(opts.number
-          ? { type: 'number', min: 0, max: 9000 }
-          : { type: 'text', maxLength: 100 })}
-        placeholder={lookupPlaceholder(
-          fill,
-          opts.number ? t('tours.form.elevationPlaceholder') : t('tours.form.namePlaceholder'),
+  ) => {
+    const outOfRange = !!opts.number && !!s[key] && !elevationInRange(Number(s[key]));
+    return (
+      <div className={c('lookup')}>
+        <input
+          id={id(name)}
+          value={s[key]}
+          className={c('input', {
+            'input--error': !!opts.error || outOfRange,
+            'input--compact': !!opts.compact,
+          })}
+          {...(opts.number ? { type: 'number' } : { type: 'text', maxLength: 100 })}
+          placeholder={lookupPlaceholder(
+            fill,
+            opts.number ? t('tours.form.elevationPlaceholder') : t('tours.form.namePlaceholder'),
+          )}
+          aria-required={opts.required || undefined}
+          aria-invalid={opts.required ? !!opts.error : outOfRange || undefined}
+          aria-busy={settling(point)}
+          onChange={(e) => {
+            s[key] = e.target.value;
+            onInput();
+          }}
+        />
+        {settling(point) && <span className={c('lookup-skeleton')} aria-hidden="true" />}
+        {outOfRange && (
+          <p className={c('field-error')} role="alert">
+            {t('tours.form.elevationRange', { max: ELEVATION_MAX })}
+          </p>
         )}
-        aria-required={opts.required || undefined}
-        aria-invalid={opts.required ? !!opts.error : undefined}
-        aria-busy={settling(point)}
-        onChange={(e) => {
-          s[key] = e.target.value;
-          onInput();
-        }}
-      />
-      {settling(point) && <span className={c('lookup-skeleton')} aria-hidden="true" />}
-    </div>
-  );
+      </div>
+    );
+  };
   const pointFields = (type: 'start' | 'end') => {
     const [nameFill, elevationFill] = fills[type];
     return (
