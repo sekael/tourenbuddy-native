@@ -407,13 +407,14 @@ Somebody else is in the account, or you are locked out.
 
 GitHub mailed that a run of "Health check" failed (`.github/workflows/health.yml`, every 15
 minutes; [security.md](./security.md), "Backups and alerts"). An outage is not yet an incident:
-find the part first. Open the run from the mail. Each of its three steps is one part, and each
-tried three times before it failed.
+find the part first. Open the run from the mail. Each of its four steps is one part, and one that
+gets no answer tries three times before it fails.
 
 | Failed step | It means | Look at | Do |
 | --- | --- | --- | --- |
 | **Website** | `https://tourenbuddy.ch/` did not load | `https://www.cloudflarestatus.com`; Cloudflare dashboard → Workers & Pages → `tourenbuddy-native` → Deployments | After a release: Roll the website back ([Switches](#switches)). Cloudflare is down: wait. The installed iOS and Android apps do not need the website |
 | **Database API** | Supabase did not answer: no app can sign in, load or save | `https://status.supabase.com`; the dashboard: is the project paused, or over a limit of the Free plan? | Paused: Resume project. Otherwise wait, and tell users if it lasts ([Who to tell](#who-to-tell) only if data was affected) |
+| **Sign-in settings** | A sign-in setting in the dashboard is not what the apps rely on: an address or a number gets a session unconfirmed, or anybody gets one without either. Or no answer came (then "Database API" failed too) | Supabase dashboard → Authentication → Sign In / Providers | Set it back (`docs/publishing.md`, "Supabase auth", step 2). Nobody of us changed it: somebody else is in the Supabase account, [case A](#a-a-credential-leaked). Accounts made meanwhile: the sessions query ([Keep the evidence](#keep-the-evidence)) |
 | **Worker, and what it sends with** | The Worker did not answer `200` with every part `ok`. The step's log prints its answer | The answer, below | Below |
 
 The Worker's answer, as the log prints it:

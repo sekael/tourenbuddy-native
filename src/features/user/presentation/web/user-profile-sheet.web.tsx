@@ -34,6 +34,7 @@ import { PhoneVerificationNotice } from '@/features/friendships/presentation/web
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 import { NotificationPreferencesSection } from '@/features/notifications/presentation/web/notification-preferences-section.web';
 import { useOnboardingTourStore } from '@/features/onboarding/presentation/web/onboarding-tour-store.web';
+import { PROFILE_NAME_MAX_LENGTH } from '@/features/user/domain/entities/user-profile';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
 import { DeleteAccountDialog } from './delete-account-dialog.web';
@@ -267,6 +268,7 @@ export function UserProfileSheet({
           id="edit-first-name"
           value={editFirstName}
           type="text"
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           className={c('input')}
           autoComplete="given-name"
           onChange={(e) => setEditFirstName(e.target.value)}
@@ -280,6 +282,7 @@ export function UserProfileSheet({
           id="edit-last-name"
           value={editLastName}
           type="text"
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           className={c('input')}
           autoComplete="family-name"
           onChange={(e) => setEditLastName(e.target.value)}

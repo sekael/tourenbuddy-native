@@ -9,6 +9,7 @@ import { classes } from '@/core/web/classes';
 import { useAsYouTypePhone } from '@/core/web/use-as-you-type-phone.web';
 import { useAuthStore } from '@/features/auth/presentation/stores/auth-store';
 import { PhoneVerificationNotice } from '@/features/friendships/presentation/web/phone-verification-notice.web';
+import { PROFILE_NAME_MAX_LENGTH } from '@/features/user/domain/entities/user-profile';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
 import styles from './onboarding-page.module.css';
@@ -130,6 +131,7 @@ export function OnboardingPage() {
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               type="text"
+              maxLength={PROFILE_NAME_MAX_LENGTH}
               className={c('input', { 'input--error': errors.firstName })}
               placeholder={t('user.shared.firstNamePlaceholder')}
               autoComplete="given-name"
@@ -147,6 +149,7 @@ export function OnboardingPage() {
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               type="text"
+              maxLength={PROFILE_NAME_MAX_LENGTH}
               className={c('input', { 'input--error': errors.lastName })}
               placeholder={t('user.shared.lastNamePlaceholder')}
               autoComplete="family-name"

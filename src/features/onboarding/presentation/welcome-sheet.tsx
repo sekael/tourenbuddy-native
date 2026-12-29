@@ -6,6 +6,7 @@ import { Keyboard } from 'react-native';
 import type { IconName } from '@/core/adaptive/icons';
 import { ListRow, ListSection, TextRow } from '@/core/adaptive/list';
 import { Page, Screen } from '@/core/adaptive/screen';
+import { PROFILE_NAME_MAX_LENGTH } from '@/features/user/domain/entities/user-profile';
 import { useUserProfileStore } from '@/features/user/presentation/stores/user-profile-store';
 
 import { startTourFeature, useTourReturn } from './tour-return';
@@ -193,6 +194,7 @@ function NamePage({ onDone: next }: { onDone: () => void }) {
           label={t('user.shared.firstNameLabel')}
           value={first}
           onChangeText={setFirst}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           autoCapitalize="words"
           textContentType="givenName"
         />
@@ -200,6 +202,7 @@ function NamePage({ onDone: next }: { onDone: () => void }) {
           label={t('user.shared.lastNameLabel')}
           value={last}
           onChangeText={setLast}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           autoCapitalize="words"
           textContentType="familyName"
         />

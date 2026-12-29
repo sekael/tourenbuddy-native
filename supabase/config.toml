@@ -248,8 +248,10 @@ secure_password_change = true
 max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
-# Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# Number of seconds before the email OTP expires (defaults to 1 hour). The code mails say fifteen
+# minutes (services/email-hook/templates/otp_*): change both together. Hosted: Authentication →
+# Sign In / Providers → Email → Email OTP expiration.
+otp_expiry = 900
 
 # Production-ready SMTP via Brevo. Disable to fall back to Inbucket/Mailpit (default local capture).
 # Secrets resolved from supabase/.env (auto-loaded by Supabase CLI).

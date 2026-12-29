@@ -1,7 +1,7 @@
 TourenBuddy – Bei deinem Konto anmelden
 ========================================
 
-Klicke auf den Link, um dich anzumelden. Dieser Link ist 60 Minuten gültig und kann nur einmal verwendet werden.
+Klicke auf den Link, um dich anzumelden. Dieser Link ist 15 Minuten gültig und kann nur einmal verwendet werden.
 
 {{ params.magic_link }}
 

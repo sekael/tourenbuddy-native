@@ -1,9 +1,9 @@
 name: Health check
 
 # Is the service up? (docs/security.md, "Backups and alerts".) Every 15 minutes: the website, the
-# database's API, and the Worker's own check of the database and of the Brevo and Twilio
-# credentials (GET /health, services/email-hook/src/health.ts): what sign-in codes, push and mail
-# need. A failed run is mailed by GitHub to whoever last changed this schedule, so the owner hears
+# database's API, three sign-in settings, and the Worker's own check of the database and of the
+# Brevo and Twilio credentials (GET /health, services/email-hook/src/health.ts): what sign-in codes,
+# push and mail need. A failed run is mailed by GitHub to whoever last changed this schedule, so the owner hears
 # of an outage before a user writes. What to do then: docs/incident-response.md, "The health check
 # failed".
 # GitHub may start a scheduled run some minutes late, and it stops the schedule of a repository
@@ -43,6 +43,26 @@ jobs:
           curl --fail --silent --show-error --max-time 20
           --retry 2 --retry-delay 20 --retry-all-errors
           --output /dev/null -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/auth/v1/health"
+
+      # These settings live in the dashboard only; `supabase/config.toml` sets them for the local
+      # stack, and nothing else says when the two differ (docs/security.md, R7): an address is
+      # confirmed before it gets a session, a phone number likewise, and nobody gets a session
+      # without either. The service answers this to anyone who has the apps' public key.
+      - name: Sign-in settings
+        if: always()
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          curl --fail --silent --show-error --max-time 20 \
+            --retry 2 --retry-delay 20 --retry-all-errors \
+            -H "apikey: $SUPABASE_ANON_KEY" "$SUPABASE_URL/auth/v1/settings" |
+            jq -e '.mailer_autoconfirm == false and .phone_autoconfirm == false
+              and .external.anonymous_users == false' >/dev/null || {
+            echo '::error::Not answered, or not as docs/publishing.md, "Supabase auth", step 2 says.'
+            exit 1
+          }
 
       # In production each of the four parts must answer "ok": "off" there means a setting of the
       # Worker is gone (a key, a hook secret, a template id), and codes or notifications fail.

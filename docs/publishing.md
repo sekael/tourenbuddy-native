@@ -7,6 +7,9 @@ release deploys it to `tourenbuddy.ch` while the repository variable `WEB_DEPLOY
 Every part skips with a notice until its secrets exist, so the workflows stay green before setup.
 Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store builds on.
 
+**Going live with the risk assessment (#129):**
+[go-live-risk-assessment.md](./go-live-risk-assessment.md), step by step.
+
 ## Release flow
 
 1. Pull requests are squash-merged into `main`. The squash title is a conventional commit
@@ -143,7 +146,7 @@ database serves every preview.
 3. Authentication in the dashboard; a new project starts with Supabase's defaults, not
    `config.toml`:
    - Sign In / Providers → Email: **Confirm email** on, **Email OTP length** 6 (the app takes exactly
-     six digits), and the password settings of "Supabase auth", step 2.
+     six digits), and the settings of "Supabase auth", step 2.
    - Emails → SMTP Settings: custom SMTP (Brevo), which the templates below need. Without it, sign in
      with a password only.
    - Emails → Templates, **Magic Link** and **Confirm signup**: paste
@@ -215,7 +218,8 @@ allowlist (`services/email-hook/src/config.ts`, then deploy the Worker), and the
 ### Health check
 
 `.github/workflows/health.yml` asks every 15 minutes whether the website, the database's API and the
-Worker answer, whether the Worker's keys for the database, Brevo and Twilio still work, and whether
+Worker answer, whether three sign-in settings are as "Supabase auth", step 2 says, whether the
+Worker's keys for the database, Brevo and Twilio still work, and whether
 every setting a code or a notification needs is there. GitHub
 mails a failed run (`docs/security.md`, "Backups and alerts"; what to do then:
 `docs/incident-response.md`, "The health check failed"). Once, after the pull request with the
@@ -225,7 +229,7 @@ workflow is merged:
 2. The Worker: `cd services/email-hook && npx wrangler@latest secret put HEALTH_SECRET`, then
    `npx wrangler@latest deploy` (the route `/health` is new).
 3. GitHub: `gh secret set HEALTH_SECRET`, the same value.
-4. Try it: `gh workflow run health.yml`, then `gh run watch`. All three steps pass. A part that
+4. Try it: `gh workflow run health.yml`, then `gh run watch`. All four steps pass. A part that
    answers `"off"` names a setting the Worker never got: `docs/incident-response.md`, "The health
    check failed".
 5. The mail: GitHub → your picture → Settings → Notifications → System → Actions: Email on, "Only
@@ -480,7 +484,18 @@ with a migration (`20261108120000_unconfirmed_accounts_hold_no_password.sql`).
 2. Same page: **Minimum password length** 8, **Password requirements** "Lowercase, uppercase
    letters, digits and symbols", and **Secure password change** on (the Vue change
    `add-native-backend`): a password set on a session older than a day then needs a code. The app
-   checks the same length and characters before it sends a password (`passwordProblem`).
+   checks the same length and characters before it sends a password (`passwordProblem`). **Email
+   OTP expiration** `900`: the code mails say fifteen minutes. On the page above it, **Allow
+   anonymous sign-ins** off: no app uses them. What the hosted project says (all three `false`; the
+   health check asks the same). The key is the public one the apps carry: Settings → API Keys, the
+   publishable key or the legacy `anon` key, without the angle brackets. An answer with a `message`
+   in place of the three values means the key was refused:
+
+   ```sh
+   curl -s "https://<project>.supabase.co/auth/v1/settings" -H "apikey: <anon key>" |
+     jq 'if .external then {mailer_autoconfirm, phone_autoconfirm, anonymous: .external.anonymous_users} else . end'
+   ```
+
 3. Authentication → Passkeys: on, display name `TourenBuddy`, relying party ID `tourenbuddy.ch`,
    origins `https://tourenbuddy.ch, https://test.tourenbuddy.ch`. Never change the relying party
    ID once someone has a passkey: every passkey would stop working.

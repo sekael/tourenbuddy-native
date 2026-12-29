@@ -24,7 +24,10 @@ Required template params (passed by Worker):
 - `{{ params.otp }}` — the 6-digit sign-in code
 - `{{ params.email }}` — the recipient's email address
 
-Include a "Do not share this code. It expires in 1 hour." warning in the template body.
+Include a "Do not share this code. It expires in fifteen minutes." warning in the template body (the
+number in words: `docs/otp-and-email-autofill.md`). The copy-ready bodies are `templates/otp_*`. The
+time is Supabase's "Email OTP expiration" (`otp_expiry` in `supabase/config.toml`): change both
+together.
 
 ### Notification templates
 

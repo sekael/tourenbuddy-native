@@ -38,6 +38,7 @@ import { useFriendshipsStore } from '@/features/friendships/presentation/stores/
 import { useInboxAttention } from '@/features/notifications/presentation/inbox-sheet';
 import { isDeletePhrase } from '@/features/user/domain/delete-phrase';
 import { AVATAR_EMOJIS } from '@/features/user/domain/entities/avatar';
+import { PROFILE_NAME_MAX_LENGTH } from '@/features/user/domain/entities/user-profile';
 import { useNotificationsStore } from '@/features/notifications/presentation/stores/notifications-store';
 
 import { pickAvatarPhoto } from './pick-avatar';
@@ -549,6 +550,7 @@ export function EditProfilePage({
           placeholder={t('user.shared.firstNamePlaceholder')}
           value={first}
           onChangeText={setFirst}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           autoCapitalize="words"
           textContentType="givenName"
         />
@@ -557,6 +559,7 @@ export function EditProfilePage({
           placeholder={t('user.shared.lastNamePlaceholder')}
           value={last}
           onChangeText={setLast}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           autoCapitalize="words"
           textContentType="familyName"
         />

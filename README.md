@@ -91,6 +91,8 @@ Releases get them from EAS environment variables and GitHub secrets: see [docs/p
 - **Found a vulnerability?** [SECURITY.md](./SECURITY.md): write to `feedback@tourenbuddy.ch`.
 - **An incident is happening** (a leaked key, a user seeing another's data, an attack):
   [docs/incident-response.md](./docs/incident-response.md). Its first screen says what to do first.
+- **Going live with the risk assessment** (#129), step by step:
+  [docs/go-live-risk-assessment.md](./docs/go-live-risk-assessment.md).
 - **What protects users' data,** the risk assessment, each supplier's requirements and how
   vulnerable libraries are reported: [docs/security.md](./docs/security.md).
   `node scripts/audit.mjs` checks the three lockfiles for known vulnerabilities, as CI does every

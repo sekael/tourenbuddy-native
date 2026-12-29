@@ -37,6 +37,8 @@ opens with this reminder), turn "Unreleased" into one in-app note, in a pull req
 
 ## Unreleased
 
+- 2026-12-29 · #100 · iOS, Android, web · Your first and last name in the profile can each have up
+  to 100 characters
 - 2026-12-29 · #100 · iOS, Android, web · A saved contact who is on TourenBuddy always offers the
   friend request; "Save contact only" no longer shows there, where one tap hid the request for good
 - 2026-12-28 · #100 · iOS, Android, web · When saving, deleting or sending a request fails, the
