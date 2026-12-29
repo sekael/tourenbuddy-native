@@ -4,7 +4,7 @@ import { env } from '@/core/env';
 
 /**
  * The running build as shown to users (the PWA's `appVersionLabel`): the release version, plus the
- * short commit on PR previews (`EXPO_PUBLIC_BUILD_COMMIT`) or "dev" locally.
+ * short commit on UAT (`EXPO_PUBLIC_BUILD_COMMIT`) or "dev" locally.
  */
 export function appVersionLabel(
   version: string = Constants.expoConfig?.version ?? '0.0.0',

@@ -27,7 +27,7 @@ export function onRelyingParty(hostname: string): boolean {
 /**
  * Passkeys on the web (owner, 2026-11-29): on tourenbuddy.ch in a browser that reads WebAuthn's
  * JSON options itself (Safari 18, Chrome 129, Firefox 119), so no base64url code here. Elsewhere,
- * localhost and previews included, nothing about passkeys shows.
+ * localhost included, nothing about passkeys shows.
  */
 export const passkeysSupported =
   typeof window !== 'undefined' &&

@@ -2,9 +2,10 @@
 
 How a change reaches the App Store and the public pages on tourenbuddy.ch, and the one-time setup
 behind it. Android ships later: what it still needs is under "Android (later)". The web app is the
-port of the Vue PWA (change `port-pwa-web`): every pull request deploys a web preview, and each
-release deploys it to `tourenbuddy.ch` while the repository variable `WEB_DEPLOY` is `true`.
-Every part skips with a notice until its secrets exist, so the workflows stay green before setup.
+port of the Vue PWA (change `port-pwa-web`): each merge to `main` deploys it to the
+acceptance stage `uat.tourenbuddy.ch` (UAT, #130), and each release to `tourenbuddy.ch` while the
+repository variable `WEB_DEPLOY` is `true`. Every part of a release skips with a notice until its
+secrets exist, so the workflow stays green before setup.
 Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store builds on.
 
 **Going live with the risk assessment (#129):**
@@ -47,7 +48,7 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
 The marketing version comes from `package.json`, which only release-please changes.
 
 The backend has no release. The owner ships a reviewed database change with
-`supabase db push --remote` ("Preview backend", "To production")
+`supabase db push --remote` ("UAT backend", "To production")
 and a Worker change with `npx wrangler@latest deploy` in `services/email-hook/` (AGENTS.md,
 "Database and Worker"). `ski-route-data.yml` publishes the ski-route dataset to the Pages project
 `tourenbuddy-data` weekly, on its own (`docs/ski-route-data.md`).
@@ -69,16 +70,11 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
 - `worker.yml`: the Worker's tests (`npm test` in `services/email-hook/`), when a pull request
   changes it.
 - `database.yml`: when a pull request changes `supabase/`, every migration and the seed replayed on
-  a throwaway local stack, then the pgTAP suites. After the merge the same workflow, on `main`,
-  pushes the new migrations to the preview project ("Preview backend").
+  a throwaway local stack, then the pgTAP suites.
 - `audit.yml`: known vulnerabilities in the three lockfiles (`node scripts/audit.mjs`), when a pull
   request changes a manifest or a lockfile, and every weekday on `main`; a scheduled failure opens
   the issue "Vulnerable dependency found", or "Dependency audit could not run" when the check did
   not finish (`docs/security.md`, "Dependencies").
-- `web-preview.yml`: the pull request's web build on the Pages project `tourenbuddy-native` at its
-  branch alias (`<branch>.tourenbuddy-native.pages.dev`), linked in a pull request comment and
-  deleted once the pull request closes. It runs against the **preview** Supabase project, which
-  holds merged migrations only ("Preview backend"). Fork pull requests get none.
 - `native-build.yml`: release builds of the store identity (`APP_VARIANT=prod`) without signing,
   iOS for the Simulator on `macos-26` and an Android APK on `ubuntu-latest` (without the Firebase
   file, so no secrets), when a pull request changes native inputs (dependencies, `app.config.ts`,
@@ -89,6 +85,11 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   `permissions.json` and update the App Store privacy labels or the Play data safety form in the
   same pull request. The Android job also checks the 16 KB page alignment of the native
   libraries, which Google Play requires for updates from 2027-02-01.
+
+A pull request gets no web preview (#130): try it on the local stack, then on UAT after the merge.
+`uat.yml` runs on every merge to `main`: the database checks above, the new migrations to the UAT
+project, then the web app to `https://uat.tourenbuddy.ch`. That address always shows the latest
+`main`; the version line in Profile names the commit.
 
 ## One-time setup
 
@@ -130,15 +131,16 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   feedback sheet opens them) set those labels only if they exist here: copy them once with
   `gh label clone sekael/tourenbuddy_frontend_vue -R sekael/tourenbuddy-native`.
 
-### Preview backend
+### UAT backend
 
-A second Supabase project, the acceptance stage (UAT, #130): merged migrations run there before
-production, and one database serves every preview. Its data stays from release to release, though
-nothing guarantees it forever. Never copy production data into it.
+The acceptance stage (UAT, #130): a second Supabase project, a second Worker and
+`https://uat.tourenbuddy.ch`, where merged changes run before production. Everything works there as
+in production, real mail, SMS and Web Push included. Its data stays from release to release, though
+nothing guarantees it forever. Never copy production data into it, and never give its Worker
+production's Supabase values: it would act on real accounts.
 
-Migrations reach it only from `main` (`database.yml`, after the pgTAP suites pass). While a pull
-request is open, its web preview runs without its own migrations: test what needs them on the local
-stack.
+Migrations reach it only from `main` (`uat.yml`, after the pgTAP suites pass). The project is called
+`tourenbuddy-preview` and its GitHub secrets `PREVIEW_…`, from when it served pull request previews.
 
 1. Supabase dashboard → New project (`tourenbuddy-preview`, the production project's region).
 2. Copy the **Session pooler** connection string (Connect; GitHub's runners have no IPv6, which the
@@ -146,8 +148,8 @@ stack.
    empty database (Supabase CLI 3):
 
    ```sh
-   supabase db push --remote="<preview connection string>" --dry-run
-   supabase db push --remote="<preview connection string>"
+   supabase db push --remote="<UAT connection string>" --dry-run
+   supabase db push --remote="<UAT connection string>"
    ```
 
    Not `supabase/seed.sql`: its passwords are public in this repository.
@@ -155,35 +157,83 @@ stack.
    `config.toml`:
    - Sign In / Providers → Email: **Confirm email** on, **Email OTP length** 6 (the app takes exactly
      six digits), and the settings of "Supabase auth", step 2.
-   - Emails → SMTP Settings: custom SMTP (Brevo), which the templates below need. Without it, sign in
-     with a password only.
-   - Emails → Templates, **Magic Link** and **Confirm signup**: paste
-     `supabase/templates/sign-in-code.html`. Supabase's own templates hold only a link, no code.
+   - Emails → SMTP Settings: custom SMTP (Brevo), and Emails → Templates, **Magic Link** and
+     **Confirm signup**: paste `supabase/templates/sign-in-code.html` (Supabase's own hold only a
+     link, no code). They send while the Send Email hook of step 5 is off.
    - Phone (for friend features): on, with Twilio placeholders and test numbers with fixed codes, as
-     under `[auth.sms.test_otp]` and `[auth.sms.twilio]` in `config.toml`. No SMS is sent.
-   - URL Configuration: redirect URL `https://*.tourenbuddy-native.pages.dev/**`.
+     under `[auth.sms.test_otp]` and `[auth.sms.twilio]` in `config.toml`. The test numbers never
+     send an SMS: use them for routine tests. Any other number gets a real one once step 5 is done.
+   - URL Configuration: Site URL `https://uat.tourenbuddy.ch`, the only redirect URL
+     `https://uat.tourenbuddy.ch/**`.
+   - Passkeys: on, display name `TourenBuddy UAT`, relying party ID `uat.tourenbuddy.ch`, origin
+     `https://uat.tourenbuddy.ch`. Its own ID keeps test passkeys apart from production's.
    - A test account with a password: "Supabase auth", step 5.
-4. GitHub → Settings → Secrets and variables → Actions:
+4. **The Worker** `tourenbuddy-email-hook-uat` (`[env.uat]` in `wrangler.toml`). `--env uat` on every
+   command: **without it, the command changes production.**
 
-   | Secret                      | Value                                                     |
-   | --------------------------- | --------------------------------------------------------- |
-   | `PREVIEW_SUPABASE_URL`      | the preview project's URL                                 |
-   | `PREVIEW_SUPABASE_ANON_KEY` | its anon key                                              |
-   | `PREVIEW_SUPABASE_DB_URL`   | the connection string from step 2                         |
-   | `PREVIEW_NOTIFY_HOOK_URL`   | optional: a preview Worker's URL                          |
-   | `PREVIEW_VAPID_PUBLIC_KEY`  | optional: that Worker's Web Push public key               |
+   ```sh
+   cd services/email-hook && npm ci
+   npx wrangler@latest deploy --env uat        # prints its URL
+   npx wrangler@latest secret put <NAME> --env uat
+   ```
 
-   Without the last two, previews have no account deletion, calendar sync, notification emails or
-   push. Never put production's Worker there: it only knows production's accounts.
+   | Secret                                               | Value                                                       |
+   | ---------------------------------------------------- | ----------------------------------------------------------- |
+   | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`          | the **UAT** project's                                       |
+   | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`              | a new pair (`SETUP-NOTIFICATIONS.md`, step 1)               |
+   | `VAPID_SUBJECT`                                      | as production: `mailto:no-reply@tourenbuddy.ch`             |
+   | `NOTIFY_WEBHOOK_SECRET`                              | new: `openssl rand -base64 32`                              |
+   | `BREVO_API_KEY`                                      | a key of its own, `tourenbuddy-uat`                         |
+   | `BREVO_TEMPLATE_…` (all 12)                          | as production: the template numbers                         |
+   | `TWILIO_ACCOUNT_SID`, `TWILIO_MESSAGING_SERVICE_SID` | as production                                               |
+   | `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`        | a key of its own, `tourenbuddy-worker-uat` (`SETUP-SMS.md`) |
+   | `SEND_EMAIL_HOOK_SECRET`, `SEND_SMS_HOOK_SECRET`     | from step 5                                                 |
+   | `MODERATION_EMAIL`                                   | `feedback@tourenbuddy.ch`; left out, no report alerts       |
+
+   `APP_URL` is set in `wrangler.toml`. The APNs and FCM secrets come with the UAT apps (#130).
+   Brevo's sending quota and Twilio's balance are shared with production: set a usage alert in
+   Twilio.
+5. **Connect the two**, in the UAT project's dashboard:
+   - Authentication → Auth Hooks: **Send Email** (HTTPS, `<UAT worker url>/`) and **Send SMS**
+     (`<UAT worker url>/sms`). Generate each secret and put it into the UAT Worker right away.
+   - SQL Editor, the same `NOTIFY_WEBHOOK_SECRET` as above:
+
+     ```sql
+     select vault.create_secret('<UAT worker url>', 'notify_hook_url');
+     select vault.create_secret('<NOTIFY_WEBHOOK_SECRET>', 'notify_webhook_secret');
+     ```
+
+   GitHub → Settings → Secrets and variables → Actions:
+
+   | Secret                      | Value                               |
+   | --------------------------- | ----------------------------------- |
+   | `PREVIEW_SUPABASE_URL`      | the UAT project's URL               |
+   | `PREVIEW_SUPABASE_ANON_KEY` | its anon key                        |
+   | `PREVIEW_SUPABASE_DB_URL`   | the connection string from step 2   |
+   | `PREVIEW_NOTIFY_HOOK_URL`   | the UAT Worker's URL                |
+   | `PREVIEW_VAPID_PUBLIC_KEY`  | the UAT Worker's `VAPID_PUBLIC_KEY` |
+
+6. **The domain**, after `uat.yml` has deployed once (`gh workflow run uat.yml`): Cloudflare →
+   Workers & Pages → `tourenbuddy-native` → Custom domains → add `uat.tourenbuddy.ch`. Once it is
+   active: `tourenbuddy.ch` → DNS → the `uat` record → target `uat.tourenbuddy-native.pages.dev`,
+   **Proxied**. Until that change, or unproxied, the address shows the **production** app. Check:
+   Profile shows a commit behind the version (`1.9.0 · 1a2b3c4`); production shows none.
+7. Check the whole: sign in with a mailed code, confirm a real phone number by SMS, turn on push,
+   and send that account a friend request from another. The mail and the push link to
+   `uat.tourenbuddy.ch`.
+
+**Worker changes** go to UAT right after the merge (`npx wrangler@latest deploy --env uat`), to
+production with the release.
 
 **Reset:** the push fails with `Remote migration versions not found` when the database holds a
 migration `main` lacks. That takes a push by hand from a branch, or one from before #130, when pull
 requests still migrated it. Reset it from an up-to-date `main`; this **deletes everything in it**,
-so read the target twice: `supabase db reset --remote="<preview connection string>" --no-seed`, then
-create the test account again.
+so read the target twice: `supabase db reset --remote="<UAT connection string>" --no-seed`, then
+create the test account again, and the two Vault secrets of step 5 if they are gone
+(`select name from vault.secrets;`).
 
 A free project pauses after a week without use, and the push fails: resume it in the dashboard, then
-`gh workflow run database.yml`.
+`gh workflow run uat.yml`.
 
 **To production:** only from an up-to-date `main`, after the pull request is merged:
 
@@ -215,14 +265,15 @@ npx wrangler pages project create tourenbuddy-native --production-branch main
 ```
 
 Custom domains: `tourenbuddy.ch` and `test.tourenbuddy.ch` (the PWA's old origin: its users keep
-their session, push and offline regions there). Previews: `<branch>.tourenbuddy-native.pages.dev`.
+their session, push and offline regions there), and `uat.tourenbuddy.ch` for the branch alias `uat`
+("UAT backend", step 6).
 `www.tourenbuddy.ch` redirects to the apex: Cloudflare → `tourenbuddy.ch` → Rules → Redirect Rules,
 301, path and query kept (needs a proxied DNS record for `www`). Notification emails and pushes link
 to the apex (the Worker's `APP_URL`, `services/email-hook/SETUP-NOTIFICATIONS.md`).
 
 A new web origin also goes into Supabase → Authentication → URL Configuration (today: Site URL
 `https://tourenbuddy.ch`; Redirect URLs `https://tourenbuddy.ch/**`,
-`https://test.tourenbuddy.ch/**`, `https://*.tourenbuddy-native.pages.dev/**`), the Worker's CORS
+`https://test.tourenbuddy.ch/**`), the Worker's CORS
 allowlist (`services/email-hook/src/config.ts`, then deploy the Worker), and the passkey origins
 (Supabase auth, step 3) if passkeys should work there.
 
@@ -363,7 +414,7 @@ npx eas-cli env:create --environment production --name EXPO_PUBLIC_NOTIFY_HOOK_U
 ```
 
 Repeat with `--environment development` for development builds, and with `--environment preview` and
-the preview project's values ("Preview backend") for the `preview` profile. The anon key ships inside every
+the UAT project's values ("UAT backend") for the `preview` profile. The anon key ships inside every
 app, so it is not a secret.
 
 ### App Store Connect
@@ -667,7 +718,7 @@ first Android release, in this order:
 
 ### Test on a phone before the Play Store
 
-Two builds of the store identity, the first against the preview backend, the second against
+Two builds of the store identity, the first against the UAT backend, the second against
 production (release builds refuse plain `http://`, so never the local stack). They are signed with different keys (upload key, app signing
 key): uninstall one before installing the other. The development build is a separate app and
 stays.

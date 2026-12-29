@@ -1,11 +1,16 @@
 /**
  * One resolver for every link into the app (deep-links, D1): universal links on tourenbuddy.ch (the
- * Worker's `APP_URL`) and test.tourenbuddy.ch (older emails), the app's own schemes, and the `url`
- * a push carries. A notification id (`?notification=<id>`) goes to the root, which opens it once
- * signed in; a known app path passes through; anything else opens the map. Plain string parsing: no
- * `URL`, so it behaves the same on Hermes and in Jest.
+ * Worker's `APP_URL`), uat.tourenbuddy.ch (the UAT Worker's) and test.tourenbuddy.ch (older emails),
+ * the app's own schemes, and the `url` a push carries. A notification id (`?notification=<id>`) goes
+ * to the root, which opens it once signed in; a known app path passes through; anything else opens
+ * the map. Plain string parsing: no `URL`, so it behaves the same on Hermes and in Jest.
  */
-const HOSTS = new Set(['tourenbuddy.ch', 'www.tourenbuddy.ch', 'test.tourenbuddy.ch']);
+const HOSTS = new Set([
+  'tourenbuddy.ch',
+  'www.tourenbuddy.ch',
+  'test.tourenbuddy.ch',
+  'uat.tourenbuddy.ch',
+]);
 const SCHEMES = new Set(['tourenbuddy', 'tourenbuddy-dev']);
 /** First path segments of the app's routes (`src/app`). Android claims the same (app.config.ts). */
 const APP_PATHS = new Set([

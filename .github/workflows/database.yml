@@ -1,19 +1,12 @@
-# The database's own pipeline (docs/publishing.md, "Preview backend"). A pull request replays every
-# migration on a throwaway local stack and runs the pgTAP suites. Only once it is merged do its
-# migrations reach the preview project, which is the acceptance stage: its data stays, and no
-# unmerged branch can leave a migration behind there. Production gets them by hand.
+# Replays every migration and the seed on a throwaway local stack and runs the pgTAP suites: on each
+# pull request that touches the database, and before uat.yml migrates the UAT project.
 name: Database
 
 on:
   pull_request:
     paths: [supabase/**, .github/workflows/database.yml]
-  push:
-    branches: [main]
-    paths: [supabase/**, .github/workflows/database.yml]
-  # Runs the push again, after resuming the paused project for instance.
-  workflow_dispatch:
+  workflow_call:
 
-# On main nothing is cancelled: a migration push must never stop halfway.
 concurrency:
   group: database-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -41,37 +34,3 @@ jobs:
         run: npx --yes "$SUPABASE_CLI" start --exclude studio,imgproxy,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor
       - name: pgTAP
         run: npx --yes "$SUPABASE_CLI" test db
-
-  uat:
-    name: Migrate the preview project
-    needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - env:
-          PREVIEW_DB_URL: ${{ secrets.PREVIEW_SUPABASE_DB_URL }}
-          PREVIEW_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
-          PRODUCTION_URL: ${{ secrets.SUPABASE_URL }}
-        run: |
-          set -euo pipefail
-          if [ -z "$PREVIEW_DB_URL" ] || [ -z "$PREVIEW_URL" ]; then
-            echo "::notice::Preview migrations skipped: set PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_DB_URL (docs/publishing.md)."
-            exit 0
-          fi
-          # A pasted production value must never get this far.
-          ref=${PREVIEW_URL#https://}
-          ref=${ref%%.*}
-          if [ "${PREVIEW_URL%/}" = "${PRODUCTION_URL%/}" ] || [[ "$PREVIEW_DB_URL" != *"$ref"* ]]; then
-            echo "::error::PREVIEW_SUPABASE_URL is production, or PREVIEW_SUPABASE_DB_URL is another project's."
-            exit 1
-          fi
-          # --include-all: pull requests merge in any order, so a migration can be older than the
-          # last one applied.
-          npx --yes "$SUPABASE_CLI" db push --remote="$PREVIEW_DB_URL" --include-all --yes || {
-            echo "::error::Preview migrations failed. Project paused, or a migration there that main lacks? docs/publishing.md, Preview backend."
-            exit 1
-          }

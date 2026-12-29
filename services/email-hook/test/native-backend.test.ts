@@ -241,10 +241,16 @@ describe('pOST /account/delete', () => {
     const native = await worker.fetch(deleteRequest(), BASE_ENV as never)
     expect(native.headers.get('Access-Control-Allow-Origin')).toBeNull()
     const web = await worker.fetch(
+      deleteRequest({ Authorization: 'Bearer jwt', Origin: 'https://uat.tourenbuddy.ch' }),
+      BASE_ENV as never,
+    )
+    expect(web.headers.get('Access-Control-Allow-Origin')).toBe('https://uat.tourenbuddy.ch')
+    // Pull requests have no web preview any more (#130): no branch alias is let in.
+    const branch = await worker.fetch(
       deleteRequest({ Authorization: 'Bearer jwt', Origin: 'https://feat-x.tourenbuddy-native.pages.dev' }),
       BASE_ENV as never,
     )
-    expect(web.headers.get('Access-Control-Allow-Origin')).toBe('https://feat-x.tourenbuddy-native.pages.dev')
+    expect(branch.headers.get('Access-Control-Allow-Origin')).toBeNull()
     const evil = await worker.fetch(
       deleteRequest({ Authorization: 'Bearer jwt', Origin: 'https://evil.pages.dev.attacker.com' }),
       BASE_ENV as never,

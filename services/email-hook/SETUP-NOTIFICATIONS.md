@@ -96,6 +96,9 @@ For each template:
 
 ## 3. Set Worker secrets
 
+> The commands here mean **production**. The UAT Worker takes the same ones with `--env uat`, with the
+> values listed in `docs/publishing.md`, "UAT backend", step 4.
+
 One more Worker secret, `NOTIFY_WEBHOOK_SECRET`, is set in step 4, together with its copy in the
 database.
 
@@ -160,7 +163,7 @@ sandbox tokens, TestFlight production ones), allow notifications, and have a fri
 request. `wrangler tail` shows `[apns] 4xx <reason>` for any rejection; `BadDeviceToken` on every
 send means the token's environment does not match the build (design D3).
 
-> **CORS allowlist** is hard-coded in `src/config.ts` (`ALLOWED_ORIGINS`): `localhost:8081` (Expo web), `test.tourenbuddy.ch`, `tourenbuddy.ch`, `tourenbuddy-native.pages.dev`, plus previews `*.tourenbuddy-native.pages.dev` (`www.tourenbuddy.ch` redirects to the apex). Native apps send no `Origin` and need no entry. Add any new web origin there and redeploy the Worker.
+> **CORS allowlist** is hard-coded in `src/config.ts` (`ALLOWED_ORIGINS`): `localhost:8081` (Expo web), `test.tourenbuddy.ch`, `tourenbuddy.ch`, `uat.tourenbuddy.ch`, `tourenbuddy-native.pages.dev` (`www.tourenbuddy.ch` redirects to the apex). Native apps send no `Origin` and need no entry. Add any new web origin there and redeploy the Worker.
 
 ## 4. Apply Supabase migrations + webhook secrets
 
@@ -206,7 +209,7 @@ EXPO_PUBLIC_NOTIFY_HOOK_URL=https://tourenbuddy-email-hook.<your-account>.worker
 Where they are set:
 
 - A local run: `.env.local` at the repository root (the repository's `README.md`, "Backend").
-- The released web app and the pull-request previews: GitHub Actions secrets, read by `.github/workflows/release.yml` (`VAPID_PUBLIC_KEY`, `NOTIFY_HOOK_URL`) and `.github/workflows/web-preview.yml` (`PREVIEW_VAPID_PUBLIC_KEY`, `PREVIEW_NOTIFY_HOOK_URL`). The Pages dashboard's variables are not read. The tables with every secret: `docs/publishing.md`.
+- The released web app and UAT: GitHub Actions secrets, read by `.github/workflows/release.yml` (`VAPID_PUBLIC_KEY`, `NOTIFY_HOOK_URL`) and `.github/workflows/uat.yml` (`PREVIEW_VAPID_PUBLIC_KEY`, `PREVIEW_NOTIFY_HOOK_URL`). The Pages dashboard's variables are not read. The tables with every secret: `docs/publishing.md`.
 - The iOS and Android builds: EAS environment variables (`docs/publishing.md`).
 
 ## 6. Deploy

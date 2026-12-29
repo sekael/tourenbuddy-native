@@ -8,11 +8,11 @@ TourenBuddy is a tour-planning app. Users pin tour objectives on a Swiss topo ma
 contacts, and pick planned dates. This repository holds the iOS and Android apps (iOS first) and the
 web app, built with React Native and Expo. The web app is a line-by-line port of the Vue PWA
 (`sekael/tourenbuddy_frontend_vue`, release 0.54.0; change `port-pwa-web`): same design and features,
-also what Android users run until the Android app ships. It deploys to pull-request previews, and
-with each release to production on `tourenbuddy.ch` (also served on `test.tourenbuddy.ch`, the
-PWA's old origin). The backend lives here too (change `move-backend`): the Supabase schema in
-`supabase/`, the Cloudflare Worker in `services/email-hook/`, the ski-route data job in
-`scripts/ski-routes/`.
+also what Android users run until the Android app ships. Each merge to `main` deploys it to the
+acceptance stage `uat.tourenbuddy.ch` (UAT, #130), each release to production on `tourenbuddy.ch`
+(also served on `test.tourenbuddy.ch`, the PWA's old origin). The backend lives here too (change
+`move-backend`): the Supabase schema in `supabase/`, the Cloudflare Worker in
+`services/email-hook/`, the ski-route data job in `scripts/ski-routes/`.
 
 The plan lives in epic #32 (decision IDs D1–D20, risks, architecture) and one issue per phase,
 #25 (Phase 0) to #18 (Phase 7, the web cutover), all moved here from the archived Vue repo. Older
@@ -185,11 +185,10 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   Studio or the SQL editor (the schema would drift from the repo). `supabase start`, then
   `supabase migration new <name>`, edit `supabase/migrations/<timestamp>_<name>.sql`, apply with
   `supabase migration up` or `supabase db reset`, verify against the local stack. CI
-  replays it and runs the pgTAP suites on the pull request, and pushes it to the preview (UAT)
-  Supabase project only after the merge (`database.yml`): a web preview runs without its pull
-  request's own migrations. Production gets it with `supabase db push --remote` only after the
-  merge, from `main`, run by the owner: never run it, or `db reset`, unprompted (CLI 3: without
-  `--remote` both target the local stack).
+  replays it and runs the pgTAP suites on the pull request (`database.yml`), and pushes it to the
+  UAT Supabase project after the merge (`uat.yml`). Production gets it with
+  `supabase db push --remote` only after the merge, from `main`, run by the owner: never run it, or
+  `db reset`, unprompted (CLI 3: without `--remote` both target the local stack).
 - CRITICAL: never edit an existing migration, the baseline `20260101000000_initial_schema.sql`
   included: history is immutable, fix forward in a new file. `migrations/_archived/` holds the
   pre-baseline patches, never run. Sole exception, the replay fix: a migration that no longer replays
@@ -229,11 +228,13 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   queues have drained (`docs/publishing.md`, "Update gate"). The web app is a client too.
 - The Worker deploys by hand, never in CI: any change to `services/email-hook/` (code,
   dependencies, `wrangler.toml`, secrets) needs `cd services/email-hook && npx wrangler@latest
-  deploy`, and a change's tasks that touch it include that step. Secrets: `SETUP-NOTIFICATIONS.md`
+  deploy --env uat` after the merge, and the same without `--env uat` (production) with the release;
+  a change's tasks that touch it include both steps. Secrets: `SETUP-NOTIFICATIONS.md`
   there (`wrangler secret put`).
 - Tests: pgTAP suites in `supabase/tests/` (`supabase db reset && supabase test db`; they assume the
   pristine seed and roll back), also in CI when `supabase/` changes (`database.yml`). The Worker:
-  `cd services/email-hook && npm test`, also in CI when it changes (`worker.yml`). Ski-route data: `docs/ski-route-data.md`.
+  `cd services/email-hook && npm test`, also in CI when it changes (`worker.yml`).
+  Ski-route data: `docs/ski-route-data.md`.
 
 ## Commands
 

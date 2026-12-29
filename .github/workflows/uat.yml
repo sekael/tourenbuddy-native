@@ -1,0 +1,88 @@
+# The acceptance stage (UAT, #130; docs/publishing.md, "UAT backend"): each merge to main migrates
+# the UAT Supabase project, then deploys the web app built against it to https://uat.tourenbuddy.ch.
+# In that order, so new code never meets the old schema. The UAT Worker deploys by hand, like
+# production's. Production is release.yml's, and the owner's.
+name: UAT
+
+on:
+  push:
+    branches: [main]
+  # Runs it again, after resuming the paused Supabase project for instance.
+  workflow_dispatch:
+
+# Never cancelled: a migration push must not stop halfway. Of several waiting merges only the last
+# one runs, and it carries the others.
+concurrency:
+  group: uat
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/database.yml
+
+  migrate:
+    needs: database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          UAT_DB_URL: ${{ secrets.PREVIEW_SUPABASE_DB_URL }}
+          UAT_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          PRODUCTION_URL: ${{ secrets.SUPABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$UAT_DB_URL" ] || [ -z "$UAT_URL" ]; then
+            echo "::error::Set the secrets PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_DB_URL (docs/publishing.md, UAT backend)."
+            exit 1
+          fi
+          # A pasted production value must never get this far.
+          ref=${UAT_URL#https://}
+          ref=${ref%%.*}
+          if [ "${UAT_URL%/}" = "${PRODUCTION_URL%/}" ] || [[ "$UAT_DB_URL" != *"$ref"* ]]; then
+            echo "::error::PREVIEW_SUPABASE_URL is production, or PREVIEW_SUPABASE_DB_URL is another project's."
+            exit 1
+          fi
+          # --include-all: pull requests merge in any order, so a migration can be older than the
+          # last one applied.
+          npx --yes supabase@3.7.0 db push --remote="$UAT_DB_URL" --include-all --yes || {
+            echo "::error::UAT migrations failed. Project paused, or a migration there that main lacks? docs/publishing.md, UAT backend."
+            exit 1
+          }
+
+  web:
+    needs: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Never production's values. Without the Worker's two, the app runs but has no push, account
+      # deletion or calendar sync.
+      - run: npm run build:web
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_NOTIFY_HOOK_URL: ${{ secrets.PREVIEW_NOTIFY_HOOK_URL }}
+          EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.PREVIEW_VAPID_PUBLIC_KEY }}
+          EXPO_PUBLIC_BUILD_COMMIT: ${{ github.sha }}
+      # The Cloudflare token reaches this step only: `npm ci` and the build run the scripts of every
+      # dependency, which must not see it (#100). `uat` is a branch alias of the Pages project;
+      # uat.tourenbuddy.ch points at it.
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=tourenbuddy-native --branch=uat
