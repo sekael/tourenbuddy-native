@@ -1522,6 +1522,28 @@
           "body": "Snow depth comes from a measuring station close by or the SLF’s snow depth map where there is one, otherwise from a weather model. Every condition names its source."
         }
       }
+    },
+    "2026-12-safer-clearer": {
+      "title": "Better protected, easier to read",
+      "intro": "Your data and your friends’ data are better protected, the app tells you plainly when something didn’t work, and names and text show in full.",
+      "features": {
+        "privacy": {
+          "title": "Your data is better protected",
+          "body": "Blocking someone or sending a request no longer shows the name or number of a person you never connected with. After you sign out, nothing of yours stays on a shared device."
+        },
+        "friendships": {
+          "title": "When a friendship ends",
+          "body": "What the other person sent you leaves your inbox, and their suggestions on your tours are no longer shown. Someone you blocked can no longer become your friend through an earlier request of yours."
+        },
+        "saving": {
+          "title": "Nothing lost when saving fails",
+          "body": "A tour that can’t be saved keeps what you typed, and closing a changed tour asks before discarding it. If something doesn’t work, the app says so in plain words."
+        },
+        "reading": {
+          "title": "Names in full",
+          "body": "Long tour names, contacts and messages show in full instead of being cut off, and lines break at word ends."
+        }
+      }
     }
   },
   "terms": {
