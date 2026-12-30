@@ -21,7 +21,7 @@ npm run check      # lint, type check and tests; CI also runs a web export
 ```
 
 Builds default to the `dev` variant ("TourenBuddy Dev", `ch.tourenbuddy.app.dev`), which installs next to the store app.
-`APP_VARIANT=prod` selects the store identity ("TourenBuddy", `ch.tourenbuddy.app`).
+`APP_VARIANT=prod` selects the store identity ("TourenBuddy", `ch.tourenbuddy.app`), `APP_VARIANT=uat` the acceptance stage's ("UAT TourenBuddy", `ch.tourenbuddy.app.uat`; [docs/publishing.md](./docs/publishing.md), "UAT apps").
 The variant changes the bundle identifier, so regenerate the native projects when you switch: `npx expo prebuild --clean`.
 `ios/` and `android/` are generated from `app.config.ts` and never committed; change native settings there or in a config plugin.
 Releases and store builds run on GitHub Actions and EAS: see [docs/publishing.md](./docs/publishing.md).

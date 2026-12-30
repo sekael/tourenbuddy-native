@@ -648,7 +648,9 @@ log shows it being used, and plan the move of the apps to a publishable key as a
 The UAT Worker (`tourenbuddy-email-hook-uat`) holds its own set of the Worker secrets, with the UAT
 project's server key: rotate each as in the first table, adding `--env uat` to the command. Its
 Brevo and Twilio keys are its own but belong to the same accounts: a leaked one can send mail and SMS
-in our name, so treat it like production's.
+in our name, so treat it like production's. Its push keys reach production's apps too: the Apple key
+is the same one (put a new one into both Workers before revoking the old), the Firebase key is its
+own, of the same Firebase project.
 
 The apps' key (`EXPO_PUBLIC_SUPABASE_ANON_KEY`, repository secrets `SUPABASE_ANON_KEY`,
 `PREVIEW_SUPABASE_ANON_KEY`) is public by design: it ships in every app and gives only what a

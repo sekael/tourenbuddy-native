@@ -189,10 +189,25 @@ Migrations reach it only from `main` (`uat.yml`, after the pgTAP suites pass). T
    | `TWILIO_API_KEY_SID`, `TWILIO_API_KEY_SECRET`        | a key of its own, `tourenbuddy-worker-uat` (`SETUP-SMS.md`) |
    | `SEND_EMAIL_HOOK_SECRET`, `SEND_SMS_HOOK_SECRET`     | from step 5                                                 |
    | `MODERATION_EMAIL`                                   | `feedback@tourenbuddy.ch`; left out, no report alerts       |
+   | `HEALTH_SECRET`                                      | new: `openssl rand -base64 32`, for the check below         |
 
-   `APP_URL` is set in `wrangler.toml`. The APNs and FCM secrets come with the UAT apps (#130).
+   Many at once: `npx wrangler@latest secret bulk <file> --env uat`, the file (`NAME=value` lines)
+   outside the repository and deleted afterwards.
+
+   `APP_URL` is set in `wrangler.toml`. The APNs and FCM secrets: "UAT apps", step 4.
    Brevo's sending quota and Twilio's balance are shared with production: set a usage alert in
    Twilio.
+
+   A restricted Brevo key needs read access to the account (the check below) and write access to
+   transactional email (the codes). Brevo's **Authorized IPs** must be off for API keys: a Worker has
+   no fixed address.
+
+   Check, after step 5: `database`, `mail`, `sms` and `notifications` all say `ok` (`backup` is
+   stale here, as UAT has none). `mail` doesn't show whether the key may send: only a code does.
+
+   ```sh
+   curl -s "<UAT worker url>/health" -H "Authorization: Bearer <HEALTH_SECRET>" | jq
+   ```
 5. **Connect the two**, in the UAT project's dashboard:
    - Authentication → Auth Hooks: **Send Email** (HTTPS, `<UAT worker url>/`) and **Send SMS**
      (`<UAT worker url>/sms`). Generate each secret and put it into the UAT Worker right away.
@@ -218,7 +233,8 @@ Migrations reach it only from `main` (`uat.yml`, after the pgTAP suites pass). T
    active: `tourenbuddy.ch` → DNS → the `uat` record → target `uat.tourenbuddy-native.pages.dev`,
    **Proxied**. Until that change, or unproxied, the address shows the **production** app. Check:
    Profile shows a commit behind the version (`1.9.0 · 1a2b3c4`); production shows none.
-7. Check the whole: sign in with a mailed code, confirm a real phone number by SMS, turn on push,
+7. Check the whole: sign in with a mailed code (some mailboxes, Proton for one, delay it: Brevo →
+   Transactional → Logs shows whether it was sent), confirm a real phone number by SMS, turn on push,
    and send that account a friend request from another. The mail and the push link to
    `uat.tourenbuddy.ch`.
 
@@ -413,9 +429,9 @@ npx eas-cli env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON
 npx eas-cli env:create --environment production --name EXPO_PUBLIC_NOTIFY_HOOK_URL --value <worker url> --visibility plaintext
 ```
 
-Repeat with `--environment development` for development builds, and with `--environment preview` and
-the UAT project's values ("UAT backend") for the `preview` profile. The anon key ships inside every
-app, so it is not a secret.
+Repeat with `--environment development` for development builds. The `preview` environment holds the
+UAT backend's values, for the `uat` and `preview` profiles ("UAT apps", step 1). The anon key ships
+inside every app, so it is not a secret.
 
 ### App Store Connect
 
@@ -429,6 +445,84 @@ app, so it is not a secret.
    alone; any EU or EEA country (Liechtenstein too) brings in the GDPR and an EEA representative.
 4. Add the app's Apple ID (App Information → Apple ID) to `eas.json`:
    `"submit": { "production": { "ios": { "ascAppId": "<Apple ID>" } } }`.
+
+### UAT apps
+
+"UAT TourenBuddy" (`ch.tourenbuddy.app.uat`, #130) is an app of its own beside the store app, on the
+UAT backend: TestFlight and Play's internal testing get it, never the stores. Links and passkeys use
+`uat.tourenbuddy.ch`, the update gate reads `https://uat.tourenbuddy.ch/app-config.json`, and
+Profile shows the build number behind the version (`1.9.0 (12)`). A test account of production does
+not exist there. Two EAS profiles build it, both from the EAS environment `preview`: `uat` for the
+test tracks, `preview` as an APK to install directly.
+
+Set up once "UAT backend" works and the pull request with the UAT apps is merged and on UAT (the
+database must know the app id, and Apple reads the association file from there):
+
+1. **Backend values**, the UAT project's and the UAT Worker's, never production's:
+
+   ```sh
+   npx eas-cli@latest env:set --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value <UAT url> --visibility plaintext
+   npx eas-cli@latest env:set --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value <UAT anon key> --visibility plaintext
+   npx eas-cli@latest env:set --environment preview --name EXPO_PUBLIC_NOTIFY_HOOK_URL --value <UAT worker url> --visibility plaintext
+   npx eas-cli@latest env:list --environment preview
+   ```
+
+2. **Firebase:** the same project → Project settings → Your apps → Add app → Android, package
+   `ch.tourenbuddy.app.uat`. Download the new `google-services.json` (it lists all three apps) and
+   replace the old one everywhere: the Mac's project root, the EAS file variable and the GitHub
+   secret ("Android (later)", step 2). With the old file, the UAT build fails with "No matching
+   client found".
+3. **iOS:**
+   1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → + → App IDs → App:
+      explicit bundle id `ch.tourenbuddy.app.uat`, capabilities Associated Domains and Push
+      Notifications. Then, on the Mac after `npm ci`, `npx eas-cli@latest credentials --platform ios`,
+      profile `uat`: EAS creates the provisioning profile. Use the existing distribution certificate
+      and App Store Connect API key.
+   2. App Store Connect → Apps → New App: bundle id `ch.tourenbuddy.app.uat`, name
+      `TourenBuddy UAT` (names are unique across the store), SKU the bundle id, primary language
+      German. Nothing else:
+      it is never submitted for review.
+   3. Its Apple ID (App Information) goes into `eas.json`, `submit.uat`:
+      `"ios": { "ascAppId": "<Apple ID>" }`.
+   4. TestFlight → Internal Testing: a group with automatic distribution. Internal testers are users
+      of the App Store Connect team and need no review. For anyone else an external group: Apple
+      reviews the first build of each version, and needs a UAT account to sign in with.
+4. **Push**, in `services/email-hook`. The Apple key is the team's, so it is production's; without
+   its `.p8` file, create a second one (Apple allows two). The Firebase key is a new one:
+
+   ```sh
+   npx wrangler@latest secret put APNS_KEY_ID --env uat
+   npx wrangler@latest secret put APNS_TEAM_ID --env uat
+   npx wrangler@latest secret put APNS_PRIVATE_KEY --env uat < <the .p8 file>
+   npx wrangler@latest secret put FCM_SERVICE_ACCOUNT --env uat < <the service account JSON>
+   ```
+
+5. **Android:**
+   1. Play Console → Create app: `TourenBuddy UAT`, free. It stays in internal testing (up to 100
+      testers, no review, no 12-tester rule). Google's 14-day closed test counts for the **store
+      app** only, so that one keeps its closed track.
+   2. Users and permissions → the service account of "Android (later)", step 3: give it release
+      rights for this app too.
+   3. `npx eas-cli@latest credentials --platform android`, profile `uat`: a new upload keystore, and
+      the same service account key for submissions.
+   4. The first bundle goes up by hand (Google's rule): build it as below, then Internal testing →
+      Create new release → upload it. Add the testers' list and open its opt-in link.
+   5. **App Links:** App integrity → App signing shows the app signing key's and the upload key's
+      SHA-256. Add a second entry to `public/.well-known/assetlinks.json`, as in "Android (later)",
+      step 4, with `"package_name": "ch.tourenbuddy.app.uat"` and both. Until it is merged, links
+      open the browser on Android; everything else works.
+
+**Build and send** from an up-to-date `main`:
+
+```sh
+npx eas-cli@latest build --platform ios --profile uat --auto-submit
+GOOGLE_SERVICES_JSON="$PWD/google-services.json" npx eas-cli@latest build --platform android --profile uat --local --output uat.aab
+npx eas-cli@latest submit --platform android --profile uat --path uat.aab
+```
+
+**Check** on a phone, next to the store app: Profile shows a build number; a code signs in with a UAT
+account; a friend request arrives as a push, and tapping it opens it in the UAT app; the link in its
+email opens the UAT app; on iOS, a passkey can be added and signs in.
 
 ### Public pages on tourenbuddy.ch
 
@@ -626,8 +720,8 @@ first Android release, in this order:
    at least 12 testers opted in for the 14 days before you apply (Dashboard → Apply for
    production). An **organization** account (needs a D-U-N-S number) skips the test. With a
    personal account, plan those two weeks into the first release.
-2. **Push:** a Firebase project with both Android apps (`ch.tourenbuddy.app`,
-   `ch.tourenbuddy.app.dev`); its `google-services.json` (without it Android gets no push token).
+2. **Push:** a Firebase project with the three Android apps (`ch.tourenbuddy.app`,
+   `ch.tourenbuddy.app.uat`, `ch.tourenbuddy.app.dev`); its `google-services.json` (without it Android gets no push token).
    The repository is public, so the file stays out of git (`.gitignore`): Mac builds read it from
    the project root, EAS builds from the file variable `GOOGLE_SERVICES_JSON` (expo.dev → the
    project → Environment variables → Add: type File, visibility Secret, the file uploaded, every
@@ -642,7 +736,7 @@ first Android release, in this order:
    2. Google Cloud: a service account with a JSON key; in the Play Console (Users and permissions)
       invite it with release rights for the app.
    3. `npx eas-cli credentials --platform android`, profile `production`: let EAS generate the
-      upload keystore (unless a preview build already did), and upload the service account key for
+      upload keystore, and upload the service account key for
       submissions.
    4. Google Play accepts API uploads only after a first manual one. Build on the Mac (EAS's free
       workers time out, see the release flow; a local build gets the Firebase file only through
@@ -651,7 +745,7 @@ first Android release, in this order:
       then upload `tourenbuddy.aab` to Internal testing in the Play Console.
 4. **App Links:** copy the app signing key's SHA-256 from Play Console → Test and release → App
    integrity → App signing into `public/.well-known/assetlinks.json`. Add the upload key's SHA-256
-   from the same page too, so preview APKs (below) open links as well:
+   from the same page too, so builds signed with it open links as well:
 
    ```json
    [
@@ -718,17 +812,16 @@ first Android release, in this order:
 
 ### Test on a phone before the Play Store
 
-Two builds of the store identity, the first against the UAT backend, the second against
-production (release builds refuse plain `http://`, so never the local stack). They are signed with different keys (upload key, app signing
-key): uninstall one before installing the other. The development build is a separate app and
-stays.
+Two builds, the first against the UAT backend, the second against production (release builds refuse
+plain `http://`, so never the local stack). They are separate apps, as is the development build, so
+all stay installed. The preview APK and the UAT app from Play are the same app signed with different
+keys (upload key, app signing key): uninstall one before installing the other.
 
 1. **Preview APK**, for a change before it ships, built on the Mac (Android Studio's SDK and JDK;
    EAS's free workers stop a release build after 45 minutes, see the release flow):
    `GOOGLE_SERVICES_JSON="$PWD/google-services.json" npx eas-cli build --platform android --profile preview --local --output tourenbuddy.apk`.
-   The `preview` profile builds the store app (`APP_VARIANT=prod`, the `preview` environment)
-   as an APK instead of the store's `.aab`. Install it with `adb install tourenbuddy.apk`. The first
-   build creates the upload keystore on EAS; store builds use the same one.
+   The `preview` profile builds the UAT app ("UAT apps") as an APK instead of the store's `.aab`.
+   Install it with `adb install tourenbuddy.apk`.
 2. **Play internal testing**, the build users get: the release's `.aab`, signed again by Google.
    Play Console → Test and release → Internal testing → Testers: add a list with your Google
    account, open the opt-in link on the phone, then install TourenBuddy from the Play Store.
@@ -740,8 +833,8 @@ On either, what only a phone shows:
 - Map tiles, My location outdoors, an offline map downloaded at home and shown in flight mode.
 - A photo from the camera and one from the photo picker attached to a tour.
 - A push notification (step 2) arrives, and tapping it opens what it is about.
-- A `https://tourenbuddy.ch/?notification=…` link from Mail opens the app; a legal page opens in
-  the browser (step 4).
+- A `https://tourenbuddy.ch/?notification=…` link from Mail opens the app (the UAT app:
+  `https://uat.tourenbuddy.ch/…`); a legal page opens in the browser (step 4).
 - The back gesture shows the predictive back preview and closes a sheet before leaving the screen.
 
 ### From internal testing to production

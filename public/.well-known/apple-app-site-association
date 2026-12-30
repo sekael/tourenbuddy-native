@@ -2,7 +2,11 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["R26MV7TAH3.ch.tourenbuddy.app", "R26MV7TAH3.ch.tourenbuddy.app.dev"],
+        "appIDs": [
+          "R26MV7TAH3.ch.tourenbuddy.app",
+          "R26MV7TAH3.ch.tourenbuddy.app.uat",
+          "R26MV7TAH3.ch.tourenbuddy.app.dev"
+        ],
         "components": [
           { "/": "/privacy*", "exclude": true, "comment": "Legal pages open in the browser" },
           { "/": "/terms*", "exclude": true },
@@ -17,6 +21,10 @@
     ]
   },
   "webcredentials": {
-    "apps": ["R26MV7TAH3.ch.tourenbuddy.app", "R26MV7TAH3.ch.tourenbuddy.app.dev"]
+    "apps": [
+      "R26MV7TAH3.ch.tourenbuddy.app",
+      "R26MV7TAH3.ch.tourenbuddy.app.uat",
+      "R26MV7TAH3.ch.tourenbuddy.app.dev"
+    ]
   }
 }

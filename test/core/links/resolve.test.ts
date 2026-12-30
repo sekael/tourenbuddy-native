@@ -8,6 +8,7 @@ describe('resolveLink', () => {
     ['https://tourenbuddy.ch/calendar?notification=n1&x=2', '/?notification=n1'],
     ['tourenbuddy://?notification=n1', '/?notification=n1'],
     ['https://tourenbuddy.ch/contacts', '/contacts'],
+    ['tourenbuddy-uat://contacts', '/contacts'],
     ['https://TourenBuddy.ch/contacts/', '/contacts'],
     ['https://tourenbuddy.ch/calendar?day=2026-11-09', '/calendar?day=2026-11-09'],
     ['tourenbuddy://contacts', '/contacts'],

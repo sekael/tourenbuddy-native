@@ -85,7 +85,10 @@ services/
 ## Variants
 
 `app.config.ts` builds the `dev` variant ("TourenBuddy Dev", `ch.tourenbuddy.app.dev`) unless
-`APP_VARIANT=prod` selects the store identity (`ch.tourenbuddy.app`). Both install side by side.
+`APP_VARIANT=prod` selects the store identity (`ch.tourenbuddy.app`) or `APP_VARIANT=uat` the
+acceptance stage's ("UAT TourenBuddy", `ch.tourenbuddy.app.uat`, UAT backend, links and passkeys on
+`uat.tourenbuddy.ch`). All three install side by side. An app id is also listed in
+`public/.well-known/`, in `device_push_tokens`' check and in Firebase.
 Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwards.
 
 ## Must Follow

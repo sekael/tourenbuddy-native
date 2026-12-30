@@ -50,6 +50,8 @@ appstore-screenshots/
 
 # Firebase app config for Android push (public repository): EAS gets it as GOOGLE_SERVICES_JSON
 google-services.json
+# Firebase service account key (the Worker secret FCM_SERVICE_ACCOUNT), as the console names it
+*-firebase-adminsdk-*.json
 
 # Android builds from `eas build --local` (signed binaries; never commit them to this public repository)
 *.aab

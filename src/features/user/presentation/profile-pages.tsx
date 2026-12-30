@@ -1,4 +1,3 @@
-import * as Application from 'expo-application';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
@@ -20,6 +19,7 @@ import {
 } from '@/core/adaptive/list';
 import { Page } from '@/core/adaptive/screen';
 import { Text } from '@/core/adaptive/text';
+import { nativeVersionLabel } from '@/core/app-version';
 import { claimRestored, useKeptDraft } from '@/core/drafts/drafts';
 import { RestoredNotice } from '@/core/drafts/restored-notice';
 import { PhoneAlreadyRegisteredError } from '@/core/exceptions';
@@ -353,7 +353,7 @@ export function ProfilePage({ onPush }: { onPush: (page: string) => void }) {
       <ListSection
         title={t('user.profile.legalSection')}
         footer={t('user.profile.version', {
-          version: Application.nativeApplicationVersion ?? '–',
+          version: nativeVersionLabel(),
         })}
       >
         <ListRow
