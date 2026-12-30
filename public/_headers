@@ -20,7 +20,7 @@ https://uat.tourenbuddy.ch/*
 /.well-known/apple-app-site-association
   Content-Type: application/json
 
-# Android's App Links file: Google's key (Play App Signing) and the upload key (preview APKs).
+# Android's App Links file: Google's key (Play App Signing) and the upload key (APKs signed with it).
 /.well-known/assetlinks.json
   Content-Type: application/json
 

@@ -4,11 +4,37 @@ import { existsSync } from 'node:fs';
 
 import { version } from './package.json';
 
-// Anything but APP_VARIANT=prod builds the dev identity, so a local build never takes the store
+// Three apps that install side by side: the store app, the acceptance stage's (UAT, #130; TestFlight
+// and Play testing against the UAT backend) and the development build. UAT's name starts with UAT:
+// home screens cut long names off, and the two must not be mixed up.
+const variants = {
+  prod: {
+    id: 'ch.tourenbuddy.app',
+    name: 'TourenBuddy',
+    scheme: 'tourenbuddy',
+    host: 'tourenbuddy.ch',
+  },
+  uat: {
+    id: 'ch.tourenbuddy.app.uat',
+    name: 'UAT TourenBuddy',
+    scheme: 'tourenbuddy-uat',
+    host: 'uat.tourenbuddy.ch',
+  },
+  dev: {
+    id: 'ch.tourenbuddy.app.dev',
+    name: 'TourenBuddy Dev',
+    scheme: 'tourenbuddy-dev',
+    host: 'tourenbuddy.ch',
+  },
+};
+// Anything but APP_VARIANT=prod or uat builds the dev identity, so a local build never takes a store
 // identity by accident. Switching variants changes the bundle id: run `npx expo prebuild --clean`.
-const prod = process.env.APP_VARIANT === 'prod';
-const id = prod ? 'ch.tourenbuddy.app' : 'ch.tourenbuddy.app.dev';
-// Android push (FCM): the Firebase app file for both identities, kept out of this public repository.
+const requested = process.env.APP_VARIANT;
+const variant = requested === 'prod' || requested === 'uat' ? requested : 'dev';
+const { id, name, scheme, host } = variants[variant];
+/** Built for the stores' test tracks or the stores: the prod and UAT apps. */
+const release = variant !== 'dev';
+// Android push (FCM): the Firebase app file for all identities, kept out of this public repository.
 // EAS cloud builds get it from the file variable GOOGLE_SERVICES_JSON. Local release builds
 // (release.yml, the Mac) set that variable to the file's path, as they copy the project without its
 // ignored files; other Mac builds read it from the project root. Without it Android gets no push
@@ -54,13 +80,13 @@ const withBuildMemoryLimits: ConfigPlugin = (config) =>
 
 const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: prod ? 'TourenBuddy' : 'TourenBuddy Dev',
+  name,
   slug: 'tourenbuddy',
-  // The EAS project (both variants build from it); `eas init` cannot write to a dynamic config.
+  // The EAS project (every variant builds from it); `eas init` cannot write to a dynamic config.
   owner: 'tourenbuddy',
   extra: { eas: { projectId: '5478edce-0f81-4ad6-bc78-a9d1e058e89e' } },
   version,
-  scheme: prod ? 'tourenbuddy' : 'tourenbuddy-dev',
+  scheme,
   icon: './assets/images/icon.png',
   // D12: light only at launch. Same white as the launch screen, so launch hands over without a flash.
   userInterfaceStyle: 'light',
@@ -76,12 +102,12 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
     // The system renders the dark, tinted and clear variants from it.
     icon: './assets/images/AppIcon.icon',
     config: { usesNonExemptEncryption: false },
-    // Passkeys for tourenbuddy.ch, which lists both apps in /.well-known/apple-app-site-association
-    // (public/). Dev builds read that file from the domain instead of Apple's day-long CDN cache.
+    // Passkeys for the variant's host, which lists the apps in
+    // /.well-known/apple-app-site-association (public/). Dev builds read that file from the domain instead of Apple's day-long CDN cache.
     associatedDomains: [
-      `webcredentials:tourenbuddy.ch${prod ? '' : '?mode=developer'}`,
-      // Universal Links (deep-links): notification links and app paths on tourenbuddy.ch.
-      `applinks:tourenbuddy.ch${prod ? '' : '?mode=developer'}`,
+      `webcredentials:${host}${release ? '' : '?mode=developer'}`,
+      // Universal Links (deep-links): notification links and app paths on that host.
+      `applinks:${host}${release ? '' : '?mode=developer'}`,
     ],
     // Privacy manifest (D4): no tracking; what the account holds, linked to the user, for the app's
     // function only (#346 section 9). Expo merges the plugins' own manifests into it. The API
@@ -165,7 +191,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: true,
-    // App Links (deep-links): tourenbuddy.ch opens the app, verified by
+    // App Links (deep-links): the variant's host opens the app, verified by
     // public/.well-known/assetlinks.json. Android can't exclude paths as the iOS association file
     // does, so it claims the root (notification links) and the app's own first path segments
     // (APP_PATHS in src/core/links/resolve.ts); the legal pages stay in the browser.
@@ -175,7 +201,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
         autoVerify: true,
         category: ['BROWSABLE', 'DEFAULT'],
         data: [
-          { scheme: 'https', host: 'tourenbuddy.ch', path: '/' },
+          { scheme: 'https', host, path: '/' },
           ...[
             'calendar',
             'contacts',
@@ -187,7 +213,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
             'tour-overlaps',
           ].map((segment) => ({
             scheme: 'https',
-            host: 'tourenbuddy.ch',
+            host,
             pathPrefix: `/${segment}`,
           })),
         ],
@@ -206,7 +232,7 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
       'android.permission.WRITE_CONTACTS',
       'android.permission.ACCESS_BACKGROUND_LOCATION',
       'android.permission.RECORD_AUDIO',
-      ...(prod ? ['android.permission.SYSTEM_ALERT_WINDOW'] : []),
+      ...(release ? ['android.permission.SYSTEM_ALERT_WINDOW'] : []),
       // Unused (owner, 2026-12-14): expo-secure-store's biometric unlock (the app never asks for it;
       // passkeys are iOS-only) and expo-application's install referrer (never read). Kept, as the
       // app uses them: netinfo's Wi-Fi state (online/offline) and the launchers' badge permissions
@@ -302,6 +328,6 @@ const appConfig = ({ config }: ConfigContext): ExpoConfig => ({
 });
 
 // A plugin function can't go in `plugins` (strings and tuples only), so it wraps the config here.
-// Release builds (R8) use the store identity; dev builds keep Gradle's defaults and full speed.
+// Release builds (R8) are the prod and UAT apps; dev builds keep Gradle's defaults and full speed.
 export default (context: ConfigContext): ExpoConfig =>
-  prod ? withBuildMemoryLimits(appConfig(context)) : appConfig(context);
+  release ? withBuildMemoryLimits(appConfig(context)) : appConfig(context);

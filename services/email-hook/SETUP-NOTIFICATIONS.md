@@ -97,7 +97,7 @@ For each template:
 ## 3. Set Worker secrets
 
 > The commands here mean **production**. The UAT Worker takes the same ones with `--env uat`, with the
-> values listed in `docs/publishing.md`, "UAT backend", step 4.
+> values listed in `docs/publishing.md`, "UAT backend", step 4 (native push: "UAT apps", step 4).
 
 One more Worker secret, `NOTIFY_WEBHOOK_SECRET`, is set in step 4, together with its copy in the
 database.

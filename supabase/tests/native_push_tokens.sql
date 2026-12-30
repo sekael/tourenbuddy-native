@@ -11,7 +11,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 delete from public.device_push_tokens;
 
@@ -88,6 +88,15 @@ select is(
   (select apns_environment from public.device_push_tokens where token = 'fcm-1'),
   null, 'android rows carry no APNs environment'
 );
+
+-- 8. The acceptance stage's app (UAT, #130) registers too.
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'patrick', 'role', 'authenticated')::text, true);
+select lives_ok(
+  $$ select public.register_device_push_token('tok-uat', 'ios', 'ch.tourenbuddy.app.uat', 'production', '1.9.0') $$,
+  'the UAT app registers a token'
+);
+reset role;
 
 select * from finish();
 rollback;

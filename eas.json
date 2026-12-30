@@ -13,7 +13,15 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "env": { "APP_VARIANT": "prod" }
+      "env": {
+        "APP_VARIANT": "uat",
+        "EXPO_PUBLIC_APP_CONFIG_URL": "https://uat.tourenbuddy.ch/app-config.json"
+      }
+    },
+    "uat": {
+      "extends": "preview",
+      "distribution": "store",
+      "autoIncrement": true
     },
     "production": {
       "environment": "production",
@@ -22,6 +30,10 @@
     }
   },
   "submit": {
+    "uat": {
+      "android": { "track": "internal", "releaseStatus": "draft" },
+      "ios": { "ascAppId": "6854260338" }
+    },
     "production": {
       "ios": {
         "ascAppId": "6837958380"
