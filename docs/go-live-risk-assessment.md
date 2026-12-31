@@ -8,10 +8,10 @@ only one linked to production). Delete this page when every box is ticked.
 
 ## 0. Before the merge: dashboards only
 
-- [ ] **Sign-in settings** are as [publishing.md](./publishing.md), "Supabase auth", step 2, says.
+- [x] **Sign-in settings** are as [publishing.md](./publishing.md), "Supabase auth", step 2, says.
       Check: its command answers `false` three times. Then sign in once with an address that has no
       account: the code arrives and works.
-- [ ] **Mailed codes live 15 minutes.** The mail first, then the setting, so no mail promises more
+- [x] **Mailed codes live 15 minutes.** The mail first, then the setting, so no mail promises more
       than is true:
   1. Brevo → Transactional → Templates → `otp_en`, then `otp_de`: replace the HTML with
      `services/email-hook/templates/otp_en.html` / `otp_de.html` of this branch, the plain text
@@ -19,22 +19,22 @@ only one linked to production). Delete this page when every box is ticked.
   2. Supabase → Authentication → Sign In / Providers → Email → **Email OTP expiration**: `900`.
   3. Check: ask for a code. The mail says fifteen minutes and the code works; one older than 15
      minutes answers "wrong or has expired". Way back: `3600`, and the old sentence.
-- [ ] **Forged mail, first half:** [feedback-email.md](./feedback-email.md), section 4, steps 1 and
+- [x] **Forged mail, first half:** [feedback-email.md](./feedback-email.md), section 4, steps 1 and
       2 (reports on, look at one real mail of each kind).
 
 ## 1. Merge
 
-- [ ] The pull request's checks are green; squash-merge it.
-- [ ] `git switch main && git pull && npm install`
+- [x] The pull request's checks are green; squash-merge it.
+- [x] `git switch main && git pull && npm install`
 
 ## 2. Database, right after the merge
 
 This closes most of what the assessment found. Don't leave it for later.
 
-- [ ] Five migrations wait, and no others: in `supabase migration list --remote`, only
+- [x] Five migrations wait, and no others: in `supabase migration list --remote`, only
       `20261223080000`, `20261227090000`, `20261228090000`, `20261229090000` and
       `20261229150000` have no entry under Remote.
-- [ ] A copy of the data, outside the repository (it holds users' data; step 7 deletes it):
+- [x] A copy of the data, outside the repository (it holds users' data; step 7 deletes it):
 
   ```sh
   mkdir -m 700 ~/tourenbuddy-before-129
@@ -43,7 +43,7 @@ This closes most of what the assessment found. Don't leave it for later.
   ls -lh ~/tourenbuddy-before-129     # neither file is empty
   ```
 
-- [ ] No row breaks the new limits. SQL Editor, every count `0`. **Not `0`: don't push yet.** The
+- [x] No row breaks the new limits. SQL Editor, every count `0`. **Not `0`: don't push yet.** The
       push would work, but its owner could no longer change that row, not even mark the tour as
       done. Correct the row first (an impossible elevation: `null`):
 
@@ -64,7 +64,7 @@ This closes most of what the assessment found. Don't leave it for later.
      'mountain-biking', 'trailrunning'];
   ```
 
-- [ ] `supabase db push --remote --dry-run` names the same five, then `supabase db push --remote`.
+- [x] `supabase db push --remote --dry-run` names the same five, then `supabase db push --remote`.
   - A warning that `tour_partners` holds partners who are not the owner's contacts: the push went
     through; the query to look at them is in the warning. One that a table "holds rows that break"
     or "above its size limit": the same, for the counts above.
@@ -75,7 +75,7 @@ This closes most of what the assessment found. Don't leave it for later.
 
 ## 3. Worker
 
-- [ ] The secret for the health check, then the deploy:
+- [x] The secret for the health check, then the deploy:
 
   ```sh
   openssl rand -base64 32             # copy it; step 4 needs it again
@@ -88,34 +88,34 @@ This closes most of what the assessment found. Don't leave it for later.
 
 ## 4. Health check
 
-- [ ] `gh secret set HEALTH_SECRET` (the same value), `gh workflow run health.yml`, `gh run watch`:
+- [x] `gh secret set HEALTH_SECRET` (the same value), `gh workflow run health.yml`, `gh run watch`:
       all four steps are green. Not green: [incident-response.md](./incident-response.md), "The
       health check failed".
-- [ ] The mail and the schedule: [publishing.md](./publishing.md), "Health check", steps 5 and 6
+- [x] The mail and the schedule: [publishing.md](./publishing.md), "Health check", steps 5 and 6
       (`gh variable set HEALTH_CHECK --body true`).
 
 ## 5. Twilio key
 
-- [ ] [SETUP-SMS.md](../services/email-hook/SETUP-SMS.md), "An API key in place of the Auth Token".
+- [x] [SETUP-SMS.md](../services/email-hook/SETUP-SMS.md), "An API key in place of the Auth Token".
       Check: a phone code arrives. Until this is done, the Worker keeps using the Auth Token.
 
 ## 6. Release
 
-- [ ] The in-app note, in a pull request of its own: [release-notes.md](./release-notes.md), "At
+- [x] The in-app note, in a pull request of its own: [release-notes.md](./release-notes.md), "At
       release".
-- [ ] Build and test a candidate, then merge the release pull request and approve the run
-      ([publishing.md](./publishing.md), "Release flow"): it deploys the website and builds both apps. App Privacy and Data safety stay as they are.
-- [ ] Website: `curl -sI https://tourenbuddy.ch/ | grep -i strict-transport` prints a line, and
+- [x] Merge the release pull request ([publishing.md](./publishing.md), "Release flow"): it deploys
+      the website and builds both apps. App Privacy and Data safety stay as they are.
+- [x] Website: `curl -sI https://tourenbuddy.ch/ | grep -i strict-transport` prints a line, and
       `https://tourenbuddy.ch/privacy` is dated 28 December 2026.
-- [ ] TestFlight and Android closed testing, on a phone: sign in with a code, the map opens, a tour
+- [x] TestFlight and Android closed testing, on a phone: sign in with a code, the map opens, a tour
       saves.
 
 ## 7. Backup, once the release is live
 
 Not earlier: the release carries the privacy text that names the backup.
 
-- [ ] [publishing.md](./publishing.md), "Database backup", with the restore drill.
-- [ ] Then delete the copy from step 2: `rm -r ~/tourenbuddy-before-129`.
+- [x] [publishing.md](./publishing.md), "Database backup", with the restore drill.
+- [x] Then delete the copy from step 2: `rm -r ~/tourenbuddy-before-129`.
 
 ## 8. Forged mail, second half
 

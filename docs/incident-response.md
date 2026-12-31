@@ -518,7 +518,7 @@ away on purpose: `gh variable set DB_BACKUP --body false`, and `true` again afte
 
 The drill (do it once after the setup, and after every change to the backup), and the first step
 of every restore. Tried on 2026-12-28 with a backup of the local stack that the script made and
-stored; with a production backup: not yet ([security.md](./security.md), O2).
+stored, and on 2026-12-31 with a production backup from Infomaniak.
 
 1. Fetch the file of the day you want, in that folder. On the Mac that makes the backups:
 
@@ -545,17 +545,34 @@ stored; with a production backup: not yet ([security.md](./security.md), O2).
 3. The local stack with the schema and no rows. In the repository, on the commit production runs
    (`main` after the last `supabase db push --remote`): `supabase db reset --no-seed`. The schema
    comes from the migrations: the backup holds rows only.
-4. Empty the tables the migrations filled and load the data, all or nothing:
+4. Empty the tables the migrations filled and load the data, all or nothing. The `awk` part
+   leaves out the `COPY` of every table without rows: it holds no data, but still fails when
+   production's Supabase is newer and its table has a column the target lacks.
 
    ```bash
+   LC_ALL=C awk '
+     !c && /^COPY .* FROM stdin;$/ { h = $0; c = 1; next }
+     c == 1 && /^\\\.$/ { c = 0; next }
+     c == 1 { print h; c = 2 }
+     { print }
+     c == 2 && /^\\\.$/ { c = 0 }
+   ' data.sql > load.sql
    { echo 'set session_replication_role = replica;'
      grep -oE '^COPY "[^"]+"\."[^"]+"' data.sql | sed -E 's/^COPY (.*)$/delete from \1;/'
    } > empty.sql
-   cat empty.sql data.sql | docker exec -i supabase_db_tourenbuddy_frontend_vue \
+   cat empty.sql load.sql | docker exec -i supabase_db_tourenbuddy_frontend_vue \
      psql -U postgres -v ON_ERROR_STOP=1 --single-transaction -f -
    ```
 
    It ends with `COMMIT`. An `ERROR` names the table, and nothing was loaded.
+
+   `column "…" of relation "…" does not exist`, for a table of Supabase's own (`auth`, `storage`):
+   it has rows, and the local stack runs an older Supabase than production (first seen on
+   2026-12-31 with `auth.custom_oauth_providers`, then without rows). Take over production's
+   versions in the main checkout: `supabase link --project-ref <production ref>`, then
+   `supabase stop && supabase start`, and go on from step 3. If it stays, update the Supabase CLI
+   and repeat. For a table in `public`, the local schema is not production's: step 3 again, on the
+   right commit.
 
 5. Look: `npm run web` against the local stack (README, "Backend"), sign in with your own address
    and password. Your tours, contacts and friends are there; attachments and pictures do not load

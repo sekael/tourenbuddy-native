@@ -409,18 +409,21 @@ keeps no backup. Once, after the pull request is merged, the migration is pushed
    security add-generic-password -U -a "$USER" -s tourenbuddy-backup-s3-secret-key -w
    ```
 
-   The bucket, its 30-day rule, and both read back:
+   The bucket, its 30-day rule, and both read back (AWS CLI 2.13 or newer: an older one ignores
+   `AWS_ENDPOINT_URL` and asks Amazon). The last `get` must answer `NoSuchBucketPolicy`: no policy
+   opens the bucket.
 
    ```bash
    export AWS_ACCESS_KEY_ID=$(security find-generic-password -a "$USER" -s tourenbuddy-backup-s3-access-key -w)
    export AWS_SECRET_ACCESS_KEY=$(security find-generic-password -a "$USER" -s tourenbuddy-backup-s3-secret-key -w)
    export AWS_DEFAULT_REGION=gva2
-   S3="aws --endpoint-url https://s3.gva2.infomaniak.cloud"
-   $S3 s3 mb s3://tourenbuddy-backup
-   $S3 s3api put-bucket-lifecycle-configuration --bucket tourenbuddy-backup --lifecycle-configuration \
+   export AWS_ENDPOINT_URL=https://s3.gva2.infomaniak.cloud
+   aws s3 mb s3://tourenbuddy-backup
+   aws s3api put-bucket-lifecycle-configuration --bucket tourenbuddy-backup --lifecycle-configuration \
      '{"Rules":[{"ID":"delete-after-30-days","Filter":{"Prefix":""},"Status":"Enabled","Expiration":{"Days":30}}]}'
-   $S3 s3api get-bucket-lifecycle-configuration --bucket tourenbuddy-backup   # shows the rule
-   $S3 s3api get-bucket-policy --bucket tourenbuddy-backup                    # NoSuchBucketPolicy: nothing opens it
+   aws s3api get-bucket-lifecycle-configuration --bucket tourenbuddy-backup
+   aws s3api get-bucket-policy --bucket tourenbuddy-backup
+   unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_DEFAULT_REGION AWS_ENDPOINT_URL
    ```
 
    The rule is the second net: the script deletes files older than 30 days with every run, the
