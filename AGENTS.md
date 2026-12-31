@@ -9,7 +9,7 @@ contacts, and pick planned dates. This repository holds the iOS and Android apps
 web app, built with React Native and Expo. The web app is a line-by-line port of the Vue PWA
 (`sekael/tourenbuddy_frontend_vue`, release 0.54.0; change `port-pwa-web`): same design and features,
 also what Android users run until the Android app ships. Each merge to `main` deploys it to the
-acceptance stage `uat.tourenbuddy.ch` (UAT, #130), each release, once it matches a tested candidate
+acceptance stage `uat.tourenbuddy.ch` (UAT, #130), each release, once a candidate covers it
 (`candidate.yml`, tag `uat/<version>-<n>`) and the owner approves, to production on `tourenbuddy.ch`
 (also served on `test.tourenbuddy.ch`, the PWA's old origin). The backend lives here too (change
 `move-backend`): the Supabase schema in `supabase/`, the Cloudflare Worker in

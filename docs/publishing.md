@@ -15,7 +15,7 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
 
 1. Pull requests are squash-merged into `main`. The squash title is a conventional commit
    (`feat(auth): …`, `fix: …`); release-please reads only that title.
-2. Before building the candidate (step 4), turn the user-facing changes logged in
+2. Before testing the last candidate (step 5), turn the user-facing changes logged in
    `docs/release-notes.md` ("Unreleased") into the in-app release note, in a pull request of its
    own (that file, "At release"): users see it in their inbox on the first start of the new
    version, on every platform. The release pull request's description opens with this reminder
@@ -25,21 +25,20 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
    requests, so it shows no checks. It only changes `package.json`, `package-lock.json`,
    `.release-please-manifest.json` and `CHANGELOG.md`; to run the checks anyway, close and reopen
    it.
-4. **Candidate.** With everything for the release merged, and `uat.yml` green for the last merge:
-
-   ```sh
-   gh workflow run candidate.yml
-   ```
-
-   It builds both UAT apps from what merging the release pull request would put on `main`, submits
-   them (TestFlight, and a draft on Play's internal track to roll out by hand), tags that state
-   `uat/<version>-<n>` and says so on the pull request. A Worker change must be on UAT already
-   ("UAT backend", "Worker changes").
-5. **Test** it: "UAT apps", "Check", and what changed, on both phones and `https://uat.tourenbuddy.ch`.
-   A problem is fixed by a pull request to `main`, then a new candidate.
-6. **Merge the release pull request.** This tags the release, then `release.yml` compares it with
-   its latest candidate and stops if they differ. Changes to `*.md`, `docs/` and `.github/` don't
-   count: they reach neither the apps nor the website.
+4. **Candidate**, on its own: once a merge has reached UAT, `candidate.yml` builds both UAT apps from
+   what merging the release pull request would put on `main`, submits them (TestFlight, and a draft
+   on Play's internal track to roll out by hand), tags that state `uat/<version>-<n>` and says so on
+   the pull request. It builds only if a release pull request is open and the native apps changed
+   since the version's last candidate: `scripts/candidate-diff.sh` lists what doesn't count (docs,
+   tests, the backend, the website). Merges during a build share the next one. After a failed build:
+   `gh workflow run candidate.yml`. A Worker change must be deployed to UAT by hand ("UAT backend",
+   "Worker changes").
+5. **Test** the latest candidate before a release: "UAT apps", "Check", and what changed, on both
+   phones and `https://uat.tourenbuddy.ch`. A problem is fixed by a pull request to `main`, which
+   brings the next candidate.
+6. **Merge the release pull request.** This tags the release, then `release.yml` stops unless its
+   latest candidate covers every change to the native apps. Merged while the candidate was still
+   building? Once that is done, re-run the failed job.
 7. **Production's backend**, while the run waits for your approval. Clients come after it, so they
    never meet the old schema. If the release carries migrations or Worker changes, in the main
    checkout:
@@ -59,16 +58,14 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
      served on `tourenbuddy.ch`). With `WEB_DEPLOY` = `true`, the web build instead
      (`npm run build:web`: the export, which copies `public/`, plus the service worker); it fails
      rather than deploy without `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-   - **apps / ios:** `eas build --platform ios --profile production --auto-submit`. EAS raises the
-     build number (`appVersionSource: remote`), signs the app and submits it to TestFlight once
-     built. `store-build.yml` holds this job and the next; the candidate runs the same two.
-   - **apps / android:** `eas build --platform android --profile production --local` on the GitHub
-     runner, then `eas submit` with the bundle: to the Play internal track as a draft (`eas.json`).
-     EAS's free workers stop a build after 45 minutes, and the Android build takes longer; the
-     runner is free for this public repository. The local build still takes the upload keystore and
-     the build number from EAS. It needs the repository secret `GOOGLE_SERVICES_JSON` and fails
-     without it ("Android (later)", step 2); the submission needs the Google service account key
-     on EAS (step 3).
+   - **apps / ios** and **apps / android** (`store-build.yml`, which the candidate uses too):
+     `eas build --profile production --local` on GitHub's runners, then `eas submit`: to TestFlight,
+     and to the Play internal track as a draft (`eas.json`). The runners are free for this public
+     repository, while EAS's free plan has 15 iOS builds a month and stops a build after 45 minutes,
+     which Android exceeds. A local build still takes the signing credentials and the build number
+     from EAS (`appVersionSource: remote`), but no variable with the visibility Secret. Android
+     needs the repository secret `GOOGLE_SERVICES_JSON` and fails without it ("Android (later)",
+     step 2); the submission needs the Google service account key on EAS (step 3).
 9. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
    from there. In the Play Console, start the internal testing draft's rollout ("From internal
    testing to production", step 1).
@@ -88,8 +85,8 @@ gh run rerun <run id> --failed
 The marketing version comes from `package.json`, which only release-please changes.
 
 The backend has no release of its own: the owner ships it by hand in step 7 ("UAT backend", "To
-production"; AGENTS.md, "Database and Worker"). `ski-route-data.yml` publishes the ski-route dataset to the
-Pages project `tourenbuddy-data` weekly, on its own (`docs/ski-route-data.md`).
+production"; AGENTS.md, "Database and Worker"). `ski-route-data.yml` publishes the ski-route dataset
+to the Pages project `tourenbuddy-data` weekly, on its own (`docs/ski-route-data.md`).
 
 ## Device checks before review
 
@@ -562,8 +559,9 @@ database must know the app id, and Apple reads the association file from there):
       signs with a classical and a post-quantum one) and of the upload key. All of them belong in the
       app's entry in `public/.well-known/assetlinks.json`; without them links open the browser.
 
-**Build and send:** `gh workflow run candidate.yml` ("Release flow", step 4). Without an open release
-pull request, or to try something out, by hand from an up-to-date `main`:
+**Build and send:** `candidate.yml` does it after a merge ("Release flow", step 4). Without an open
+release pull request, or to try something out, by hand from an up-to-date `main` (the iOS build counts
+against the 15 a month on EAS; with `--local`, as on Android, it does not):
 
 ```sh
 npx eas-cli@latest build --platform ios --profile uat --auto-submit

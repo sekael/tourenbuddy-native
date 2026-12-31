@@ -24,7 +24,7 @@ pull request:
 
 ## At release
 
-Before building the release candidate (`docs/publishing.md`, "Release flow"; the
+Before testing the last release candidate (`docs/publishing.md`, "Release flow"; the
 release pull request opens with this reminder), turn "Unreleased" into one in-app note, in a pull
 request of its own (`docs: release notes for <month>`):
 
