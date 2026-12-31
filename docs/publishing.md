@@ -492,7 +492,9 @@ inside every app, so it is not a secret.
    Pricing and Availability: free, **Switzerland only**. The legal pages follow the Swiss FADP
    alone; any EU or EEA country (Liechtenstein too) brings in the GDPR and an EEA representative.
 4. Add the app's Apple ID (App Information → Apple ID) to `eas.json`:
-   `"submit": { "production": { "ios": { "ascAppId": "<Apple ID>" } } }`.
+   `"submit": { "production": { "ios": { "bundleIdentifier": "ch.tourenbuddy.app", "ascAppId": "<Apple ID>" } } }`.
+   Without the bundle id (Android: `applicationId`), `eas submit` looks for the dev app's
+   credentials: it does not read the build profile's `APP_VARIANT`.
 
 ### UAT apps
 
@@ -531,7 +533,7 @@ database must know the app id, and Apple reads the association file from there):
       German. Nothing else:
       it is never submitted for review.
    3. Its Apple ID (App Information) goes into `eas.json`, `submit.uat`:
-      `"ios": { "ascAppId": "<Apple ID>" }`.
+      `"ios": { "bundleIdentifier": "ch.tourenbuddy.app.uat", "ascAppId": "<Apple ID>" }`.
    4. TestFlight → Internal Testing: a group with automatic distribution. Internal testers are users
       of the App Store Connect team and need no review. For anyone else an external group: Apple
       reviews the first build of each version, and needs a UAT account to sign in with.

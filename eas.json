@@ -31,14 +31,20 @@
   },
   "submit": {
     "uat": {
-      "android": { "track": "internal", "releaseStatus": "draft" },
-      "ios": { "ascAppId": "6854260338" }
+      "android": {
+        "applicationId": "ch.tourenbuddy.app.uat",
+        "track": "internal",
+        "releaseStatus": "draft"
+      },
+      "ios": { "bundleIdentifier": "ch.tourenbuddy.app.uat", "ascAppId": "6854260338" }
     },
     "production": {
-      "ios": {
-        "ascAppId": "6837958380"
-      },
-      "android": { "track": "internal", "releaseStatus": "draft" }
+      "ios": { "bundleIdentifier": "ch.tourenbuddy.app", "ascAppId": "6837958380" },
+      "android": {
+        "applicationId": "ch.tourenbuddy.app",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
     }
   }
 }

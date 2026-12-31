@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: read
-      contents: read
+      contents: write # the branch release-candidate
       pull-requests: read
     outputs:
       pr: ${{ steps.find.outputs.pr }}
@@ -38,6 +38,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+          fetch-depth: 0 # the merge needs the history, the comparison the tags
           persist-credentials: false
       # No `sha` output: no build.
       - id: find
@@ -56,28 +57,24 @@ jobs:
           deployed=$(gh run list --workflow uat.yml --commit "$main" --status success --json databaseId --jq length)
           [ "$deployed" -gt 0 ] || skip "$main is not on UAT yet."
 
-          # GitHub's test merge of the pull request, not its head: release-please leaves the branch
-          # behind main after a commit that is not in the changelog. GitHub refreshes the merge
-          # some seconds after being asked.
-          sha=''
-          for _ in $(seq 12); do
-            merge=$(gh api "repos/$GH_REPO/pulls/$pr" --jq 'select(.mergeable) | .merge_commit_sha')
-            if [ -n "$merge" ] && [ "$(gh api "repos/$GH_REPO/commits/$merge" --jq '.parents[0].sha')" = "$main" ]; then
-              sha=$merge
-              break
-            fi
-            sleep 10
-          done
-          if [ -z "$sha" ]; then
-            echo "::error::Pull request #$pr does not merge into $main: a conflict, or main moved on, which starts a new run."
+          # The pull request merged into main, not its head: release-please leaves the branch behind
+          # main after a commit that is not in the changelog. Merged here, because GitHub keeps its
+          # own test merge for up to 12 hours after main has moved on.
+          git fetch --quiet origin "refs/pull/$pr/head"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git merge --quiet --no-ff -m "Candidate: pull request #$pr on $main" FETCH_HEAD; then
+            echo "::error::Pull request #$pr conflicts with $main."
             exit 1
           fi
+          sha=$(git rev-parse HEAD)
 
-          git fetch --quiet --depth=1 origin "$sha" 'refs/tags/uat/*:refs/tags/uat/*'
           version=$(git show "$sha:package.json" | jq -er .version)
           if scripts/candidate-diff.sh "$version" "$sha"; then
             skip "the native apps are unchanged since the last one of $version."
           fi
+          # Where the build finds the commit. The branch is only this workflow's, overwritten each time.
+          git push --quiet --force "https://x-access-token:$GH_TOKEN@github.com/$GH_REPO" "$sha:refs/heads/release-candidate"
           { echo "pr=$pr"; echo "sha=$sha"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
           echo "New candidate for $version: pull request #$pr as $sha" >> "$GITHUB_STEP_SUMMARY"
 
