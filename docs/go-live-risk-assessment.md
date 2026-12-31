@@ -103,8 +103,8 @@ This closes most of what the assessment found. Don't leave it for later.
 
 - [ ] The in-app note, in a pull request of its own: [release-notes.md](./release-notes.md), "At
       release".
-- [ ] Merge the release pull request ([publishing.md](./publishing.md), "Release flow"): it deploys
-      the website and builds both apps. App Privacy and Data safety stay as they are.
+- [ ] Build and test a candidate, then merge the release pull request and approve the run
+      ([publishing.md](./publishing.md), "Release flow"): it deploys the website and builds both apps. App Privacy and Data safety stay as they are.
 - [ ] Website: `curl -sI https://tourenbuddy.ch/ | grep -i strict-transport` prints a line, and
       `https://tourenbuddy.ch/privacy` is dated 28 December 2026.
 - [ ] TestFlight and Android closed testing, on a phone: sign in with a code, the map opens, a tour

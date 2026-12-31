@@ -1,0 +1,85 @@
+# Builds both apps with one EAS profile and submits them to its test tracks (`eas.json`, `submit`).
+# candidate.yml calls it with `uat`, release.yml with `production`, so a candidate also proves the
+# way the release is built.
+name: Store build
+
+on:
+  workflow_call:
+    inputs:
+      profile:
+        type: string
+        required: true
+      ref:
+        description: The commit to build
+        type: string
+        required: true
+    secrets:
+      EXPO_TOKEN:
+        required: true
+      GOOGLE_SERVICES_JSON:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # EAS builds and signs the iOS app, raises its build number and submits it to TestFlight. The job
+  # waits for that, EAS's queue included, so a failed build or submission shows here.
+  ios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas build --platform ios --profile "$PROFILE" --non-interactive --auto-submit
+        env:
+          PROFILE: ${{ inputs.profile }}
+
+  # Android builds on this runner: EAS's free workers stop a build after 45 minutes, and this one
+  # takes longer. `--local` still signs with the upload keystore on EAS and raises the build number
+  # there; EAS Submit then uploads the bundle to the Play internal track as a draft (eas.json).
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PROFILE: ${{ inputs.profile }}
+    steps:
+      # Push needs the Firebase file. On EAS it is a secret file variable, which local builds don't
+      # receive, so it comes from this repository's secrets. Without it the app would ship without
+      # push: fail instead.
+      - name: Firebase file
+        env:
+          FILE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$FILE" ]; then
+            echo "::error::Android needs the secret GOOGLE_SERVICES_JSON (docs/publishing.md, \"Android (later)\")."
+            exit 1
+          fi
+          printf '%s' "$FILE" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas build --platform android --profile "$PROFILE" --non-interactive --local --output "$RUNNER_TEMP/app.aab"
+      - run: eas submit --platform android --profile "$PROFILE" --non-interactive --path "$RUNNER_TEMP/app.aab"

@@ -5,6 +5,9 @@ import eas from '../eas.json';
 
 const read = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 const association = read('public/.well-known/apple-app-site-association');
+const assetLinks: { target: { package_name: string; sha256_cert_fingerprints: string[] } }[] = read(
+  'public/.well-known/assetlinks.json',
+);
 const migrations = readFileSync(
   'supabase/migrations/20261229200000_uat_app_push_tokens.sql',
   'utf8',
@@ -84,6 +87,18 @@ describe('app variants', () => {
     expect(association.applinks.details[0].appIDs).toContain(appId);
     expect(association.webcredentials.apps).toContain(appId);
     expect(migrations).toContain(`'${ios?.bundleIdentifier}'`);
+  });
+
+  // Android ignores a malformed fingerprint without a word: links would just open the browser.
+  it.each(['prod', 'uat'])('should let the %s Android app open links of its domain', (v) => {
+    const target = assetLinks
+      .map((entry) => entry.target)
+      .find(({ package_name }) => package_name === configFor(v).android?.package);
+
+    expect(target?.sha256_cert_fingerprints.length).toBeGreaterThan(0);
+    for (const fingerprint of target?.sha256_cert_fingerprints ?? []) {
+      expect(fingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
   });
 
   it('should build the test-track profiles with the UAT identity and never with production values', () => {

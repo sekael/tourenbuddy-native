@@ -1,0 +1,93 @@
+# A release candidate (#130; docs/publishing.md, "Release flow"): both UAT apps, built from what
+# merging the open release pull request would put on main, then the tag `uat/<version>-<n>` on that
+# commit. release.yml ships a release only if it matches its latest candidate.
+name: Release candidate
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: candidate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  find:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.find.outputs.pr }}
+      sha: ${{ steps.find.outputs.sha }}
+      version: ${{ steps.find.outputs.version }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          pr=$(gh pr list --base main --state open --label 'autorelease: pending' --json number --jq '.[0].number // empty')
+          [ -n "$pr" ] || fail "No release pull request is open: nothing to release."
+
+          # The apps need this commit's database on UAT.
+          deployed=$(gh run list --workflow uat.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          [ "$deployed" -gt 0 ] || fail "uat.yml has not succeeded for $GITHUB_SHA yet. Wait for it, then start a new run."
+
+          # GitHub's test merge of the pull request, not its head: release-please leaves the branch
+          # behind main after a commit that is not in the changelog. GitHub refreshes the merge
+          # some seconds after being asked.
+          sha=''
+          for _ in $(seq 12); do
+            merge=$(gh api "repos/$GH_REPO/pulls/$pr" --jq 'select(.mergeable) | .merge_commit_sha')
+            if [ -n "$merge" ] && [ "$(gh api "repos/$GH_REPO/commits/$merge" --jq '.parents[0].sha')" = "$GITHUB_SHA" ]; then
+              sha=$merge
+              break
+            fi
+            sleep 10
+          done
+          [ -n "$sha" ] || fail "Pull request #$pr does not merge into $GITHUB_SHA: a conflict, or main moved on. Start a new run from the latest main."
+
+          version=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/package.json?ref=$sha" | jq -er .version)
+          { echo "pr=$pr"; echo "sha=$sha"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+          echo "Candidate for $version: pull request #$pr as $sha" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: find
+    uses: ./.github/workflows/store-build.yml
+    with:
+      profile: uat
+      ref: ${{ needs.find.outputs.sha }}
+    secrets:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+
+  # Only once both apps are built and submitted.
+  tag:
+    needs: [find, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.find.outputs.pr }}
+          SHA: ${{ needs.find.outputs.sha }}
+          VERSION: ${{ needs.find.outputs.version }}
+        run: |
+          set -euo pipefail
+          count=$(gh api "repos/$GH_REPO/git/matching-refs/tags/uat/$VERSION-" --jq length)
+          tag="uat/$VERSION-$((count + 1))"
+          gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$SHA" --silent
+          gh pr comment "$PR" --body "Candidate \`$tag\` is on TestFlight and, as a draft, on Play's internal track. Test it, then merge. After any further change to the app, build a new candidate first."

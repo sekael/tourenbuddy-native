@@ -310,9 +310,9 @@ another.
 5. **Fix** (any contributor): a migration with a pgTAP test that fails without it
    (`supabase/tests/`, as `risk_assessment_hardening.sql` does), through a pull request; then
    `supabase db push --remote` from `main`. A Worker fix: `cd services/email-hook && npx
-   wrangler@latest deploy`. An app fix: a release (`docs/publishing.md`, "Release flow"), and the
-   update gate if old builds must stop (`public/app-config.json`, `min_supported_ios`,
-   `min_supported_android`).
+   wrangler@latest deploy`. An app fix: a release (`docs/publishing.md`, "Release flow"; "The
+   release stopped at `candidate`" there also gets one out untested), and the update gate if old
+   builds must stop (`public/app-config.json`, `min_supported_ios`, `min_supported_android`).
 6. **Recover** (owner): take back the switch from step 3. If sessions may have been stolen (a
    changed website, a script flaw), end them all: SQL Editor, `delete from auth.sessions;`. Every
    user signs in again; access already issued runs out within the hour. If content was changed or
@@ -665,7 +665,7 @@ it is a switch: "End every download link".
 | Credential | New one from | Put it | Stops meanwhile | Also update | Shows it worked |
 | --- | --- | --- | --- | --- | --- |
 | **Cloudflare token** `CLOUDFLARE_API_TOKEN` | Cloudflare dashboard → profile icon → Profile → API Tokens → the token's menu → Roll (the old value dies at once) | `gh secret set CLOUDFLARE_API_TOKEN` | The web deploy to UAT, the website deploy of a release, the weekly ski-route data. The live sites stay up | | `gh workflow run uat.yml`: its `web` job passes |
-| **Expo token** `EXPO_TOKEN` | `https://expo.dev/settings/access-tokens`: delete the old one, create a new one | `gh secret set EXPO_TOKEN` | Store builds and submissions of a release | | The next release builds, or `EXPO_TOKEN=<the value> npx eas-cli@latest whoami` |
+| **Expo token** `EXPO_TOKEN` | `https://expo.dev/settings/access-tokens`: delete the old one, create a new one | `gh secret set EXPO_TOKEN` | Store builds and submissions of a candidate and a release | | The next candidate builds, or `EXPO_TOKEN=<the value> npx eas-cli@latest whoami` |
 | **Project token** `ADD_TO_PROJECT_PAT` | `https://github.com/settings/tokens`: regenerate | `gh secret set ADD_TO_PROJECT_PAT` | New `bug` and `user-feedback` issues are not put on the backlog project | | A new labeled issue appears on the project |
 | `GOOGLE_SERVICES_JSON` | Not a credential: Firebase's app configuration, restricted to the app. Replaced only when the Firebase project changes (`docs/publishing.md`, "Android") | | | | |
 

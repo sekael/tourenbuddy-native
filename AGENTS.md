@@ -9,7 +9,8 @@ contacts, and pick planned dates. This repository holds the iOS and Android apps
 web app, built with React Native and Expo. The web app is a line-by-line port of the Vue PWA
 (`sekael/tourenbuddy_frontend_vue`, release 0.54.0; change `port-pwa-web`): same design and features,
 also what Android users run until the Android app ships. Each merge to `main` deploys it to the
-acceptance stage `uat.tourenbuddy.ch` (UAT, #130), each release to production on `tourenbuddy.ch`
+acceptance stage `uat.tourenbuddy.ch` (UAT, #130), each release, once it matches a tested candidate
+(`candidate.yml`, tag `uat/<version>-<n>`) and the owner approves, to production on `tourenbuddy.ch`
 (also served on `test.tourenbuddy.ch`, the PWA's old origin). The backend lives here too (change
 `move-backend`): the Supabase schema in `supabase/`, the Cloudflare Worker in
 `services/email-hook/`, the ski-route data job in `scripts/ski-routes/`.
@@ -190,8 +191,9 @@ Switching changes the bundle identifier: run `npx expo prebuild --clean` afterwa
   `supabase migration up` or `supabase db reset`, verify against the local stack. CI
   replays it and runs the pgTAP suites on the pull request (`database.yml`), and pushes it to the
   UAT Supabase project after the merge (`uat.yml`). Production gets it with
-  `supabase db push --remote` only after the merge, from `main`, run by the owner: never run it, or
-  `db reset`, unprompted (CLI 3: without `--remote` both target the local stack).
+  `supabase db push --remote` only with the release, before its approval (an urgent fix alone: from
+  `main` after the merge), run by the owner: never run it, or `db reset`, unprompted (CLI 3: without
+  `--remote` both target the local stack).
 - CRITICAL: never edit an existing migration, the baseline `20260101000000_initial_schema.sql`
   included: history is immutable, fix forward in a new file. `migrations/_archived/` holds the
   pre-baseline patches, never run. Sole exception, the replay fix: a migration that no longer replays

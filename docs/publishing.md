@@ -15,7 +15,7 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
 
 1. Pull requests are squash-merged into `main`. The squash title is a conventional commit
    (`feat(auth): …`, `fix: …`); release-please reads only that title.
-2. Before merging the release pull request, turn the user-facing changes logged in
+2. Before building the candidate (step 4), turn the user-facing changes logged in
    `docs/release-notes.md` ("Unreleased") into the in-app release note, in a pull request of its
    own (that file, "At release"): users see it in their inbox on the first start of the new
    version, on every platform. The release pull request's description opens with this reminder
@@ -25,33 +25,71 @@ Follow the setup in order: `EXPO_TOKEN` comes last, because it turns the store b
    requests, so it shows no checks. It only changes `package.json`, `package-lock.json`,
    `.release-please-manifest.json` and `CHANGELOG.md`; to run the checks anyway, close and reopen
    it.
-4. Merging it tags the release and starts three jobs:
+4. **Candidate.** With everything for the release merged, and `uat.yml` green for the last merge:
+
+   ```sh
+   gh workflow run candidate.yml
+   ```
+
+   It builds both UAT apps from what merging the release pull request would put on `main`, submits
+   them (TestFlight, and a draft on Play's internal track to roll out by hand), tags that state
+   `uat/<version>-<n>` and says so on the pull request. A Worker change must be on UAT already
+   ("UAT backend", "Worker changes").
+5. **Test** it: "UAT apps", "Check", and what changed, on both phones and `https://uat.tourenbuddy.ch`.
+   A problem is fixed by a pull request to `main`, then a new candidate.
+6. **Merge the release pull request.** This tags the release, then `release.yml` compares it with
+   its latest candidate and stops if they differ. Changes to `*.md`, `docs/` and `.github/` don't
+   count: they reach neither the apps nor the website.
+7. **Production's backend**, while the run waits for your approval. Clients come after it, so they
+   never meet the old schema. If the release carries migrations or Worker changes, in the main
+   checkout:
+
+   ```sh
+   git fetch --tags && git switch --detach tourenbuddy-native-v<version>
+   supabase db push --remote --dry-run
+   supabase db push --remote
+   (cd services/email-hook && npm ci && npx wrangler@latest deploy)
+   git switch main
+   ```
+
+8. **Approve:** Actions → the Release run → Review deployments → `production` → Approve and deploy.
+   An approval left for 30 days fails the run; re-run its failed jobs. Then these jobs run:
    - **site:** `public/` as it is (the legal pages, the association file and `app-config.json`),
      deployed to the Cloudflare Pages project `tourenbuddy-native` (production branch `main`,
      served on `tourenbuddy.ch`). With `WEB_DEPLOY` = `true`, the web build instead
      (`npm run build:web`: the export, which copies `public/`, plus the service worker); it fails
      rather than deploy without `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
-   - **native:** `eas build --platform ios --profile production --auto-submit`. EAS raises the
+   - **apps / ios:** `eas build --platform ios --profile production --auto-submit`. EAS raises the
      build number (`appVersionSource: remote`), signs the app and submits it to TestFlight once
-     built.
-   - **android:** `eas build --platform android --profile production --local` on the GitHub
+     built. `store-build.yml` holds this job and the next; the candidate runs the same two.
+   - **apps / android:** `eas build --platform android --profile production --local` on the GitHub
      runner, then `eas submit` with the bundle: to the Play internal track as a draft (`eas.json`).
      EAS's free workers stop a build after 45 minutes, and the Android build takes longer; the
      runner is free for this public repository. The local build still takes the upload keystore and
      the build number from EAS. It needs the repository secret `GOOGLE_SERVICES_JSON` and fails
      without it ("Android (later)", step 2); the submission needs the Google service account key
      on EAS (step 3).
-5. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
+9. In App Store Connect, the build reaches TestFlight after Apple's processing; submit it for review
    from there. In the Play Console, start the internal testing draft's rollout ("From internal
    testing to production", step 1).
 
+**The release stopped at `candidate`:** nothing was deployed. Either fix forward, with a pull request
+whose title makes a new version (`fix: …`), a candidate and that release; or, in an emergency or
+after looking at the difference the job prints, declare the released commit its own candidate and
+re-run the job:
+
+```sh
+git fetch --tags
+git tag uat/<version>-<next n> tourenbuddy-native-v<version>
+git push origin uat/<version>-<next n>
+gh run rerun <run id> --failed
+```
+
 The marketing version comes from `package.json`, which only release-please changes.
 
-The backend has no release. The owner ships a reviewed database change with
-`supabase db push --remote` ("UAT backend", "To production")
-and a Worker change with `npx wrangler@latest deploy` in `services/email-hook/` (AGENTS.md,
-"Database and Worker"). `ski-route-data.yml` publishes the ski-route dataset to the Pages project
-`tourenbuddy-data` weekly, on its own (`docs/ski-route-data.md`).
+The backend has no release of its own: the owner ships it by hand in step 7 ("UAT backend", "To
+production"; AGENTS.md, "Database and Worker"). `ski-route-data.yml` publishes the ski-route dataset to the
+Pages project `tourenbuddy-data` weekly, on its own (`docs/ski-route-data.md`).
 
 ## Device checks before review
 
@@ -102,6 +140,15 @@ project, then the web app to `https://uat.tourenbuddy.ch`. That address always s
 - Settings → Rules: protect `main` with required pull requests, signed commits and squash merges.
   Do not require status checks: the release pull request never gets any (see the release flow), so
   it could not be merged.
+- The environment `production`, which holds every release until you approve it. **Without it, GitHub
+  creates one that asks nobody.** It is free for a public repository:
+
+  ```sh
+  gh api -X PUT repos/sekael/tourenbuddy-native/environments/production --input - \
+    <<< "{\"prevent_self_review\":false,\"reviewers\":[{\"type\":\"User\",\"id\":$(gh api user --jq .id)}]}"
+  ```
+
+  Check: Settings → Environments → `production` lists you under Required reviewers.
 - Settings → Security and quality → Advanced Security: turn on Dependabot alerts, Dependabot
   security updates, push protection (secret scanning itself runs on its own for a public
   repository) and private vulnerability reporting (`SECURITY.md` points reporters there). What
@@ -239,7 +286,7 @@ Migrations reach it only from `main` (`uat.yml`, after the pgTAP suites pass). T
    `uat.tourenbuddy.ch`.
 
 **Worker changes** go to UAT right after the merge (`npx wrangler@latest deploy --env uat`), to
-production with the release.
+production with the release ("Release flow", step 7).
 
 **Reset:** the push fails with `Remote migration versions not found` when the database holds a
 migration `main` lacks. That takes a push by hand from a branch, or one from before #130, when pull
@@ -251,7 +298,8 @@ create the test account again, and the two Vault secrets of step 5 if they are g
 A free project pauses after a week without use, and the push fails: resume it in the dashboard, then
 `gh workflow run uat.yml`.
 
-**To production:** only from an up-to-date `main`, after the pull request is merged:
+**To production:** with the release ("Release flow", step 7), from its tag. An urgent fix alone: from
+an up-to-date `main`, after the pull request is merged:
 
 ```sh
 supabase migration list --remote   # the linked project: production
@@ -507,12 +555,12 @@ database must know the app id, and Apple reads the association file from there):
       the same service account key for submissions.
    4. The first bundle goes up by hand (Google's rule): build it as below, then Internal testing →
       Create new release → upload it. Add the testers' list and open its opt-in link.
-   5. **App Links:** App integrity → App signing shows the app signing key's and the upload key's
-      SHA-256. Add a second entry to `public/.well-known/assetlinks.json`, as in "Android (later)",
-      step 4, with `"package_name": "ch.tourenbuddy.app.uat"` and both. Until it is merged, links
-      open the browser on Android; everything else works.
+   5. **App Links:** App integrity → App signing shows the SHA-256 of every app signing key (Google
+      signs with a classical and a post-quantum one) and of the upload key. All of them belong in the
+      app's entry in `public/.well-known/assetlinks.json`; without them links open the browser.
 
-**Build and send** from an up-to-date `main`:
+**Build and send:** `gh workflow run candidate.yml` ("Release flow", step 4). Without an open release
+pull request, or to try something out, by hand from an up-to-date `main`:
 
 ```sh
 npx eas-cli@latest build --platform ios --profile uat --auto-submit

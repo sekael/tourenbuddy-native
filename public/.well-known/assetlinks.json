@@ -9,5 +9,17 @@
         "EE:2C:DD:54:9F:FE:F6:EA:ED:FE:3A:96:45:F3:F3:F3:AD:A7:EB:05:A0:E4:D5:13:E8:96:89:00:8E:38:42:28"
       ]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ch.tourenbuddy.app.uat",
+      "sha256_cert_fingerprints": [
+        "6C:04:26:CF:F1:F5:A5:A2:43:BD:EC:1A:33:F7:91:B2:29:31:78:59:3B:54:3E:46:09:FD:20:F9:D9:75:D9:5A",
+        "2D:B6:A0:DC:1F:70:1D:DF:CC:6A:0C:F6:86:61:22:95:BE:57:D7:73:09:7B:B6:48:A2:E3:1E:7F:5E:7F:52:E7",
+        "22:99:29:58:1C:79:31:B6:7D:95:3B:DB:6B:31:AF:00:65:8C:02:D4:7F:F4:7E:07:83:E9:1B:1F:62:1A:56:40"
+      ]
+    }
   }
 ]
