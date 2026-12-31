@@ -24,9 +24,9 @@ pull request:
 
 ## At release
 
-Before merging the release pull request (`docs/publishing.md`, "Release flow"; its description
-opens with this reminder), turn "Unreleased" into one in-app note, in a pull request of its own
-(`docs: release notes for <month>`):
+Before testing the last release candidate (`docs/publishing.md`, "Release flow"; the
+release pull request opens with this reminder), turn "Unreleased" into one in-app note, in a pull
+request of its own (`docs: release notes for <month>`):
 
 1. Append an entry to `RELEASE_NOTES`: `id` `YYYY-MM-<slug>`, `since` today, 2–4 `features`
    (the log's biggest changes, each with an icon). Never edit or remove an older entry: inbox rows

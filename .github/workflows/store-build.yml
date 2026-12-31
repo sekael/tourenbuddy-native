@@ -1,0 +1,78 @@
+# Builds both apps with one EAS profile and submits them to its test tracks (`eas.json`, `submit`):
+# TestFlight, and the Play internal track as a draft. candidate.yml calls it with `uat`, release.yml
+# with `production`, so a candidate also proves the way the release is built.
+#
+# The builds run on GitHub's runners, free for this public repository: EAS's free plan has 15 iOS
+# builds a month and stops a build after 45 minutes, which Android exceeds. `--local` still signs
+# with the credentials on EAS and raises the build number there.
+name: Store build
+
+on:
+  workflow_call:
+    inputs:
+      profile:
+        type: string
+        required: true
+      ref:
+        description: The commit to build
+        type: string
+        required: true
+    secrets:
+      EXPO_TOKEN:
+        required: true
+      GOOGLE_SERVICES_JSON:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    strategy:
+      # One platform's failure leaves the other running; re-running the failed job is enough.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            runner: macos-26
+            file: app.ipa
+          - platform: android
+            runner: ubuntu-latest
+            file: app.aab
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      PROFILE: ${{ inputs.profile }}
+      FILE: ${{ matrix.file }}
+    steps:
+      # Android push needs the Firebase file. On EAS it is a secret file variable, which local builds
+      # don't receive, so it comes from this repository's secrets. Without it the app would ship
+      # without push: fail instead.
+      - name: Firebase file
+        if: matrix.platform == 'android'
+        env:
+          CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$CONTENT" ]; then
+            echo "::error::Android needs the secret GOOGLE_SERVICES_JSON (docs/publishing.md, \"Android (later)\")."
+            exit 1
+          fi
+          printf '%s' "$CONTENT" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --local --output "$RUNNER_TEMP/$FILE"
+      - run: eas submit --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --path "$RUNNER_TEMP/$FILE"
