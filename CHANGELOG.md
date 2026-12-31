@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.9.0...tourenbuddy-native-v1.10.0) (2026-12-31)
+
+
+### Features
+
+* **uat:** Add the UAT app for TestFlight and Play testing ([#137](https://github.com/sekael/tourenbuddy-native/issues/137)) ([8c1f694](https://github.com/sekael/tourenbuddy-native/commit/8c1f694fb728d094cd4634cb1b15c0e7d2866dd1))
+
 ## [1.9.0](https://github.com/sekael/tourenbuddy-native/compare/tourenbuddy-native-v1.8.0...tourenbuddy-native-v1.9.0) (2026-12-29)
 
 
