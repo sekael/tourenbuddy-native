@@ -111,7 +111,7 @@ Apple's CDN, as for users), before submitting it for review. These need a real d
   the issue "Vulnerable dependency found", or "Dependency audit could not run" when the check did
   not finish (`docs/security.md`, "Dependencies").
 - `native-build.yml`: release builds of the store identity (`APP_VARIANT=prod`) without signing,
-  iOS for the Simulator on `macos-26` and an Android APK on `ubuntu-latest` (without the Firebase
+  iOS for the Simulator on `xcode-27` and an Android APK on `ubuntu-latest` (without the Firebase
   file, so no secrets), when a pull request changes native inputs (dependencies, `app.config.ts`,
   `eas.json`, `modules/`, images, `permissions.json`), weekly on `main` and on demand (Actions →
   Native build → Run workflow). Both run the **permission review:** the usage descriptions and

@@ -35,7 +35,7 @@ jobs:
       matrix:
         include:
           - platform: ios
-            runner: macos-26
+            runner: xcode-27
             file: app.ipa
           - platform: android
             runner: ubuntu-latest
