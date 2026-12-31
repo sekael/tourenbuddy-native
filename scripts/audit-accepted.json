@@ -28,11 +28,5 @@
     "package": "domutils",
     "reason": "As GHSA-42h4-gpjh-8xhf: only our own bundled icons are parsed.",
     "until": "2027-03-31"
-  },
-  {
-    "id": "GHSA-37g9-w4hg-h9qr",
-    "package": "ws",
-    "reason": "Memory exhaustion of a Node WebSocket endpoint. Used by the development server and React Native tooling on the developer's machine; the apps use the platform's WebSocket. A fix exists inside the allowed range: take Dependabot's pull request.",
-    "until": "2027-03-31"
   }
 ]
