@@ -109,4 +109,16 @@ describe('app variants', () => {
     expect(eas.build.uat.extends).toBe('preview');
     expect(eas.build.production.env.APP_VARIANT).toBe('prod');
   });
+
+  // `eas submit` does not read the build profile's APP_VARIANT: without the id it looks for the dev
+  // app's credentials.
+  it.each([
+    ['prod', eas.submit.production],
+    ['uat', eas.submit.uat],
+  ])('should submit the %s app under its own id', (variant, { ios, android }) => {
+    const config = configFor(variant);
+
+    expect(ios.bundleIdentifier).toBe(config.ios?.bundleIdentifier);
+    expect(android.applicationId).toBe(config.android?.package);
+  });
 });
