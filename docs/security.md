@@ -202,9 +202,9 @@ Known, and left as it is, with the reason.
 - **The Worker's logs** (kept by Cloudflare for 7 days) can hold a supplier's error text, which may
   quote an address or a number. Cloudflare processes those anyway; no code, token or key is logged.
 - **Advisories accepted for now**: the list in `scripts/audit-accepted.json`, each with its reason
-  and a date after which it fails again. Most sit in build tools that never ship. Two (`domutils`)
-  sit in a library the apps ship (`react-native-svg`), which only parses our own bundled icons. An
-  entry the audit no longer reports is removed (the run names it).
+  and a date after which it fails again. Both are `domutils`, in a library the
+  apps ship (`react-native-svg`), which only parses our own bundled icons. An entry the audit no
+  longer reports is removed (the run names it).
 - **`tour-gpx` accepts any file type** up to 10 MB. The apps only parse it as GPX; restricting the
   type could reject files that upload today. For `avatars` the file service checks the type a file
   claims, not its content. Neither runs in a page: Supabase serves such a file as plain text or as
